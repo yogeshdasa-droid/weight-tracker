@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weight Tracker</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --surface-1: #ffffff;
+    --border: #e3e5e8;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #ececec;
+    --series-1: #257de0;
+    --goal: #008a17;
+    --accent: #257de0;
+    --danger: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --surface-1: #191919;
+      --border: #2c2e31;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2a2a2a;
+      --series-1: #338ced;
+      --goal: #0aac23;
+      --accent: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text-primary); }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .sub { color: var(--text-secondary); margin: 0 0 20px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat .k { color: var(--text-secondary); font-size: 13px; }
+  .stat .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .s { color: var(--text-secondary); font-size: 12.5px; }
+  .bar { height: 8px; background: var(--grid); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--goal); border-radius: 4px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .row > label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
+  input, button, select { font: inherit; color: var(--text-primary); }
+  input[type=text], input[type=number], input[type=date], input[type=time] {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; min-width: 0;
+  }
+  input[type=number] { width: 110px; }
+  button { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.link { border: none; background: none; padding: 4px 6px; color: var(--text-secondary); }
+  button.link:hover { color: var(--accent); }
+  button.danger:hover { color: var(--danger); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; padding: 5px 12px; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  #chart { position: relative; }
+  #chart svg { display: block; width: 100%; height: 320px; }
+  #tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+         border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+  #tip img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
+  .drop { border: 2px dashed var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text-secondary); cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 10px; min-height: 58px; }
+  .drop.over { border-color: var(--accent); }
+  .drop img { height: 48px; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+  td.num { text-align: right; } th.num { text-align: right; }
+  .thumb { width: 54px; height: 40px; object-fit: cover; border-radius: 6px; cursor: zoom-in; display: block; }
+  .down { color: var(--goal); } .up { color: var(--text-secondary); }
+  .imports { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+  .imp { border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .imp img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; cursor: zoom-in; }
+  .imp .row input[type=number] { width: 80px; }
+  .imp .fn { font-size: 11.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+  #lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 8px; }
+  #lightbox .cap { position: absolute; bottom: 18px; color: #fff; font-size: 15px; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 9px 16px; border-radius: 8px; display: none; z-index: 20; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .muted { color: var(--text-secondary); font-size: 13px; }
+  .banner { display: none; align-items: center; gap: 12px; justify-content: space-between; background: var(--surface-1);
+            border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
+  .banner.show { display: flex; }
+</style>
+</head>
+<body>
+<main>
+  <div id="updBanner" class="banner"></div>
+  <h1>Weight Tracker</h1>
+  <p class="sub" id="subtitle"></p>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="card">
+    <div class="chart-head">
+      <h2 style="margin:0">Weight over time (kg)</h2>
+      <div class="seg" id="range">
+        <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="0" class="on">All</button>
+      </div>
+    </div>
+    <div id="chart"><div id="tip"></div></div>
+    <p class="muted" style="margin:6px 0 0">Dashed green line: goal. Hover a point to see the reading and its photo.</p>
+  </section>
+
+  <section class="card">
+    <h2>Add a weigh-in</h2>
+    <form id="addForm" class="row">
+      <label>Date <input type="date" name="date" required></label>
+      <label>Time <input type="time" name="time"></label>
+      <label>Weight (kg) <input type="number" name="weight" step="0.05" min="20" max="400" required placeholder="67.5"></label>
+      <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
+      <label style="flex-basis:100%">Scale photo (optional)
+        <div class="drop" id="drop" tabindex="0">
+          <span id="dropText">Click, drag a photo here, or paste one (Ctrl+V)</span>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden>
+      </label>
+      <button class="primary" type="submit">Save weigh-in</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="chart-head">
+      <h2 style="margin:0">Import from your scale photos folder</h2>
+      <button id="scanBtn">Check folder for new photos</button>
+    </div>
+    <p class="muted" id="folderInfo" style="margin:6px 0 0"></p>
+    <div class="imports" id="imports"></div>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Time</th><th class="num">Weight</th><th class="num">Change</th><th>Photo</th><th>Note</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Settings</summary>
+      <form id="setForm" class="row" style="margin-top:12px">
+        <label>Starting weight (kg) <input type="number" name="startWeight" step="0.1"></label>
+        <label>Start date <input type="date" name="startDate"></label>
+        <label>Goal (kg) <input type="number" name="goal" step="0.1"></label>
+        <label style="flex:1;min-width:280px">Scale photos folder <input type="text" name="scaleFolder"></label>
+        <button type="submit">Save settings</button>
+      </form>
+      <div class="row" style="margin-top:14px;align-items:center">
+        <button id="openData" type="button">Open my data folder</button>
+        <button id="checkUpd" type="button">Check for updates</button>
+        <span class="muted" id="verInfo"></span>
+      </div>
+      <p class="muted" id="dataInfo" style="margin:8px 0 0"></p>
+    </details>
+  </section>
+</main>
+
+<div id="lightbox"><img alt=""><div class="cap"></div></div>
+<div id="toast"></div>
+
+<script>
+let DATA = { settings: {}, entries: [] };
+let RANGE = 0;
+let pendingPhoto = null;   // data URL for the add form
+let editId = null;
+
+const $ = s => document.querySelector(s);
+const fmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : Number(n).toFixed(d);
+const fmtDate = d => new Date(d + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tsOf = e => new Date(e.date + "T" + (e.time || "12:00")).getTime();
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2600);
+}
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Request failed");
+  return j;
+}
+
+async function refresh(d) {
+  DATA = d || await api("GET", "/api/data");
+  renderStats(); renderChart(); renderTable(); renderSettings();
+}
+
+/* ---------- stats ---------- */
+function renderStats() {
+  const s = DATA.settings, E = DATA.entries;
+  const last = E[E.length - 1];
+  const cur = last ? last.weight : null;
+  const start = s.startWeight;
+  const lost = cur != null ? start - cur : null;
+  const toGoal = cur != null ? cur - s.goal : null;
+  const pct = cur != null ? Math.max(0, Math.min(100, (start - cur) / (start - s.goal) * 100)) : 0;
+  const days = last ? Math.max(1, (new Date(last.date) - new Date(s.startDate)) / 864e5) : 0;
+  const perWeek = lost != null && days ? lost / days * 7 : null;
+  const lowest = E.length ? Math.min(...E.map(e => e.weight)) : null;
+
+  $("#subtitle").textContent = last
+    ? `Since ${fmtDate(s.startDate)} · last weigh-in ${fmtDate(last.date)}`
+    : "Add your first weigh-in below.";
+
+  $("#stats").innerHTML = `
+    <div class="stat"><div class="k">Current</div><div class="v">${fmt(cur, 2)} kg</div><div class="s">started at ${fmt(start)} kg</div></div>
+    <div class="stat"><div class="k">Lost so far</div><div class="v down">${lost != null ? "−" + fmt(lost) : "–"} kg</div><div class="s">${perWeek != null ? fmt(perWeek, 2) + " kg per week on average" : ""}</div></div>
+    <div class="stat"><div class="k">To goal (${fmt(s.goal)} kg)</div><div class="v">${toGoal != null ? fmt(Math.max(0, toGoal)) : "–"} kg</div>
+      <div class="bar" title="${fmt(pct, 0)}% of the way"><div style="width:${pct}%"></div></div><div class="s">${fmt(pct, 0)}% of the way there</div></div>
+    <div class="stat"><div class="k">Lowest reading</div><div class="v">${fmt(lowest, 2)} kg</div><div class="s">${E.length} weigh-ins logged</div></div>`;
+}
+
+/* ---------- chart (hand-drawn SVG, one series) ---------- */
+function renderChart() {
+  const box = $("#chart");
+  box.querySelector("svg")?.remove();
+  let E = DATA.entries.slice();
+  if (RANGE && E.length) {
+    const cut = tsOf(E[E.length - 1]) - RANGE * 864e5;
+    E = E.filter(e => tsOf(e) >= cut);
+  }
+  const W = box.clientWidth || 900, H = 320, m = { t: 16, r: 56, b: 30, l: 44 };
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Line chart of weight in kilograms over time");
+  box.prepend(svg);
+  if (!E.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--text-secondary)">No weigh-ins yet</text>`; return; }
+
+  const goal = DATA.settings.goal;
+  const ws = E.map(e => e.weight).concat([goal]);
+  let lo = Math.floor(Math.min(...ws) - 1), hi = Math.ceil(Math.max(...ws) + 1);
+  const t0 = tsOf(E[0]), t1 = Math.max(tsOf(E[E.length - 1]), t0 + 864e5);
+  const x = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r);
+  const y = w => m.t + (hi - w) / (hi - lo) * (H - m.t - m.b);
+  let h = "";
+
+  // grid + y labels
+  const step = (hi - lo) > 12 ? 2 : 1;
+  for (let v = lo; v <= hi; v += step) {
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`;
+    h += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${v}</text>`;
+  }
+  // x labels: month starts (or weeks when short)
+  const span = (t1 - t0) / 864e5;
+  const d = new Date(t0); d.setHours(0, 0, 0, 0);
+  if (span > 45) { d.setDate(1); d.setMonth(d.getMonth() + 1); } else { d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); }
+  while (d.getTime() <= t1) {
+    const X = x(d.getTime());
+    h += `<line x1="${X}" x2="${X}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="var(--text-secondary)"/>`;
+    h += `<text x="${X}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${d.toLocaleDateString(undefined, span > 45 ? { month: "short" } : { day: "numeric", month: "short" })}</text>`;
+    if (span > 45) d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + 7);
+  }
+  h += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".5"/>`;
+
+  // goal line
+  h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  h += `<text x="${W - m.r + 6}" y="${y(goal) + 4}" font-size="11" fill="var(--text-secondary)">Goal ${goal}</text>`;
+
+  // line + points
+  const pts = E.map(e => [x(tsOf(e)), y(e.weight)]);
+  h += `<path d="M${pts.map(p => p.join(",")).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach(([X, Y], i) => {
+    h += `<circle cx="${X}" cy="${Y}" r="${E[i].photo ? 4.5 : 3.5}" fill="${E[i].photo ? "var(--series-1)" : "var(--surface-1)"}" stroke="var(--series-1)" stroke-width="2"/>`;
+  });
+  // label on the latest point
+  const [lx, ly] = pts[pts.length - 1];
+  h += `<text x="${lx + 8}" y="${ly - 8}" font-size="12" font-weight="600" fill="var(--text-primary)">${fmt(E[E.length - 1].weight, 2)}</text>`;
+
+  // hover layer
+  h += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".5" visibility="hidden"/>`;
+  h += `<circle id="hp" r="6" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
+  h += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" id="hit"/>`;
+  svg.innerHTML = h;
+
+  const tip = $("#tip"), xh = svg.querySelector("#xh"), hp = svg.querySelector("#hp");
+  const hit = svg.querySelector("#hit");
+  const nearest = ev => {
+    const r = svg.getBoundingClientRect();
+    const mx = (ev.clientX - r.left) * W / r.width;
+    let bi = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[bi][0] - mx)) bi = i; });
+    return bi;
+  };
+  hit.addEventListener("mousemove", ev => {
+    const i = nearest(ev), e = E[i], [X, Y] = pts[i];
+    xh.setAttribute("x1", X); xh.setAttribute("x2", X); xh.setAttribute("visibility", "visible");
+    hp.setAttribute("cx", X); hp.setAttribute("cy", Y); hp.setAttribute("visibility", "visible");
+    const prev = E[i - 1];
+    const ch = prev ? e.weight - prev.weight : null;
+    tip.innerHTML = `<strong>${fmt(e.weight, 2)} kg</strong>${ch != null ? ` <span class="muted">(${ch <= 0 ? "−" : "+"}${fmt(Math.abs(ch), 2)})</span>` : ""}
+      <div class="muted">${fmtDate(e.date)}${e.time ? " · " + e.time : ""}</div>
+      ${e.note ? `<div class="muted">${esc(e.note)}</div>` : ""}
+      ${e.photo ? `<img src="/photos/${encodeURIComponent(e.photo)}" alt="">` : ""}`;
+    tip.style.display = "block";
+    const r = svg.getBoundingClientRect(), px = X * r.width / W, py = Y * r.height / H;
+    const tw = tip.offsetWidth;
+    tip.style.left = (px + 14 + tw > r.width ? px - tw - 14 : px + 14) + "px";
+    tip.style.top = Math.max(0, py - 40) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); hp.setAttribute("visibility", "hidden"); });
+  hit.addEventListener("click", ev => { const e = E[nearest(ev)]; if (e.photo) openPhoto("/photos/" + encodeURIComponent(e.photo), `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`); });
+}
+
+/* ---------- table ---------- */
+function renderTable() {
+  const E = DATA.entries;
+  $("#rows").innerHTML = E.map((e, i) => {
+    const prev = E[i - 1];
+    const ch = prev ? e.weight - prev.weight : null;
+    if (e.id === editId) return `<tr data-id="${e.id}">
+      <td><input type="date" value="${e.date}" data-f="date"></td>
+      <td><input type="time" value="${e.time || ""}" data-f="time"></td>
+      <td class="num"><input type="number" step="0.05" value="${e.weight}" data-f="weight" style="width:90px"></td>
+      <td></td><td>${e.photo ? `<img class="thumb" src="/photos/${encodeURIComponent(e.photo)}" alt="">` : ""}</td>
+      <td><input type="text" value="${esc(e.note)}" data-f="note"></td>
+      <td style="white-space:nowrap"><button class="link" data-act="save">Save</button><button class="link" data-act="cancel">Cancel</button></td></tr>`;
+    return `<tr data-id="${e.id}">
+      <td>${fmtDate(e.date)}</td><td class="muted">${e.time || ""}</td>
+      <td class="num"><strong>${fmt(e.weight, 2)}</strong></td>
+      <td class="num ${ch == null ? "" : ch <= 0 ? "down" : "up"}">${ch == null ? "" : (ch <= 0 ? "−" : "+") + fmt(Math.abs(ch), 2)}</td>
+      <td>${e.photo ? `<img class="thumb" src="/photos/${encodeURIComponent(e.photo)}" alt="Scale photo" data-act="zoom">` : ""}</td>
+      <td class="muted">${esc(e.note)}</td>
+      <td style="white-space:nowrap"><button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button></td></tr>`;
+  }).reverse().join("") || `<tr><td colspan="7" class="muted">No weigh-ins yet.</td></tr>`;
+}
+
+$("#rows").addEventListener("click", async ev => {
+  const act = ev.target.dataset.act; if (!act) return;
+  const tr = ev.target.closest("tr"), id = tr.dataset.id;
+  const e = DATA.entries.find(x => x.id === id);
+  try {
+    if (act === "zoom") openPhoto(ev.target.src, `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`);
+    if (act === "edit") { editId = id; renderTable(); }
+    if (act === "cancel") { editId = null; renderTable(); }
+    if (act === "save") {
+      const b = {}; tr.querySelectorAll("[data-f]").forEach(i => b[i.dataset.f] = i.value);
+      editId = null; await refresh(await api("PUT", "/api/entries/" + id, b)); toast("Saved");
+    }
+    if (act === "del" && confirm(`Delete the ${fmt(e.weight, 2)} kg weigh-in from ${fmtDate(e.date)}?`)) {
+      await refresh(await api("DELETE", "/api/entries/" + id)); toast("Deleted");
+    }
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- add form + photo ---------- */
+function setPhoto(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const r = new FileReader();
+  r.onload = () => {
+    pendingPhoto = r.result;
+    $("#drop").innerHTML = `<img src="${pendingPhoto}" alt=""><span>${esc(file.name || "pasted image")} · <a href="#" id="clearPhoto">remove</a></span>`;
+  };
+  r.readAsDataURL(file);
+}
+const drop = $("#drop");
+drop.addEventListener("click", ev => {
+  if (ev.target.id === "clearPhoto") { ev.preventDefault(); pendingPhoto = null; drop.innerHTML = `<span>Click, drag a photo here, or paste one (Ctrl+V)</span>`; return; }
+  $("#file").click();
+});
+$("#file").addEventListener("change", ev => setPhoto(ev.target.files[0]));
+drop.addEventListener("dragover", ev => { ev.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", ev => { ev.preventDefault(); drop.classList.remove("over"); setPhoto(ev.dataTransfer.files[0]); });
+document.addEventListener("paste", ev => {
+  const item = [...ev.clipboardData.items].find(i => i.type.startsWith("image/"));
+  if (item) setPhoto(item.getAsFile());
+});
+
+$("#addForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const b = Object.fromEntries(f.entries());
+  if (pendingPhoto) b.photoData = await shrink(pendingPhoto);
+  try {
+    await refresh(await api("POST", "/api/entries", b));
+    ev.target.weight.value = ""; ev.target.note.value = "";
+    pendingPhoto = null; drop.innerHTML = `<span>Click, drag a photo here, or paste one (Ctrl+V)</span>`;
+    toast("Weigh-in saved");
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- import from folder ---------- */
+$("#scanBtn").addEventListener("click", scan);
+async function scan() {
+  const box = $("#imports");
+  box.innerHTML = `<span class="muted">Checking…</span>`;
+  try {
+    const { files } = await api("GET", "/api/scan");
+    if (!files.length) { box.innerHTML = `<span class="muted">No new photos. Everything in the folder is already imported.</span>`; return; }
+    box.innerHTML = files.map(f => `
+      <div class="imp" data-file="${esc(f.file)}">
+        <img src="/source/${encodeURIComponent(f.file)}" alt="" loading="lazy" data-act="zoom">
+        <div class="fn" title="${esc(f.file)}">${esc(f.file)}</div>
+        <div class="row">
+          <input type="date" value="${f.date}" data-f="date" style="width:100%">
+          <input type="time" value="${f.time}" data-f="time" style="width:90px">
+          <input type="number" step="0.05" placeholder="kg" data-f="weight">
+        </div>
+        <div class="row"><button class="primary" data-act="add">Add</button><button class="link" data-act="skip">Skip (not a weigh-in)</button></div>
+      </div>`).join("");
+  } catch (err) { box.innerHTML = `<span class="muted">${esc(err.message)}</span>`; }
+}
+$("#imports").addEventListener("click", async ev => {
+  const act = ev.target.dataset.act; if (!act) return;
+  const card = ev.target.closest(".imp"), file = card.dataset.file;
+  try {
+    if (act === "zoom") return openPhoto(ev.target.src, file);
+    if (act === "skip") { await api("POST", "/api/ignore", { file }); card.remove(); return; }
+    const b = { file }; card.querySelectorAll("[data-f]").forEach(i => b[i.dataset.f] = i.value);
+    if (!b.weight) { toast("Type the weight shown on the scale first"); card.querySelector("[data-f=weight]").focus(); return; }
+    ev.target.disabled = true;
+    b.photoData = await shrink(card.querySelector("img").src);
+    await refresh(await api("POST", "/api/import", b));
+    card.remove(); toast("Imported");
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  const f = $("#setForm"), s = DATA.settings;
+  for (const k of ["startWeight", "startDate", "goal", "scaleFolder"]) if (document.activeElement !== f[k]) f[k].value = s[k] ?? "";
+  $("#folderInfo").textContent = "Folder: " + (s.scaleFolder || "(not set, see Settings)");
+}
+$("#setForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  try { await refresh(await api("PUT", "/api/settings", Object.fromEntries(new FormData(ev.target).entries()))); toast("Settings saved"); }
+  catch (err) { toast(err.message); }
+});
+
+/* ---------- misc ---------- */
+function openPhoto(src, cap) {
+  const lb = $("#lightbox"); lb.querySelector("img").src = src; lb.querySelector(".cap").textContent = cap || ""; lb.style.display = "flex";
+}
+$("#lightbox").addEventListener("click", () => $("#lightbox").style.display = "none");
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lightbox").style.display = "none"; });
+$("#range").addEventListener("click", ev => {
+  if (!ev.target.dataset.r) return;
+  RANGE = +ev.target.dataset.r;
+  $("#range").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === ev.target));
+  renderChart();
+});
+window.addEventListener("resize", () => renderChart());
+
+const now = new Date();
+$("#addForm").date.value = now.toLocaleDateString("en-CA");
+$("#addForm").time.value = now.toTimeString().slice(0, 5);
+refresh().catch(err => toast("Couldn't load your data: " + err.message));
+
+/* ---------- photos: shrink to 1600px JPEG before saving ---------- */
+function shrink(src, max = 1600) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("Couldn't read that photo"));
+    img.src = src;
+  });
+}
+
+/* ---------- desktop app: version, data folder, updates ---------- */
+if (window.desktop) {
+  const banner = $("#updBanner");
+  const showBanner = html => { banner.innerHTML = html; banner.classList.add("show"); };
+  window.desktop.info().then(i => {
+    $("#verInfo").textContent = `Version ${i.version}`;
+    $("#dataInfo").textContent = `Your data is saved in ${i.dataDir}`;
+  });
+  $("#openData").addEventListener("click", () => window.desktop.openDataFolder());
+  $("#checkUpd").addEventListener("click", async () => {
+    const r = await window.desktop.checkUpdates();
+    if (r.state === "dev") toast("Updates only work in the installed app");
+    else if (r.state === "error") toast("Couldn't check for updates: " + r.message);
+    else toast("Checking for updates…");
+  });
+  window.desktop.onUpdate(u => {
+    if (u.state === "downloading") showBanner(`<span>Downloading a new version${u.version ? " (" + esc(u.version) + ")" : ""}${u.percent != null ? "… " + u.percent + "%" : "…"}</span>`);
+    if (u.state === "ready") showBanner(`<span>Version ${esc(u.version)} is ready to install.</span><button class="primary" id="restartBtn">Restart to update</button>`);
+    if (u.state === "none") { banner.classList.remove("show"); }
+    if (u.state === "error") { banner.classList.remove("show"); console.warn("Update error:", u.message); }
+  });
+  banner.addEventListener("click", ev => { if (ev.target.id === "restartBtn") window.desktop.installUpdate(); });
+}
+</script>
+</body>
+</html>

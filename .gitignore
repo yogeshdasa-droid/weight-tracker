@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# personal data - never commit
+data/
+photos/
+*.jpg
+*.jpeg
+*.pdf
+weights.json
