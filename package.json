@@ -29,6 +29,7 @@
       "scale-reader.js",
       "coach.js",
       "coach-ui.js",
+      "off.js",
       "build/icon.png"
     ],
     "directories": {

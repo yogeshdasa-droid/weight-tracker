@@ -18,7 +18,7 @@ The app has six tabs:
 - **Coach:** an animated coach with a free "Today" card (trend, forecast, plateaus, streaks, new lows, milestones, steps, water, the nutrients you're short on, and a tip of the day), and a chat where you can ask anything about your progress, food or training, in any language. The chat uses a free local AI (Ollama, llama-swap, llama.cpp or LM Studio) or, if you choose, Claude. It knows your weigh-ins, steps, food diary and measurements. Answers can be read aloud with a Windows voice.
 - **Activity:** steps, walking minutes and glasses of water for each day, with a steps chart against your daily goal and a week-by-week summary.
 - **Food diary:** log what you eat per meal and see calories, protein and fiber against your daily goals, plus a weekly check of nutrients vegetarians often miss (protein, B12, iron, zinc, calcium, vitamin D, omega-3). Save your own recipes and log them by the serving.
-- **Foods:** 2,497 vegetarian foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain). Rank them by any of 26 nutrients, star your favourites, and click a food to see all its nutrients or add it to your diary.
+- **Foods:** 4,125 vegetarian foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain): vegetables, fruit, pulses, grains, dairy, bread and bakery, drinks, soups and sauces, snacks, sweets and simple meals. Rank them by any of 36 nutrients (including lysine and leucine for protein quality), star favourites, and add them to your diary. **+ Add my own food** saves a food from its nutrition label; **🔎 Packaged foods (online)** searches [Open Food Facts](https://world.openfoodfacts.org) by name or barcode (free, ODbL; only your search words are sent).
 - **Settings:** your name and height, goals, scale-photo folder, daily reminder, photo reading, backup and restore, Excel export.
 
 On the Weight tab:
@@ -62,6 +62,7 @@ WT_USER_DATA="C:/temp/wt-test" npm start
 | `activity.js` | The Activity tab |
 | `diary.js` | The Food diary tab and recipes |
 | `foods.js`, `foods.json` | The Foods tab and its nutrient data (from USDA) |
+| `off.js` | Searches Open Food Facts for packaged foods |
 | `nutrition.js` | Nutrient maths shared by the diary, foods and report |
 | `report.html`, `report.js` | The coach report page that is printed to PDF |
 | `scale-reader.js` | Reads the weight from a scale photo with Claude |

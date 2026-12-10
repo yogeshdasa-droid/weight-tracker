@@ -97,7 +97,7 @@
     // food
     const fdays = [...new Set(D.diary.filter(e => inR(e.date)).map(e => e.date))].sort();
     if (fdays.length) {
-      await NUTRITION.loadFoods();
+      NUTRITION.setMyFoods(D.myFoods); await NUTRITION.loadFoods();
       const tot = {};
       for (const d of fdays) NUTRITION.add(tot, NUTRITION.forDay(D.diary, D.recipes, d));
       const per = k => (tot[k] || 0) / fdays.length, num = NUTRITION.num, META = NUTRITION.META;

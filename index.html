@@ -405,6 +405,7 @@ async function api(method, url, body) {
 
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
+  window.NUTRITION?.setMyFoods(DATA.myFoods);
   renderStats(); renderChart(); renderTable(); renderMeasures(); renderSettings();
   window.renderActivity?.();
   window.renderDiary?.();
@@ -904,6 +905,7 @@ async function excelSheets() {
     { name: "Measurements", rows: [["Date", "Waist (cm)", "Hips (cm)", "Chest (cm)", "Note"], ...D.measures.map(m => [m.date, m.waist, m.hips, m.chest, m.note || ""])] },
     { name: "Food diary", rows: [["Date", "Meal", "Food", "Amount", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"], ...diaryRows] },
     { name: "Daily nutrition", rows: [["Date", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", ...micro.map(k => `${NUTRITION.META[k].label} (${NUTRITION.META[k].unit})`)], ...dayRows] },
+    { name: "My foods", rows: [["Food", "Brand", "Source", "Barcode", "kcal /100 g", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", "Serving"], ...(D.myFoods || []).map(f => [f.name, f.brand || "", f.source === "off" ? "Open Food Facts" : "Own label", f.code || "", f.kcal, f.protein, f.carbs, f.fat, f.fiber, f.portion ? `${f.portion[0]} (${f.portion[1]} g)` : ""])] },
     { name: "Recipes", rows: [["Recipe", "Servings", "Ingredient", "Grams"], ...D.recipes.flatMap(r => r.items.map(i => [r.name, r.servings, NUTRITION.food(i.foodId)?.short || i.foodId, i.grams]))] },
   ];
 }

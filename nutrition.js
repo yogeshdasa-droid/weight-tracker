@@ -1,5 +1,5 @@
 // Shared nutrition helpers for the Foods and Food diary tabs and the report.
-// Food values: USDA FoodData Central, SR Legacy (public domain), per 100 g.
+// Food values: USDA FoodData Central, SR Legacy (public domain), per 100 g, plus the user's own foods.
 (() => {
   // % Daily Value uses the US food-label reference amounts for adults.
   const NUT = [
@@ -11,6 +11,8 @@
     { k: "fat", label: "Fat", unit: "g", dv: 78, g: "macro" },
     { k: "satfat", label: "Saturated fat", unit: "g", dv: 20, g: "macro" },
     { k: "ala", label: "Omega-3 (ALA)", unit: "g", dv: 1.6, g: "macro" },
+    { k: "omega6", label: "Omega-6 (linoleic)", unit: "g", g: "macro" },
+    { k: "cholesterol", label: "Cholesterol", unit: "mg", dv: 300, g: "macro" },
     { k: "calcium", label: "Calcium", unit: "mg", dv: 1300, g: "mineral" },
     { k: "iron", label: "Iron", unit: "mg", dv: 18, g: "mineral" },
     { k: "magnesium", label: "Magnesium", unit: "mg", dv: 420, g: "mineral" },
@@ -19,6 +21,8 @@
     { k: "phosphorus", label: "Phosphorus", unit: "mg", dv: 1250, g: "mineral" },
     { k: "selenium", label: "Selenium", unit: "µg", dv: 55, g: "mineral" },
     { k: "sodium", label: "Sodium", unit: "mg", dv: 2300, g: "mineral" },
+    { k: "copper", label: "Copper", unit: "mg", dv: 0.9, g: "mineral" },
+    { k: "manganese", label: "Manganese", unit: "mg", dv: 2.3, g: "mineral" },
     { k: "vitB12", label: "Vitamin B12", unit: "µg", dv: 2.4, g: "vitamin" },
     { k: "vitD", label: "Vitamin D", unit: "µg", dv: 20, g: "vitamin" },
     { k: "folate", label: "Folate", unit: "µg", dv: 400, g: "vitamin" },
@@ -30,6 +34,12 @@
     { k: "thiamin", label: "Thiamin (B1)", unit: "mg", dv: 1.2, g: "vitamin" },
     { k: "riboflavin", label: "Riboflavin (B2)", unit: "mg", dv: 1.3, g: "vitamin" },
     { k: "niacin", label: "Niacin (B3)", unit: "mg", dv: 16, g: "vitamin" },
+    { k: "choline", label: "Choline", unit: "mg", dv: 550, g: "vitamin" },
+    // protein quality: lysine is the amino acid plant protein is shortest of; leucine helps keep muscle
+    { k: "lysine", label: "Lysine", unit: "g", g: "other" },
+    { k: "leucine", label: "Leucine", unit: "g", g: "other" },
+    { k: "caffeine", label: "Caffeine", unit: "mg", g: "other" },
+    { k: "water", label: "Water", unit: "g", g: "other" },
   ];
   const META = Object.fromEntries(NUT.map(n => [n.k, n]));
   // Nutrients vegetarians are most often short of, checked weekly in the diary.
@@ -52,7 +62,21 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
-  let FOODS = null, BY_ID = null, RAW_COUNT = 0, loading = null;
+  let FOODS = null, USDA = null, BY_ID = null, RAW_COUNT = 0, loading = null, MINE = null;
+  // the user's own foods (typed in, or saved from Open Food Facts): negative ids
+  function build() {
+    // before the first setMyFoods call, use the page's data if it has loaded already
+    const src = MINE ?? (typeof DATA !== "undefined" ? DATA.myFoods : null) ?? [];
+    const mine = src.map(m => {
+      const f = { ...m, cat: m.source === "off" ? "Packaged (Open Food Facts)" : "My foods", mine: true };
+      f.short = m.brand ? `${m.name} (${m.brand})` : m.name;
+      f.lc = (f.short + " " + (m.code || "")).toLowerCase();
+      return f;
+    });
+    FOODS = mine.concat(USDA);
+    BY_ID = new Map(FOODS.map(f => [f.id, f]));
+  }
+  function setMyFoods(list) { MINE = list || []; if (USDA) build(); }
   function loadFoods() {
     if (FOODS) return Promise.resolve(FOODS);
     loading ||= fetch("/foods.json").then(r => r.json()).then(list => {
@@ -61,8 +85,8 @@
       const names = new Set(list.map(f => f.name));
       list = list.filter(f => !(f.name.includes(", with salt") && names.has(f.name.replace(", with salt", ", without salt"))));
       for (const f of list) { f.short = simplify(f.name); f.lc = (f.name + " " + f.short).toLowerCase(); }
-      FOODS = list;
-      BY_ID = new Map(list.map(f => [f.id, f]));
+      USDA = list;
+      build();
       // keep ids of hidden duplicates resolvable (e.g. old diary entries)
       return FOODS;
     });
@@ -116,5 +140,5 @@
   // 22 / 2.4 / 0.12 / 1,233: no trailing zeros
   const num = v => v == null || isNaN(v) ? "–" : v >= 100 ? Math.round(v).toLocaleString() : String(+(+v).toFixed(v >= 10 ? 1 : 2));
 
-  window.NUTRITION = { NUT, META, VEG_CHECK, loadFoods, food, foods: () => FOODS, rawCount: () => RAW_COUNT, simplify, forFood, forRecipe, forDiary, forDay, add, units, num };
+  window.NUTRITION = { NUT, META, VEG_CHECK, loadFoods, setMyFoods, food, foods: () => FOODS, rawCount: () => RAW_COUNT, simplify, forFood, forRecipe, forDiary, forDay, add, units, num };
 })();

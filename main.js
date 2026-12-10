@@ -11,6 +11,7 @@ const crypto = require("crypto");
 const { writeXlsx } = require("./xlsx");
 const scale = require("./scale-reader");
 const coach = require("./coach");
+const off = require("./off");
 
 const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp"];
 let DATA_DIR, PHOTO_DIR, DATA_FILE, win, tray, quitting = false;
@@ -42,6 +43,7 @@ const DEFAULT = {
   diary: [],
   recipes: [],
   favorites: [],
+  myFoods: [],
   ignored: [],
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
@@ -140,6 +142,29 @@ function cleanRecipe(b, old = {}) {
   }
   if ("note" in b) r.note = String(b.note || "").slice(0, 500);
   return r;
+}
+
+// a food the user typed in or saved from Open Food Facts; values are per 100 g
+const FOOD_KEYS = ["kcal", "protein", "fiber", "carbs", "sugar", "fat", "satfat", "ala", "omega6", "cholesterol", "calcium", "iron", "magnesium",
+  "potassium", "zinc", "phosphorus", "selenium", "sodium", "copper", "manganese", "vitB12", "vitD", "folate", "vitC", "vitA", "vitE", "vitK",
+  "vitB6", "thiamin", "riboflavin", "niacin", "choline", "caffeine", "lysine", "leucine", "water"];
+function cleanFood(b, old = {}) {
+  const f = { ...old };
+  if ("name" in b) { f.name = String(b.name || "").trim().slice(0, 150); if (!f.name) throw new Error("give the food a name"); }
+  if ("brand" in b) f.brand = String(b.brand || "").trim().slice(0, 100);
+  if ("source" in b) f.source = b.source === "off" ? "off" : "own";
+  if ("code" in b) f.code = String(b.code || "").replace(/\D/g, "").slice(0, 20);
+  if ("veg" in b) f.veg = ["yes", "no", "unknown"].includes(b.veg) ? b.veg : "unknown";
+  if ("portion" in b) {
+    const g = num(b.portion?.[1], 0.1, 5000, "serving size", 1);
+    f.portion = g ? [String(b.portion[0] || "1 serving").slice(0, 60), g] : undefined;
+  }
+  for (const k of FOOD_KEYS) if (k in b) {
+    const v = num(b[k], 0, k === "kcal" ? 1000 : 100000, k, 3);
+    if (v == null) delete f[k]; else f[k] = v;
+  }
+  if (f.kcal == null) throw new Error("enter the calories");
+  return f;
 }
 
 // ---------- API ----------
@@ -263,6 +288,25 @@ async function handle(req) {
       if (d.diary.some((x) => x.kind === "recipe" && x.ref === last)) throw new Error("This recipe is in your food diary. Remove it from the diary first.");
       d.recipes = d.recipes.filter((x) => x.id !== last);
 
+    // the user's own foods (negative ids, so they never clash with USDA ids)
+    } else if (m === "POST" && p === "/api/myfoods") {
+      const f = cleanFood(b);
+      if (!f.name) throw new Error("give the food a name");
+      f.id = -Date.now();
+      while (d.myFoods.some((x) => x.id === f.id)) f.id--;
+      d.myFoods.push(f);
+    } else if (m === "PUT" && p.startsWith("/api/myfoods/")) {
+      const f = d.myFoods.find((x) => x.id === parseInt(last, 10));
+      if (!f) throw Object.assign(new Error("not found"), { status: 404 });
+      Object.assign(f, cleanFood(b, f));
+    } else if (m === "DELETE" && p.startsWith("/api/myfoods/")) {
+      const fid = parseInt(last, 10);
+      if (d.diary.some((x) => x.kind === "food" && x.ref === fid)) throw new Error("This food is in your food diary. Remove it from the diary first.");
+      const r = d.recipes.find((x) => x.items.some((i) => i.foodId === fid));
+      if (r) throw new Error(`This food is in your recipe "${r.name}". Remove it from the recipe first.`);
+      d.myFoods = d.myFoods.filter((x) => x.id !== fid);
+      d.favorites = d.favorites.filter((x) => x !== fid);
+
     // favourite foods
     } else if (m === "PUT" && p === "/api/favorites") {
       const fid = parseInt(b.id, 10);
@@ -315,6 +359,7 @@ ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
 ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
 ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req, load().settings));
 ipcMain.handle("local-models", (_e, url) => coach.localModels(url));
+ipcMain.handle("off-search", (_e, q) => off.search(q));
 ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
