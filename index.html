@@ -115,12 +115,15 @@
   <section class="card">
     <div class="chart-head">
       <h2 style="margin:0">Weight over time (kg)</h2>
+      <div class="row" style="align-items:center;gap:8px">
+      <button id="resetZoom" hidden>Reset zoom</button>
       <div class="seg" id="range">
         <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="0" class="on">All</button>
       </div>
+      </div>
     </div>
     <div id="chart"><div id="tip"></div></div>
-    <p class="muted" style="margin:6px 0 0">Dashed green line: goal. Hover a point to see the reading and its photo.</p>
+    <p class="muted" style="margin:6px 0 0">Dashed green line: goal. Hover a point to see the reading and its photo. <strong>Zoom:</strong> drag across the chart or scroll the mouse wheel. Double-click to zoom out.</p>
   </section>
 
   <section class="card">
@@ -192,6 +195,7 @@
 <script>
 let DATA = { settings: {}, entries: [] };
 let RANGE = 0;
+let VIEW = null;   // [from, to] in ms while the weight chart is zoomed
 let pendingPhoto = null;   // data URL for the add form
 let editId = null;
 
@@ -248,11 +252,7 @@ function renderStats() {
 function renderChart() {
   const box = $("#chart");
   box.querySelector("svg")?.remove();
-  let E = DATA.entries.slice();
-  if (RANGE && E.length) {
-    const cut = tsOf(E[E.length - 1]) - RANGE * 864e5;
-    E = E.filter(e => tsOf(e) >= cut);
-  }
+  const ALL = DATA.entries.slice();
   const W = box.clientWidth || 900, H = 320, m = { t: 16, r: 56, b: 30, l: 44 };
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
@@ -260,67 +260,114 @@ function renderChart() {
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Line chart of weight in kilograms over time");
   box.prepend(svg);
-  if (!E.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--text-secondary)">No weigh-ins yet</text>`; return; }
+  $("#resetZoom").hidden = !VIEW;
+  if (!ALL.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--text-secondary)">No weigh-ins yet</text>`; return; }
+
+  // time window: zoom (VIEW) wins, then the 1M/3M/All buttons
+  const first = tsOf(ALL[0]), last = tsOf(ALL[ALL.length - 1]);
+  const base = [RANGE ? Math.max(first, last - RANGE * 864e5) : first, Math.max(last, first + 864e5)];
+  const pad = (base[1] - base[0]) * 0.01;
+  const [t0, t1] = VIEW || [base[0] - pad, base[1] + pad];
+  const E = ALL.filter(e => tsOf(e) >= t0 && tsOf(e) <= t1);
+  // one reading either side keeps the line running off the edges when zoomed
+  const iFirst = ALL.findIndex(e => tsOf(e) >= t0);
+  const iLast = ALL.findLastIndex(e => tsOf(e) <= t1);
+  const lineE = ALL.slice(Math.max(0, (iFirst < 0 ? ALL.length : iFirst) - 1), iLast + 2);
 
   const goal = DATA.settings.goal;
-  const ws = E.map(e => e.weight).concat([goal]);
-  let lo = Math.floor(Math.min(...ws) - 1), hi = Math.ceil(Math.max(...ws) + 1);
-  const t0 = tsOf(E[0]), t1 = Math.max(tsOf(E[E.length - 1]), t0 + 864e5);
+  const vis = (E.length ? E : lineE).map(e => e.weight);
+  const ws = VIEW ? vis : vis.concat([goal]);
+  const spread = Math.max(...ws) - Math.min(...ws);
+  const step = spread > 12 ? 2 : spread > 3 ? 1 : 0.5;
+  const lo = Math.floor((Math.min(...ws) - step / 2) / step) * step;
+  const hi = Math.ceil((Math.max(...ws) + step / 2) / step) * step;
   const x = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r);
+  const tAt = px => t0 + (px - m.l) / (W - m.l - m.r) * (t1 - t0);
   const y = w => m.t + (hi - w) / (hi - lo) * (H - m.t - m.b);
-  let h = "";
+  let h = `<defs><clipPath id="plotClip"><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}"/></clipPath></defs>`;
 
   // grid + y labels
-  const step = (hi - lo) > 12 ? 2 : 1;
-  for (let v = lo; v <= hi; v += step) {
+  for (let v = lo; v <= hi + 1e-9; v += step) {
     h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`;
-    h += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${v}</text>`;
+    h += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${+v.toFixed(1)}</text>`;
   }
-  // x labels: month starts (or weeks when short)
+  // x labels: months, weeks, days or hours depending on how far you're zoomed in
   const span = (t1 - t0) / 864e5;
-  const d = new Date(t0); d.setHours(0, 0, 0, 0);
-  if (span > 45) { d.setDate(1); d.setMonth(d.getMonth() + 1); } else { d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); }
-  while (d.getTime() <= t1) {
+  const d = new Date(t0); d.setMinutes(0, 0, 0);
+  let next, label;
+  if (span > 45) { d.setHours(0); d.setDate(1); d.setMonth(d.getMonth() + 1); next = () => d.setMonth(d.getMonth() + 1); label = { month: "short" }; }
+  else if (span > 14) { d.setHours(0); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); next = () => d.setDate(d.getDate() + 7); label = { day: "numeric", month: "short" }; }
+  else if (span > 2) { d.setHours(0); d.setDate(d.getDate() + 1); const every = Math.ceil(span / 10); next = () => d.setDate(d.getDate() + every); label = { day: "numeric", month: "short" }; }
+  else { d.setHours(d.getHours() + 1); const every = span > 1 ? 6 : span > 0.5 ? 3 : 1; d.setHours(Math.ceil(d.getHours() / every) * every); next = () => d.setHours(d.getHours() + every); label = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }; }
+  for (let guard = 0; d.getTime() <= t1 && guard < 60; guard++) {
     const X = x(d.getTime());
     h += `<line x1="${X}" x2="${X}" y1="${H - m.b}" y2="${H - m.b + 4}" stroke="var(--text-secondary)"/>`;
-    h += `<text x="${X}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${d.toLocaleDateString(undefined, span > 45 ? { month: "short" } : { day: "numeric", month: "short" })}</text>`;
-    if (span > 45) d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + 7);
+    h += `<text x="${X}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${d.toLocaleString(undefined, label)}</text>`;
+    next();
   }
   h += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".5"/>`;
 
-  // goal line
-  h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-  h += `<text x="${W - m.r + 6}" y="${y(goal) + 4}" font-size="11" fill="var(--text-secondary)">Goal ${goal}</text>`;
+  // goal line (only when it falls inside the visible range)
+  if (goal >= lo && goal <= hi) {
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    h += `<text x="${W - m.r + 6}" y="${y(goal) + 4}" font-size="11" fill="var(--text-secondary)">Goal ${goal}</text>`;
+  }
 
-  // line + points
+  // line + points, clipped to the plot area
   const pts = E.map(e => [x(tsOf(e)), y(e.weight)]);
-  h += `<path d="M${pts.map(p => p.join(",")).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  h += `<g clip-path="url(#plotClip)">`;
+  h += `<path d="M${lineE.map(e => x(tsOf(e)) + "," + y(e.weight)).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   pts.forEach(([X, Y], i) => {
     h += `<circle cx="${X}" cy="${Y}" r="${E[i].photo ? 4.5 : 3.5}" fill="${E[i].photo ? "var(--series-1)" : "var(--surface-1)"}" stroke="var(--series-1)" stroke-width="2"/>`;
   });
-  // label on the latest point
-  const [lx, ly] = pts[pts.length - 1];
-  h += `<text x="${lx + 8}" y="${ly - 8}" font-size="12" font-weight="600" fill="var(--text-primary)">${fmt(E[E.length - 1].weight, 2)}</text>`;
+  h += `</g>`;
+  // label on the last visible point
+  if (pts.length) {
+    const [lx, ly] = pts[pts.length - 1];
+    h += `<text x="${Math.min(lx + 8, W - m.r + 4)}" y="${ly - 8}" font-size="12" font-weight="600" fill="var(--text-primary)">${fmt(E[E.length - 1].weight, 2)}</text>`;
+  }
 
-  // hover layer
+  // hover + zoom layer
+  h += `<rect id="sel" y="${m.t}" height="${H - m.t - m.b}" fill="var(--series-1)" fill-opacity=".15" stroke="var(--series-1)" stroke-opacity=".5" visibility="hidden"/>`;
   h += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".5" visibility="hidden"/>`;
   h += `<circle id="hp" r="6" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
-  h += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" id="hit"/>`;
+  h += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" id="hit" style="cursor:crosshair"/>`;
   svg.innerHTML = h;
 
-  const tip = $("#tip"), xh = svg.querySelector("#xh"), hp = svg.querySelector("#hp");
+  const tip = $("#tip"), xh = svg.querySelector("#xh"), hp = svg.querySelector("#hp"), sel = svg.querySelector("#sel");
   const hit = svg.querySelector("#hit");
+  const toX = ev => { const r = svg.getBoundingClientRect(); return (ev.clientX - r.left) * W / r.width; };
   const nearest = ev => {
-    const r = svg.getBoundingClientRect();
-    const mx = (ev.clientX - r.left) * W / r.width;
+    if (!pts.length) return -1;
+    const mx = toX(ev);
     let bi = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - mx) < Math.abs(pts[bi][0] - mx)) bi = i; });
     return bi;
   };
+  const hideHover = () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); hp.setAttribute("visibility", "hidden"); };
+  let dragX = null;
+  const setView = (a, b) => {
+    const full = [base[0] - pad, base[1] + pad];
+    const minSpan = 3 * 3600e3;                       // don't zoom closer than 3 hours
+    if (b - a < minSpan) { const c = (a + b) / 2; a = c - minSpan / 2; b = c + minSpan / 2; }
+    if (b - a >= full[1] - full[0]) { VIEW = null; return renderChart(); }
+    if (a < full[0]) { b += full[0] - a; a = full[0]; }
+    if (b > full[1]) { a -= b - full[1]; b = full[1]; }
+    VIEW = [a, b]; renderChart();
+  };
+
+  hit.addEventListener("mousedown", ev => { if (ev.button === 0) { dragX = toX(ev); ev.preventDefault(); } });
   hit.addEventListener("mousemove", ev => {
-    const i = nearest(ev), e = E[i], [X, Y] = pts[i];
+    if (dragX != null && Math.abs(toX(ev) - dragX) > 4) {
+      hideHover();
+      const a = Math.max(m.l, Math.min(dragX, toX(ev))), b = Math.min(W - m.r, Math.max(dragX, toX(ev)));
+      sel.setAttribute("x", a); sel.setAttribute("width", b - a); sel.setAttribute("visibility", "visible");
+      return;
+    }
+    const i = nearest(ev); if (i < 0) return hideHover();
+    const e = E[i], [X, Y] = pts[i];
     xh.setAttribute("x1", X); xh.setAttribute("x2", X); xh.setAttribute("visibility", "visible");
     hp.setAttribute("cx", X); hp.setAttribute("cy", Y); hp.setAttribute("visibility", "visible");
-    const prev = E[i - 1];
+    const prev = ALL[ALL.indexOf(e) - 1];
     const ch = prev ? e.weight - prev.weight : null;
     tip.innerHTML = `<strong>${fmt(e.weight, 2)} kg</strong>${ch != null ? ` <span class="muted">(${ch <= 0 ? "−" : "+"}${fmt(Math.abs(ch), 2)})</span>` : ""}
       <div class="muted">${fmtDate(e.date)}${e.time ? " · " + e.time : ""}</div>
@@ -332,8 +379,21 @@ function renderChart() {
     tip.style.left = (px + 14 + tw > r.width ? px - tw - 14 : px + 14) + "px";
     tip.style.top = Math.max(0, py - 40) + "px";
   });
-  hit.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); hp.setAttribute("visibility", "hidden"); });
-  hit.addEventListener("click", ev => { const e = E[nearest(ev)]; if (e.photo) openPhoto("/photos/" + encodeURIComponent(e.photo), `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`); });
+  hit.addEventListener("mouseup", ev => {
+    if (dragX == null) return;
+    const x2 = toX(ev), a = Math.min(dragX, x2), b = Math.max(dragX, x2);
+    dragX = null; sel.setAttribute("visibility", "hidden");
+    if (b - a > 8) return setView(tAt(a), tAt(b));        // drag = zoom to selection
+    const i = nearest(ev), e = E[i];                        // plain click = open photo
+    if (e?.photo) openPhoto("/photos/" + encodeURIComponent(e.photo), `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`);
+  });
+  hit.addEventListener("mouseleave", () => { hideHover(); dragX = null; sel.setAttribute("visibility", "hidden"); });
+  hit.addEventListener("dblclick", () => { VIEW = null; renderChart(); });
+  hit.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const k = ev.deltaY < 0 ? 0.7 : 1 / 0.7, c = tAt(toX(ev));
+    setView(c - (c - t0) * k, c + (t1 - c) * k);           // zoom around the mouse
+  }, { passive: false });
 }
 
 /* ---------- table ---------- */
@@ -471,9 +531,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lightbox
 $("#range").addEventListener("click", ev => {
   if (!ev.target.dataset.r) return;
   RANGE = +ev.target.dataset.r;
+  VIEW = null;
   $("#range").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === ev.target));
   renderChart();
 });
+$("#resetZoom").addEventListener("click", () => { VIEW = null; renderChart(); });
 window.addEventListener("resize", () => { renderChart(); window.renderActivity?.(); });
 
 /* ---------- tabs ---------- */
