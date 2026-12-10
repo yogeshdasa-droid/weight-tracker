@@ -1,7 +1,7 @@
 {
   "name": "weight-tracker",
   "productName": "Weight Tracker",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Track weight loss with scale photos.",
   "main": "main.js",
   "author": "yogeshdasa-droid",
