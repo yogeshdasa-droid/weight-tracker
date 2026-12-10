@@ -65,9 +65,9 @@
   .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   #chart { position: relative; }
   #chart svg { display: block; width: 100%; height: 320px; }
-  #tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  #tip, .tipbox { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
          border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; }
-  #tip img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
+  #tip img, .tipbox img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
   .drop { border: 2px dashed var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text-secondary); cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 10px; min-height: 58px; }
   .drop.over { border-color: var(--accent); }
   .drop img { height: 48px; border-radius: 6px; }
@@ -91,12 +91,23 @@
   .banner { display: none; align-items: center; gap: 12px; justify-content: space-between; background: var(--surface-1);
             border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
   .banner.show { display: flex; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 10px 0 18px; }
+  .tabs button { border: none; background: none; border-radius: 0; padding: 9px 16px; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+  .tabs button.on { color: var(--text-primary); border-bottom-color: var(--accent); }
+  .tabs button:hover { color: var(--text-primary); }
+  .tab[hidden] { display: none; }
 </style>
 </head>
 <body>
 <main>
   <div id="updBanner" class="banner"></div>
   <h1>Weight Tracker</h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="weight" class="on">Weight</button>
+    <button data-tab="activity">Activity</button>
+    <button data-tab="foods">Foods</button>
+  </nav>
+  <div id="tab-weight" class="tab">
   <p class="sub" id="subtitle"></p>
 
   <div class="stats" id="stats"></div>
@@ -146,6 +157,10 @@
     </table>
   </section>
 
+  </div>
+  <div id="tab-activity" class="tab" hidden></div>
+  <div id="tab-foods" class="tab" hidden></div>
+
   <section class="card">
     <details>
       <summary>Settings</summary>
@@ -153,6 +168,8 @@
         <label>Starting weight (kg) <input type="number" name="startWeight" step="0.1"></label>
         <label>Start date <input type="date" name="startDate"></label>
         <label>Goal (kg) <input type="number" name="goal" step="0.1"></label>
+        <label>Daily step goal <input type="number" name="stepGoal" step="500"></label>
+        <label>Water goal (glasses) <input type="number" name="waterGoal" step="1"></label>
         <label style="flex:1;min-width:280px">Scale photos folder <input type="text" name="scaleFolder"></label>
         <button type="submit">Save settings</button>
       </form>
@@ -169,6 +186,8 @@
 <div id="lightbox"><img alt=""><div class="cap"></div></div>
 <div id="toast"></div>
 
+<script src="activity.js" defer></script>
+<script src="foods.js" defer></script>
 <script>
 let DATA = { settings: {}, entries: [] };
 let RANGE = 0;
@@ -196,6 +215,7 @@ async function api(method, url, body) {
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
   renderStats(); renderChart(); renderTable(); renderSettings();
+  window.renderActivity?.();
 }
 
 /* ---------- stats ---------- */
@@ -432,7 +452,7 @@ $("#imports").addEventListener("click", async ev => {
 /* ---------- settings ---------- */
 function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
-  for (const k of ["startWeight", "startDate", "goal", "scaleFolder"]) if (document.activeElement !== f[k]) f[k].value = s[k] ?? "";
+  for (const k of ["startWeight", "startDate", "goal", "stepGoal", "waterGoal", "scaleFolder"]) if (document.activeElement !== f[k]) f[k].value = s[k] ?? "";
   $("#folderInfo").textContent = "Folder: " + (s.scaleFolder || "(not set, see Settings)");
 }
 $("#setForm").addEventListener("submit", async ev => {
@@ -453,12 +473,24 @@ $("#range").addEventListener("click", ev => {
   $("#range").querySelectorAll("button").forEach(b => b.classList.toggle("on", b === ev.target));
   renderChart();
 });
-window.addEventListener("resize", () => renderChart());
+window.addEventListener("resize", () => { renderChart(); window.renderActivity?.(); });
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  localStorage.setItem("tab", name);
+  if (name === "weight") renderChart();
+  if (name === "activity") window.renderActivity?.();
+  if (name === "foods") window.initFoods?.();
+}
+$("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
 
 const now = new Date();
 $("#addForm").date.value = now.toLocaleDateString("en-CA");
 $("#addForm").time.value = now.toTimeString().slice(0, 5);
 refresh().catch(err => toast("Couldn't load your data: " + err.message));
+window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("tab") || "weight"));
 
 /* ---------- photos: shrink to 1600px JPEG before saving ---------- */
 function shrink(src, max = 1600) {

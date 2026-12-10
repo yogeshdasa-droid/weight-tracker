@@ -16,10 +16,15 @@ const DEFAULT = {
     startDate: "2026-10-01",
     goal: 65,
     scaleFolder: "",
+    stepGoal: 10000,
+    waterGoal: 8,
   },
   entries: [],
+  activity: [],
   ignored: [],
 };
+// files of the app itself that the page may load
+const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -31,6 +36,8 @@ function load() {
   if (!fs.existsSync(DATA_FILE)) return structuredClone(DEFAULT);
   const d = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
   d.ignored ||= [];
+  d.activity ||= [];
+  d.settings = { ...DEFAULT.settings, ...d.settings };
   return d;
 }
 function save(d) {
@@ -92,7 +99,7 @@ function cleanEntry(b, old = {}) {
 // ---------- API ----------
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
-const MIME = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 function file(p) {
   if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return json({ error: "not found" }, 404);
   return new Response(fs.readFileSync(p), { headers: { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream" } });
@@ -104,7 +111,8 @@ async function handle(req) {
   const m = req.method;
   try {
     if (m === "GET") {
-      if (p === "/" || p === "/index.html") return file(path.join(__dirname, "index.html"));
+      if (p === "/") return file(path.join(__dirname, "index.html"));
+      if (APP_FILES.has(p.slice(1))) return file(path.join(__dirname, p.slice(1)));
       if (p.startsWith("/photos/")) return file(path.join(PHOTO_DIR, path.basename(p)));
       if (p.startsWith("/source/")) return file(path.join(load().settings.scaleFolder || "", path.basename(p)));
       if (p === "/api/data") return json(load());
@@ -141,13 +149,29 @@ async function handle(req) {
     } else if (m === "POST" && p === "/api/ignore") {
       d.ignored.push(path.basename(b.file));
     } else if (m === "PUT" && p === "/api/settings") {
-      for (const k of ["startWeight", "goal"]) if (b[k] !== "" && b[k] != null) d.settings[k] = parseFloat(b[k]);
+      for (const k of ["startWeight", "goal", "stepGoal", "waterGoal"]) if (b[k] !== "" && b[k] != null) d.settings[k] = parseFloat(b[k]);
       for (const k of ["startDate", "scaleFolder"]) if (k in b) d.settings[k] = String(b[k]);
     } else if (m === "PUT" && p.startsWith("/api/entries/")) {
       const e = d.entries.find((x) => x.id === path.basename(p));
       if (!e) return json({ error: "entry not found" }, 404);
       Object.assign(e, cleanEntry(b, e));
       if (b.photoData) e.photo = savePhoto(b.photoData, e.date);
+    } else if (m === "PUT" && p.startsWith("/api/activity/")) {
+      // one activity record per day: create or replace
+      const date = path.basename(p);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date is not valid");
+      const num = (v, max) => {
+        if (v === "" || v == null) return null;
+        const n = Math.round(parseFloat(v));
+        if (!(n >= 0 && n <= max)) throw new Error("a number looks wrong");
+        return n;
+      };
+      const a = { date, steps: num(b.steps, 200000), walkMin: num(b.walkMin, 1440), water: num(b.water, 50), note: String(b.note || "").slice(0, 300) };
+      if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
+      if (b.oldDate && b.oldDate !== date) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
+      d.activity = d.activity.filter((x) => x.date !== date).concat(a);
+    } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
+      d.activity = d.activity.filter((x) => x.date !== path.basename(p));
     } else if (m === "DELETE" && p.startsWith("/api/entries/")) {
       const eid = path.basename(p);
       for (const e of d.entries.filter((x) => x.id === eid)) {
@@ -159,6 +183,7 @@ async function handle(req) {
       return json({ error: "not found" }, 404);
     }
     sortEntries(d);
+    d.activity.sort((a, b) => (a.date < b.date ? -1 : 1));
     save(d);
     return json(d);
   } catch (err) {

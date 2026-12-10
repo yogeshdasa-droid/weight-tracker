@@ -10,10 +10,18 @@ The app isn't code-signed, so Windows may show a "Windows protected your PC" war
 
 ## Using it
 
+The app has three tabs:
+
+- **Weight:** weigh-ins, scale photos, a progress chart and your goal.
+- **Activity:** steps, walking minutes and glasses of water for each day, with a steps chart against your daily goal and a week-by-week summary.
+- **Foods:** 2,497 vegetarian foods (vegetables, fruit, legumes and soy, nuts and seeds, grains, cereals, dairy and eggs, plant oils, spices). You can rank them by protein, fiber, iron, calcium, magnesium, potassium, zinc, B12, omega-3 or any of 26 nutrients, and show amounts per 100 g, per 100 kcal or per typical portion. Click a food to see all its nutrients, with % Daily Value. The values come from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain).
+
+On the Weight tab:
+
 - **Add a weigh-in:** type the date and weight. To attach a scale photo, click the photo box, drag a photo onto it, or paste one with Ctrl+V.
 - **Import from folder:** set your scale-photos folder in Settings, then click **Check folder for new photos**. Type the weight shown on each photo and click Add, or click Skip for photos that aren't weigh-ins.
 - **Chart:** hover over a point to see the reading and its photo. Click a point to open the photo full size.
-- **Settings:** your starting weight and date, your goal, and the photo folder. **Open my data folder** shows where everything is saved.
+- **Settings:** your starting weight and date, your weight goal, your daily step and water goals, and the photo folder. **Open my data folder** shows where everything is saved.
 
 Your weigh-ins and photos are saved in `%APPDATA%\Weight Tracker`, not in the app's install folder. They stay when you update or uninstall the app. To back them up, copy that folder.
 
@@ -34,7 +42,9 @@ npm run dist       # build the installer into dist/ (doesn't publish anything)
 | File | What it does |
 |---|---|
 | `main.js` | Desktop side: the window, saving data and photos, updates |
-| `index.html` | The whole interface: stats, chart, forms, history |
+| `index.html` | The interface and the Weight tab |
+| `activity.js` | The Activity tab |
+| `foods.js`, `foods.json` | The Foods tab and its nutrient data (from USDA) |
 | `preload.js` | The bridge between the two |
 | `.github/workflows/release.yml` | Builds the installer and publishes it when a version tag is pushed |
 
