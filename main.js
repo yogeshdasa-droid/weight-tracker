@@ -32,6 +32,9 @@ const DEFAULT = {
     reminderTime: "08:00",
     trayOn: false,
     startWithWindows: false,
+    coachEngine: "local",
+    localUrl: "http://localhost:11434/v1",
+    localModel: "",
   },
   entries: [],
   activity: [],
@@ -42,7 +45,7 @@ const DEFAULT = {
   ignored: [],
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows"];
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
@@ -310,7 +313,8 @@ ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
 
 // ---------- scale photo reading (Claude) ----------
 ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
-ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req));
+ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req, load().settings));
+ipcMain.handle("local-models", (_e, url) => coach.localModels(url));
 ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });

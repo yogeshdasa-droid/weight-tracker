@@ -302,14 +302,25 @@
         <label class="check"><input type="checkbox" name="trayOn"> Keep running in the tray when I close the window</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="startWithWindows"> Start with Windows (in the tray)</label>
       </section>
+      <section class="card">
+        <h2>Coach AI</h2>
+        <label class="check"><input type="radio" name="coachEngine" value="local"> Local AI on this PC or your network: free and private</label>
+        <label class="check" style="margin-top:6px"><input type="radio" name="coachEngine" value="claude"> Claude (Anthropic): better answers, about 2–4 US cents a question</label>
+        <div class="row" style="margin-top:12px">
+          <label style="flex:1;min-width:200px">Local AI address <input type="text" name="localUrl" placeholder="http://localhost:11434/v1"></label>
+          <label>Model <select name="localModel" id="localModel" style="min-width:160px"><option value="">(first one found)</option></select></label>
+          <button type="button" id="findModels">Find models</button>
+        </div>
+        <p class="hint" id="localStatus">Works with Ollama (<code>http://localhost:11434/v1</code>), llama-swap or llama.cpp (<code>http://&lt;address&gt;:&lt;port&gt;/v1</code>) and LM Studio (<code>http://localhost:1234/v1</code>). Small local models give simpler answers and can get numbers wrong.</p>
+      </section>
     </div>
     <div style="margin:-6px 0 18px"><button class="primary" type="submit">Save settings</button> <span class="muted" id="setSaved"></span></div>
     </form>
 
     <div class="settings-grid">
       <section class="card">
-        <h2>Coach and photo reading (Claude)</h2>
-        <p class="hint">The Coach tab and "✨ Read weight" use Claude, Anthropic's AI, on your own Anthropic account: about 2–4 US cents per coach question and 1–2 cents per photo. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.</p>
+        <h2>Claude (photo reading, and the coach if you pick Claude)</h2>
+        <p class="hint">"✨ Read weight" (and the coach, if you pick Claude above) uses Claude, Anthropic's AI, on your own Anthropic account: about 1–2 US cents per photo and 2–4 cents per coach question. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.</p>
         <p id="keyStatus" style="margin:0 0 10px"></p>
         <div class="row">
           <label style="flex:1;min-width:220px">Anthropic API key <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off"></label>
@@ -842,19 +853,37 @@ function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
   for (const el of f.elements) {
     if (!el.name || document.activeElement === el) continue;
-    if (el.type === "checkbox") el.checked = !!s[el.name]; else el.value = s[el.name] ?? "";
+    if (el.type === "checkbox") el.checked = !!s[el.name];
+    else if (el.type === "radio") el.checked = s[el.name] === el.value;
+    else if (el.tagName === "SELECT") { if (s[el.name] && ![...el.options].some(o => o.value === s[el.name])) el.add(new Option(s[el.name], s[el.name])); el.value = s[el.name] ?? ""; }
+    else el.value = s[el.name] ?? "";
   }
   $("#folderInfo").textContent = "Folder: " + (s.scaleFolder || "(not set, see Settings)");
 }
 $("#setForm").addEventListener("submit", async ev => {
   ev.preventDefault();
   const b = {};
-  for (const el of ev.target.elements) if (el.name) b[el.name] = el.type === "checkbox" ? el.checked : el.value;
+  for (const el of ev.target.elements) {
+    if (!el.name || (el.type === "radio" && !el.checked)) continue;
+    b[el.name] = el.type === "checkbox" ? el.checked : el.value;
+  }
   try {
     await refresh(await api("PUT", "/api/settings", b));
     $("#setSaved").textContent = "Saved ✓"; setTimeout(() => $("#setSaved").textContent = "", 2500);
     if (b.reminderOn && !b.trayOn) toast("Reminders keep the app in the tray, so that's switched on too");
   } catch (err) { toast(err.message); }
+});
+
+$("#findModels").addEventListener("click", async () => {
+  const st = $("#localStatus"), sel = $("#localModel"), url = $("#setForm").localUrl.value;
+  if (!window.desktop?.localModels) return;
+  st.textContent = "Looking…";
+  const r = await window.desktop.localModels(url);
+  if (!r.ok) { st.textContent = r.message; return; }
+  const keep = sel.value;
+  sel.innerHTML = `<option value="">(first one found)</option>` + r.models.map(m => `<option>${esc(m)}</option>`).join("");
+  sel.value = r.models.includes(keep) ? keep : (r.models[0] || "");
+  st.textContent = r.models.length ? `Found ${r.models.length} model${r.models.length > 1 ? "s" : ""}. Pick one and click Save settings.` : "The server has no chat models yet.";
 });
 
 /* ---------- Excel export (built here, written by the desktop side) ---------- */

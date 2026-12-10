@@ -15,7 +15,7 @@ The buttons at the top are always in view: **📄 Coach report** makes a PDF pro
 The app has six tabs:
 
 - **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, and body measurements (waist, hips, chest).
-- **Coach:** an animated coach with daily tips worked out from your numbers (free), and a chat where you can ask Claude anything about your progress, food or training, in any language. It knows your weigh-ins, steps, food diary and measurements. Answers can be read aloud with a Windows voice.
+- **Coach:** an animated coach with a free "Today" card (trend, forecast, plateaus, streaks, new lows, milestones, steps, water, the nutrients you're short on, and a tip of the day), and a chat where you can ask anything about your progress, food or training, in any language. The chat uses a free local AI (Ollama, llama-swap, llama.cpp or LM Studio) or, if you choose, Claude. It knows your weigh-ins, steps, food diary and measurements. Answers can be read aloud with a Windows voice.
 - **Activity:** steps, walking minutes and glasses of water for each day, with a steps chart against your daily goal and a week-by-week summary.
 - **Food diary:** log what you eat per meal and see calories, protein and fiber against your daily goals, plus a weekly check of nutrients vegetarians often miss (protein, B12, iron, zinc, calcium, vitamin D, omega-3). Save your own recipes and log them by the serving.
 - **Foods:** 2,497 vegetarian foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain). Rank them by any of 26 nutrients, star your favourites, and click a food to see all its nutrients or add it to your diary.
@@ -29,7 +29,7 @@ On the Weight tab:
 
 ### The coach chat and reading weights from photos
 
-The coach chat sends your question with a short summary of your data to Claude; it costs about 2–4 US cents per question. **✨ Read weight** sends the photo to Claude (Anthropic's AI), which reads the display and fills in the weight for you to check. It costs about 1–2 US cents per photo on your own Anthropic account. To set it up, either sign in once with the Anthropic command-line tool (`ant auth login`), or paste an API key from [console.anthropic.com](https://console.anthropic.com/settings/keys) in Settings. The key is stored encrypted on your PC.
+With the free local AI (the default), the coach chat stays on your computer or network: pick the server and model in **Settings → Coach AI**. If you pick Claude instead, each question sends a short summary of your data to Anthropic and costs about 2–4 US cents. **✨ Read weight** sends the photo to Claude (Anthropic's AI), which reads the display and fills in the weight for you to check. It costs about 1–2 US cents per photo on your own Anthropic account. To set it up, either sign in once with the Anthropic command-line tool (`ant auth login`), or paste an API key from [console.anthropic.com](https://console.anthropic.com/settings/keys) in Settings. The key is stored encrypted on your PC.
 
 ### Your data
 

@@ -94,7 +94,7 @@
         <textarea id="askText" placeholder="Ask anything: food ideas, why the scale went up, how your week went…" rows="1"></textarea>
         <button class="primary" type="submit" id="askBtn">Send</button>
       </form>
-      <p class="hint" style="margin-top:8px">The coach is Claude (by Anthropic). Each question sends a short summary of your data (weights, steps, food diary, measurements) to Anthropic and costs about 2–4 US cents on your Anthropic account. It's not medical advice: for health questions, ask your doctor or your coach.</p>
+      <p class="hint" style="margin-top:8px" id="coachHint">The coach is Claude (by Anthropic). Each question sends a short summary of your data (weights, steps, food diary, measurements) to Anthropic and costs about 2–4 US cents on your Anthropic account. It's not medical advice: for health questions, ask your doctor or your coach.</p>
     </section>
   </div>`;
 
@@ -102,6 +102,8 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const f1 = (n, d = 1) => n == null || isNaN(n) ? "–" : Number(n).toFixed(d);
   const iso = d => d.toLocaleDateString("en-CA");
+  // small models like markdown; show it as plain text
+  const clean = t => String(t || "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|\n)#{1,6}\s*/g, "$1").replace(/(^|\n)\s*[*•]\s+/g, "$1- ");
   const DAYMS = 864e5;
   let chat = JSON.parse(localStorage.getItem("coachChat") || "[]");
   let busy = false, reqId = 0;
@@ -131,8 +133,8 @@
       if (fc?.eta) lines.push(`Forecast (straight line over the last 4 weeks): ${f1(-fc.perWeek, 2)} kg/week, goal around ${iso(new Date(fc.eta))}.`);
       else if (fc?.flat) lines.push("Forecast: no downward trend over the last 4 weeks.");
       else if (fc?.reached) lines.push("The 7-day average has reached the goal.");
-      lines.push("Morning weigh-ins, last 45 days (date: kg):");
-      lines.push(daily.filter(e => e.date >= iso(new Date(Date.now() - 45 * DAYMS))).map(e => `${e.date}: ${e.weight}`).join("; ") || "none");
+      lines.push(`Morning weigh-ins, last ${S.coachEngine === "local" ? 21 : 45} days (date: kg):`);
+      lines.push(daily.filter(e => e.date >= iso(new Date(Date.now() - (S.coachEngine === "local" ? 21 : 45) * DAYMS))).map(e => `${e.date}: ${e.weight}`).join("; ") || "none");
     } else lines.push("No weigh-ins yet.");
     const M = D.measures.slice(-8);
     if (M.length) lines.push("Body measurements (cm): " + M.map(m => `${m.date} waist ${m.waist ?? "-"} hips ${m.hips ?? "-"} chest ${m.chest ?? "-"}`).join("; "));
@@ -155,35 +157,142 @@
     return lines.join("\n");
   }
 
-  /* ---------- free tips, worked out here (no API call) ---------- */
+  /* ---------- free tips, worked out here (no AI, no cost) ---------- */
+  const FIX = {
+    protein: "lentils, chickpeas, tofu, tempeh, Greek yogurt, paneer, eggs or edamame",
+    vitB12: "eggs, milk, yogurt or fortified plant milk; many vegetarians also take B12 (ask your doctor)",
+    iron: "lentils, chickpeas, tofu, spinach or oats, with something sour or vitamin C (lemon, peppers, orange) at the same meal",
+    zinc: "pumpkin seeds, chickpeas, cashews, oats or yogurt",
+    calcium: "yogurt, milk, paneer, cheese, calcium-set tofu or fortified plant milk",
+    vitD: "sunlight on your arms for 15 minutes, eggs, fortified milk, or a supplement (ask your doctor)",
+    ala: "1 tablespoon of ground flaxseed, chia seeds or a handful of walnuts",
+  };
+  const DAILY = [
+    "Fill half your plate with vegetables first; they fill you up for very few calories.",
+    "Put protein in every meal (dal, tofu, yogurt, eggs, paneer). It keeps you full and protects your muscles while you lose fat.",
+    "Thirsty often feels like hungry. Drink a glass of water before each meal.",
+    "A 10-minute walk after meals helps your blood sugar and adds about 1,000 steps.",
+    "Sleep matters: less than 7 hours makes you hungrier the next day.",
+    "Weigh yourself at the same time each day: in the morning, after the bathroom, before eating or drinking.",
+    "Oil adds up fast: one tablespoon is about 120 kcal. Measure it instead of pouring.",
+    "Pulses (lentils, chickpeas, beans) give protein and fiber together. Aim for one portion a day.",
+    "Eat slowly. It takes about 20 minutes for your brain to notice you're full.",
+    "Plan tomorrow's meals tonight: it's easier to eat well when you've already decided.",
+    "Keep cut fruit or vegetables in the fridge at eye level, and snacks out of sight.",
+    "Strength exercises 2–3 times a week (even squats and push-ups at home) help you keep muscle as you lose weight.",
+    "Liquid calories count: juices, sweet coffee drinks and alcohol add up without filling you.",
+    "Nuts are healthy but dense: a small handful (about 30 g) is a portion.",
+    "A bad day doesn't undo a good week. Just make the next meal a good one.",
+    "Soak or sprout pulses and grains: it helps your body absorb more iron and zinc.",
+    "Tea and coffee block iron. Have them between meals rather than with them.",
+    "Swap white rice or bread for whole grains some of the time: more fiber, longer fullness.",
+    "Take the stairs, park further away, walk while on the phone: small steps add up.",
+    "Measurements and how your clothes fit show progress the scale can miss.",
+    "Restaurant tip: start with a salad or soup, and ask for sauces on the side.",
+    "Greek yogurt with berries and a spoon of chia is a high-protein, high-fiber snack.",
+    "Write down what you eat: people who log their food lose more weight.",
+    "Hungry at night? Have a cup of herbal tea and wait 15 minutes before deciding.",
+    "Celebrate non-scale wins: more energy, better sleep, walking further.",
+    "Cook a big pot of dal or chili on Sunday: easy healthy meals for days.",
+    "Spices like chili, cumin and ginger add lots of flavor for no calories.",
+    "Weekends are where progress often stalls. Plan one active thing for Saturday and Sunday.",
+  ];
+
   function tips() {
-    const D = DATA, S = D.settings, out = [];
-    const T = trendSeries(), today = iso(new Date());
+    const D = DATA, S = D.settings, out = [];   // out: [priority, html]
+    const add = (p, html) => out.push([p, html]);
+    const T = trendSeries(), daily = dailyValues(), today = iso(new Date()), now = Date.now();
+    const dayName = ds => new Date(ds + "T00:00").toLocaleDateString(undefined, { weekday: "long" });
+    const short = ds => new Date(ds + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
     const h = new Date().getHours();
     const hello = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (S.name ? ", " + esc(S.name.split(" ")[0]) : "") + "!";
     let mood = null;
+    const last = D.entries[D.entries.length - 1];
+
     if (T.length) {
-      const now = T[T.length - 1], wk = T.filter(p => p.t <= now.t - 6.5 * DAYMS).pop();
+      const cur = T[T.length - 1], at = days => T.filter(p => p.t <= cur.t - days * DAYMS + DAYMS / 2).pop();
+      const wk = at(7), two = at(14);
       if (wk) {
-        const d = now.v - wk.v;
-        out.push(d < -0.05 ? `Your 7-day average is <b>down ${f1(-d, 2)} kg</b> on last week (${f1(wk.v, 2)} → ${f1(now.v, 2)}). Nice work! 🎉` : d > 0.05 ? `Your 7-day average is up ${f1(d, 2)} kg on last week. One week up is normal; keep going and watch the trend.` : `Your 7-day average is steady at ${f1(now.v, 2)} kg this week.`);
-        mood = d < -0.05 ? "happy" : null;
+        const d = cur.v - wk.v;
+        if (d < -0.05) { add(90, `📉 Your 7-day average is <b>down ${f1(-d, 2)} kg</b> on last week (${f1(wk.v, 2)} → ${f1(cur.v, 2)}). Nice work!`); mood = "happy"; }
+        else if (d > 0.05) add(85, `Your 7-day average is up ${f1(d, 2)} kg on last week. One week up is normal; look at your steps and food log for the week and keep going.`);
+        else add(80, `Your 7-day average is steady at ${f1(cur.v, 2)} kg this week.`);
+        // fast loss: more than 1% of body weight a week, two weeks running
+        if (two && (two.v - cur.v) / 2 > cur.v * 0.01) add(95, `⚠️ You're losing more than 1% of your weight a week (${f1((two.v - cur.v) / 2, 2)} kg/week over 2 weeks). That's fast; make sure you eat enough protein and check with your coach.`);
       }
+      // plateau: the average hardly moved in 3 weeks
+      const three = at(21);
+      if (three && Math.abs(cur.v - three.v) < 0.3 && cur.v > S.goal + 0.3) add(88, `⏸️ Your average has stayed within 0.3 kg for 3 weeks. Plateaus are normal. Ideas: add 2,000 steps a day, log your food for a week to spot extras, or add strength exercises. Your waist may still be shrinking.`);
       const fc = forecast();
-      if (fc?.eta && fc.days < 365) out.push(`At this pace you'll reach <b>${S.goal} kg around ${new Date(fc.eta).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</b>.`);
-      if (fc?.reached) { out.push("You've reached your goal weight. Time to talk to your coach about maintenance!"); mood = "happy"; }
+      if (fc?.eta && fc.days < 365) add(75, `🎯 At this pace you'll reach <b>${S.goal} kg around ${new Date(fc.eta).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</b>.`);
+      if (fc?.reached) { add(99, `🏆 Your 7-day average is at your goal of ${S.goal} kg. Time to talk to your coach about maintenance!`); mood = "happy"; }
     }
-    if (!D.entries.some(e => e.date === today)) out.push("No weigh-in yet today. Best done in the morning, after the bathroom and before breakfast.");
-    const lastA = D.activity.filter(a => a.steps != null).pop();
-    if (lastA && lastA.date >= iso(new Date(Date.now() - 3 * DAYMS))) out.push(lastA.steps >= S.stepGoal ? `${lastA.date === today ? "Today" : new Date(lastA.date + "T00:00").toLocaleDateString(undefined, { weekday: "long" })}: <b>${lastA.steps.toLocaleString()} steps</b>, goal reached ✓` : `Last logged steps: ${lastA.steps.toLocaleString()} of ${S.stepGoal.toLocaleString()}. A 20-minute walk adds about 2,000.`);
-    if (window.NUTRITION && NUTRITION.foods().length && D.diary.some(e => e.date === today)) {
-      const t = NUTRITION.forDay(D.diary, D.recipes, today);
-      const left = S.proteinGoal - (t.protein || 0);
-      out.push(left > 5 ? `Protein today: ${f1(t.protein, 0)} of ${S.proteinGoal} g. Lentils, tofu, Greek yogurt or paneer would close the gap.` : `Protein today: ${f1(t.protein, 0)} g, on target ✓`);
+    if (last) {
+      // new lowest weight
+      const prevMin = Math.min(...D.entries.slice(0, -1).map(e => e.weight));
+      if (D.entries.length > 3 && last.weight < prevMin && last.date >= iso(new Date(now - 2 * DAYMS))) { add(97, `🎉 <b>New lowest weight: ${f1(last.weight, 2)} kg!</b>`); mood = "happy"; }
+      // milestones: every 5 kg lost
+      const lost = S.startWeight - last.weight, prevLost = D.entries.length > 1 ? S.startWeight - D.entries[D.entries.length - 2].weight : 0;
+      if (Math.floor(lost / 5) > Math.floor(prevLost / 5) && lost >= 5) add(96, `🏅 You've passed <b>${Math.floor(lost / 5) * 5} kg lost</b>! That's ${f1(lost / S.startWeight * 100, 0)}% of your starting weight.`);
+      else if (lost > 0) add(40, `You've lost ${f1(lost)} kg so far, ${f1(lost / S.startWeight * 100, 0)}% of your starting weight.`);
+      // day-to-day jump
+      const yd = daily.filter(e => e.date < last.date).pop();
+      const td = daily[daily.length - 1];
+      if (yd && td.date === today && td.weight - yd.weight >= 0.5) add(92, `Up ${f1(td.weight - yd.weight, 1)} kg since ${short(yd.date)}? That's water, not fat: salt, a late or big meal, carbs, or hard exercise all do it. Your 7-day average is what counts.`);
     }
+    // weigh-in habit
+    if (!D.entries.some(e => e.date === today)) {
+      const gap = last ? Math.round((now - new Date(last.date + "T12:00")) / DAYMS) : null;
+      if (gap >= 3) add(87, `It's been ${gap} days since your last weigh-in. Hop on the scale tomorrow morning; regular weigh-ins keep you on track.`);
+      else if (h < 12) add(50, "No weigh-in yet today. Best done now: after the bathroom, before breakfast.");
+    }
+    let streak = 0;
+    for (let d = new Date(); ; d.setDate(d.getDate() - 1)) { if (D.entries.some(e => e.date === iso(d))) streak++; else if (iso(d) !== today) break; if (streak > 365) break; }
+    if (streak >= 3) add(70, `🔥 ${streak}-day weigh-in streak. Keep it going!`);
+
+    // steps
+    const A = D.activity.filter(a => a.steps != null && a.date >= iso(new Date(now - 14 * DAYMS)));
+    const recent = A.filter(a => a.date >= iso(new Date(now - 3 * DAYMS))).pop();
+    if (recent) add(65, recent.steps >= S.stepGoal ? `👟 ${recent.date === today ? "Today" : dayName(recent.date)}: <b>${recent.steps.toLocaleString()} steps</b>, goal reached ✓` : `👟 ${recent.date === today ? "Today so far" : dayName(recent.date)}: ${recent.steps.toLocaleString()} of ${S.stepGoal.toLocaleString()} steps. A 20-minute walk adds about 2,000.`);
+    if (A.length >= 5) {
+      const avg = a => a.reduce((s, x) => s + x.steps, 0) / a.length;
+      const we = A.filter(a => [0, 6].includes(new Date(a.date + "T00:00").getDay())), wd = A.filter(a => ![0, 6].includes(new Date(a.date + "T00:00").getDay()));
+      if (we.length && wd.length && avg(we) < avg(wd) * 0.7) add(60, `Your weekends are quieter: ${Math.round(avg(we)).toLocaleString()} steps vs ${Math.round(avg(wd)).toLocaleString()} on weekdays. Plan a weekend walk or bike ride.`);
+      let st = 0; for (const a of [...A].reverse()) { if (a.steps >= S.stepGoal) st++; else break; }
+      if (st >= 3) add(68, `🔥 ${st} days in a row at your step goal.`);
+    } else if (!D.activity.some(a => a.date >= iso(new Date(now - 7 * DAYMS)))) add(45, "No steps logged this week. Add them on the Activity tab; walking is one of the easiest ways to lose more.");
+    // water
+    const W = D.activity.filter(a => a.water != null && a.date >= iso(new Date(now - 3 * DAYMS)));
+    if (W.length >= 2) { const w = W.reduce((s, a) => s + a.water, 0) / W.length; if (w < S.waterGoal * 0.75) add(55, `💧 About ${f1(w)} glasses of water a day lately (goal ${S.waterGoal}). Keep a bottle on your desk.`); }
+
+    // food
+    if (window.NUTRITION && NUTRITION.foods().length) {
+      if (D.diary.some(e => e.date === today)) {
+        const t = NUTRITION.forDay(D.diary, D.recipes, today);
+        const left = S.proteinGoal - (t.protein || 0);
+        add(72, left > 5 ? `🥗 Protein today: ${f1(t.protein, 0)} of ${S.proteinGoal} g. Good ways to close the gap: ${FIX.protein}.` : `🥗 Protein today: ${f1(t.protein, 0)} g, on target ✓`);
+        if (h >= 20 && (t.kcal || 0) < S.kcalGoal * 0.6) add(58, `Only ${Math.round(t.kcal || 0)} kcal logged today. Did you forget something? Eating far too little can make you hungrier tomorrow.`);
+        if (h >= 18 && (t.fiber || 0) < S.fiberGoal * 0.5) add(52, `Fiber is low today (${f1(t.fiber, 0)} of ${S.fiberGoal} g). Add vegetables, pulses, fruit or whole grains at dinner.`);
+      }
+      const days = [...new Set(D.diary.map(e => e.date))].filter(d => d >= iso(new Date(now - 7 * DAYMS)));
+      if (days.length >= 2) {
+        const tot = {}; for (const d of days) NUTRITION.add(tot, NUTRITION.forDay(D.diary, D.recipes, d));
+        const pct = NUTRITION.VEG_CHECK.map(k => { const m = NUTRITION.META[k], tg = k === "protein" ? S.proteinGoal || m.dv : m.dv; return [k, (tot[k] || 0) / days.length / tg * 100]; }).sort((a, b) => a[1] - b[1]);
+        const [k, p] = pct[0];
+        if (p < 70) add(66, `This week you're lowest on <b>${NUTRITION.META[k].label}</b> (${Math.round(p)}% of target). Try ${FIX[k]}.`);
+      } else if (!D.diary.length) add(35, "Log a few meals in the Food diary and I'll tell you which nutrients you're short on.");
+    }
+    // measurements
     const M = D.measures.filter(m => m.waist != null);
-    if (M.length > 1) { const d = M[M.length - 1].waist - M[0].waist; if (d < 0) out.push(`Your waist is ${f1(-d)} cm smaller than on ${new Date(M[0].date + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}.`); }
-    $c("#coachTips").innerHTML = `<p style="margin:8px 0 0">${hello}</p><ul>${out.map(t => `<li>${t}</li>`).join("")}</ul>`;
+    if (M.length > 1) { const d = M[M.length - 1].waist - M[0].waist; if (d < 0) add(62, `📏 Your waist is ${f1(-d)} cm smaller than on ${short(M[0].date)}.${S.heightCm && M[M.length - 1].waist / S.heightCm < 0.5 ? " Your waist is now under half your height, a healthy sign ✓" : ""}`); }
+    const lastM = D.measures[D.measures.length - 1];
+    if (!lastM || lastM.date < iso(new Date(now - 14 * DAYMS))) add(42, lastM ? `It's been a while since you measured your waist (${short(lastM.date)}). Measure this week to see progress the scale might hide.` : "Measure your waist once (Weight tab, bottom). It shows fat loss even when the scale is stuck.");
+    if (!S.heightCm) add(30, `Add your height in Settings to see your BMI.`);
+
+    const daily1 = DAILY[Math.floor(now / DAYMS) % DAILY.length];
+    const best = out.sort((a, b) => b[0] - a[0]).slice(0, 6).map(x => x[1]);
+    $c("#coachTips").innerHTML = `<p style="margin:8px 0 0">${hello}</p><ul>${best.map(t => `<li>${t}</li>`).join("")}</ul>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13.5px"><b>💡 Tip of the day</b><br>${daily1}</div>`;
     if (!busy) face(mood, mood === "happy" ? "proud of you" : "");
   }
 
@@ -191,7 +300,7 @@
   const SUGG = ["How did my week go?", "Why did my weight go up today?", "Give me a high-protein vegetarian dinner idea", "What should I focus on this week?", "Am I eating enough protein?"];
   function drawChat() {
     const box = $c("#chat");
-    box.innerHTML = chat.length ? chat.map(m => `<div class="msg ${m.role}">${esc(m.text)}</div>`).join("")
+    box.innerHTML = chat.length ? chat.map(m => `<div class="msg ${m.role}">${esc(m.role === "assistant" ? clean(m.text) : m.text)}</div>`).join("")
       : `<div class="msg assistant">Hi! I'm your coach. I can see your weigh-ins, steps, food diary and measurements. Ask me anything, in any language.</div>`;
     $c("#sugg").innerHTML = SUGG.map(s => `<button type="button">${esc(s)}</button>`).join("");
     box.scrollTop = box.scrollHeight;
@@ -224,13 +333,13 @@
     face("thinking", "thinking…");
     await NUTRITION.loadFoods().catch(() => {});
     const id = ++reqId; let text = "";
-    pending = { id, onText: t => { text += t; face("talking", ""); bubble.innerHTML = esc(text) + `<span class="typing"></span>`; box.scrollTop = box.scrollHeight; } };
+    pending = { id, onText: t => { text += t; face("talking", ""); bubble.innerHTML = esc(clean(text)) + `<span class="typing"></span>`; box.scrollTop = box.scrollHeight; } };
     let r;
     try { r = await window.desktop.coachAsk({ id, messages: chat, context: contextText() }); }
     catch (err) { r = { ok: false, message: String(err.message).replace(/^.*Error: /, "") }; }
     pending = null; busy = false; $c("#askBtn").textContent = "Send";
     if (r.ok) {
-      chat.push({ role: "assistant", text: r.text || text }); save(); drawChat(); say(r.text || text);
+      chat.push({ role: "assistant", text: r.text || text }); save(); drawChat(); say(clean(r.text || text));
     } else {
       chat.pop(); save(); drawChat();
       if (r.reason !== "stopped") {
@@ -249,6 +358,10 @@
   $c("#sugg").addEventListener("click", ev => { if (ev.target.tagName === "BUTTON") ask(ev.target.textContent); });
   $c("#coachClear").onclick = () => { if (busy) return; chat = []; save(); speechSynthesis?.cancel(); drawChat(); };
 
-  window.renderCoach = () => { if (!root.hidden) { NUTRITION.loadFoods().then(tips, tips); if (!$c("#chat").children.length) drawChat(); } };
+  window.renderCoach = () => { if (!root.hidden) {
+    const local = DATA.settings.coachEngine === "local";
+    $c("#coachHint").innerHTML = local
+      ? `The coach uses the free local AI set in <a href="#" data-goto="settings">Settings</a> (${esc(DATA.settings.localModel || "first model found")}); your data stays on your computer or network. Small local models can get numbers wrong, so double-check important ones. It's not medical advice: for health questions, ask your doctor or your coach.`
+      : `The coach is Claude (by Anthropic). Each question sends a short summary of your data to Anthropic and costs about 2–4 US cents on your Anthropic account. You can switch to a free local AI in <a href="#" data-goto="settings">Settings</a>. It's not medical advice: for health questions, ask your doctor or your coach.`; NUTRITION.loadFoods().then(tips, tips); if (!$c("#chat").children.length) drawChat(); } };
   drawChat();
 })();

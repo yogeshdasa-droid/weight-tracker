@@ -16,5 +16,6 @@ contextBridge.exposeInMainWorld("desktop", {
   reportReady: (info) => ipcRenderer.send("report-ready", info),
   coachAsk: (req) => ipcRenderer.invoke("coach-ask", req),
   coachStop: () => ipcRenderer.invoke("coach-stop"),
+  localModels: (url) => ipcRenderer.invoke("local-models", url),
   onCoach: (cb) => ipcRenderer.on("coach-event", (_e, ev) => cb(ev)),
 });

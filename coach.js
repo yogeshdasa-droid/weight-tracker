@@ -17,7 +17,12 @@ How to coach:
 
 let current = null; // { controller }
 
-async function ask(sender, { id, messages, context }) {
+async function ask(sender, req, settings = {}) {
+  if (settings.coachEngine === "local") return askLocal(sender, req, settings);
+  return askClaude(sender, req);
+}
+
+async function askClaude(sender, { id, messages, context }) {
   let c;
   try { c = scale.client(); }
   catch { return { ok: false, reason: "setup", message: "The coach isn't set up yet. Add an Anthropic API key in Settings." }; }
@@ -62,6 +67,81 @@ async function ask(sender, { id, messages, context }) {
   }
 }
 
+// ---------- local AI: Ollama, llama-swap, llama.cpp, LM Studio (OpenAI-style API) ----------
+const base = url => String(url || "http://localhost:11434/v1").trim().replace(/\/+$/, "");
+
+async function localModels(url) {
+  try {
+    const r = await fetch(base(url) + "/models", { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return { ok: false, message: `The server answered ${r.status}. Is this the right address?` };
+    const j = await r.json();
+    const ids = (j.data || j.models || []).map(m => m.id || m.name).filter(id => id && !/embed|rerank|whisper|tts/i.test(id));
+    return { ok: true, models: ids };
+  } catch {
+    return { ok: false, message: `Nothing answered at ${base(url)}. Is Ollama or llama-swap running?` };
+  }
+}
+
+async function askLocal(sender, { id, messages, context }, settings) {
+  const url = base(settings.localUrl);
+  let model = settings.localModel;
+  if (!model) {
+    const m = await localModels(url);
+    if (!m.ok) return { ok: false, reason: "offline", message: m.message };
+    if (!m.models.length) return { ok: false, reason: "setup", message: "The local AI server has no chat models. Pick one in Settings." };
+    model = m.models[0];
+  }
+  const controller = new AbortController();
+  current?.controller.abort();
+  current = { controller };
+  const send = (type, data) => { if (!sender.isDestroyed()) sender.send("coach-event", { id, type, ...data }); };
+  try {
+    const r = await fetch(url + "/chat/completions", {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model, stream: true, max_tokens: 900, temperature: 0.6,
+        reasoning_effort: "none",                          // Ollama: answer without a long "thinking" phase
+        chat_template_kwargs: { enable_thinking: false },  // llama.cpp / llama-swap: the same
+        messages: [
+          { role: "system", content: SYSTEM + "\n\nThe user's data (from the app, today is " + new Date().toDateString() + "):\n\n" + String(context || "").slice(0, 12000) },
+          ...messages.slice(-10).map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.text || "").slice(0, 4000) })),
+        ],
+      }),
+    });
+    if (!r.ok) {
+      const t = (await r.text().catch(() => "")).slice(0, 200);
+      return { ok: false, reason: "api", message: r.status === 404 ? `The local AI doesn't have the model "${model}". Pick another in Settings.` : `The local AI answered with an error (${r.status}). ${t}` };
+    }
+    // read the stream; hide any <think>...</think> part some models write first
+    let raw = "", shown = 0, buf = "";
+    const visible = () => raw.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "");
+    const dec = new TextDecoder();
+    for await (const chunk of r.body) {
+      buf += dec.decode(chunk, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        try { raw += JSON.parse(data).choices?.[0]?.delta?.content || ""; } catch {}
+        const v = visible();
+        if (v.length > shown) { send("text", { text: v.slice(shown) }); shown = v.length; }
+      }
+    }
+    const text = visible().trim();
+    if (!text) return { ok: false, reason: "empty", message: "The local AI didn't answer. Try again, or pick another model in Settings." };
+    return { ok: true, text };
+  } catch (err) {
+    if (controller.signal.aborted) return { ok: false, reason: "stopped", message: "" };
+    return { ok: false, reason: "offline", message: `Couldn't reach the local AI at ${url}. Is Ollama or llama-swap running?` };
+  } finally {
+    if (current?.controller === controller) current = null;
+  }
+}
+
 function stop() { current?.controller.abort(); }
 
-module.exports = { ask, stop };
+module.exports = { ask, stop, localModels };
