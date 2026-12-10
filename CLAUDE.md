@@ -1,0 +1,66 @@
+# Weight Tracker: project notes
+
+Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
+
+**Current version: 1.5.0** (2026-12-10)
+
+## Rules
+
+- **No personal data in the repo** (it's public): weights, photos, PDFs and the user's name stay in `%APPDATA%\Weight Tracker`. `.gitignore` covers `data/`, `photos/`, images and PDFs.
+- The app's text is in **English**; the user often writes in Spanish. The coach answers in the user's language.
+- Commits use the repo's GitHub noreply identity, never a personal email.
+- Don't spend the user's money on Claude API calls when testing: use a local fake server (`ANTHROPIC_BASE_URL`) or the local AI.
+
+## Tabs and files
+
+| Tab / part | Files |
+|---|---|
+| Top bar: update button, 📄 Coach report (PDF) | `index.html`, `main.js`, `report.html`, `report.js` |
+| Weight: chart with zoom, 7-day average (orange), goal forecast, BMI, waist, measurements, scale photos | `index.html` |
+| Coach: animated face, free "Today" tips, chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
+| Activity: steps, walking, water | `activity.js` |
+| Food diary: meals, goals, weekly vegetarian check, recipes | `diary.js` |
+| Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
+| Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, Excel export | `index.html`, `main.js`, `xlsx.js` |
+| Read weight from a scale photo (Claude) | `scale-reader.js` |
+| Rebuild `foods.json` from the USDA SR Legacy CSV download | `tools/make_foods.py` |
+
+- Server-side API and storage: `main.js` (custom `app://` protocol, one `weights.json` plus `photos/`).
+- The user's own foods have **negative ids** so they never clash with USDA ids.
+- Claude calls use `claude-opus-5-5` with `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`).
+- Local AI: any OpenAI-style server (Ollama `http://localhost:11434/v1`, llama-swap, llama.cpp, LM Studio). We send `reasoning_effort: "none"` and `chat_template_kwargs.enable_thinking: false`, otherwise thinking models spend the whole answer thinking.
+- Open Food Facts: `search.openfoodfacts.org` first (fast), the classic `world.openfoodfacts.org` as a fallback (often 502/503).
+
+## Run and test
+
+```
+npm install
+npm start                       # run from source
+npm run dist                    # build the installer into dist/
+```
+
+The installed app holds a single-instance lock. To test alongside it, use a separate data folder (Git Bash):
+
+```
+WT_USER_DATA="C:/temp/wt-test" npx electron . --remote-debugging-port=9333
+```
+
+Then drive it over the Chrome DevTools Protocol (`http://127.0.0.1:9333/json`). To test the main process too, add `--inspect=9334`; stubbing `dialog.showSaveDialog` there lets you test backup, restore, Excel and PDF without clicking.
+
+## Release
+
+```
+npm version minor -m "v%s"      # or patch
+git push origin main --follow-tags
+```
+
+GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its `.blockmap` to a GitHub Release (about 2 minutes). Check with `gh run list` and `gh release view vX.Y.Z`.
+
+## Ideas for next time
+
+- Read scale photos with a local vision model (free), as an option next to Claude.
+- Find the user's llama-swap server address and add it in Settings → Coach AI.
+- Spanish voice for 🔊 Speak (only English Windows voices are installed now).
+- The coach chat has only been tested with a fake Claude server and with Ollama (`qwen3.5:4b`), not with the real Claude API.
+- Open Food Facts results from the new search service often lack vitamins; the classic product endpoint has them when it's up.
+- Possible next features: weekly coach summary on Mondays, photo progress comparison, meal plans built from favourites and recipes, sync to a phone.
