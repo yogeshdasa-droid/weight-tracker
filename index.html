@@ -176,6 +176,7 @@
       <div class="row" style="margin-top:14px;align-items:center">
         <button id="openData" type="button">Open my data folder</button>
         <button id="checkUpd" type="button">Check for updates</button>
+        <span class="muted" id="updStatus"></span>
         <span class="muted" id="verInfo"></span>
       </div>
       <p class="muted" id="dataInfo" style="margin:8px 0 0"></p>
@@ -517,17 +518,31 @@ if (window.desktop) {
     $("#dataInfo").textContent = `Your data is saved in ${i.dataDir}`;
   });
   $("#openData").addEventListener("click", () => window.desktop.openDataFolder());
+  // A manual check always ends with a visible answer; automatic checks stay quiet unless there's an update.
+  let manual = false, lastState = null;
+  const updStatus = txt => { $("#updStatus").textContent = txt; };
   $("#checkUpd").addEventListener("click", async () => {
+    if (lastState === "ready") return toast("An update is already downloaded. Use “Restart to update” at the top.");
+    manual = true; updStatus("Checking…");
     const r = await window.desktop.checkUpdates();
-    if (r.state === "dev") toast("Updates only work in the installed app");
-    else if (r.state === "error") toast("Couldn't check for updates: " + r.message);
-    else toast("Checking for updates…");
+    if (r.state === "dev") { manual = false; updStatus(""); toast("Updates only work in the installed app"); }
+    else if (r.state === "error") { manual = false; updStatus("Couldn't check: " + r.message); toast("Couldn't check for updates: " + r.message); }
   });
   window.desktop.onUpdate(u => {
-    if (u.state === "downloading") showBanner(`<span>Downloading a new version${u.version ? " (" + esc(u.version) + ")" : ""}${u.percent != null ? "… " + u.percent + "%" : "…"}</span>`);
-    if (u.state === "ready") showBanner(`<span>Version ${esc(u.version)} is ready to install.</span><button class="primary" id="restartBtn">Restart to update</button>`);
-    if (u.state === "none") { banner.classList.remove("show"); }
-    if (u.state === "error") { banner.classList.remove("show"); console.warn("Update error:", u.message); }
+    lastState = u.state;
+    if (u.state === "downloading") { updStatus("Downloading update…"); showBanner(`<span>Downloading a new version${u.version ? " (" + esc(u.version) + ")" : ""}${u.percent != null ? "… " + u.percent + "%" : "…"}</span>`); }
+    if (u.state === "ready") { updStatus(`Version ${u.version} is ready to install`); showBanner(`<span>Version ${esc(u.version)} is ready to install.</span><button class="primary" id="restartBtn">Restart to update</button>`); }
+    if (u.state === "none") {
+      banner.classList.remove("show");
+      updStatus(`Up to date (checked ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`);
+      if (manual) toast("You have the latest version");
+    }
+    if (u.state === "error") {
+      banner.classList.remove("show");
+      updStatus("Last update check failed: " + u.message);
+      if (manual) toast("Couldn't check for updates: " + u.message);
+    }
+    if (u.state !== "downloading") manual = false;
   });
   banner.addEventListener("click", ev => { if (ev.target.id === "restartBtn") window.desktop.installUpdate(); });
 }

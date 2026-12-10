@@ -202,7 +202,11 @@ function setupUpdates() {
   autoUpdater.on("update-not-available", () => sendUpdate("none"));
   autoUpdater.on("download-progress", (p) => sendUpdate("downloading", { percent: Math.round(p.percent) }));
   autoUpdater.on("update-downloaded", (i) => sendUpdate("ready", { version: i.version }));
-  autoUpdater.on("error", (e) => sendUpdate("error", { message: String(e.message || e).split("\n")[0] }));
+  autoUpdater.on("error", (e) => {
+    sendUpdate("error", { message: String(e.message || e).split("\n")[0] });
+    // e.g. offline, or GitHub still serving an old release list: try again soon
+    setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 15 * 60 * 1000);
+  });
   autoUpdater.checkForUpdates().catch(() => {});
   setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 4 * 3600 * 1000);
 }
