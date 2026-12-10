@@ -220,6 +220,8 @@ ipcMain.handle("install-update", () => autoUpdater.quitAndInstall());
 ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
 
 // ---------- window ----------
+// For testing: WT_USER_DATA=<folder> runs a separate copy with its own data.
+if (process.env.WT_USER_DATA) app.setPath("userData", process.env.WT_USER_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 

@@ -39,6 +39,12 @@ npm start          # run the app from the source code
 npm run dist       # build the installer into dist/ (doesn't publish anything)
 ```
 
+Only one copy of the app can run at a time. To test while the installed app is open, give the test copy its own data folder. In Git Bash:
+
+```
+WT_USER_DATA="C:/temp/wt-test" npm start
+```
+
 | File | What it does |
 |---|---|
 | `main.js` | Desktop side: the window, saving data and photos, updates |

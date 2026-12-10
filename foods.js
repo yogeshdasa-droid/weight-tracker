@@ -43,8 +43,9 @@
 
   root.innerHTML = `
     <section class="card">
-      <h2>Vegetarian foods: what's in them</h2>
-      <p class="muted" style="margin:-6px 0 12px">Find foods high in protein, fiber, minerals or vitamins. Click any food to see all its nutrients.</p>
+      <h2 style="margin-bottom:6px">Vegetarian foods: what's in them</h2>
+      <p class="boast"><strong id="fdTotal">2,497</strong> vegetarian foods from the official USDA nutrient database</p>
+      <p class="muted" style="margin:0 0 12px">Find foods high in protein, fiber, minerals or vitamins. Click any food to see all its nutrients.</p>
       <div class="chips" id="fdQuick"></div>
       <div class="row" style="margin-top:12px">
         <label style="flex:1;min-width:200px">Search <input type="text" id="fdQ" placeholder="e.g. lentils, tofu, spinach, almonds"></label>
@@ -68,6 +69,8 @@
 
   const style = document.createElement("style");
   style.textContent = `
+    .boast { margin:0 0 6px; font-size:16px; }
+    .boast strong { color:var(--goal); font-size:20px; font-variant-numeric:tabular-nums; }
     .chips { display:flex; flex-wrap:wrap; gap:6px; }
     .chips button { border-radius:999px; padding:5px 12px; font-size:13px; }
     .chips button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -187,6 +190,7 @@
     loading = fetch("/foods.json").then(r => r.json()).then(list => {
       list.forEach(f => f.lc = f.name.toLowerCase());
       FOODS = list;
+      $f("#fdTotal").textContent = list.length.toLocaleString("en-US");
       const cats = [...new Set(list.map(f => f.cat))].sort();
       $f("#fdCat").innerHTML += cats.map(c => `<option>${esc(c)}</option>`).join("");
       render();
