@@ -1,30 +1,50 @@
 // Weight Tracker - Electron main process.
-// Serves the page and a small JSON API over the app:// scheme.
+// Serves the page and a small JSON API over the app:// scheme, and handles the
+// desktop parts: updates, tray + reminders, backups, Excel export, PDF reports,
+// and reading scale photos with Claude.
 // Data lives in the user's app-data folder, never inside the app or the repo.
-const { app, BrowserWindow, protocol, ipcMain, shell, Menu } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
+const { writeXlsx } = require("./xlsx");
+const scale = require("./scale-reader");
 
 const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp"];
-let DATA_DIR, PHOTO_DIR, DATA_FILE, win;
+let DATA_DIR, PHOTO_DIR, DATA_FILE, win, tray, quitting = false;
 
 const DEFAULT = {
   settings: {
+    name: "",
+    heightCm: null,
     startWeight: 80,
     startDate: "2026-10-01",
     goal: 65,
     scaleFolder: "",
     stepGoal: 10000,
     waterGoal: 8,
+    kcalGoal: 1800,
+    proteinGoal: 80,
+    fiberGoal: 30,
+    reminderOn: false,
+    reminderTime: "08:00",
+    trayOn: false,
+    startWithWindows: false,
   },
   entries: [],
   activity: [],
+  measures: [],
+  diary: [],
+  recipes: [],
+  favorites: [],
   ignored: [],
 };
+const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json"]);
+const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -32,11 +52,10 @@ protocol.registerSchemesAsPrivileged([
 
 // ---------- storage ----------
 const id = () => crypto.randomBytes(5).toString("hex");
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s));
 function load() {
-  if (!fs.existsSync(DATA_FILE)) return structuredClone(DEFAULT);
-  const d = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
-  d.ignored ||= [];
-  d.activity ||= [];
+  const d = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) : structuredClone(DEFAULT);
+  for (const k of Object.keys(DEFAULT)) if (k !== "settings") d[k] ||= [];
   d.settings = { ...DEFAULT.settings, ...d.settings };
   return d;
 }
@@ -46,9 +65,12 @@ function save(d) {
   fs.writeFileSync(tmp, JSON.stringify(d, null, 2));
   fs.renameSync(tmp, DATA_FILE);
 }
-function sortEntries(d) {
+function sortAll(d) {
   const k = (e) => e.date + " " + (e.time || "12:00");
   d.entries.sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
+  d.activity.sort((a, b) => (a.date < b.date ? -1 : 1));
+  d.measures.sort((a, b) => (a.date < b.date ? -1 : 1));
+  d.diary.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
 function savePhoto(dataUrl, date) {
@@ -74,31 +96,50 @@ function guessDateTime(full) {
   }
   const t = fs.statSync(full).mtime;
   const pad = (n) => String(n).padStart(2, "0");
-  return {
-    date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`,
-    time: `${pad(t.getHours())}:${pad(t.getMinutes())}`,
-  };
+  return { date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}` };
 }
+
+const num = (v, min, max, label, round = 2) => {
+  if (v === "" || v == null) return null;
+  const n = parseFloat(v);
+  if (!(n >= min && n <= max)) throw new Error(`${label} looks wrong`);
+  return Math.round(n * 10 ** round) / 10 ** round;
+};
 
 function cleanEntry(b, old = {}) {
   const e = { ...old };
-  if ("date" in b) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date)) throw new Error("date is not valid");
-    e.date = b.date;
-  }
+  if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); e.date = b.date; }
   if ("time" in b) e.time = String(b.time || "").slice(0, 5);
-  if ("weight" in b) {
-    const w = parseFloat(b.weight);
-    if (!(w >= 20 && w <= 400)) throw new Error("weight looks wrong");
-    e.weight = Math.round(w * 100) / 100;
-  }
+  if ("weight" in b) { e.weight = num(b.weight, 20, 400, "weight"); if (e.weight == null) throw new Error("weight is required"); }
   if ("note" in b) e.note = String(b.note || "").slice(0, 500);
   return e;
 }
+function cleanDiary(b, old = {}) {
+  const e = { ...old };
+  if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); e.date = b.date; }
+  if ("meal" in b) { if (!["breakfast", "lunch", "dinner", "snacks"].includes(b.meal)) throw new Error("meal is not valid"); e.meal = b.meal; }
+  if ("kind" in b) { if (!["food", "recipe"].includes(b.kind)) throw new Error("kind is not valid"); e.kind = b.kind; }
+  if ("ref" in b) e.ref = b.kind === "recipe" || e.kind === "recipe" ? String(b.ref) : parseInt(b.ref, 10);
+  if ("grams" in b) e.grams = num(b.grams, 0.1, 5000, "amount", 1);
+  if ("servings" in b) e.servings = num(b.servings, 0.05, 50, "servings", 2);
+  if ("label" in b) e.label = String(b.label || "").slice(0, 80);
+  if ("name" in b) e.name = String(b.name || "").slice(0, 200);
+  return e;
+}
+function cleanRecipe(b, old = {}) {
+  const r = { ...old };
+  if ("name" in b) { r.name = String(b.name || "").trim().slice(0, 120); if (!r.name) throw new Error("give the recipe a name"); }
+  if ("servings" in b) r.servings = num(b.servings, 1, 100, "servings", 1) || 1;
+  if ("items" in b) {
+    if (!Array.isArray(b.items) || !b.items.length) throw new Error("add at least one ingredient");
+    r.items = b.items.map((i) => ({ foodId: parseInt(i.foodId, 10), grams: num(i.grams, 0.1, 10000, "ingredient amount", 1) }));
+  }
+  if ("note" in b) r.note = String(b.note || "").slice(0, 500);
+  return r;
+}
 
 // ---------- API ----------
-const json = (obj, status = 200) =>
-  new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
+const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 function file(p) {
   if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return json({ error: "not found" }, 404);
@@ -109,12 +150,13 @@ async function handle(req) {
   const url = new URL(req.url);
   const p = decodeURIComponent(url.pathname);
   const m = req.method;
+  const last = path.basename(p);
   try {
     if (m === "GET") {
       if (p === "/") return file(path.join(__dirname, "index.html"));
       if (APP_FILES.has(p.slice(1))) return file(path.join(__dirname, p.slice(1)));
-      if (p.startsWith("/photos/")) return file(path.join(PHOTO_DIR, path.basename(p)));
-      if (p.startsWith("/source/")) return file(path.join(load().settings.scaleFolder || "", path.basename(p)));
+      if (p.startsWith("/photos/")) return file(path.join(PHOTO_DIR, last));
+      if (p.startsWith("/source/")) return file(path.join(load().settings.scaleFolder || "", last));
       if (p === "/api/data") return json(load());
       if (p === "/api/scan") {
         const d = load();
@@ -132,7 +174,9 @@ async function handle(req) {
 
     const b = m === "DELETE" ? {} : await req.json();
     const d = load();
+    const find = (list) => { const x = list.find((e) => e.id === last); if (!x) throw Object.assign(new Error("not found"), { status: 404 }); return x; };
 
+    // weigh-ins
     if (m === "POST" && p === "/api/entries") {
       const e = cleanEntry(b);
       if (e.weight == null || !e.date) throw new Error("date and weight are required");
@@ -148,59 +192,102 @@ async function handle(req) {
       d.entries.push(e);
     } else if (m === "POST" && p === "/api/ignore") {
       d.ignored.push(path.basename(b.file));
-    } else if (m === "PUT" && p === "/api/settings") {
-      for (const k of ["startWeight", "goal", "stepGoal", "waterGoal"]) if (b[k] !== "" && b[k] != null) d.settings[k] = parseFloat(b[k]);
-      for (const k of ["startDate", "scaleFolder"]) if (k in b) d.settings[k] = String(b[k]);
     } else if (m === "PUT" && p.startsWith("/api/entries/")) {
-      const e = d.entries.find((x) => x.id === path.basename(p));
-      if (!e) return json({ error: "entry not found" }, 404);
+      const e = find(d.entries);
       Object.assign(e, cleanEntry(b, e));
       if (b.photoData) e.photo = savePhoto(b.photoData, e.date);
-    } else if (m === "PUT" && p.startsWith("/api/activity/")) {
-      // one activity record per day: create or replace
-      const date = path.basename(p);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error("date is not valid");
-      const num = (v, max) => {
-        if (v === "" || v == null) return null;
-        const n = Math.round(parseFloat(v));
-        if (!(n >= 0 && n <= max)) throw new Error("a number looks wrong");
-        return n;
-      };
-      const a = { date, steps: num(b.steps, 200000), walkMin: num(b.walkMin, 1440), water: num(b.water, 50), note: String(b.note || "").slice(0, 300) };
-      if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
-      if (b.oldDate && b.oldDate !== date) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
-      d.activity = d.activity.filter((x) => x.date !== date).concat(a);
-    } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
-      d.activity = d.activity.filter((x) => x.date !== path.basename(p));
     } else if (m === "DELETE" && p.startsWith("/api/entries/")) {
-      const eid = path.basename(p);
-      for (const e of d.entries.filter((x) => x.id === eid)) {
+      for (const e of d.entries.filter((x) => x.id === last)) {
         if (e.source) d.ignored.push(e.source); // don't offer a deleted import again
         if (e.photo) fs.rmSync(path.join(PHOTO_DIR, path.basename(e.photo)), { force: true });
       }
-      d.entries = d.entries.filter((x) => x.id !== eid);
+      d.entries = d.entries.filter((x) => x.id !== last);
+
+    // settings
+    } else if (m === "PUT" && p === "/api/settings") {
+      for (const k of NUM_SETTINGS) if (k in b) d.settings[k] = b[k] === "" || b[k] == null ? null : parseFloat(b[k]);
+      for (const k of STR_SETTINGS) if (k in b) d.settings[k] = String(b[k]).slice(0, 300);
+      for (const k of BOOL_SETTINGS) if (k in b) d.settings[k] = !!b[k];
+      if (d.settings.reminderOn) d.settings.trayOn = true; // reminders need the app running in the tray
+      setImmediate(() => applyDesktopSettings(d.settings));
+
+    // activity: one record per day
+    } else if (m === "PUT" && p.startsWith("/api/activity/")) {
+      if (!isDate(last)) throw new Error("date is not valid");
+      const n = (v, max) => (v === "" || v == null ? null : Math.round(num(v, 0, max, "a number")));
+      const a = { date: last, steps: n(b.steps, 200000), walkMin: n(b.walkMin, 1440), water: n(b.water, 50), note: String(b.note || "").slice(0, 300) };
+      if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
+      if (b.oldDate && b.oldDate !== last) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
+      d.activity = d.activity.filter((x) => x.date !== last).concat(a);
+    } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
+      d.activity = d.activity.filter((x) => x.date !== last);
+
+    // body measurements: one record per day
+    } else if (m === "PUT" && p.startsWith("/api/measures/")) {
+      if (!isDate(last)) throw new Error("date is not valid");
+      const r = { date: last, waist: num(b.waist, 30, 250, "waist", 1), hips: num(b.hips, 30, 250, "hips", 1), chest: num(b.chest, 30, 250, "chest", 1), note: String(b.note || "").slice(0, 300) };
+      if (r.waist == null && r.hips == null && r.chest == null) throw new Error("enter at least one measurement");
+      if (b.oldDate && b.oldDate !== last) d.measures = d.measures.filter((x) => x.date !== b.oldDate);
+      d.measures = d.measures.filter((x) => x.date !== last).concat(r);
+    } else if (m === "DELETE" && p.startsWith("/api/measures/")) {
+      d.measures = d.measures.filter((x) => x.date !== last);
+
+    // food diary
+    } else if (m === "POST" && p === "/api/diary") {
+      const e = cleanDiary(b);
+      if (!e.date || !e.meal || !e.kind || e.ref == null) throw new Error("missing food details");
+      if (e.kind === "food" && !e.grams) throw new Error("enter an amount");
+      if (e.kind === "recipe" && !e.servings) throw new Error("enter servings");
+      e.id = id();
+      d.diary.push(e);
+    } else if (m === "PUT" && p.startsWith("/api/diary/")) {
+      const e = find(d.diary);
+      Object.assign(e, cleanDiary(b, e));
+    } else if (m === "DELETE" && p.startsWith("/api/diary/")) {
+      d.diary = d.diary.filter((x) => x.id !== last);
+
+    // recipes
+    } else if (m === "POST" && p === "/api/recipes") {
+      const r = cleanRecipe(b);
+      if (!r.name || !r.items) throw new Error("a recipe needs a name and ingredients");
+      r.id = id();
+      d.recipes.push(r);
+    } else if (m === "PUT" && p.startsWith("/api/recipes/")) {
+      const r = find(d.recipes);
+      Object.assign(r, cleanRecipe(b, r));
+    } else if (m === "DELETE" && p.startsWith("/api/recipes/")) {
+      if (d.diary.some((x) => x.kind === "recipe" && x.ref === last)) throw new Error("This recipe is in your food diary. Remove it from the diary first.");
+      d.recipes = d.recipes.filter((x) => x.id !== last);
+
+    // favourite foods
+    } else if (m === "PUT" && p === "/api/favorites") {
+      const fid = parseInt(b.id, 10);
+      d.favorites = d.favorites.filter((x) => x !== fid);
+      if (b.on) d.favorites.push(fid);
     } else {
       return json({ error: "not found" }, 404);
     }
-    sortEntries(d);
-    d.activity.sort((a, b) => (a.date < b.date ? -1 : 1));
+    sortAll(d);
     save(d);
     return json(d);
   } catch (err) {
-    return json({ error: err.message }, 400);
+    return json({ error: err.message }, err.status || 400);
   }
 }
 
 // ---------- updates ----------
+let updateState = { state: "idle" };
 function sendUpdate(state, info = {}) {
-  win?.webContents.send("update", { state, ...info });
+  updateState = { state, ...info };
+  win?.webContents.send("update", updateState);
 }
 function setupUpdates() {
   if (!app.isPackaged) return; // updates only work in the installed app
   autoUpdater.autoDownload = true;
-  autoUpdater.on("update-available", (i) => sendUpdate("downloading", { version: i.version }));
+  autoUpdater.on("checking-for-update", () => sendUpdate("checking"));
+  autoUpdater.on("update-available", (i) => sendUpdate("downloading", { version: i.version, percent: 0 }));
   autoUpdater.on("update-not-available", () => sendUpdate("none"));
-  autoUpdater.on("download-progress", (p) => sendUpdate("downloading", { percent: Math.round(p.percent) }));
+  autoUpdater.on("download-progress", (p) => sendUpdate("downloading", { version: updateState.version, percent: Math.round(p.percent) }));
   autoUpdater.on("update-downloaded", (i) => sendUpdate("ready", { version: i.version }));
   autoUpdater.on("error", (e) => {
     sendUpdate("error", { message: String(e.message || e).split("\n")[0] });
@@ -210,31 +297,150 @@ function setupUpdates() {
   autoUpdater.checkForUpdates().catch(() => {});
   setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 4 * 3600 * 1000);
 }
-ipcMain.handle("app-info", () => ({ version: app.getVersion(), packaged: app.isPackaged, dataDir: DATA_DIR }));
+ipcMain.handle("app-info", () => ({ version: app.getVersion(), packaged: app.isPackaged, dataDir: DATA_DIR, hasApiKey: scale.hasSavedKey(), update: updateState }));
 ipcMain.handle("check-updates", async () => {
   if (!app.isPackaged) return { state: "dev" };
+  if (updateState.state === "ready" || updateState.state === "downloading") return updateState;
   try { await autoUpdater.checkForUpdates(); return { state: "checking" }; }
   catch (e) { return { state: "error", message: e.message }; }
 });
-ipcMain.handle("install-update", () => autoUpdater.quitAndInstall());
+ipcMain.handle("install-update", () => { quitting = true; autoUpdater.quitAndInstall(); });
 ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
+
+// ---------- scale photo reading (Claude) ----------
+ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
+ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
+ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
+
+// ---------- backup, restore, Excel export ----------
+const stamp = () => new Date().toISOString().slice(0, 10);
+function backupObject() {
+  const photos = {};
+  if (fs.existsSync(PHOTO_DIR)) for (const f of fs.readdirSync(PHOTO_DIR)) photos[f] = fs.readFileSync(path.join(PHOTO_DIR, f)).toString("base64");
+  return { app: "weight-tracker", format: 1, version: app.getVersion(), createdAt: new Date().toISOString(), data: load(), photos };
+}
+ipcMain.handle("backup", async () => {
+  const r = await dialog.showSaveDialog(win, {
+    title: "Save a backup", defaultPath: path.join(app.getPath("documents"), `Weight Tracker backup ${stamp()}.wtbackup`),
+    filters: [{ name: "Weight Tracker backup", extensions: ["wtbackup"] }],
+  });
+  if (r.canceled) return { ok: false };
+  fs.writeFileSync(r.filePath, JSON.stringify(backupObject()));
+  return { ok: true, path: r.filePath };
+});
+ipcMain.handle("restore", async () => {
+  const r = await dialog.showOpenDialog(win, { title: "Restore a backup", properties: ["openFile"], filters: [{ name: "Weight Tracker backup", extensions: ["wtbackup"] }] });
+  if (r.canceled) return { ok: false };
+  let b;
+  try { b = JSON.parse(fs.readFileSync(r.filePaths[0], "utf8")); } catch { throw new Error("That file isn't a Weight Tracker backup"); }
+  if (b.app !== "weight-tracker" || !b.data?.settings) throw new Error("That file isn't a Weight Tracker backup");
+  const n = b.data.entries?.length || 0;
+  const ok = await dialog.showMessageBox(win, {
+    type: "warning", buttons: ["Replace my data", "Cancel"], defaultId: 1, cancelId: 1,
+    message: "Replace your current data with this backup?",
+    detail: `The backup is from ${String(b.createdAt).slice(0, 10)} and has ${n} weigh-ins. Your current data is saved first in the "backups" folder inside your data folder, so you can go back.`,
+  });
+  if (ok.response !== 0) return { ok: false };
+  const safety = path.join(DATA_DIR, "backups");
+  fs.mkdirSync(safety, { recursive: true });
+  fs.writeFileSync(path.join(safety, `before-restore-${Date.now()}.wtbackup`), JSON.stringify(backupObject()));
+  fs.mkdirSync(PHOTO_DIR, { recursive: true });
+  for (const [name, b64] of Object.entries(b.photos || {})) fs.writeFileSync(path.join(PHOTO_DIR, path.basename(name)), Buffer.from(b64, "base64"));
+  save(b.data);
+  return { ok: true };
+});
+ipcMain.handle("export-excel", async (_e, sheets) => {
+  const r = await dialog.showSaveDialog(win, {
+    title: "Export to Excel", defaultPath: path.join(app.getPath("documents"), `Weight Tracker ${stamp()}.xlsx`),
+    filters: [{ name: "Excel workbook", extensions: ["xlsx"] }],
+  });
+  if (r.canceled) return { ok: false };
+  fs.writeFileSync(r.filePath, writeXlsx(sheets));
+  shell.openPath(r.filePath);
+  return { ok: true, path: r.filePath };
+});
+
+// ---------- coach report (PDF) ----------
+let reportWaiter = null;
+ipcMain.on("report-ready", (_e, info) => reportWaiter?.(info));
+ipcMain.handle("make-report", async (_e, params) => {
+  const r = await dialog.showSaveDialog(win, {
+    title: "Save the progress report",
+    defaultPath: path.join(app.getPath("documents"), `Progress report ${params.to || stamp()}.pdf`),
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (r.canceled) return { ok: false };
+  const rw = new BrowserWindow({ show: false, width: 900, height: 1200, webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true } });
+  try {
+    const ready = new Promise((res, rej) => { reportWaiter = res; setTimeout(() => rej(new Error("The report took too long to build")), 20000); });
+    await rw.loadURL("app://local/report.html#" + encodeURIComponent(JSON.stringify(params)));
+    const info = await ready;
+    if (info?.error) throw new Error(info.error);
+    const pdf = await rw.webContents.printToPDF({ pageSize: "A4", printBackground: true, margins: { marginType: "custom", top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 } });
+    fs.writeFileSync(r.filePath, pdf);
+    shell.openPath(r.filePath);
+    return { ok: true, path: r.filePath };
+  } finally {
+    reportWaiter = null;
+    rw.destroy();
+  }
+});
+
+// ---------- tray, start with Windows, reminders ----------
+function showWindow() { if (!win) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+function applyDesktopSettings(s) {
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!s.startWithWindows, args: ["--hidden"] });
+  if (s.trayOn && !tray) {
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 }));
+    tray.setToolTip("Weight Tracker");
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: "Open Weight Tracker", click: showWindow },
+      { type: "separator" },
+      { label: "Quit", click: () => { quitting = true; app.quit(); } },
+    ]));
+    tray.on("click", showWindow);
+  } else if (!s.trayOn && tray) { tray.destroy(); tray = null; }
+}
+let remindedOn = "";
+function checkReminder() {
+  const d = load(), s = d.settings;
+  if (!s.reminderOn || !Notification.isSupported()) return;
+  const now = new Date(), today = now.toLocaleDateString("en-CA");
+  const hm = now.toTimeString().slice(0, 5);
+  if (remindedOn === today || hm < (s.reminderTime || "08:00")) return;
+  remindedOn = today;
+  const weighed = d.entries.some((e) => e.date === today);
+  const logged = d.activity.some((a) => a.date === today);
+  if (weighed && logged) return;
+  const n = new Notification({
+    title: "Weight Tracker",
+    body: !weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps and water.",
+    icon: path.join(__dirname, "build", "icon.png"),
+  });
+  n.on("click", showWindow);
+  n.show();
+}
 
 // ---------- window ----------
 // For testing: WT_USER_DATA=<folder> runs a separate copy with its own data.
 if (process.env.WT_USER_DATA) app.setPath("userData", process.env.WT_USER_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on("second-instance", showWindow);
 
 app.whenReady().then(() => {
+  app.setAppUserModelId("com.yogeshdasa.weighttracker"); // needed for Windows notifications
   DATA_DIR = app.getPath("userData");
   PHOTO_DIR = path.join(DATA_DIR, "photos");
   DATA_FILE = path.join(DATA_DIR, "weights.json");
   if (!fs.existsSync(DATA_FILE)) save(DEFAULT);
+  scale.init(DATA_DIR);
 
   protocol.handle("app", handle);
   Menu.setApplicationMenu(null);
+  const settings = load().settings;
+  const startHidden = process.argv.includes("--hidden") && settings.trayOn;
   win = new BrowserWindow({
-    width: 1120, height: 900, minWidth: 420,
+    width: 1180, height: 920, minWidth: 420, show: !startHidden,
     title: "Weight Tracker",
     icon: path.join(__dirname, "build", "icon.png"),
     backgroundColor: "#111214",
@@ -242,7 +448,15 @@ app.whenReady().then(() => {
   });
   // links open in the normal browser, not inside the app
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
+  // with the tray on, closing the window keeps the app running for reminders
+  win.on("close", (e) => {
+    if (!quitting && tray) { e.preventDefault(); win.hide(); }
+  });
   win.loadURL("app://local/index.html");
   win.webContents.once("did-finish-load", setupUpdates);
+  applyDesktopSettings(settings);
+  setInterval(checkReminder, 60 * 1000);
+  setTimeout(checkReminder, 15 * 1000);
 });
-app.on("window-all-closed", () => app.quit());
+app.on("before-quit", () => { quitting = true; });
+app.on("window-all-closed", () => { if (!tray) app.quit(); });

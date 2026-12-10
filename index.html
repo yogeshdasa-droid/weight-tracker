@@ -14,9 +14,15 @@
     --text-secondary: #666666;
     --grid: #ececec;
     --series-1: #257de0;
+    --series-2: #f47230;
     --goal: #008a17;
     --accent: #257de0;
     --danger: #c62828;
+    /* status colours: always shown with an icon and a label */
+    --status-good: #0aac23;
+    --status-warning: #fbb315;
+    --status-serious: #f18a59;
+    --status-critical: #dc3c3d;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -28,33 +34,38 @@
       --text-secondary: #9c9c9c;
       --grid: #2a2a2a;
       --series-1: #338ced;
+      --series-2: #e76624;
       --goal: #0aac23;
       --accent: #338ced;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text-primary); }
-  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 60px; }
-  h1 { font-size: 24px; margin: 0 0 4px; }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 16px 60px; }
+  h1 { font-size: 22px; margin: 0; }
   h2 { font-size: 17px; margin: 0 0 12px; }
-  .sub { color: var(--text-secondary); margin: 0 0 20px; }
+  h3 { font-size: 19px; margin: 0 0 2px; }
+  h4 { margin: 16px 0 6px; font-size: 13px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+  .sub { color: var(--text-secondary); margin: 0 0 16px; }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
   .stat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
   .stat .k { color: var(--text-secondary); font-size: 13px; }
-  .stat .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .stat .s { color: var(--text-secondary); font-size: 12.5px; }
   .bar { height: 8px; background: var(--grid); border-radius: 4px; margin-top: 8px; overflow: hidden; }
   .bar > div { height: 100%; background: var(--goal); border-radius: 4px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
   .row > label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); }
-  input, button, select { font: inherit; color: var(--text-primary); }
-  input[type=text], input[type=number], input[type=date], input[type=time] {
+  label.check { display: flex; flex-direction: row !important; align-items: center; gap: 6px !important; color: var(--text-primary) !important; font-size: 14px !important; }
+  input, button, select, textarea { font: inherit; color: var(--text-primary); }
+  input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], select, textarea {
     background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; min-width: 0;
   }
   input[type=number] { width: 110px; }
   button { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-  button:hover { border-color: var(--accent); }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.link { border: none; background: none; padding: 4px 6px; color: var(--text-secondary); }
   button.link:hover { color: var(--accent); }
@@ -63,11 +74,13 @@
   .seg button { border: none; border-radius: 0; padding: 5px 12px; }
   .seg button.on { background: var(--accent); color: #fff; }
   .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-  #chart { position: relative; }
+  #chart, #wsChart { position: relative; }
   #chart svg { display: block; width: 100%; height: 320px; }
   #tip, .tipbox { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
-         border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+         border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
   #tip img, .tipbox img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); margin-top: 6px; align-items: center; }
+  .legend .sw { display: inline-block; vertical-align: middle; margin-right: 6px; }
   .drop { border: 2px dashed var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text-secondary); cursor: pointer; font-size: 13px; display: flex; align-items: center; gap: 10px; min-height: 58px; }
   .drop.over { border-color: var(--accent); }
   .drop img { height: 48px; border-radius: 6px; }
@@ -77,53 +90,110 @@
   td.num { text-align: right; } th.num { text-align: right; }
   .thumb { width: 54px; height: 40px; object-fit: cover; border-radius: 6px; cursor: zoom-in; display: block; }
   .down { color: var(--goal); } .up { color: var(--text-secondary); }
-  .imports { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+  .imports { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
   .imp { border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
   .imp img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; cursor: zoom-in; }
   .imp .row input[type=number] { width: 80px; }
   .imp .fn { font-size: 11.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 30; cursor: zoom-out; }
   #lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 8px; }
   #lightbox .cap { position: absolute; bottom: 18px; color: #fff; font-size: 15px; }
-  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 9px 16px; border-radius: 8px; display: none; z-index: 20; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 9px 16px; border-radius: 8px; display: none; z-index: 40; max-width: 80vw; }
   details summary { cursor: pointer; font-weight: 600; }
   .muted { color: var(--text-secondary); font-size: 13px; }
-  .banner { display: none; align-items: center; gap: 12px; justify-content: space-between; background: var(--surface-1);
-            border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
-  .banner.show { display: flex; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 10px 0 18px; }
-  .tabs button { border: none; background: none; border-radius: 0; padding: 9px 16px; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+  /* top bar: title, tabs, report and update buttons always in view */
+  .top { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-top: 14px; margin-bottom: 18px; }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  #updBtn.ready { background: var(--status-good); border-color: var(--status-good); color: #fff; font-weight: 600; }
+  #updBtn.busy { cursor: default; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-top: 8px; overflow-x: auto; }
+  .tabs button { border: none; background: none; border-radius: 0; padding: 9px 14px; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; white-space: nowrap; }
   .tabs button.on { color: var(--text-primary); border-bottom-color: var(--accent); }
   .tabs button:hover { color: var(--text-primary); }
   .tab[hidden] { display: none; }
+  /* shared: foods, diary, dialogs */
+  .boast { margin: 0 0 6px; font-size: 16px; }
+  .boast strong { color: var(--goal); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+  .chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  table.foods tbody tr { cursor: pointer; }
+  table.foods tbody tr:hover td { background: var(--bg); }
+  .fname b { font-weight: 600; } .fname .muted { display: block; font-size: 12px; }
+  .star { border: none; background: none; padding: 0 4px; font-size: 18px; line-height: 1; color: var(--text-secondary); }
+  .star.on { color: var(--status-warning); }
+  .dvbar { display: inline-block; width: 60px; height: 6px; background: var(--grid); border-radius: 3px; vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .dvbar > i { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; z-index: 20; overflow: auto; padding: 30px 12px; }
+  .overlay.show { display: flex; }
+  .sheet { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; max-width: 760px; width: 100%; padding: 20px; }
+  .sheet table td { padding: 5px 6px; }
+  .ncols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 24px; }
+  .goalbars { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+  .gb-top { display: flex; justify-content: space-between; font-size: 14px; gap: 8px; }
+  .gb-sub { margin-top: 4px; font-size: 12px; }
+  .goalbars .bar > div { background: var(--series-1); }
+  .meals { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 0 18px; }
+  .meal table td { padding: 6px 4px; }
+  .pk-list { max-height: 320px; overflow: auto; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; }
+  .pk-head { font-size: 12px; color: var(--text-secondary); padding: 8px 10px 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .pk-item { display: block; width: 100%; text-align: left; border: none; border-top: 1px solid var(--border); border-radius: 0; padding: 8px 10px; background: none; }
+  .pk-item:hover { background: var(--bg); }
+  .pk-item .muted { display: block; font-size: 12px; }
+  .chosen-name { font-size: 16px; margin: 6px 0 10px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+  .status .ico { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #111; font-size: 11px; font-weight: 800; }
+  .status.good .ico { background: var(--status-good); color: #fff; }
+  .status.warning .ico { background: var(--status-warning); }
+  .status.critical .ico { background: var(--status-critical); color: #fff; }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 0 18px; }
+  .hint { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
-  <div id="updBanner" class="banner"></div>
-  <h1>Weight Tracker</h1>
-  <nav class="tabs" id="tabs">
-    <button data-tab="weight" class="on">Weight</button>
-    <button data-tab="activity">Activity</button>
-    <button data-tab="foods">Foods</button>
-  </nav>
+  <header class="top">
+    <div class="top-row">
+      <h1>Weight Tracker</h1>
+      <div class="top-actions">
+        <button id="reportBtn" title="Make a PDF progress report for your coach">📄 Coach report</button>
+        <button id="updBtn" title="Check for a new version">Check for updates</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="weight" class="on">Weight</button>
+      <button data-tab="activity">Activity</button>
+      <button data-tab="diary">Food diary</button>
+      <button data-tab="foods">Foods</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <!-- ================= WEIGHT ================= -->
   <div id="tab-weight" class="tab">
   <p class="sub" id="subtitle"></p>
-
   <div class="stats" id="stats"></div>
 
   <section class="card">
     <div class="chart-head">
       <h2 style="margin:0">Weight over time (kg)</h2>
       <div class="row" style="align-items:center;gap:8px">
-      <button id="resetZoom" hidden>Reset zoom</button>
-      <div class="seg" id="range">
-        <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="0" class="on">All</button>
-      </div>
+        <button id="resetZoom" hidden>Reset zoom</button>
+        <div class="seg" id="range">
+          <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="0" class="on">All</button>
+        </div>
       </div>
     </div>
+    <div class="row" style="gap:16px;margin-bottom:4px">
+      <label class="check"><input type="checkbox" id="optTrend" checked> 7-day average</label>
+      <label class="check"><input type="checkbox" id="optForecast" checked> Goal forecast</label>
+      <label class="check"><input type="checkbox" id="optDaily"> One dot per day (morning)</label>
+    </div>
     <div id="chart"><div id="tip"></div></div>
-    <p class="muted" style="margin:6px 0 0">Dashed green line: goal. Hover a point to see the reading and its photo. <strong>Zoom:</strong> drag across the chart or scroll the mouse wheel. Double-click to zoom out.</p>
+    <div class="legend" id="legend"></div>
+    <p class="muted" style="margin:6px 0 0"><strong>Zoom:</strong> drag across the chart or scroll the mouse wheel. Double-click to zoom out. Click a dot with a photo to open it.</p>
   </section>
 
   <section class="card">
@@ -135,18 +205,23 @@
       <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
       <label style="flex-basis:100%">Scale photo (optional)
         <div class="drop" id="drop" tabindex="0">
-          <span id="dropText">Click, drag a photo here, or paste one (Ctrl+V)</span>
+          <span>Click, drag a photo here, or paste one (Ctrl+V)</span>
         </div>
         <input type="file" id="file" accept="image/*" hidden>
       </label>
       <button class="primary" type="submit">Save weigh-in</button>
+      <button type="button" id="readPhotoBtn" hidden>✨ Read weight from photo</button>
+      <span class="muted" id="readPhotoMsg"></span>
     </form>
   </section>
 
   <section class="card">
     <div class="chart-head">
       <h2 style="margin:0">Import from your scale photos folder</h2>
-      <button id="scanBtn">Check folder for new photos</button>
+      <div class="row" style="gap:8px">
+        <button id="readAllBtn" hidden>✨ Read all weights</button>
+        <button id="scanBtn">Check folder for new photos</button>
+      </div>
     </div>
     <p class="muted" id="folderInfo" style="margin:6px 0 0"></p>
     <div class="imports" id="imports"></div>
@@ -158,56 +233,154 @@
       <thead><tr><th>Date</th><th>Time</th><th class="num">Weight</th><th class="num">Change</th><th>Photo</th><th>Note</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
+    <div style="text-align:center;margin-top:8px"><button id="moreRows" hidden>Show all</button></div>
   </section>
-
-  </div>
-  <div id="tab-activity" class="tab" hidden></div>
-  <div id="tab-foods" class="tab" hidden></div>
 
   <section class="card">
-    <details>
-      <summary>Settings</summary>
-      <form id="setForm" class="row" style="margin-top:12px">
-        <label>Starting weight (kg) <input type="number" name="startWeight" step="0.1"></label>
-        <label>Start date <input type="date" name="startDate"></label>
-        <label>Goal (kg) <input type="number" name="goal" step="0.1"></label>
-        <label>Daily step goal <input type="number" name="stepGoal" step="500"></label>
-        <label>Water goal (glasses) <input type="number" name="waterGoal" step="1"></label>
-        <label style="flex:1;min-width:280px">Scale photos folder <input type="text" name="scaleFolder"></label>
-        <button type="submit">Save settings</button>
-      </form>
-      <div class="row" style="margin-top:14px;align-items:center">
-        <button id="openData" type="button">Open my data folder</button>
-        <button id="checkUpd" type="button">Check for updates</button>
-        <span class="muted" id="updStatus"></span>
-        <span class="muted" id="verInfo"></span>
-      </div>
-      <p class="muted" id="dataInfo" style="margin:8px 0 0"></p>
-    </details>
+    <div class="chart-head"><h2 style="margin:0">Body measurements</h2></div>
+    <p class="muted" style="margin:0 0 12px">Near your goal, the scale moves slowly but your waist keeps shrinking. Measure around your belly button, in the morning, every week or two.</p>
+    <form id="msForm" class="row">
+      <label>Date <input type="date" name="date" required></label>
+      <label>Waist (cm) <input type="number" name="waist" step="0.1" min="30" max="250" placeholder="84"></label>
+      <label>Hips (cm) <input type="number" name="hips" step="0.1" min="30" max="250"></label>
+      <label>Chest (cm) <input type="number" name="chest" step="0.1" min="30" max="250"></label>
+      <label style="flex:1;min-width:140px">Note <input type="text" name="note" placeholder="optional"></label>
+      <input type="hidden" name="oldDate">
+      <button class="primary" type="submit" id="msSave">Save</button>
+    </form>
+    <div id="wsChart" style="margin-top:14px"></div>
+    <table style="margin-top:8px"><thead><tr><th>Date</th><th class="num">Waist</th><th class="num">Change</th><th class="num">Hips</th><th class="num">Chest</th><th>Note</th><th></th></tr></thead><tbody id="msRows"></tbody></table>
   </section>
+  </div>
+
+  <div id="tab-activity" class="tab" hidden></div>
+  <div id="tab-diary" class="tab" hidden></div>
+  <div id="tab-foods" class="tab" hidden></div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div id="tab-settings" class="tab" hidden>
+    <form id="setForm">
+    <div class="settings-grid">
+      <section class="card">
+        <h2>You</h2>
+        <div class="row">
+          <label style="flex:1;min-width:180px">Your name (for reports) <input type="text" name="name"></label>
+          <label>Height (cm) <input type="number" name="heightCm" step="0.5" min="100" max="250"></label>
+        </div>
+        <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
+      </section>
+      <section class="card">
+        <h2>Weight goal</h2>
+        <div class="row">
+          <label>Starting weight (kg) <input type="number" name="startWeight" step="0.1"></label>
+          <label>Start date <input type="date" name="startDate"></label>
+          <label>Goal (kg) <input type="number" name="goal" step="0.1"></label>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Daily goals</h2>
+        <div class="row">
+          <label>Steps <input type="number" name="stepGoal" step="500"></label>
+          <label>Water (glasses) <input type="number" name="waterGoal" step="1"></label>
+          <label>Calories (kcal) <input type="number" name="kcalGoal" step="50"></label>
+          <label>Protein (g) <input type="number" name="proteinGoal" step="5"></label>
+          <label>Fiber (g) <input type="number" name="fiberGoal" step="1"></label>
+        </div>
+        <p class="hint">Not sure what to aim for? Ask your coach; these are starting points.</p>
+      </section>
+      <section class="card">
+        <h2>Scale photos folder</h2>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
+        <p class="hint">"Check folder for new photos" on the Weight tab looks here.</p>
+      </section>
+      <section class="card">
+        <h2>Reminders</h2>
+        <label class="check"><input type="checkbox" name="reminderOn"> Remind me every day at <input type="time" name="reminderTime" style="margin-left:6px"></label>
+        <p class="hint">Shows a Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the system tray (next to the clock) when you close the window.</p>
+        <label class="check"><input type="checkbox" name="trayOn"> Keep running in the tray when I close the window</label>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="startWithWindows"> Start with Windows (in the tray)</label>
+      </section>
+    </div>
+    <div style="margin:-6px 0 18px"><button class="primary" type="submit">Save settings</button> <span class="muted" id="setSaved"></span></div>
+    </form>
+
+    <div class="settings-grid">
+      <section class="card">
+        <h2>Read weights from photos (Claude)</h2>
+        <p class="hint">"✨ Read weight" sends the scale photo to Claude (by Anthropic), which reads the display. It costs about 1–2 US cents per photo on your Anthropic account. Always check the number before saving.</p>
+        <p id="keyStatus" style="margin:0 0 10px"></p>
+        <div class="row">
+          <label style="flex:1;min-width:220px">Anthropic API key <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off"></label>
+          <button type="button" id="saveKey">Save key</button>
+          <button type="button" id="removeKey" class="link danger" hidden>Remove key</button>
+        </div>
+        <p class="hint">Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>. It's stored encrypted on this PC only. If you've signed in on this PC with the Anthropic command-line tool (<code>ant auth login</code>), you don't need a key.</p>
+      </section>
+      <section class="card">
+        <h2>Your data</h2>
+        <div class="row" style="gap:8px">
+          <button type="button" id="backupBtn">💾 Back up everything</button>
+          <button type="button" id="restoreBtn">Restore a backup…</button>
+          <button type="button" id="excelBtn">📊 Export to Excel</button>
+          <button type="button" id="openData">Open data folder</button>
+        </div>
+        <p class="hint" id="dataInfo"></p>
+        <p class="hint">A backup is one file with all your weigh-ins, photos, activity, food diary, recipes and settings. Keep a copy on a USB stick or cloud drive.</p>
+      </section>
+      <section class="card">
+        <h2>About</h2>
+        <p style="margin:0 0 8px"><span id="verInfo"></span> · <span class="muted" id="updStatus"></span></p>
+        <p class="hint">Updates download by themselves. Use the button at the top of the window to check now or to restart into a new version.</p>
+        <p class="hint">Food data: USDA FoodData Central (SR Legacy), public domain. Source code: <a href="https://github.com/yogeshdasa-droid/weight-tracker" target="_blank">github.com/yogeshdasa-droid/weight-tracker</a></p>
+      </section>
+    </div>
+  </div>
 </main>
+
+<!-- coach report dialog -->
+<div id="reportDlg" class="overlay"><div class="sheet" role="dialog" aria-modal="true" style="max-width:620px">
+  <div class="chart-head"><h3 style="margin:0">Coach report</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
+  <p class="muted" style="margin:4px 0 14px">A PDF summary of your progress (weight, steps, water, food and measurements) like the one you made for your coach.</p>
+  <form id="reportForm">
+    <div class="row">
+      <label>From <input type="date" name="from" required></label>
+      <label>To <input type="date" name="to" required></label>
+      <div class="seg" id="repQuick"><button type="button" data-d="7">1 week</button><button type="button" data-d="28">4 weeks</button><button type="button" data-d="84">12 weeks</button></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label style="flex:1">Your name <input type="text" name="name"></label>
+      <label style="flex:1">Coach (optional) <input type="text" name="coach"></label>
+    </div>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary);margin-top:10px">Questions or notes for your coach (optional)
+      <textarea name="notes" rows="4" placeholder="One per line, e.g.&#10;What should I eat before long walks?&#10;Should I raise my step goal?"></textarea></label>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><span class="muted" id="repMsg"></span><button class="primary" type="submit">Create PDF</button></div>
+  </form>
+</div></div>
 
 <div id="lightbox"><img alt=""><div class="cap"></div></div>
 <div id="toast"></div>
 
-<script src="activity.js" defer></script>
-<script src="foods.js" defer></script>
 <script>
-let DATA = { settings: {}, entries: [] };
+let DATA = { settings: {}, entries: [], activity: [], measures: [], diary: [], recipes: [], favorites: [] };
 let RANGE = 0;
 let VIEW = null;   // [from, to] in ms while the weight chart is zoomed
 let pendingPhoto = null;   // data URL for the add form
 let editId = null;
+let showAllRows = false;
+let APP = { hasApiKey: false };
+const OPT = JSON.parse(localStorage.getItem("chartOpts") || '{"trend":true,"forecast":true,"daily":false}');
 
 const $ = s => document.querySelector(s);
+const DAY = 864e5;
 const fmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : Number(n).toFixed(d);
 const fmtDate = d => new Date(d + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const tsOf = e => new Date(e.date + "T" + (e.time || "12:00")).getTime();
+const isoDay = d => d.toLocaleDateString("en-CA");
 
-function toast(msg) {
+function toast(msg, ms = 2800) {
   const t = $("#toast"); t.textContent = msg; t.style.display = "block";
-  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 2600);
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms);
 }
 
 async function api(method, url, body) {
@@ -219,8 +392,41 @@ async function api(method, url, body) {
 
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
-  renderStats(); renderChart(); renderTable(); renderSettings();
+  renderStats(); renderChart(); renderTable(); renderMeasures(); renderSettings();
   window.renderActivity?.();
+  window.renderDiary?.();
+}
+
+/* ---------- weight maths: daily values, 7-day average, forecast ---------- */
+// one value per day: the morning (earliest) reading
+function dailyValues(E = DATA.entries) {
+  const byDay = new Map();
+  for (const e of E) { const cur = byDay.get(e.date); if (!cur || tsOf(e) < tsOf(cur)) byDay.set(e.date, e); }
+  return [...byDay.values()].sort((a, b) => tsOf(a) - tsOf(b));
+}
+// average of the daily values in the 7 days up to each day
+function trendSeries() {
+  const D = dailyValues();
+  return D.map(e => {
+    const t = new Date(e.date + "T12:00").getTime();
+    const win = D.filter(x => { const tx = new Date(x.date + "T12:00").getTime(); return tx > t - 7 * DAY && tx <= t; });
+    return { date: e.date, t, v: win.reduce((s, x) => s + x.weight, 0) / win.length };
+  });
+}
+// straight-line fit over the last 4 weeks of daily values
+function forecast() {
+  const D = dailyValues(), goal = DATA.settings.goal, T = trendSeries();
+  if (!D.length) return null;
+  const lastT = new Date(D[D.length - 1].date + "T12:00").getTime();
+  const pts = D.map(e => ({ x: (new Date(e.date + "T12:00").getTime() - lastT) / DAY, y: e.weight })).filter(p => p.x >= -28);
+  const now = T[T.length - 1].v;
+  if (now <= goal) return { reached: true, now };
+  if (pts.length < 5 || pts[pts.length - 1].x - pts[0].x < 10) return { tooFew: true, now };
+  const n = pts.length, mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + p.y, 0) / n;
+  const slope = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / pts.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+  if (!(slope < -0.005)) return { flat: true, now, perWeek: slope * 7 };
+  const days = (now - goal) / -slope;
+  return { now, perWeek: slope * 7, days, eta: lastT + days * DAY, fromT: lastT };
 }
 
 /* ---------- stats ---------- */
@@ -232,51 +438,69 @@ function renderStats() {
   const lost = cur != null ? start - cur : null;
   const toGoal = cur != null ? cur - s.goal : null;
   const pct = cur != null ? Math.max(0, Math.min(100, (start - cur) / (start - s.goal) * 100)) : 0;
-  const days = last ? Math.max(1, (new Date(last.date) - new Date(s.startDate)) / 864e5) : 0;
+  const days = last ? Math.max(1, (new Date(last.date) - new Date(s.startDate)) / DAY) : 0;
   const perWeek = lost != null && days ? lost / days * 7 : null;
-  const lowest = E.length ? Math.min(...E.map(e => e.weight)) : null;
+  const fc = E.length ? forecast() : null;
+  const M = DATA.measures.filter(m => m.waist != null), lastM = M[M.length - 1], firstM = M[0];
+  const h = s.heightCm ? s.heightCm / 100 : null;
+  const bmi = h && cur ? cur / (h * h) : null;
+  const bmiCat = bmi == null ? "" : bmi < 18.5 ? "below the healthy range" : bmi < 25 ? "in the healthy range" : bmi < 30 ? "overweight range" : "obesity range";
 
-  $("#subtitle").textContent = last
-    ? `Since ${fmtDate(s.startDate)} · last weigh-in ${fmtDate(last.date)}`
-    : "Add your first weigh-in below.";
+  $("#subtitle").textContent = last ? `Since ${fmtDate(s.startDate)} · last weigh-in ${fmtDate(last.date)}` : "Add your first weigh-in below.";
+  let fcHtml;
+  if (!fc) fcHtml = `<div class="v">–</div><div class="s">add weigh-ins first</div>`;
+  else if (fc.reached) fcHtml = `<div class="v down">Reached!</div><div class="s">your 7-day average is at goal 🎉</div>`;
+  else if (fc.tooFew) fcHtml = `<div class="v">–</div><div class="s">needs a few more weigh-ins in the last 4 weeks</div>`;
+  else if (fc.flat) fcHtml = `<div class="v">Holding</div><div class="s">no downward trend in the last 4 weeks</div>`;
+  else fcHtml = `<div class="v">${fc.days > 730 ? "2+ years" : new Date(fc.eta).toLocaleDateString(undefined, { day: "numeric", month: "short", year: fc.days > 300 ? "numeric" : undefined })}</div>
+    <div class="s">at ${fmt(-fc.perWeek, 2)} kg/week (last 4 weeks)</div>`;
 
   $("#stats").innerHTML = `
     <div class="stat"><div class="k">Current</div><div class="v">${fmt(cur, 2)} kg</div><div class="s">started at ${fmt(start)} kg</div></div>
     <div class="stat"><div class="k">Lost so far</div><div class="v down">${lost != null ? "−" + fmt(lost) : "–"} kg</div><div class="s">${perWeek != null ? fmt(perWeek, 2) + " kg per week on average" : ""}</div></div>
     <div class="stat"><div class="k">To goal (${fmt(s.goal)} kg)</div><div class="v">${toGoal != null ? fmt(Math.max(0, toGoal)) : "–"} kg</div>
       <div class="bar" title="${fmt(pct, 0)}% of the way"><div style="width:${pct}%"></div></div><div class="s">${fmt(pct, 0)}% of the way there</div></div>
-    <div class="stat"><div class="k">Lowest reading</div><div class="v">${fmt(lowest, 2)} kg</div><div class="s">${E.length} weigh-ins logged</div></div>`;
+    <div class="stat"><div class="k">Goal forecast</div>${fcHtml}</div>
+    <div class="stat"><div class="k">BMI</div>${bmi ? `<div class="v">${fmt(bmi)}</div><div class="s">${bmiCat}</div>` : `<div class="v">–</div><div class="s"><a href="#" data-goto="settings">add your height</a> to see it</div>`}</div>
+    <div class="stat"><div class="k">Waist</div>${lastM ? `<div class="v">${fmt(lastM.waist)} cm</div><div class="s">${M.length > 1 ? `${lastM.waist <= firstM.waist ? "−" : "+"}${fmt(Math.abs(lastM.waist - firstM.waist))} cm since ${fmtDate(firstM.date)}` : "first measurement"}${h ? ` · waist/height ${fmt(lastM.waist / s.heightCm, 2)}` : ""}</div>` : `<div class="v">–</div><div class="s">add a measurement below</div>`}</div>`;
 }
+document.addEventListener("click", ev => { const g = ev.target.closest("[data-goto]"); if (g) { ev.preventDefault(); showTab(g.dataset.goto); } });
 
-/* ---------- chart (hand-drawn SVG, one series) ---------- */
+/* ---------- weight chart (zoomable SVG) ---------- */
 function renderChart() {
   const box = $("#chart");
   box.querySelector("svg")?.remove();
-  const ALL = DATA.entries.slice();
-  const W = box.clientWidth || 900, H = 320, m = { t: 16, r: 56, b: 30, l: 44 };
-  const svgNS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(svgNS, "svg");
+  const ALL = OPT.daily ? dailyValues() : DATA.entries.slice();
+  const W = box.clientWidth || 900, H = 320, m = { t: 16, r: 64, b: 30, l: 44 };
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "Line chart of weight in kilograms over time");
   box.prepend(svg);
   $("#resetZoom").hidden = !VIEW;
+  renderLegend();
   if (!ALL.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--text-secondary)">No weigh-ins yet</text>`; return; }
 
-  // time window: zoom (VIEW) wins, then the 1M/3M/All buttons
+  const goal = DATA.settings.goal;
+  const TR = OPT.trend ? trendSeries() : [];
+  const fc = OPT.forecast ? forecast() : null;
+  const showFc = fc && fc.eta && fc.days <= 365;
+
+  // time window: zoom (VIEW) wins, then the 1M/3M/All buttons; the forecast extends it into the future
   const first = tsOf(ALL[0]), last = tsOf(ALL[ALL.length - 1]);
-  const base = [RANGE ? Math.max(first, last - RANGE * 864e5) : first, Math.max(last, first + 864e5)];
+  let end = Math.max(last, first + DAY);
+  if (showFc) end = Math.max(end, fc.eta);
+  const base = [RANGE ? Math.max(first, last - RANGE * DAY) : first, end];
   const pad = (base[1] - base[0]) * 0.01;
   const [t0, t1] = VIEW || [base[0] - pad, base[1] + pad];
   const E = ALL.filter(e => tsOf(e) >= t0 && tsOf(e) <= t1);
-  // one reading either side keeps the line running off the edges when zoomed
   const iFirst = ALL.findIndex(e => tsOf(e) >= t0);
   const iLast = ALL.findLastIndex(e => tsOf(e) <= t1);
   const lineE = ALL.slice(Math.max(0, (iFirst < 0 ? ALL.length : iFirst) - 1), iLast + 2);
+  const TRv = TR.filter(p => p.t >= t0 - 2 * DAY && p.t <= t1 + 2 * DAY);
 
-  const goal = DATA.settings.goal;
-  const vis = (E.length ? E : lineE).map(e => e.weight);
-  const ws = VIEW ? vis : vis.concat([goal]);
+  const vis = (E.length ? E : lineE).map(e => e.weight).concat(TRv.map(p => p.v));
+  const ws = VIEW && !showFc ? vis : vis.concat([goal]);
   const spread = Math.max(...ws) - Math.min(...ws);
   const step = spread > 12 ? 2 : spread > 3 ? 1 : 0.5;
   const lo = Math.floor((Math.min(...ws) - step / 2) / step) * step;
@@ -286,13 +510,12 @@ function renderChart() {
   const y = w => m.t + (hi - w) / (hi - lo) * (H - m.t - m.b);
   let h = `<defs><clipPath id="plotClip"><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}"/></clipPath></defs>`;
 
-  // grid + y labels
   for (let v = lo; v <= hi + 1e-9; v += step) {
     h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>`;
     h += `<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${+v.toFixed(1)}</text>`;
   }
-  // x labels: months, weeks, days or hours depending on how far you're zoomed in
-  const span = (t1 - t0) / 864e5;
+  // x labels: months, weeks, days or hours depending on zoom
+  const span = (t1 - t0) / DAY;
   const d = new Date(t0); d.setMinutes(0, 0, 0);
   let next, label;
   if (span > 45) { d.setHours(0); d.setDate(1); d.setMonth(d.getMonth() + 1); next = () => d.setMonth(d.getMonth() + 1); label = { month: "short" }; }
@@ -306,28 +529,33 @@ function renderChart() {
     next();
   }
   h += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".5"/>`;
+  // today marker when the forecast reaches into the future
+  const now = Date.now();
+  if (showFc && now > t0 && now < t1) h += `<line x1="${x(now)}" x2="${x(now)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".35" stroke-dasharray="2 3"/><text x="${x(now) + 4}" y="${m.t + 10}" font-size="11" fill="var(--text-secondary)">today</text>`;
 
-  // goal line (only when it falls inside the visible range)
   if (goal >= lo && goal <= hi) {
     h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
     h += `<text x="${W - m.r + 6}" y="${y(goal) + 4}" font-size="11" fill="var(--text-secondary)">Goal ${goal}</text>`;
   }
 
-  // line + points, clipped to the plot area
   const pts = E.map(e => [x(tsOf(e)), y(e.weight)]);
   h += `<g clip-path="url(#plotClip)">`;
-  h += `<path d="M${lineE.map(e => x(tsOf(e)) + "," + y(e.weight)).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // readings: a faint line when the average is shown, otherwise the main line
+  h += `<path d="M${lineE.map(e => x(tsOf(e)) + "," + y(e.weight)).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="${OPT.trend ? 1 : 2}" stroke-opacity="${OPT.trend ? .35 : 1}" stroke-linejoin="round"/>`;
+  if (TRv.length > 1) h += `<path d="M${TRv.map(p => x(p.t) + "," + y(p.v)).join("L")}" fill="none" stroke="var(--series-2)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (showFc) h += `<path d="M${x(fc.fromT)},${y(fc.now)}L${x(fc.eta)},${y(goal)}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="6 5"/>
+    <circle cx="${x(fc.eta)}" cy="${y(goal)}" r="5" fill="var(--surface-1)" stroke="var(--goal)" stroke-width="2"/>`;
   pts.forEach(([X, Y], i) => {
-    h += `<circle cx="${X}" cy="${Y}" r="${E[i].photo ? 4.5 : 3.5}" fill="${E[i].photo ? "var(--series-1)" : "var(--surface-1)"}" stroke="var(--series-1)" stroke-width="2"/>`;
+    const ph = E[i].photo;
+    h += `<circle cx="${X}" cy="${Y}" r="${ph ? 4.5 : 3.5}" fill="${ph ? "var(--series-1)" : "var(--surface-1)"}" stroke="var(--series-1)" stroke-width="2"/>`;
   });
   h += `</g>`;
-  // label on the last visible point
   if (pts.length) {
     const [lx, ly] = pts[pts.length - 1];
     h += `<text x="${Math.min(lx + 8, W - m.r + 4)}" y="${ly - 8}" font-size="12" font-weight="600" fill="var(--text-primary)">${fmt(E[E.length - 1].weight, 2)}</text>`;
   }
+  if (showFc && x(fc.eta) <= W - m.r + 1) h += `<text x="${x(fc.eta)}" y="${y(goal) + 20}" text-anchor="middle" font-size="11" fill="var(--text-primary)">${new Date(fc.eta).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</text>`;
 
-  // hover + zoom layer
   h += `<rect id="sel" y="${m.t}" height="${H - m.t - m.b}" fill="var(--series-1)" fill-opacity=".15" stroke="var(--series-1)" stroke-opacity=".5" visibility="hidden"/>`;
   h += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-opacity=".5" visibility="hidden"/>`;
   h += `<circle id="hp" r="6" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
@@ -347,14 +575,13 @@ function renderChart() {
   let dragX = null;
   const setView = (a, b) => {
     const full = [base[0] - pad, base[1] + pad];
-    const minSpan = 3 * 3600e3;                       // don't zoom closer than 3 hours
+    const minSpan = 3 * 3600e3;
     if (b - a < minSpan) { const c = (a + b) / 2; a = c - minSpan / 2; b = c + minSpan / 2; }
     if (b - a >= full[1] - full[0]) { VIEW = null; return renderChart(); }
     if (a < full[0]) { b += full[0] - a; a = full[0]; }
     if (b > full[1]) { a -= b - full[1]; b = full[1]; }
     VIEW = [a, b]; renderChart();
   };
-
   hit.addEventListener("mousedown", ev => { if (ev.button === 0) { dragX = toX(ev); ev.preventDefault(); } });
   hit.addEventListener("mousemove", ev => {
     if (dragX != null && Math.abs(toX(ev) - dragX) > 4) {
@@ -369,8 +596,10 @@ function renderChart() {
     hp.setAttribute("cx", X); hp.setAttribute("cy", Y); hp.setAttribute("visibility", "visible");
     const prev = ALL[ALL.indexOf(e) - 1];
     const ch = prev ? e.weight - prev.weight : null;
+    const tr = TR.find(p => p.date === e.date);
     tip.innerHTML = `<strong>${fmt(e.weight, 2)} kg</strong>${ch != null ? ` <span class="muted">(${ch <= 0 ? "−" : "+"}${fmt(Math.abs(ch), 2)})</span>` : ""}
       <div class="muted">${fmtDate(e.date)}${e.time ? " · " + e.time : ""}</div>
+      ${tr ? `<div class="muted">7-day average: ${fmt(tr.v, 2)} kg</div>` : ""}
       ${e.note ? `<div class="muted">${esc(e.note)}</div>` : ""}
       ${e.photo ? `<img src="/photos/${encodeURIComponent(e.photo)}" alt="">` : ""}`;
     tip.style.display = "block";
@@ -383,8 +612,8 @@ function renderChart() {
     if (dragX == null) return;
     const x2 = toX(ev), a = Math.min(dragX, x2), b = Math.max(dragX, x2);
     dragX = null; sel.setAttribute("visibility", "hidden");
-    if (b - a > 8) return setView(tAt(a), tAt(b));        // drag = zoom to selection
-    const i = nearest(ev), e = E[i];                        // plain click = open photo
+    if (b - a > 8) return setView(tAt(a), tAt(b));
+    const i = nearest(ev), e = E[i];
     if (e?.photo) openPhoto("/photos/" + encodeURIComponent(e.photo), `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`);
   });
   hit.addEventListener("mouseleave", () => { hideHover(); dragX = null; sel.setAttribute("visibility", "hidden"); });
@@ -392,14 +621,25 @@ function renderChart() {
   hit.addEventListener("wheel", ev => {
     ev.preventDefault();
     const k = ev.deltaY < 0 ? 0.7 : 1 / 0.7, c = tAt(toX(ev));
-    setView(c - (c - t0) * k, c + (t1 - c) * k);           // zoom around the mouse
+    setView(c - (c - t0) * k, c + (t1 - c) * k);
   }, { passive: false });
 }
+function renderLegend() {
+  const items = [`<span><svg class="sw" width="14" height="14"><circle cx="7" cy="7" r="4" fill="var(--series-1)"/></svg>Weigh-in (filled = has photo)</span>`];
+  if (OPT.trend) items.push(`<span><svg class="sw" width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--series-2)" stroke-width="3" stroke-linecap="round"/></svg>7-day average</span>`);
+  if (OPT.forecast) items.push(`<span><svg class="sw" width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="5 4"/></svg>Forecast to goal</span>`);
+  items.push(`<span><svg class="sw" width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="5 4"/></svg>Goal</span>`);
+  $("#legend").innerHTML = items.join("");
+}
+for (const [id, key] of [["#optTrend", "trend"], ["#optForecast", "forecast"], ["#optDaily", "daily"]]) {
+  $(id).checked = !!OPT[key];
+  $(id).addEventListener("change", ev => { OPT[key] = ev.target.checked; localStorage.setItem("chartOpts", JSON.stringify(OPT)); VIEW = null; renderChart(); });
+}
 
-/* ---------- table ---------- */
+/* ---------- history table ---------- */
 function renderTable() {
   const E = DATA.entries;
-  $("#rows").innerHTML = E.map((e, i) => {
+  const rows = E.map((e, i) => {
     const prev = E[i - 1];
     const ch = prev ? e.weight - prev.weight : null;
     if (e.id === editId) return `<tr data-id="${e.id}">
@@ -416,9 +656,12 @@ function renderTable() {
       <td>${e.photo ? `<img class="thumb" src="/photos/${encodeURIComponent(e.photo)}" alt="Scale photo" data-act="zoom">` : ""}</td>
       <td class="muted">${esc(e.note)}</td>
       <td style="white-space:nowrap"><button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button></td></tr>`;
-  }).reverse().join("") || `<tr><td colspan="7" class="muted">No weigh-ins yet.</td></tr>`;
+  }).reverse();
+  $("#rows").innerHTML = (showAllRows ? rows : rows.slice(0, 15)).join("") || `<tr><td colspan="7" class="muted">No weigh-ins yet.</td></tr>`;
+  $("#moreRows").hidden = showAllRows || rows.length <= 15;
+  $("#moreRows").textContent = `Show all ${rows.length}`;
 }
-
+$("#moreRows").addEventListener("click", () => { showAllRows = true; renderTable(); });
 $("#rows").addEventListener("click", async ev => {
   const act = ev.target.dataset.act; if (!act) return;
   const tr = ev.target.closest("tr"), id = tr.dataset.id;
@@ -437,19 +680,21 @@ $("#rows").addEventListener("click", async ev => {
   } catch (err) { toast(err.message); }
 });
 
-/* ---------- add form + photo ---------- */
+/* ---------- add form + photo + reading the weight ---------- */
+const dropIdle = `<span>Click, drag a photo here, or paste one (Ctrl+V)</span>`;
 function setPhoto(file) {
   if (!file || !file.type.startsWith("image/")) return;
   const r = new FileReader();
   r.onload = () => {
     pendingPhoto = r.result;
     $("#drop").innerHTML = `<img src="${pendingPhoto}" alt=""><span>${esc(file.name || "pasted image")} · <a href="#" id="clearPhoto">remove</a></span>`;
+    $("#readPhotoBtn").hidden = false; $("#readPhotoMsg").textContent = "";
   };
   r.readAsDataURL(file);
 }
 const drop = $("#drop");
 drop.addEventListener("click", ev => {
-  if (ev.target.id === "clearPhoto") { ev.preventDefault(); pendingPhoto = null; drop.innerHTML = `<span>Click, drag a photo here, or paste one (Ctrl+V)</span>`; return; }
+  if (ev.target.id === "clearPhoto") { ev.preventDefault(); pendingPhoto = null; drop.innerHTML = dropIdle; $("#readPhotoBtn").hidden = true; $("#readPhotoMsg").textContent = ""; return; }
   $("#file").click();
 });
 $("#file").addEventListener("change", ev => setPhoto(ev.target.files[0]));
@@ -457,19 +702,34 @@ drop.addEventListener("dragover", ev => { ev.preventDefault(); drop.classList.ad
 drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", ev => { ev.preventDefault(); drop.classList.remove("over"); setPhoto(ev.dataTransfer.files[0]); });
 document.addEventListener("paste", ev => {
-  const item = [...ev.clipboardData.items].find(i => i.type.startsWith("image/"));
-  if (item) setPhoto(item.getAsFile());
+  if (!$("#tab-weight").hidden) { const item = [...ev.clipboardData.items].find(i => i.type.startsWith("image/")); if (item) setPhoto(item.getAsFile()); }
+});
+
+async function readWeight(src) {
+  if (!window.desktop) throw new Error("Reading photos only works in the desktop app");
+  const r = await window.desktop.readScale(await shrink(src));
+  if (!r.ok && r.reason === "setup") { toast(r.message, 5000); showTab("settings"); $("#apiKey").focus(); }
+  return r;
+}
+$("#readPhotoBtn").addEventListener("click", async () => {
+  const b = $("#readPhotoBtn"), msg = $("#readPhotoMsg");
+  b.disabled = true; msg.textContent = "Reading the display…";
+  try {
+    const r = await readWeight(pendingPhoto);
+    if (r.ok) { $("#addForm").weight.value = r.weight; msg.textContent = `Read ${r.weight} kg (display: ${r.display}). Please check it before saving.`; }
+    else msg.textContent = r.message;
+  } catch (err) { msg.textContent = err.message; }
+  b.disabled = false;
 });
 
 $("#addForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const f = new FormData(ev.target);
-  const b = Object.fromEntries(f.entries());
+  const b = Object.fromEntries(new FormData(ev.target).entries());
   if (pendingPhoto) b.photoData = await shrink(pendingPhoto);
   try {
     await refresh(await api("POST", "/api/entries", b));
     ev.target.weight.value = ""; ev.target.note.value = "";
-    pendingPhoto = null; drop.innerHTML = `<span>Click, drag a photo here, or paste one (Ctrl+V)</span>`;
+    pendingPhoto = null; drop.innerHTML = dropIdle; $("#readPhotoBtn").hidden = true; $("#readPhotoMsg").textContent = "";
     toast("Weigh-in saved");
   } catch (err) { toast(err.message); }
 });
@@ -479,6 +739,7 @@ $("#scanBtn").addEventListener("click", scan);
 async function scan() {
   const box = $("#imports");
   box.innerHTML = `<span class="muted">Checking…</span>`;
+  $("#readAllBtn").hidden = true;
   try {
     const { files } = await api("GET", "/api/scan");
     if (!files.length) { box.innerHTML = `<span class="muted">No new photos. Everything in the folder is already imported.</span>`; return; }
@@ -491,35 +752,212 @@ async function scan() {
           <input type="time" value="${f.time}" data-f="time" style="width:90px">
           <input type="number" step="0.05" placeholder="kg" data-f="weight">
         </div>
-        <div class="row"><button class="primary" data-act="add">Add</button><button class="link" data-act="skip">Skip (not a weigh-in)</button></div>
+        <div class="muted imp-msg"></div>
+        <div class="row"><button class="primary" data-act="add">Add</button><button class="link" data-act="read">✨ Read</button><button class="link" data-act="skip">Skip</button></div>
       </div>`).join("");
+    $("#readAllBtn").hidden = files.length < 2;
   } catch (err) { box.innerHTML = `<span class="muted">${esc(err.message)}</span>`; }
 }
+async function readCard(card) {
+  const msg = card.querySelector(".imp-msg");
+  msg.textContent = "Reading…";
+  const r = await readWeight(card.querySelector("img").src);
+  if (r.ok) { card.querySelector("[data-f=weight]").value = r.weight; msg.textContent = `Read: ${r.display}. Check it, then Add.`; }
+  else msg.textContent = r.message;
+  return r;
+}
+$("#readAllBtn").addEventListener("click", async () => {
+  const b = $("#readAllBtn"); b.disabled = true;
+  for (const card of document.querySelectorAll("#imports .imp")) {
+    if (card.querySelector("[data-f=weight]").value) continue;
+    const r = await readCard(card).catch(err => ({ ok: false, reason: "error", message: err.message }));
+    if (!r.ok && ["setup", "auth", "offline", "rate"].includes(r.reason)) break;
+  }
+  b.disabled = false;
+});
 $("#imports").addEventListener("click", async ev => {
   const act = ev.target.dataset.act; if (!act) return;
   const card = ev.target.closest(".imp"), file = card.dataset.file;
   try {
     if (act === "zoom") return openPhoto(ev.target.src, file);
+    if (act === "read") return readCard(card);
     if (act === "skip") { await api("POST", "/api/ignore", { file }); card.remove(); return; }
     const b = { file }; card.querySelectorAll("[data-f]").forEach(i => b[i.dataset.f] = i.value);
-    if (!b.weight) { toast("Type the weight shown on the scale first"); card.querySelector("[data-f=weight]").focus(); return; }
+    if (!b.weight) { toast("Type the weight shown on the scale first, or click ✨ Read"); card.querySelector("[data-f=weight]").focus(); return; }
     ev.target.disabled = true;
     b.photoData = await shrink(card.querySelector("img").src);
     await refresh(await api("POST", "/api/import", b));
     card.remove(); toast("Imported");
+  } catch (err) { ev.target.disabled = false; toast(err.message); }
+});
+
+/* ---------- body measurements ---------- */
+function renderMeasures() {
+  const M = DATA.measures;
+  $("#msRows").innerHTML = M.map((r, i) => {
+    const prev = M.slice(0, i).reverse().find(x => x.waist != null);
+    const ch = r.waist != null && prev ? r.waist - prev.waist : null;
+    return `<tr data-date="${r.date}"><td>${fmtDate(r.date)}</td><td class="num"><strong>${r.waist != null ? fmt(r.waist) + " cm" : "–"}</strong></td>
+      <td class="num ${ch == null ? "" : ch <= 0 ? "down" : "up"}">${ch == null ? "" : (ch <= 0 ? "−" : "+") + fmt(Math.abs(ch))}</td>
+      <td class="num">${r.hips != null ? fmt(r.hips) : "–"}</td><td class="num">${r.chest != null ? fmt(r.chest) : "–"}</td><td class="muted">${esc(r.note)}</td>
+      <td style="white-space:nowrap"><button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button></td></tr>`;
+  }).reverse().join("") || `<tr><td colspan="7" class="muted">No measurements yet.</td></tr>`;
+  // small waist chart
+  const box = $("#wsChart"), P = M.filter(r => r.waist != null);
+  if (P.length < 2) { box.innerHTML = ""; return; }
+  const W = box.clientWidth || 900, H = 150, m = { t: 10, r: 50, b: 24, l: 44 };
+  const ts = P.map(r => new Date(r.date + "T12:00").getTime()), vs = P.map(r => r.waist);
+  const t0 = ts[0], t1 = Math.max(ts[ts.length - 1], t0 + DAY);
+  const lo = Math.floor(Math.min(...vs) - 1), hi = Math.ceil(Math.max(...vs) + 1);
+  const x = t => m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r), y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  let h = "";
+  const step = Math.max(1, Math.ceil((hi - lo) / 4));
+  for (let v = lo; v <= hi; v += step) h += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${v}</text>`;
+  h += `<path d="M${P.map((r, i) => x(ts[i]) + "," + y(r.waist)).join("L")}" fill="none" stroke="var(--series-1)" stroke-width="2"/>`;
+  P.forEach((r, i) => { h += `<circle cx="${x(ts[i])}" cy="${y(r.waist)}" r="4" fill="var(--series-1)"><title>${fmtDate(r.date)}: ${fmt(r.waist)} cm</title></circle>`; });
+  h += `<text x="${x(ts[ts.length - 1]) + 8}" y="${y(vs[vs.length - 1]) + 4}" font-size="12" font-weight="600" fill="var(--text-primary)">${fmt(vs[vs.length - 1])}</text>`;
+  h += `<text x="${m.l}" y="${H - 6}" font-size="11" fill="var(--text-secondary)">${fmtDate(P[0].date)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--text-secondary)">${fmtDate(P[P.length - 1].date)}</text>`;
+  box.innerHTML = `<div class="muted" style="margin-bottom:2px">Waist (cm)</div><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Waist measurement over time">${h}</svg>`;
+}
+$("#msForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const b = Object.fromEntries(new FormData(ev.target).entries());
+  try {
+    await refresh(await api("PUT", "/api/measures/" + b.date, b));
+    ev.target.reset(); ev.target.date.value = isoDay(new Date()); $("#msSave").textContent = "Save"; toast("Measurement saved");
   } catch (err) { toast(err.message); }
+});
+$("#msRows").addEventListener("click", async ev => {
+  const act = ev.target.dataset.act; if (!act) return;
+  const date = ev.target.closest("tr").dataset.date, r = DATA.measures.find(x => x.date === date), f = $("#msForm");
+  if (act === "edit") { for (const k of ["date", "waist", "hips", "chest", "note"]) f[k].value = r[k] ?? ""; f.oldDate.value = date; $("#msSave").textContent = "Update"; f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (act === "del" && confirm(`Delete the measurement from ${fmtDate(date)}?`)) { try { await refresh(await api("DELETE", "/api/measures/" + date)); } catch (err) { toast(err.message); } }
 });
 
 /* ---------- settings ---------- */
 function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
-  for (const k of ["startWeight", "startDate", "goal", "stepGoal", "waterGoal", "scaleFolder"]) if (document.activeElement !== f[k]) f[k].value = s[k] ?? "";
+  for (const el of f.elements) {
+    if (!el.name || document.activeElement === el) continue;
+    if (el.type === "checkbox") el.checked = !!s[el.name]; else el.value = s[el.name] ?? "";
+  }
   $("#folderInfo").textContent = "Folder: " + (s.scaleFolder || "(not set, see Settings)");
 }
 $("#setForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  try { await refresh(await api("PUT", "/api/settings", Object.fromEntries(new FormData(ev.target).entries()))); toast("Settings saved"); }
-  catch (err) { toast(err.message); }
+  const b = {};
+  for (const el of ev.target.elements) if (el.name) b[el.name] = el.type === "checkbox" ? el.checked : el.value;
+  try {
+    await refresh(await api("PUT", "/api/settings", b));
+    $("#setSaved").textContent = "Saved ✓"; setTimeout(() => $("#setSaved").textContent = "", 2500);
+    if (b.reminderOn && !b.trayOn) toast("Reminders keep the app in the tray, so that's switched on too");
+  } catch (err) { toast(err.message); }
+});
+
+/* ---------- Excel export (built here, written by the desktop side) ---------- */
+async function excelSheets() {
+  await NUTRITION.loadFoods();
+  const D = DATA, r1 = v => v == null ? null : Math.round(v * 10) / 10;
+  const diaryRows = D.diary.map(e => {
+    const n = NUTRITION.forDiary(e, D.recipes);
+    const name = e.kind === "recipe" ? (D.recipes.find(r => r.id === e.ref)?.name || e.name) : (NUTRITION.food(e.ref)?.short || e.name);
+    return [e.date, e.meal, name, e.kind === "recipe" ? `${e.servings} serving(s)` : (e.label || `${e.grams} g`), r1(n.kcal), r1(n.protein), r1(n.carbs), r1(n.fat), r1(n.fiber)];
+  });
+  const days = [...new Set(D.diary.map(e => e.date))].sort();
+  const micro = ["calcium", "iron", "magnesium", "potassium", "zinc", "vitB12", "vitD", "folate", "vitC", "ala"];
+  const dayRows = days.map(d => { const t = NUTRITION.forDay(D.diary, D.recipes, d); return [d, r1(t.kcal), r1(t.protein), r1(t.carbs), r1(t.fat), r1(t.fiber), ...micro.map(k => r1(t[k]))]; });
+  return [
+    { name: "Weigh-ins", rows: [["Date", "Time", "Weight (kg)", "Note", "Photo"], ...D.entries.map(e => [e.date, e.time || "", e.weight, e.note || "", e.photo ? "yes" : ""])] },
+    { name: "Activity", rows: [["Date", "Steps", "Walking (min)", "Water (glasses)", "Note"], ...D.activity.map(a => [a.date, a.steps, a.walkMin, a.water, a.note || ""])] },
+    { name: "Measurements", rows: [["Date", "Waist (cm)", "Hips (cm)", "Chest (cm)", "Note"], ...D.measures.map(m => [m.date, m.waist, m.hips, m.chest, m.note || ""])] },
+    { name: "Food diary", rows: [["Date", "Meal", "Food", "Amount", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"], ...diaryRows] },
+    { name: "Daily nutrition", rows: [["Date", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", ...micro.map(k => `${NUTRITION.META[k].label} (${NUTRITION.META[k].unit})`)], ...dayRows] },
+    { name: "Recipes", rows: [["Recipe", "Servings", "Ingredient", "Grams"], ...D.recipes.flatMap(r => r.items.map(i => [r.name, r.servings, NUTRITION.food(i.foodId)?.short || i.foodId, i.grams]))] },
+  ];
+}
+
+/* ---------- desktop buttons: data, key, updates, report ---------- */
+if (window.desktop) {
+  const D = window.desktop;
+  const refreshInfo = async () => {
+    APP = await D.info();
+    $("#verInfo").textContent = `Version ${APP.version}${APP.packaged ? "" : " (development)"}`;
+    $("#dataInfo").textContent = `Your data is saved in ${APP.dataDir}`;
+    $("#keyStatus").innerHTML = APP.hasApiKey ? `<span class="status good"><span class="ico">✓</span>Key saved</span>` : `<span class="muted">No key saved.</span>`;
+    $("#removeKey").hidden = !APP.hasApiKey;
+    setUpd(APP.update || { state: "idle" });
+  };
+  $("#openData").onclick = () => D.openDataFolder();
+  $("#backupBtn").onclick = async () => { try { const r = await D.backup(); if (r.ok) toast("Backup saved: " + r.path, 4000); } catch (e) { toast(e.message); } };
+  $("#restoreBtn").onclick = async () => { try { const r = await D.restore(); if (r.ok) { await refresh(); toast("Backup restored"); } } catch (e) { toast(String(e.message).replace(/^.*Error: /, "")); } };
+  $("#excelBtn").onclick = async () => { try { const r = await D.exportExcel(await excelSheets()); if (r.ok) toast("Saved: " + r.path, 4000); } catch (e) { toast(e.message); } };
+  $("#saveKey").onclick = async () => {
+    try { await D.saveApiKey($("#apiKey").value); $("#apiKey").value = ""; await refreshInfo(); toast("Key saved"); }
+    catch (e) { toast(String(e.message).replace(/^.*Error: /, "")); }
+  };
+  $("#removeKey").onclick = async () => { if (confirm("Remove the saved API key?")) { await D.removeApiKey(); await refreshInfo(); } };
+
+  // update button at the top: one place to check, follow the download and restart
+  let manual = false;
+  function setUpd(u) {
+    const b = $("#updBtn");
+    b.classList.remove("ready", "busy"); b.disabled = false; b.title = "Check for a new version";
+    const v = APP.version ? ` · v${APP.version}` : "";
+    if (u.state === "dev") { b.textContent = `Development${v}`; b.disabled = true; }
+    else if (u.state === "checking") { b.textContent = "Checking for updates…"; b.classList.add("busy"); }
+    else if (u.state === "downloading") { b.textContent = `Downloading update${u.percent != null ? " " + u.percent + "%" : "…"}`; b.classList.add("busy"); }
+    else if (u.state === "ready") { b.textContent = `⟳ Restart to update to ${u.version}`; b.classList.add("ready"); b.title = "Install the new version now"; }
+    else if (u.state === "none") { b.textContent = `✓ Up to date${v}`; }
+    else if (u.state === "error") { b.textContent = `Update check failed. Retry`; b.title = u.message || ""; }
+    else b.textContent = `Check for updates${v}`;
+    const when = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    $("#updStatus").textContent = { none: `up to date (checked ${when})`, error: `last check failed: ${u.message || ""}`, downloading: "downloading an update…", ready: `version ${u.version} is ready to install`, checking: "checking…" }[u.state] || "";
+    if (manual && u.state === "none") { toast("You have the latest version"); manual = false; }
+    if (manual && u.state === "error") { toast("Couldn't check for updates: " + (u.message || "")); manual = false; }
+  }
+  $("#updBtn").onclick = async () => {
+    const b = $("#updBtn");
+    if (b.classList.contains("ready")) return D.installUpdate();
+    if (b.classList.contains("busy")) return;
+    manual = true; setUpd({ state: "checking" });
+    const r = await D.checkUpdates();
+    if (r.state === "dev") { manual = false; setUpd(r); toast("Updates only work in the installed app"); }
+    else if (r.state === "error") setUpd(r);
+    else if (r.state === "ready" || r.state === "downloading") setUpd(r);
+  };
+  D.onUpdate(u => { setUpd(u); if (u.state === "ready") toast(`Version ${u.version} is ready. Click the green button at the top to restart.`, 6000); });
+  refreshInfo();
+} else {
+  $("#updBtn").disabled = true; $("#updBtn").textContent = "Browser preview";
+}
+
+/* ---------- coach report ---------- */
+function openReport() {
+  const f = $("#reportForm"), today = new Date();
+  if (!f.to.value) f.to.value = isoDay(today);
+  if (!f.from.value) { const d = new Date(today); d.setDate(d.getDate() - 27); f.from.value = isoDay(d); }
+  if (!f.name.value) f.name.value = DATA.settings.name || "";
+  $("#repMsg").textContent = "";
+  $("#reportDlg").classList.add("show");
+}
+$("#reportBtn").onclick = openReport;
+$("#repQuick").addEventListener("click", ev => {
+  const n = +ev.target.dataset.d; if (!n) return;
+  const f = $("#reportForm"), to = f.to.value ? new Date(f.to.value + "T00:00") : new Date(), from = new Date(to);
+  from.setDate(from.getDate() - (n - 1)); f.from.value = isoDay(from); f.to.value = isoDay(to);
+});
+$("#reportDlg").addEventListener("click", ev => { if (ev.target.id === "reportDlg" || ev.target.closest("[data-close]")) $("#reportDlg").classList.remove("show"); });
+$("#reportForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  if (!window.desktop) return toast("Reports work in the desktop app");
+  const p = Object.fromEntries(new FormData(ev.target).entries());
+  if (p.from > p.to) return toast("'From' must be before 'To'");
+  $("#repMsg").textContent = "Building the PDF…";
+  try {
+    const r = await window.desktop.makeReport(p);
+    $("#repMsg").textContent = r.ok ? "Saved and opened ✓" : "";
+    if (r.ok) setTimeout(() => $("#reportDlg").classList.remove("show"), 1200);
+  } catch (err) { $("#repMsg").textContent = String(err.message).replace(/^.*Error: /, ""); }
 });
 
 /* ---------- misc ---------- */
@@ -527,7 +965,7 @@ function openPhoto(src, cap) {
   const lb = $("#lightbox"); lb.querySelector("img").src = src; lb.querySelector(".cap").textContent = cap || ""; lb.style.display = "flex";
 }
 $("#lightbox").addEventListener("click", () => $("#lightbox").style.display = "none");
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lightbox").style.display = "none"; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("#lightbox").style.display = "none"; $("#reportDlg").classList.remove("show"); } });
 $("#range").addEventListener("click", ev => {
   if (!ev.target.dataset.r) return;
   RANGE = +ev.target.dataset.r;
@@ -536,26 +974,22 @@ $("#range").addEventListener("click", ev => {
   renderChart();
 });
 $("#resetZoom").addEventListener("click", () => { VIEW = null; renderChart(); });
-window.addEventListener("resize", () => { renderChart(); window.renderActivity?.(); });
+window.addEventListener("resize", () => { renderChart(); renderMeasures(); window.renderActivity?.(); });
 
 /* ---------- tabs ---------- */
 function showTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   localStorage.setItem("tab", name);
-  if (name === "weight") renderChart();
+  if (name === "weight") { renderChart(); renderMeasures(); }
   if (name === "activity") window.renderActivity?.();
   if (name === "foods") window.initFoods?.();
+  if (name === "diary") window.renderDiary?.();
+  window.scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
 
-const now = new Date();
-$("#addForm").date.value = now.toLocaleDateString("en-CA");
-$("#addForm").time.value = now.toTimeString().slice(0, 5);
-refresh().catch(err => toast("Couldn't load your data: " + err.message));
-window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("tab") || "weight"));
-
-/* ---------- photos: shrink to 1600px JPEG before saving ---------- */
+/* ---------- photos: shrink to 1600px JPEG before saving or sending ---------- */
 function shrink(src, max = 1600) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -571,43 +1005,16 @@ function shrink(src, max = 1600) {
   });
 }
 
-/* ---------- desktop app: version, data folder, updates ---------- */
-if (window.desktop) {
-  const banner = $("#updBanner");
-  const showBanner = html => { banner.innerHTML = html; banner.classList.add("show"); };
-  window.desktop.info().then(i => {
-    $("#verInfo").textContent = `Version ${i.version}`;
-    $("#dataInfo").textContent = `Your data is saved in ${i.dataDir}`;
-  });
-  $("#openData").addEventListener("click", () => window.desktop.openDataFolder());
-  // A manual check always ends with a visible answer; automatic checks stay quiet unless there's an update.
-  let manual = false, lastState = null;
-  const updStatus = txt => { $("#updStatus").textContent = txt; };
-  $("#checkUpd").addEventListener("click", async () => {
-    if (lastState === "ready") return toast("An update is already downloaded. Use “Restart to update” at the top.");
-    manual = true; updStatus("Checking…");
-    const r = await window.desktop.checkUpdates();
-    if (r.state === "dev") { manual = false; updStatus(""); toast("Updates only work in the installed app"); }
-    else if (r.state === "error") { manual = false; updStatus("Couldn't check: " + r.message); toast("Couldn't check for updates: " + r.message); }
-  });
-  window.desktop.onUpdate(u => {
-    lastState = u.state;
-    if (u.state === "downloading") { updStatus("Downloading update…"); showBanner(`<span>Downloading a new version${u.version ? " (" + esc(u.version) + ")" : ""}${u.percent != null ? "… " + u.percent + "%" : "…"}</span>`); }
-    if (u.state === "ready") { updStatus(`Version ${u.version} is ready to install`); showBanner(`<span>Version ${esc(u.version)} is ready to install.</span><button class="primary" id="restartBtn">Restart to update</button>`); }
-    if (u.state === "none") {
-      banner.classList.remove("show");
-      updStatus(`Up to date (checked ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`);
-      if (manual) toast("You have the latest version");
-    }
-    if (u.state === "error") {
-      banner.classList.remove("show");
-      updStatus("Last update check failed: " + u.message);
-      if (manual) toast("Couldn't check for updates: " + u.message);
-    }
-    if (u.state !== "downloading") manual = false;
-  });
-  banner.addEventListener("click", ev => { if (ev.target.id === "restartBtn") window.desktop.installUpdate(); });
-}
+const now = new Date();
+$("#addForm").date.value = isoDay(now);
+$("#addForm").time.value = now.toTimeString().slice(0, 5);
+$("#msForm").date.value = isoDay(now);
+refresh().catch(err => toast("Couldn't load your data: " + err.message));
+window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("tab") || "weight"));
 </script>
+<script src="nutrition.js"></script>
+<script src="activity.js" defer></script>
+<script src="foods.js" defer></script>
+<script src="diary.js" defer></script>
 </body>
 </html>

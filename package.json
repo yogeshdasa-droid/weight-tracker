@@ -21,6 +21,12 @@
       "activity.js",
       "foods.js",
       "foods.json",
+      "nutrition.js",
+      "diary.js",
+      "report.html",
+      "report.js",
+      "xlsx.js",
+      "scale-reader.js",
       "build/icon.png"
     ],
     "directories": {
@@ -46,7 +52,9 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "@anthropic-ai/sdk": "^1.19.0",
+    "electron-updater": "^6.8.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "electron": "^45.7.0",

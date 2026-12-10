@@ -4,30 +4,39 @@ A Windows desktop app for tracking weight loss, with scale photos, a progress ch
 
 ## Install
 
-Download `Weight Tracker Setup x.y.z.exe` from the [Releases page](../../releases/latest) and run it.
+Download `Weight-Tracker-Setup-x.y.z.exe` from the [Releases page](../../releases/latest) and run it.
 
 The app isn't code-signed, so Windows may show a "Windows protected your PC" warning. Click **More info**, then **Run anyway**.
 
 ## Using it
 
-The app has three tabs:
+The buttons at the top are always in view: **📄 Coach report** makes a PDF progress report, and the update button shows whether you're up to date, follows a download, and turns green with **Restart to update** when a new version is ready.
 
-- **Weight:** weigh-ins, scale photos, a progress chart and your goal.
+The app has five tabs:
+
+- **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, and body measurements (waist, hips, chest).
 - **Activity:** steps, walking minutes and glasses of water for each day, with a steps chart against your daily goal and a week-by-week summary.
-- **Foods:** 2,497 vegetarian foods (vegetables, fruit, legumes and soy, nuts and seeds, grains, cereals, dairy and eggs, plant oils, spices). You can rank them by protein, fiber, iron, calcium, magnesium, potassium, zinc, B12, omega-3 or any of 26 nutrients, and show amounts per 100 g, per 100 kcal or per typical portion. Click a food to see all its nutrients, with % Daily Value. The values come from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain).
+- **Food diary:** log what you eat per meal and see calories, protein and fiber against your daily goals, plus a weekly check of nutrients vegetarians often miss (protein, B12, iron, zinc, calcium, vitamin D, omega-3). Save your own recipes and log them by the serving.
+- **Foods:** 2,497 vegetarian foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain). Rank them by any of 26 nutrients, star your favourites, and click a food to see all its nutrients or add it to your diary.
+- **Settings:** your name and height, goals, scale-photo folder, daily reminder, photo reading, backup and restore, Excel export.
 
 On the Weight tab:
 
 - **Add a weigh-in:** type the date and weight. To attach a scale photo, click the photo box, drag a photo onto it, or paste one with Ctrl+V.
-- **Import from folder:** set your scale-photos folder in Settings, then click **Check folder for new photos**. Type the weight shown on each photo and click Add, or click Skip for photos that aren't weigh-ins.
-- **Chart:** hover over a point to see the reading and its photo. Click a point to open the photo full size.
-- **Settings:** your starting weight and date, your weight goal, your daily step and water goals, and the photo folder. **Open my data folder** shows where everything is saved.
+- **Import from folder:** click **Check folder for new photos**, type the weight on each photo (or click ✨ Read) and click Add, or Skip photos that aren't weigh-ins.
+- **Chart:** hover a point to see the reading and its photo; click to open the photo. Drag across the chart or scroll to zoom in; double-click to zoom out. **One dot per day** shows only each morning's reading.
 
-Your weigh-ins and photos are saved in `%APPDATA%\Weight Tracker`, not in the app's install folder. They stay when you update or uninstall the app. To back them up, copy that folder.
+### Reading weights from photos
+
+**✨ Read weight** sends the photo to Claude (Anthropic's AI), which reads the display and fills in the weight for you to check. It costs about 1–2 US cents per photo on your own Anthropic account. To set it up, either sign in once with the Anthropic command-line tool (`ant auth login`), or paste an API key from [console.anthropic.com](https://console.anthropic.com/settings/keys) in Settings. The key is stored encrypted on your PC.
+
+### Your data
+
+Everything is saved in `%APPDATA%\Weight Tracker`, not in the app's install folder, so it stays when you update or uninstall. **Settings → Back up everything** saves one `.wtbackup` file with all your data and photos; **Restore a backup** brings it back (it keeps a safety copy of what it replaces). **Export to Excel** saves your weigh-ins, activity, measurements, food diary and recipes as a spreadsheet.
 
 ## Updates
 
-The app checks GitHub for a new version when it starts, and every 4 hours while it's open. It downloads the update in the background and shows a **Restart to update** button. **Settings → Check for updates** checks straight away.
+The app checks GitHub for a new version when it starts and every 4 hours, and downloads it in the background. Click the update button at the top to check now, and again to restart into the new version.
 
 ## Development (VS Code)
 
@@ -47,10 +56,15 @@ WT_USER_DATA="C:/temp/wt-test" npm start
 
 | File | What it does |
 |---|---|
-| `main.js` | Desktop side: the window, saving data and photos, updates |
-| `index.html` | The interface and the Weight tab |
+| `main.js` | Desktop side: the window, saving data and photos, updates, tray and reminders, backups, PDF reports |
+| `index.html` | The interface, the Weight and Settings tabs, Excel export |
 | `activity.js` | The Activity tab |
+| `diary.js` | The Food diary tab and recipes |
 | `foods.js`, `foods.json` | The Foods tab and its nutrient data (from USDA) |
+| `nutrition.js` | Nutrient maths shared by the diary, foods and report |
+| `report.html`, `report.js` | The coach report page that is printed to PDF |
+| `scale-reader.js` | Reads the weight from a scale photo with Claude |
+| `xlsx.js` | Writes the Excel file |
 | `preload.js` | The bridge between the two |
 | `.github/workflows/release.yml` | Builds the installer and publishes it when a version tag is pushed |
 
