@@ -10,6 +10,7 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { writeXlsx } = require("./xlsx");
 const scale = require("./scale-reader");
+const coach = require("./coach");
 
 const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp"];
 let DATA_DIR, PHOTO_DIR, DATA_FILE, win, tray, quitting = false;
@@ -44,7 +45,7 @@ const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm"
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js"]);
+const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -309,6 +310,8 @@ ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
 
 // ---------- scale photo reading (Claude) ----------
 ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
+ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req));
+ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
 

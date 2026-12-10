@@ -27,6 +27,8 @@
       "report.js",
       "xlsx.js",
       "scale-reader.js",
+      "coach.js",
+      "coach-ui.js",
       "build/icon.png"
     ],
     "directories": {

@@ -107,7 +107,7 @@
   .top-actions { display: flex; gap: 8px; align-items: center; }
   #updBtn.ready { background: var(--status-good); border-color: var(--status-good); color: #fff; font-weight: 600; }
   #updBtn.busy { cursor: default; }
-  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-top: 8px; overflow-x: auto; }
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-top: 8px; overflow-x: auto; overflow-y: hidden; }
   .tabs button { border: none; background: none; border-radius: 0; padding: 9px 14px; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; white-space: nowrap; }
   .tabs button.on { color: var(--text-primary); border-bottom-color: var(--accent); }
   .tabs button:hover { color: var(--text-primary); }
@@ -164,6 +164,7 @@
     </div>
     <nav class="tabs" id="tabs">
       <button data-tab="weight" class="on">Weight</button>
+      <button data-tab="coach">Coach</button>
       <button data-tab="activity">Activity</button>
       <button data-tab="diary">Food diary</button>
       <button data-tab="foods">Foods</button>
@@ -253,6 +254,7 @@
   </section>
   </div>
 
+  <div id="tab-coach" class="tab" hidden></div>
   <div id="tab-activity" class="tab" hidden></div>
   <div id="tab-diary" class="tab" hidden></div>
   <div id="tab-foods" class="tab" hidden></div>
@@ -306,8 +308,8 @@
 
     <div class="settings-grid">
       <section class="card">
-        <h2>Read weights from photos (Claude)</h2>
-        <p class="hint">"✨ Read weight" sends the scale photo to Claude (by Anthropic), which reads the display. It costs about 1–2 US cents per photo on your Anthropic account. Always check the number before saving.</p>
+        <h2>Coach and photo reading (Claude)</h2>
+        <p class="hint">The Coach tab and "✨ Read weight" use Claude, Anthropic's AI, on your own Anthropic account: about 2–4 US cents per coach question and 1–2 cents per photo. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.</p>
         <p id="keyStatus" style="margin:0 0 10px"></p>
         <div class="row">
           <label style="flex:1;min-width:220px">Anthropic API key <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off"></label>
@@ -395,6 +397,7 @@ async function refresh(d) {
   renderStats(); renderChart(); renderTable(); renderMeasures(); renderSettings();
   window.renderActivity?.();
   window.renderDiary?.();
+  window.renderCoach?.();
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -985,6 +988,7 @@ function showTab(name) {
   if (name === "activity") window.renderActivity?.();
   if (name === "foods") window.initFoods?.();
   if (name === "diary") window.renderDiary?.();
+  if (name === "coach") window.renderCoach?.();
   window.scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
@@ -1016,5 +1020,6 @@ window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("
 <script src="activity.js" defer></script>
 <script src="foods.js" defer></script>
 <script src="diary.js" defer></script>
+<script src="coach-ui.js" defer></script>
 </body>
 </html>

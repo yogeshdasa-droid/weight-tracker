@@ -12,9 +12,10 @@ The app isn't code-signed, so Windows may show a "Windows protected your PC" war
 
 The buttons at the top are always in view: **📄 Coach report** makes a PDF progress report, and the update button shows whether you're up to date, follows a download, and turns green with **Restart to update** when a new version is ready.
 
-The app has five tabs:
+The app has six tabs:
 
 - **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, and body measurements (waist, hips, chest).
+- **Coach:** an animated coach with daily tips worked out from your numbers (free), and a chat where you can ask Claude anything about your progress, food or training, in any language. It knows your weigh-ins, steps, food diary and measurements. Answers can be read aloud with a Windows voice.
 - **Activity:** steps, walking minutes and glasses of water for each day, with a steps chart against your daily goal and a week-by-week summary.
 - **Food diary:** log what you eat per meal and see calories, protein and fiber against your daily goals, plus a weekly check of nutrients vegetarians often miss (protein, B12, iron, zinc, calcium, vitamin D, omega-3). Save your own recipes and log them by the serving.
 - **Foods:** 2,497 vegetarian foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain). Rank them by any of 26 nutrients, star your favourites, and click a food to see all its nutrients or add it to your diary.
@@ -26,9 +27,9 @@ On the Weight tab:
 - **Import from folder:** click **Check folder for new photos**, type the weight on each photo (or click ✨ Read) and click Add, or Skip photos that aren't weigh-ins.
 - **Chart:** hover a point to see the reading and its photo; click to open the photo. Drag across the chart or scroll to zoom in; double-click to zoom out. **One dot per day** shows only each morning's reading.
 
-### Reading weights from photos
+### The coach chat and reading weights from photos
 
-**✨ Read weight** sends the photo to Claude (Anthropic's AI), which reads the display and fills in the weight for you to check. It costs about 1–2 US cents per photo on your own Anthropic account. To set it up, either sign in once with the Anthropic command-line tool (`ant auth login`), or paste an API key from [console.anthropic.com](https://console.anthropic.com/settings/keys) in Settings. The key is stored encrypted on your PC.
+The coach chat sends your question with a short summary of your data to Claude; it costs about 2–4 US cents per question. **✨ Read weight** sends the photo to Claude (Anthropic's AI), which reads the display and fills in the weight for you to check. It costs about 1–2 US cents per photo on your own Anthropic account. To set it up, either sign in once with the Anthropic command-line tool (`ant auth login`), or paste an API key from [console.anthropic.com](https://console.anthropic.com/settings/keys) in Settings. The key is stored encrypted on your PC.
 
 ### Your data
 
@@ -64,6 +65,7 @@ WT_USER_DATA="C:/temp/wt-test" npm start
 | `nutrition.js` | Nutrient maths shared by the diary, foods and report |
 | `report.html`, `report.js` | The coach report page that is printed to PDF |
 | `scale-reader.js` | Reads the weight from a scale photo with Claude |
+| `coach.js`, `coach-ui.js` | The coach chat (desktop side and the Coach tab) |
 | `xlsx.js` | Writes the Excel file |
 | `preload.js` | The bridge between the two |
 | `.github/workflows/release.yml` | Builds the installer and publishes it when a version tag is pushed |

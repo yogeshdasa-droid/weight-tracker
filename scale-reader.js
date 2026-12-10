@@ -78,4 +78,4 @@ async function readScale(dataUrl) {
   }
 }
 
-module.exports = { init, hasSavedKey, saveKey, removeKey, readScale };
+module.exports = { client, init, hasSavedKey, saveKey, removeKey, readScale };

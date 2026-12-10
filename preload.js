@@ -14,4 +14,7 @@ contextBridge.exposeInMainWorld("desktop", {
   exportExcel: (sheets) => ipcRenderer.invoke("export-excel", sheets),
   makeReport: (params) => ipcRenderer.invoke("make-report", params),
   reportReady: (info) => ipcRenderer.send("report-ready", info),
+  coachAsk: (req) => ipcRenderer.invoke("coach-ask", req),
+  coachStop: () => ipcRenderer.invoke("coach-stop"),
+  onCoach: (cb) => ipcRenderer.on("coach-event", (_e, ev) => cb(ev)),
 });
