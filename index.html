@@ -427,6 +427,16 @@
           <button type="button" id="openData">Open data folder</button>
         </div>
         <p class="hint" id="dataInfo"></p>
+        <div style="border-top:1px solid var(--border);margin:12px 0 0;padding-top:12px">
+          <label class="check"><input type="checkbox" id="abOn"> Back up automatically once a week</label>
+          <div class="row" style="margin-top:8px;align-items:center">
+            <span class="muted" id="abFolder" style="flex:1;min-width:200px;word-break:break-all"></span>
+            <button type="button" id="abPick">Choose folder…</button>
+            <button type="button" id="abNow" class="link">Back up now</button>
+          </div>
+          <p class="hint" id="abStatus"></p>
+          <p class="hint">Pick a folder on another drive or one that syncs to the cloud (Google Drive, OneDrive), so a broken PC can't take your data with it. The newest 6 automatic backups are kept.</p>
+        </div>
         <p class="hint">A backup is one file with all your weigh-ins, photos, activity, food diary, recipes and settings. Keep a copy on a USB stick or cloud drive.</p>
       </section>
       <section class="card">
@@ -500,6 +510,7 @@ async function refresh(d) {
   window.renderActivity?.();
   window.renderDiary?.();
   window.renderCoach?.();
+  window.renderBackup?.();
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -1087,6 +1098,33 @@ if (window.desktop) {
     setUpd(APP.update || { state: "idle" });
   };
   $("#openData").onclick = () => D.openDataFolder();
+  // automatic weekly backup
+  const abShow = st => {
+    const s = DATA.settings;
+    $("#abOn").checked = !!s.autoBackup;
+    $("#abFolder").textContent = s.backupFolder ? "Folder: " + s.backupFolder : "No folder chosen yet.";
+    $("#abNow").hidden = !s.backupFolder;
+    const last = s.lastAutoBackup ? new Date(s.lastAutoBackup) : null;
+    $("#abStatus").innerHTML = st && !st.ok ? `<span class="status warning"><span class="ico">!</span>${esc(st.message)}</span>`
+      : !s.autoBackup ? "Automatic backup is off."
+      : last ? `<span class="status good"><span class="ico">✓</span>Last automatic backup: ${last.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}, ${last.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>. Next one in about ${Math.max(0, Math.ceil(7 - (Date.now() - last) / DAY))} days.`
+      : "The first backup is made in a moment.";
+  };
+  const abRun = async force => { $("#abStatus").textContent = "Backing up…"; const st = await D.autoBackup(force); await refresh(); abShow(st); if (st.ok && st.file) toast("Backup saved"); };
+  $("#abPick").onclick = async () => {
+    const f = await D.pickFolder("Choose a folder for your automatic backups");
+    if (!f) return;
+    await refresh(await api("PUT", "/api/settings", { backupFolder: f, autoBackup: true }));
+    abRun(true);
+  };
+  $("#abOn").onchange = async ev => {
+    if (ev.target.checked && !DATA.settings.backupFolder) { ev.target.checked = false; return $("#abPick").click(); }
+    await refresh(await api("PUT", "/api/settings", { autoBackup: ev.target.checked }));
+    if (ev.target.checked) abRun(false); else abShow();
+  };
+  $("#abNow").onclick = () => abRun(true);
+  D.onAutoBackup(async st => { await refresh(); abShow(st); if (!st.ok) toast(st.message, 7000); });
+  window.renderBackup = () => D.autoBackupState().then(abShow);
   $("#backupBtn").onclick = async () => { try { const r = await D.backup(); if (r.ok) toast("Backup saved: " + r.path, 4000); } catch (e) { toast(e.message); } };
   $("#restoreBtn").onclick = async () => { try { const r = await D.restore(); if (r.ok) { await refresh(); toast("Backup restored"); } } catch (e) { toast(String(e.message).replace(/^.*Error: /, "")); } };
   $("#excelBtn").onclick = async () => { try { const r = await D.exportExcel(await excelSheets()); if (r.ok) toast("Saved: " + r.path, 4000); } catch (e) { toast(e.message); } };
