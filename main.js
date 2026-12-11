@@ -39,6 +39,8 @@ const DEFAULT = {
     voiceEngine: "kokoro",
     voiceName: "af_heart",
     weeklyReminder: true,
+    mealReminder: true,
+    mealReminderTime: "20:00",
     autoBackup: false,
     backupFolder: "",
     lastAutoBackup: "",
@@ -55,8 +57,8 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder"];
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
@@ -108,11 +110,11 @@ function guessDateTime(full) {
   ];
   for (const p of pats) {
     const m = fn.match(p);
-    if (m) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: m[4] ? `${m[4]}:${m[5]}` : "" };
+    if (m) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: m[4] ? `${m[4]}:${m[5]}` : "", sec: m[6] ? +m[6] : null };
   }
   const t = fs.statSync(full).mtime;
   const pad = (n) => String(n).padStart(2, "0");
-  return { date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}` };
+  return { date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}`, sec: t.getSeconds() };
 }
 
 const num = (v, min, max, label, round = 2) => {
@@ -602,6 +604,27 @@ function checkReminder() {
   n.on("click", showWindow);
   n.show();
 }
+// in the evening, if today's food diary has only one meal: a half-logged day makes the nutrient averages wrong.
+// Days with nothing logged are left alone (meals may be imported later from Foodvisor).
+let mealRemindedOn = "";
+const ONLY_MEAL = { breakfast: "breakfast is", lunch: "lunch is", dinner: "dinner is", snacks: "snacks are" };
+function checkMealReminder() {
+  const d = load(), s = d.settings;
+  if (!s.mealReminder || !Notification.isSupported()) return;
+  const now = new Date(), today = now.toLocaleDateString("en-CA");
+  if (mealRemindedOn === today || now.toTimeString().slice(0, 5) < (s.mealReminderTime || "20:00")) return;
+  const meals = new Set(d.diary.filter((e) => e.date === today).map((e) => e.meal));
+  if (meals.size !== 1) return;
+  mealRemindedOn = today;
+  const only = ONLY_MEAL[[...meals][0]] || "one meal is";
+  const n = new Notification({
+    title: "Food diary",
+    body: `Only ${only} logged today. Add your other meals so your nutrient averages are right.`,
+    icon: path.join(__dirname, "build", "icon.png"),
+  });
+  n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("diary")').catch(() => {}); });
+  n.show();
+}
 
 // ---------- window ----------
 // For testing: WT_USER_DATA=<folder> runs a separate copy with its own data.
@@ -638,9 +661,11 @@ app.whenReady().then(() => {
   win.webContents.once("did-finish-load", setupUpdates);
   applyDesktopSettings(settings);
   setInterval(checkReminder, 60 * 1000);
+  setInterval(checkMealReminder, 60 * 1000);
   setTimeout(() => autoBackup(), 60 * 1000);
   setInterval(() => autoBackup(), 6 * 3600 * 1000);
   setTimeout(checkReminder, 15 * 1000);
+  setTimeout(checkMealReminder, 20 * 1000);
 });
 app.on("before-quit", () => { quitting = true; });
 app.on("window-all-closed", () => { if (!tray) app.quit(); });
