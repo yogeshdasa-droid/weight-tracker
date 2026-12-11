@@ -178,15 +178,7 @@
   }
 
   /* ---------- free tips, worked out here (no AI, no cost) ---------- */
-  const FIX = {
-    protein: "lentils, chickpeas, tofu, tempeh, Greek yogurt, paneer, eggs or edamame",
-    vitB12: "eggs, milk, yogurt or fortified plant milk; many vegetarians also take B12 (ask your doctor)",
-    iron: "lentils, chickpeas, tofu, spinach or oats, with something sour or vitamin C (lemon, peppers, orange) at the same meal",
-    zinc: "pumpkin seeds, chickpeas, cashews, oats or yogurt",
-    calcium: "yogurt, milk, paneer, cheese, calcium-set tofu or fortified plant milk",
-    vitD: "sunlight on your arms for 15 minutes, eggs, fortified milk, or a supplement (ask your doctor)",
-    ala: "1 tablespoon of ground flaxseed, chia seeds or a handful of walnuts",
-  };
+  const FIX = NUTRITION.TIPS;
   const DAILY = [
     "Fill half your plate with vegetables first; they fill you up for very few calories.",
     "Put protein in every meal (dal, tofu, yogurt, eggs, paneer). It keeps you full and protects your muscles while you lose fat.",
@@ -333,7 +325,8 @@
     const a1 = avgAt(end), a0 = avgAt(prevEnd);
     const W = dailyValues().filter(inWk);
     const A = D.activity.filter(inWk), St = A.filter(a => a.steps != null), Wa = A.filter(a => a.water != null);
-    const days = [...new Set(D.diary.filter(inWk).map(e => e.date))];
+    const anyDays = [...new Set(D.diary.filter(inWk).map(e => e.date))];
+    const days = window.NUTRITION && NUTRITION.foods() ? NUTRITION.fullDays(D.diary, D.recipes, anyDays, S.kcalGoal) : anyDays;
     const tot = {};
     if (window.NUTRITION && NUTRITION.foods().length) for (const d of days) NUTRITION.add(tot, NUTRITION.forDay(D.diary, D.recipes, d));
     const M = D.measures.filter(m => m.waist != null), mNow = M.filter(m => m.date <= t).pop(), mPrev = mNow && M.filter(m => m.date < f && m.date < mNow.date).pop();
@@ -345,11 +338,35 @@
       steps: St.length ? St.reduce((s, a) => s + a.steps, 0) / St.length : null, stepDays: St.length, goalDays: St.filter(a => a.steps >= S.stepGoal).length,
       walk: A.reduce((s, a) => s + (a.walkMin || 0), 0),
       water: Wa.length ? Wa.reduce((s, a) => s + a.water, 0) / Wa.length : null,
-      foodDays: days.length, tot,
+      foodDays: days.length, foodDaysAll: anyDays.length, foodDayList: days, tot,
       waist: mNow && mNow.date >= f ? mNow : null, waistPrev: mPrev,
       photos: (D.progress || []).filter(inWk).length,
     };
   }
+  // nutrients under 70% of target in a week of food logging, lowest first
+  function weekLows(w) {
+    if (!w.foodDays || !window.NUTRITION || !NUTRITION.foods()) return [];
+    const S = DATA.settings, lines = DATA.diary.filter(e => w.foodDayList.includes(e.date)), miss = NUTRITION.missing(lines, DATA.recipes);
+    return NUTRITION.VEG_CHECK.map(k => {
+      const m = NUTRITION.META[k], tg = k === "protein" ? S.proteinGoal || m.dv : m.dv;
+      return { k, pct: (w.tot[k] || 0) / w.foodDays / tg * 100, unsure: (miss[k] || 0) > lines.length / 2 };
+    }).filter(l => l.pct < 70).sort((a, b) => a.pct - b.pct);
+  }
+  // once a week (from Monday, the first time the app is open): a Windows notification with last week's low nutrients
+  function weeklyNotice() {
+    if (DATA.settings.weeklyReminder === false || !window.Notification) return;
+    const mon = iso(monday(new Date()));
+    if (localStorage.getItem("weeklyNotice") === mon) return;
+    const w = weekData(0);
+    if (!DATA.entries.length && !w.foodDays) return;
+    localStorage.setItem("weeklyNotice", mon);
+    const lows = weekLows(w).map(l => NUTRITION.META[l.k].label);
+    const n = new Notification("Your week in review", { body: lows.length ? `Low last week: ${lows.join(", ")}. Open the Coach tab for foods that help.` : "Last week's summary is ready on the Coach tab.", silent: false });
+    n.onclick = () => { window.focus(); showTab("coach"); };
+  }
+  setInterval(() => { if (DATA.settings) NUTRITION.loadFoods().then(weeklyNotice, () => {}); }, 3600 * 1000);
+  setTimeout(() => NUTRITION.loadFoods().then(weeklyNotice, () => {}), 8000);
+
   function renderWeek() {
     const S = DATA.settings, w = weekData(wkOff);
     const fd = ds => new Date(ds + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -379,13 +396,13 @@
     } else if (!w.partial) focus.push("No steps logged. Add them on the Activity tab so I can track your movement.");
     if (w.water != null && w.water < S.waterGoal * 0.75) focus.push(`Water averaged ${f1(w.water)} glasses (goal ${S.waterGoal}). Keep a bottle in sight.`);
     // food
+    let lows = [];
     let foodHtml = `<div class="v">–</div><div class="s">nothing logged</div>`;
     if (w.foodDays && window.NUTRITION && NUTRITION.foods().length) {
       const per = k => (w.tot[k] || 0) / w.foodDays;
       foodHtml = `<div class="v">${Math.round(per("kcal")).toLocaleString()} kcal</div><div class="s">a day on ${w.foodDays} logged day${w.foodDays > 1 ? "s" : ""} · protein ${f1(per("protein"), 0)} g</div>`;
       if (per("protein") >= S.proteinGoal * 0.9) wins.push(`Protein averaged ${f1(per("protein"), 0)} g a day, on target.`);
-      const low = NUTRITION.VEG_CHECK.map(k => { const m = NUTRITION.META[k], tg = k === "protein" ? S.proteinGoal || m.dv : m.dv; return [k, per(k) / tg * 100]; }).sort((a, b) => a[1] - b[1])[0];
-      if (low && low[1] < 70) focus.push(`Lowest nutrient: <b>${NUTRITION.META[low[0]].label}</b> (${Math.round(low[1])}% of target). Try ${FIX[low[0]]}.`);
+      lows = weekLows(w);
     } else if (!w.partial) focus.push("Log your meals for at least 3 days this week, and I'll check your protein, iron and B12.");
     // waist
     let waistHtml = `<div class="v">–</div><div class="s">not measured this week</div>`;
@@ -405,6 +422,9 @@
       </div>
       ${wins.length ? `<b>✅ Went well</b><ul>${wins.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
       ${focus.length ? `<div style="margin-top:8px"><b>🎯 ${w.partial ? "For the rest of the week" : "Focus for this week"}</b><ul>${focus.slice(0, 3).map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+      ${lows.length ? `<div style="margin-top:8px"><b>🥗 Nutrients to work on</b> <span class="muted">(average on the ${w.foodDays} day${w.foodDays > 1 ? "s" : ""} you logged in full${w.foodDaysAll > w.foodDays ? `; ${w.foodDaysAll - w.foodDays} day${w.foodDaysAll - w.foodDays > 1 ? "s" : ""} with very little logged left out` : ""})</span><ul>${lows.map(l =>
+        `<li><b>${NUTRITION.META[l.k].label}</b>: ${Math.round(l.pct)}% of your daily target${l.unsure ? ` <span class="miss">(many foods had no value, so it may be higher)</span>` : ""}. Good sources: ${FIX[l.k]}.</li>`).join("")}</ul>
+        <div class="muted" style="font-size:12.5px">Before starting any supplement, check with your doctor or coach.</div></div>` : ""}
       <div style="margin-top:12px"><button type="button" id="wkAsk">💬 Ask the coach about this week</button></div>`;
     $c("#wkBody").innerHTML = html;
     $c("#wkAsk").onclick = () => ask(`Give me my weekly review for ${fd(w.f)} – ${fd(w.t)}: what went well, what I can do better, and one simple goal for next week.`);
