@@ -19,6 +19,7 @@
       "preload.js",
       "index.html",
       "activity.js",
+      "treadmill.js",
       "foods.js",
       "foods.json",
       "nutrition.js",

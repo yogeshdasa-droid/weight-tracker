@@ -89,6 +89,8 @@
     if (steps.length) { const b = steps.reduce((a, c) => c.steps > a.steps ? c : a); hl.push(`Most steps: <b>${b.steps.toLocaleString()}</b> on ${fmtDate(b.date, { weekday: "short", day: "numeric", month: "short" })}`); }
     if (walk.length) hl.push(`Walking: <b>${walk.reduce((s, a) => s + a.walkMin, 0).toLocaleString()} min</b> in total`);
     if (water.length) hl.push(`Water: <b>${fmt(avg(water.map(a => a.water)))}</b> glasses a day on average (goal ${S.waterGoal}), logged on ${water.length} days`);
+    const TM = (D.treadmill || []).filter(t => inR(t.date));
+    if (TM.length) { const km = TM.reduce((s, t) => s + t.km, 0), min = TM.reduce((s, t) => s + t.minutes, 0); hl.push(`Treadmill: <b>${TM.length} session${TM.length > 1 ? "s" : ""}</b>, ${fmt(km)} km in ${Math.round(min)} min (average ${fmt(km / (min / 60))} km/h)`); }
     if (W.length) { const lo = W.reduce((a, c) => c.weight < a.weight ? c : a); hl.push(`Lowest weigh-in: <b>${fmt(lo.weight, 2)} kg</b> on ${fmtDate(lo.date)}`); }
     if (trIn.length > 1) hl.push(`7-day average went from <b>${fmt(trIn[0].v, 2)}</b> to <b>${fmt(trIn[trIn.length - 1].v, 2)} kg</b>`);
     if (mIn.length) { const a = mBefore || mIn[0], b = mIn[mIn.length - 1]; hl.push(`Waist: <b>${fmt(b.waist)} cm</b>${a !== b ? ` (${sign(b.waist - a.waist)} cm since ${fmtDate(a.date, { day: "numeric", month: "short" })})` : ""}`); }
