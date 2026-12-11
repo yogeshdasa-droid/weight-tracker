@@ -443,14 +443,32 @@
   }
   const save = () => localStorage.setItem("coachChat", JSON.stringify(chat.slice(-40)));
 
-  function say(text) {
-    if (!speak.checked) { face(null); return; }
-    face("thinking", "getting ready to speak…");
-    VOICE.say(text, {
-      onStart: () => face("talking", "speaking"),
-      onEnd: () => face(null),
-      onStatus: s => { if (s.state === "downloading") face("thinking", `downloading the voice… ${s.percent ?? 0}%`); },
-    });
+  const voiceCb = () => ({
+    onStart: () => face("talking", "speaking"),
+    onEnd: () => { if (!busy) face(null); },
+    onStatus: s => { if (s.state === "downloading") face("thinking", `downloading the voice… ${s.percent ?? 0}%`); },
+  });
+  // the voice starts with the first full sentence while the rest of the answer is still coming
+  function speaker() {
+    if (!speak.checked) return null;
+    const sp = VOICE.stream(voiceCb());
+    let sent = 0;   // how much of the answer has gone to the voice
+    return {
+      // send every finished sentence (or line) not sent yet; the last bit waits until it's complete
+      feed(text, final) {
+        let cut = text.length;
+        if (!final) {
+          const re = /[.!?:](?=\s)|\n/g; let m, last = -1;
+          re.lastIndex = sent;
+          while ((m = re.exec(text))) last = m.index + 1;
+          if (last <= sent || last - sent < (sent ? 25 : 8)) return;   // wait for a bit more (the first sentence may be short)
+          cut = last;
+        }
+        const piece = clean(text.slice(sent, cut)); sent = cut;
+        sp.add(piece.replace(/\n+/g, " "));
+        if (final) sp.end();
+      },
+    };
   }
 
   async function ask(q) {
@@ -465,14 +483,18 @@
     face("thinking", "thinking…");
     await NUTRITION.loadFoods().catch(() => {});
     const id = ++reqId; let text = "";
-    pending = { id, onText: t => { text += t; face("talking", ""); bubble.innerHTML = esc(clean(text)) + `<span class="typing"></span>`; box.scrollTop = box.scrollHeight; } };
+    const voice = speaker();
+    pending = { id, onText: t => { text += t; face("talking", ""); bubble.innerHTML = esc(clean(text)) + `<span class="typing"></span>`; box.scrollTop = box.scrollHeight; voice?.feed(text); } };
     let r;
     try { r = await window.desktop.coachAsk({ id, messages: chat, context: contextText() }); }
     catch (err) { r = { ok: false, message: String(err.message).replace(/^.*Error: /, "") }; }
     pending = null; busy = false; $c("#askBtn").textContent = "Send";
     if (r.ok) {
-      chat.push({ role: "assistant", text: r.text || text }); save(); drawChat(); say(clean(r.text || text));
+      chat.push({ role: "assistant", text: r.text || text }); save(); drawChat();
+      // the rest of the answer (all of it if nothing came while streaming)
+      if (voice) voice.feed(r.text && r.text.startsWith(text) ? r.text : text || r.text || "", true); else face(null);
     } else {
+      VOICE.stop();
       chat.pop(); save(); drawChat();
       if (r.reason !== "stopped") {
         const e = document.createElement("div"); e.className = "msg err"; e.textContent = r.message; box.appendChild(e);

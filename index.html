@@ -1239,13 +1239,17 @@ const VOICE = (() => {
     audio.onended = audio.onerror = () => { URL.revokeObjectURL(u); audio = null; next(); };
     audio.play().catch(() => { audio = null; next(); });
   }
-  function windows(text) {
-    if (!window.speechSynthesis) return finish();
-    const u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
+  // the Windows voice: one utterance per piece, queued by the browser; done after the last one ends
+  let winLeft = 0, winId = 0;
+  function windows(text, streaming) {
+    if (!window.speechSynthesis) { if (!streaming) finish(); return; }
+    if (!/\w/.test(text)) { if (!streaming && !winLeft) finish(); return; }
+    const my = winId, u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
     const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("en"));
     if (v) u.voice = v; u.lang = v?.lang || "en-US";
     u.onstart = () => cb.onStart?.();
-    u.onend = u.onerror = finish;
+    u.onend = u.onerror = () => { if (my !== winId) return; winLeft--; if (done && !winLeft) finish(); };
+    winLeft++; if (!streaming) done = true;
     speechSynthesis.speak(u);
   }
   window.desktop?.onVoice?.(ev => {
@@ -1261,15 +1265,33 @@ const VOICE = (() => {
       if (!got) windows(cb.text || ""); else { done = true; next(); }
     }
   });
+  const useWindows = () => DATA.settings.voiceEngine === "windows" || !window.desktop?.voiceSay;
   return {
     say(text, callbacks = {}) {
       this.stop(); cb = { ...callbacks, text }; queue = []; done = false; got = 0;
-      if (DATA.settings.voiceEngine === "windows" || !window.desktop?.voiceSay) return windows(text);
+      if (useWindows()) return windows(text);
       id = Date.now();
       window.desktop.voiceSay({ id, text, voice: DATA.settings.voiceName || "af_heart" });
     },
+    // speak an answer while it's still being written: add() each new piece in order, then end()
+    stream(callbacks = {}) {
+      this.stop(); cb = { ...callbacks, text: "" }; queue = []; done = false; got = 0;
+      const win = useWindows(), my = id = Date.now();
+      if (!win) window.desktop.voiceSay({ id, text: "", more: true, voice: DATA.settings.voiceName || "af_heart" });
+      return {
+        add(text) {
+          if (id !== my || !/\w/.test(text)) return;
+          cb.text += " " + text;
+          if (win) windows(text, true); else window.desktop.voiceAdd({ id, text });
+        },
+        end() {
+          if (id !== my) return;
+          if (win) { done = true; if (!winLeft) finish(); } else window.desktop.voiceEnd({ id });
+        },
+      };
+    },
     stop() {
-      id = 0; for (const u of queue) URL.revokeObjectURL(u); queue = [];
+      id = 0; winId++; winLeft = 0; for (const u of queue) URL.revokeObjectURL(u); queue = [];
       if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; }
       window.speechSynthesis?.cancel(); window.desktop?.voiceStop?.();
       const f = cb.onEnd; cb = {}; f?.();

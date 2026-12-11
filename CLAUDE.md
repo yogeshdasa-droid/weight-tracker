@@ -15,10 +15,10 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 
 | Tab / part | Files |
 |---|---|
-| Top bar: update button, 📄 Coach report (PDF) | `index.html`, `main.js`, `report.html`, `report.js` |
+| Top bar: update button, 📄 Coach report (PDF, with the food chart and nutrients to work on) | `index.html`, `main.js`, `report.html`, `report.js` |
 | Weight: chart with zoom, 7-day average (orange), goal forecast, BMI, waist, measurements, scale photos, body progress photos (compare two dates) | `index.html` |
 | Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
-| Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
+| Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice; speaks sentence by sentence while the answer streams | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
 | Activity: steps, walking, water; import steps from a Samsung Health export folder (`pedometer_day_summary` CSV, highest count per day, also height) | `activity.js`, `main.js` (`/api/activity/import`) |
 | Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
@@ -68,8 +68,8 @@ GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its
 3. ~~**Warn on near-duplicate weigh-ins** when importing scale photos: a reading within a few minutes of another one (it happened on 2026-12-10, two photos 7 s apart).~~ Done (`markDuplicates`, `okToAdd` in `index.html`, 10 min window).
 4. ~~**Half-logged days**: an evening reminder when a day has only one meal logged, so the nutrient averages are real.~~ Done (`checkMealReminder` in `main.js`, settings `mealReminder`/`mealReminderTime`, 20:00; days with nothing logged are left alone because meals may be imported later).
 5. ~~**"Close the day" for protein**: in the afternoon or evening, say how many grams are missing and suggest 1–2 foods (favourites first) that close the gap.~~ Done (`proteinPicks`, `renderClose` in `diary.js`, from 15:00, today only).
-6. **Food in the coach PDF report**: the "How you've eaten" chart and the nutrients to work on.
-7. **Voice starts while the answer is still streaming** (now it waits for the full answer, then about 3–5 s).
+6. ~~**Food in the coach PDF report**: the "How you've eaten" chart and the nutrients to work on.~~ Done (`report.js`: chart of the last 31 days, averages only over fully logged days, "Nutrients to work on" under 70% with `TIPS` and `richIn`).
+7. ~~**Voice starts while the answer is still streaming** (now it waits for the full answer, then about 3–5 s).~~ Done: `speaker()` in `coach-ui.js` sends each finished sentence to `VOICE.stream()` (`add`/`end`); Kokoro gets `say` with `more: true`, then `voice-add`/`voice-end`, and the worker speaks the queue in order. First audio about 1.5 s after asking (fake server, 120 ms per word).
 
 Plan (estimated 2026-12-11, about 4–5 h in total): session 1 does items 3–5 (~30 min, ~45 min, ~1 h) and publishes a release; session 2 does items 6 (~1 h) and 7 (1–2 h, the trickiest: split sentences while streaming, keep order, make Stop work, for both the local AI and Claude).
 

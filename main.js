@@ -459,7 +459,10 @@ function voice() {
   return voiceProc;
 }
 const voiceDir = () => path.join(DATA_DIR, "voice-model");
-ipcMain.handle("voice-say", (_e, req) => { voice().postMessage({ type: "say", cacheDir: voiceDir(), id: req.id, text: String(req.text).slice(0, 4000), voice: req.voice }); });
+ipcMain.handle("voice-say", (_e, req) => { voice().postMessage({ type: "say", cacheDir: voiceDir(), id: req.id, text: String(req.text || "").slice(0, 4000), voice: req.voice, more: !!req.more }); });
+// while the coach is still writing: the next sentences, then the end
+ipcMain.handle("voice-add", (_e, req) => { voiceProc?.postMessage({ type: "add", id: req.id, text: String(req.text || "").slice(0, 4000) }); });
+ipcMain.handle("voice-end", (_e, req) => { voiceProc?.postMessage({ type: "end", id: req.id }); });
 ipcMain.handle("voice-stop", () => { voiceProc?.postMessage({ type: "stop" }); });
 ipcMain.handle("voice-load", () => { voice().postMessage({ type: "load", cacheDir: voiceDir() }); return voiceState; });
 ipcMain.handle("voice-status", () => ({ ...voiceState, downloaded: fs.existsSync(path.join(voiceDir(), "onnx-community")) }));
