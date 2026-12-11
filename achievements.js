@@ -153,7 +153,7 @@
   // one achievement per virtual route finished
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
-    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Finish ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km) on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
+    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
   }
   const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }));
 
