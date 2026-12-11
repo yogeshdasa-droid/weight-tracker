@@ -35,14 +35,19 @@
       <p class="muted" style="margin:8px 0 0">Saving a date that's already logged replaces that day.</p>
     </section>
     <section class="card">
-      <h2>Week by week</h2>
-      <table><thead><tr><th>Week of</th><th class="num">Total steps</th><th class="num">Avg steps/day</th><th class="num">Walking (min)</th><th class="num" id="actGoalHead">Days at goal</th><th class="num">Avg water</th></tr></thead>
+      <details class="fold" id="actWeeksBox">
+      <summary><h2>Week by week</h2><span class="muted" id="actWeeksSum"></span></summary>
+      <table style="margin-top:10px"><thead><tr><th>Week of</th><th class="num">Total steps</th><th class="num">Avg steps/day</th><th class="num">Walking (min)</th><th class="num" id="actGoalHead">Days at goal</th><th class="num">Avg water</th></tr></thead>
       <tbody id="actWeeks"></tbody></table>
+      </details>
     </section>
     <section class="card">
-      <h2>Daily log</h2>
-      <table><thead><tr><th>Date</th><th class="num">Steps</th><th class="num">Walking (min)</th><th class="num">Water</th><th>Note</th><th></th></tr></thead>
+      <details class="fold" id="actRowsBox">
+      <summary><h2>Daily log</h2><span class="muted" id="actRowsSum"></span></summary>
+      <table style="margin-top:10px"><thead><tr><th>Date</th><th class="num">Steps</th><th class="num">Walking (min)</th><th class="num">Water</th><th>Note</th><th></th></tr></thead>
       <tbody id="actRows"></tbody></table>
+      <div style="text-align:center;margin-top:8px"><button id="actMore" hidden>Show all</button></div>
+      </details>
     </section>`;
 
   const form = root.querySelector("#actForm");
@@ -146,11 +151,18 @@
         <td class="num">${wa.length ? fmt(wa.reduce((t, a) => t + a.water, 0) / wa.length) : "–"}</td></tr>`;
     });
     root.querySelector("#actWeeks").innerHTML = rows.join("") || `<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>`;
+    const wk = weeks[mondayOf(iso(new Date()))]?.filter(a => a.steps != null) || [];
+    root.querySelector("#actWeeksSum").textContent = rows.length ? `${rows.length} week${rows.length === 1 ? "" : "s"} · this week ${n0(wk.reduce((t, a) => t + a.steps, 0))} steps` : "nothing logged yet";
   }
 
+  let showAll = false;
   function renderRows() {
     const A = WALK.activity(DATA), goal = DATA.settings.stepGoal;
-    root.querySelector("#actRows").innerHTML = A.slice().reverse().map(a => `
+    const all = A.slice().reverse();
+    root.querySelector("#actRowsSum").textContent = A.length ? `${A.length} day${A.length === 1 ? "" : "s"} · last ${fmtDate(A[A.length - 1].date)}` : "nothing logged yet";
+    root.querySelector("#actMore").hidden = showAll || all.length <= 15;
+    root.querySelector("#actMore").textContent = `Show all ${all.length}`;
+    root.querySelector("#actRows").innerHTML = (showAll ? all : all.slice(0, 15)).map(a => `
       <tr data-date="${a.date}"><td>${fmtDate(a.date)}</td>
       <td class="num">${a.steps != null ? `<strong>${n0(a.steps)}</strong>${a.steps >= goal ? ' <span class="down" title="Goal reached">✓</span>' : ""}${a.tmSteps ? ` <span class="muted" style="font-size:12px">incl. ${n0(a.tmSteps)} treadmill</span>` : ""}` : "–"}</td>
       <td class="num">${a.walkMin ?? "–"}</td><td class="num">${a.water ?? "–"}</td><td class="muted">${esc(a.note)}</td>
@@ -170,6 +182,7 @@
     catch (err) { toast(err.message); }
   });
   root.querySelector("#actCancel").addEventListener("click", resetForm);
+  root.querySelector("#actMore").addEventListener("click", () => { showAll = true; renderRows(); });
   root.querySelector("#actRows").addEventListener("click", async ev => {
     const act = ev.target.dataset.act; if (!act) return;
     const date = ev.target.closest("tr").dataset.date;

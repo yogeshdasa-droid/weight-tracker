@@ -1,0 +1,166 @@
+// Today tab: the first screen. Today's weigh-in, steps, food and water at a glance,
+// what's still to do (import steps, measure your waist), your route, the next achievement and the coach's tips.
+// Uses helpers from index.html: $, api, toast, esc, fmt, fmtDate, refresh, DATA, showTab, quickAdd,
+// dailyValues, trendSeries, gotoMeasures, WALK; and TREADMILL, ACH_NEXT, COACH_TIPS, NUTRITION when loaded.
+(() => {
+  const root = document.getElementById("tab-today");
+  const DAY = 864e5;
+  const iso = d => d.toLocaleDateString("en-CA");
+  const short = ds => new Date(ds + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const n0 = v => v == null ? "–" : Math.round(v).toLocaleString();
+  const css = document.createElement("style");
+  css.textContent = `
+  .td-hello { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+  .td-hello h2 { margin: 0; font-size: 22px; }
+  .td-todo { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+  .td-todo > div { display: flex; align-items: center; gap: 12px; background: var(--surface-1); border: 1px solid var(--border); border-left: 4px solid var(--series-2); border-radius: 10px; padding: 10px 14px; }
+  .td-todo .ico { font-size: 22px; }
+  .td-todo .txt { flex: 1; }
+  .td-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .td-tile { text-align: left; display: flex; gap: 14px; align-items: center; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .td-tile:hover { border-color: var(--series-1); transform: translateY(-1px); }
+  .td-tile.done { border-color: var(--goal); }
+  .td-tile .k { color: var(--text-secondary); font-size: 13px; }
+  .td-tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .td-tile .v small { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+  .td-tile .s { color: var(--text-secondary); font-size: 12.5px; }
+  .td-tile .act { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .td-tile .act button { padding: 3px 10px; font-size: 13px; white-space: nowrap; }
+  .td-big { font-size: 30px; width: 64px; text-align: center; flex: none; }
+  .td-ring { flex: none; }
+  .td-ring text { font-size: 20px; }
+  .td-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 18px; }
+  .td-grid .card h2 { font-size: 16px; }
+  .td-tips ul { margin: 6px 0 0; padding-left: 18px; } .td-tips li { margin: 5px 0; }
+  .td-row { display: flex; gap: 12px; align-items: center; }
+  .td-row .bar { flex: 1; }
+  .td-row .bar > div { background: var(--series-1); }
+  .td-ach-ico { font-size: 30px; }
+  `;
+  document.head.appendChild(css);
+
+  const ring = (pct, inner, color) => {
+    const size = 64, st = 7, r = (size - st) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct || 0));
+    return `<svg class="td-ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--grid)" stroke-width="${st}"/>
+      <circle cx="32" cy="32" r="${r}" fill="none" stroke="${color || (p >= 1 ? "var(--goal)" : "var(--series-1)")}" stroke-width="${st}" stroke-linecap="round"
+        stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" transform="rotate(-90 32 32)"/>
+      <text x="32" y="39" text-anchor="middle" fill="var(--text-primary)">${inner}</text></svg>`;
+  };
+
+  // days since steps were last imported from Samsung Health (null: they don't use it)
+  function importAge() {
+    const A = DATA.activity || [], sam = A.filter(a => a.source === "samsung");
+    if (!sam.length) return null;
+    const last = Date.parse(DATA.settings.lastStepImport || "") || Math.max(...sam.map(a => Date.parse(a.date + "T12:00")));
+    return Math.floor((Date.now() - last) / DAY);
+  }
+
+  function render() {
+    if (!root || root.hidden || !DATA?.settings) return;
+    const D = DATA, S = D.settings, today = iso(new Date()), h = new Date().getHours();
+    const T = window.COACH_TIPS ? COACH_TIPS() : null;
+
+    // ---- to do ----
+    const todo = [];
+    const age = importAge();
+    if (age != null && age >= 7) {
+      const lastDay = (D.activity || []).filter(a => a.source === "samsung").map(a => a.date).sort().pop();
+      todo.push(["📲", `<b>Import your steps.</b> Your Samsung Health steps were last imported ${age} days ago (they reach ${fmtDate(lastDay)}). On your phone: Samsung Health → Settings → Download personal data, copy the folder to this PC, then import it.`, `<button class="primary" data-do="import">⇪ Import…</button>`]);
+    }
+    const lastM = D.measures.filter(m => m.waist != null).pop();
+    if (D.entries.length && (!lastM || lastM.date < iso(new Date(Date.now() - 14 * DAY))))
+      todo.push(["📏", lastM ? `<b>Measure your waist.</b> The last time was ${fmtDate(lastM.date)}. It shows progress the scale can miss.` : `<b>Measure your waist</b> once. It shows fat loss even when the scale is stuck.`, `<button data-do="measure">Measure</button>`]);
+
+    // ---- tiles ----
+    const DV = dailyValues(), todayW = DV.find(e => e.date === today), prevW = DV.filter(e => e.date < today).pop();
+    const TR = trendSeries(), avg = TR.length ? TR[TR.length - 1].v : null;
+    const weightTile = todayW
+      ? `<div class="td-tile done" data-go="weight"><div class="td-big">⚖️</div><div><div class="k">Weight today</div><div class="v">${fmt(todayW.weight, 2)} <small>kg</small></div>
+          <div class="s">${prevW ? `${todayW.weight <= prevW.weight ? "−" : "+"}${fmt(Math.abs(todayW.weight - prevW.weight), 2)} since ${short(prevW.date)}` : "first weigh-in"}${avg != null ? ` · 7-day avg ${fmt(avg, 2)}` : ""}</div></div></div>`
+      : `<div class="td-tile" data-go="weight"><div class="td-big">⚖️</div><div><div class="k">Weight today</div><div class="v">Not yet</div>
+          <div class="s">${h < 12 ? "Best now: after the bathroom, before breakfast" : prevW ? `last: ${fmt(prevW.weight, 2)} kg on ${short(prevW.date)}` : "add your first weigh-in"}</div>
+          <div class="act"><button class="primary" data-add="weight">Weigh in</button></div></div></div>`;
+
+    const A = WALK.activity(D), todayA = A.find(a => a.date === today), lastA = A.filter(a => a.steps != null).pop();
+    const goal = S.stepGoal || 10000;
+    const stepsTile = todayA?.steps != null
+      ? `<div class="td-tile ${todayA.steps >= goal ? "done" : ""}" data-go="activity">${ring(todayA.steps / goal, todayA.steps >= goal ? "✓" : Math.round(todayA.steps / goal * 100) + "%")}<div><div class="k">Steps today</div><div class="v">${n0(todayA.steps)} <small>/ ${n0(goal)}</small></div>
+          <div class="s">${todayA.steps >= goal ? "goal reached 🎉" : `${n0(goal - todayA.steps)} to go: about ${Math.max(5, Math.round((goal - todayA.steps) / 100))} min walking`}</div></div></div>`
+      : `<div class="td-tile" data-go="activity">${ring(0, "👟")}<div><div class="k">Steps today</div><div class="v">–</div>
+          <div class="s">${lastA ? `last logged: ${n0(lastA.steps)} on ${short(lastA.date)}` : "nothing logged yet"}</div>
+          <div class="act">${age != null ? `<button data-do="import">⇪ Import</button>` : ""}<button data-add="steps">Log steps</button></div></div></div>`;
+
+    let foodTile = `<div class="td-tile" data-go="diary"><div class="td-big">🥗</div><div><div class="k">Food today</div><div class="v">…</div></div></div>`;
+    if (window.NUTRITION?.foods().length) {
+      const logged = D.diary.some(e => e.date === today);
+      const t = logged ? NUTRITION.forDay(D.diary, D.recipes, today) : {};
+      const kc = t.kcal || 0, pr = t.protein || 0, kg = S.kcalGoal || 1800, pg = S.proteinGoal || 80;
+      foodTile = logged
+        ? `<div class="td-tile" data-go="diary">${ring(kc / kg, Math.round(kc / kg * 100) + "%", kc > kg * 1.05 ? "var(--series-2)" : "var(--series-1)")}<div><div class="k">Food today</div><div class="v">${n0(kc)} <small>/ ${n0(kg)} kcal</small></div>
+            <div class="s">protein ${n0(pr)} of ${pg} g${pr >= pg ? " ✓" : ""} · ${new Set(D.diary.filter(e => e.date === today).map(e => e.meal)).size} meal(s)</div>
+            <div class="act"><button data-add="meal">+ Add food</button></div></div></div>`
+        : `<div class="td-tile" data-go="diary">${ring(0, "🥗")}<div><div class="k">Food today</div><div class="v">Nothing yet</div>
+            <div class="s">goal ${n0(kg)} kcal · ${pg} g protein</div><div class="act"><button data-add="meal">+ Add food</button></div></div></div>`;
+    }
+
+    const raw = (D.activity || []).find(a => a.date === today), water = raw?.water || 0, wg = S.waterGoal || 8;
+    const waterTile = `<div class="td-tile ${water >= wg ? "done" : ""}" data-go="activity">${ring(water / wg, water >= wg ? "✓" : String(water), "var(--series-1)")}<div><div class="k">Water today</div><div class="v">${water} <small>/ ${wg} glasses</small></div>
+        <div class="s">${water >= wg ? "well done 💧" : `${wg - water} more to go`}</div>
+        <div class="act"><button class="primary" data-water="1" title="I drank a glass">+1 glass</button>${water ? `<button data-water="-1" title="Take one off">−1</button>` : ""}</div></div></div>`;
+
+    // ---- route, next achievement, coach ----
+    let routeHtml = "";
+    const R = window.TREADMILL;
+    if (R) {
+      const id = R.currentId(), w = R.where(id, R.kmOn(id));
+      routeHtml = `<section class="card" data-go="activity" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)}</h2>
+        <div class="td-row"><div class="bar"><div style="width:${w.km / w.len * 100}%"></div></div><span class="muted">${fmt(w.km)} of ${fmt(w.len)} km</span></div>
+        <p class="muted" style="margin:8px 0 0">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Choose your next route on the Activity tab.` : `Next stop: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${fmt(w.toNext)} km${R.source() === "steps" ? `, about ${n0(w.toNext * 1000 / WALK.strideM(D))} steps` : " on the treadmill"}.`}</p></section>`;
+    }
+    const nx = window.ACH_NEXT?.();
+    const show = x => x >= 1000 ? Math.round(x).toLocaleString() : +(+x).toFixed(1);
+    const achHtml = nx ? `<section class="card" data-go="${nx.go || "achievements"}" style="cursor:pointer"><h2>🏆 Next achievement</h2>
+      <div class="td-row"><span class="td-ach-ico" aria-hidden="true">${nx.icon}</span><div style="flex:1"><b>${esc(nx.title)}</b><div class="muted" style="font-size:13px">${esc(nx.how)}</div>
+        <div class="td-row"><div class="bar"><div style="width:${nx.pct * 100}%"></div></div><span class="muted" style="font-size:12.5px">${nx.t > 1 ? `${show(nx.v)} / ${show(nx.t)}` : "almost"}</span></div></div></div></section>` : "";
+    const tipsHtml = T ? `<section class="card td-tips"><h2>💬 Your coach says</h2><ul>${T.best.slice(0, 3).map(t => `<li>${t}</li>`).join("")}</ul>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13.5px"><b>💡 Tip of the day</b><br>${T.daily}</div>
+      <p style="margin:8px 0 0"><a href="#" data-goto="coach">Ask your coach →</a></p></section>` : "";
+
+    const dateStr = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    const hello = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (S.name ? ", " + esc(S.name.split(" ")[0]) : "") + "!";
+    root.innerHTML = `
+      <div class="td-hello"><h2>${hello}</h2><span class="muted">${dateStr}</span></div>
+      ${todo.length ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
+      <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}</div>
+      <div class="td-grid"><div>${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
+  }
+
+  async function water(delta) {
+    const today = iso(new Date()), a = (DATA.activity || []).find(x => x.date === today) || {};
+    const w = Math.max(0, (a.water || 0) + delta);
+    const b = { date: today, steps: a.steps ?? "", walkMin: a.walkMin ?? "", water: w, note: a.note || "" };
+    try {
+      if (w === 0 && a.steps == null && a.walkMin == null && !a.note) await refresh(await api("DELETE", "/api/activity/" + today));
+      else await refresh(await api("PUT", "/api/activity/" + today, b));
+      if (delta > 0 && w === (DATA.settings.waterGoal || 8)) toast("💧 Water goal reached!");
+    } catch (err) { toast(err.message); }
+  }
+
+  root.addEventListener("click", ev => {
+    const add = ev.target.closest("[data-add]"); if (add) { ev.stopPropagation(); return quickAdd(add.dataset.add); }
+    const wt = ev.target.closest("[data-water]"); if (wt) { ev.stopPropagation(); return water(+wt.dataset.water); }
+    const d = ev.target.closest("[data-do]");
+    if (d) {
+      ev.stopPropagation();
+      if (d.dataset.do === "import") document.getElementById("shImport")?.click();
+      if (d.dataset.do === "measure") gotoMeasures();
+      return;
+    }
+    if (ev.target.closest("a")) return;
+    const go = ev.target.closest("[data-go]"); if (go) showTab(go.dataset.go);
+  });
+
+  window.renderToday = () => { if (!root.hidden) NUTRITION.loadFoods().then(render, render); };
+  window.renderToday();
+})();

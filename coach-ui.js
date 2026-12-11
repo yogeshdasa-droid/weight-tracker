@@ -212,7 +212,8 @@
     "Weekends are where progress often stalls. Plan one active thing for Saturday and Sunday.",
   ];
 
-  function tips() {
+  // the free tips, best first: { hello, best: [html], daily, mood } (also used by the Today tab)
+  function tipList() {
     const D = DATA, S = D.settings, out = [];   // out: [priority, html]
     const add = (p, html) => out.push([p, html]);
     const T = trendSeries(), daily = dailyValues(), today = iso(new Date()), now = Date.now();
@@ -303,8 +304,11 @@
     if (!lastM || lastM.date < iso(new Date(now - 14 * DAYMS))) add(42, lastM ? `It's been a while since you measured your waist (${short(lastM.date)}). Measure this week to see progress the scale might hide.` : "Measure your waist once (Body tab). It shows fat loss even when the scale is stuck.");
     if (!S.heightCm) add(30, `Add your height in Settings to see your BMI.`);
 
-    const daily1 = DAILY[Math.floor(now / DAYMS) % DAILY.length];
-    const best = out.sort((a, b) => b[0] - a[0]).slice(0, 6).map(x => x[1]);
+    return { hello, best: out.sort((a, b) => b[0] - a[0]).map(x => x[1]), daily: DAILY[Math.floor(now / DAYMS) % DAILY.length], mood };
+  }
+  window.COACH_TIPS = tipList;
+  function tips() {
+    const { hello, best: all, daily: daily1, mood } = tipList(), best = all.slice(0, 6);
     $c("#coachTips").innerHTML = `<p style="margin:8px 0 0">${hello}</p><ul>${best.map(t => `<li>${t}</li>`).join("")}</ul>
       <div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13.5px"><b>💡 Tip of the day</b><br>${daily1}</div>`;
     if (!busy) face(mood, mood === "happy" ? "proud of you" : "");
