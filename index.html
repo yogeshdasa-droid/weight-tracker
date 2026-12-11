@@ -154,6 +154,20 @@
   .tm-ring-fill { transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1), stroke .4s; }
   .tm-route { margin-top: 10px; border-radius: 12px; padding: 10px 12px 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--goal) 7%, transparent), transparent); border: 1px solid var(--border); }
   .tm-route-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+  .tm-route-btn { background: none; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; margin: -4px -8px; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+  .tm-route-btn:hover { border-color: var(--border); background: var(--surface-1); }
+  .tm-caret { display: inline-block; transition: transform .2s; color: var(--text-secondary); }
+  .tm-route-btn[aria-expanded="true"] .tm-caret { transform: rotate(180deg); }
+  .tm-pick { margin: 10px 0 4px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); animation: tmOpen .25s ease-out; }
+  @keyframes tmOpen { from { opacity: 0; transform: translateY(-6px); } }
+  .tm-pick-g { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin: 6px 2px; }
+  .tm-pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .tm-pick-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: inherit; font: inherit; cursor: pointer; transition: transform .15s, border-color .15s; }
+  .tm-pick-item:hover { transform: translateY(-2px); border-color: var(--series-1); }
+  .tm-pick-item.on { border-color: var(--series-1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--series-1) 30%, transparent); }
+  .tm-pick-ico { font-size: 26px; line-height: 1; }
+  .tm-pick-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; font-size: 13.5px; }
+  .tm-pick-txt .bar { display: block; height: 6px; margin-top: 3px; } .tm-pick-txt .bar > span { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
   .tm-pulse { animation: tmPulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes tmPulse { 0% { transform: scale(.8); opacity: .5; } 100% { transform: scale(2.1); opacity: 0; } }
   .tm-done { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: tmDraw 1.6s ease-out forwards; }
@@ -196,6 +210,49 @@
   .tm-motion > span { font-size: 20px; }
   .tm-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
   @media (prefers-reduced-motion: reduce) { :root:not(.motion-on) :is(.tm-scene *, .tm-flame, .tm-pulse, .tm-done, .tm-bar) { animation: none !important; } :root:not(.motion-on) .tm-done { stroke-dashoffset: 0; } }
+  /* achievements */
+  .ach-head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .ach-level { width: 74px; height: 74px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(circle at 35% 30%, #ffe28a, #f5a623 60%, #c77d00); color: #3b2500; box-shadow: 0 4px 14px rgba(245,166,35,.35); }
+  .ach-lv { font-size: 28px; font-weight: 800; line-height: 1; } .ach-level .muted { color: #5a3b00 !important; }
+  .ach-filter { margin-bottom: 14px; flex-wrap: wrap; }
+  .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .ach { display: flex; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-1); opacity: .78; }
+  .ach .ach-ico { font-size: 30px; width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--grid); filter: grayscale(1); opacity: .55; }
+  .ach.on { opacity: 1; }
+  .ach.on .ach-ico { filter: none; opacity: 1; }
+  .ach.on.tier-bronze .ach-ico { background: radial-gradient(circle at 35% 30%, #f3c79b, #c07a3e); }
+  .ach.on.tier-silver .ach-ico { background: radial-gradient(circle at 35% 30%, #f4f6f8, #a7b0ba); }
+  .ach.on.tier-gold .ach-ico { background: radial-gradient(circle at 35% 30%, #ffe28a, #e9a400); }
+  .ach.on.tier-legend .ach-ico { background: radial-gradient(circle at 35% 30%, #d8b4fe, #7c3aed); box-shadow: 0 0 12px rgba(124,58,237,.5); }
+  .ach.on.tier-gold, .ach.on.tier-legend { border-color: color-mix(in srgb, #e9a400 45%, var(--border)); }
+  .ach-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; } .ach-txt > span:not(.bar) { color: var(--text-secondary); }
+  .ach-txt .bar { display: block; height: 6px; margin-top: 4px; } .ach-txt .bar > span { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
+  .ach-date { font-size: 11.5px; }
+  .ach-ladders .lad { padding: 10px 0; border-top: 1px solid var(--border); } .ach-ladders .lad:first-of-type { border-top: none; }
+  .lad-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; } .lad-ico { font-size: 20px; }
+  .lad-row { display: flex; align-items: center; overflow-x: auto; padding: 4px 2px; }
+  .lad-medal { flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.1;
+    background: var(--grid); color: var(--text-secondary); border: 3px solid var(--border); }
+  .lad-medal.on { color: #2b1a00; border-color: rgba(255,255,255,.5); box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+  .lad-medal.on.tier-bronze { background: radial-gradient(circle at 35% 30%, #f3c79b, #c07a3e); }
+  .lad-medal.on.tier-silver { background: radial-gradient(circle at 35% 30%, #ffffff, #a7b0ba); }
+  .lad-medal.on.tier-gold { background: radial-gradient(circle at 35% 30%, #ffe28a, #e9a400); }
+  .lad-medal.on.tier-legend { background: radial-gradient(circle at 35% 30%, #e9d5ff, #7c3aed); color: #fff; box-shadow: 0 0 14px rgba(124,58,237,.55); }
+  .lad-medal.next { border-color: var(--series-1); border-style: dashed; color: var(--text-primary); }
+  .lad-link { flex: 1; min-width: 18px; height: 6px; background: var(--grid); position: relative; } .lad-link.on { background: #e9a400; }
+  .lad-link > span { position: absolute; inset: 0 auto 0 0; background: var(--series-1); }
+  .ach-secret { border-style: dashed; } .ach-secret .ach-ico { filter: none; opacity: .8; }
+  .ach.on.tier-gold .ach-ico, .ach.on.tier-legend .ach-ico { animation: none; }
+  .ach-pop { position: fixed; right: 20px; bottom: 20px; z-index: 200; display: flex; gap: 14px; align-items: center; max-width: 380px; padding: 14px 18px 14px 14px; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(135deg, #1f2430, #2b3242); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 0 2px #e9a400 inset; transform: translateY(140%) scale(.9); opacity: 0; transition: transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s; }
+  .ach-pop.in { transform: none; opacity: 1; } .ach-pop.out { transform: translateX(120%); opacity: 0; }
+  .ach-pop-ico { font-size: 34px; width: 60px; height: 60px; flex: none; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe28a, #e9a400); animation: achSpin .9s ease-out; }
+  .ach-pop.tier-bronze .ach-pop-ico { background: radial-gradient(circle at 35% 30%, #f3c79b, #c07a3e); } .ach-pop.tier-silver .ach-pop-ico { background: radial-gradient(circle at 35% 30%, #f4f6f8, #a7b0ba); }
+  .ach-pop.tier-legend .ach-pop-ico { background: radial-gradient(circle at 35% 30%, #d8b4fe, #7c3aed); }
+  @keyframes achSpin { from { transform: rotateY(360deg) scale(.4); } }
+  .ach-pop-k { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #ffd36b; }
+  .ach-pop-t { font-size: 17px; font-weight: 700; } .ach-pop-d { font-size: 12.5px; color: #c9d1dc; }
+  @media (prefers-reduced-motion: reduce) { :root:not(.motion-on) .ach-pop { transition: opacity .3s; transform: none; } :root:not(.motion-on) .ach-pop-ico { animation: none; } }
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; z-index: 20; overflow: auto; padding: 30px 12px; }
   .overlay.show { display: flex; }
   .sheet { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; max-width: 760px; width: 100%; padding: 20px; }
@@ -256,6 +313,7 @@
       <button data-tab="activity">Activity</button>
       <button data-tab="diary">Food diary</button>
       <button data-tab="foods">Foods</button>
+      <button data-tab="achievements">🏆 Achievements</button>
       <button data-tab="settings">Settings</button>
     </nav>
   </header>
@@ -392,6 +450,7 @@
   <div id="tab-activity" class="tab" hidden></div>
   <div id="tab-diary" class="tab" hidden></div>
   <div id="tab-foods" class="tab" hidden></div>
+  <div id="tab-achievements" class="tab" hidden></div>
 
   <!-- ================= SETTINGS ================= -->
   <div id="tab-settings" class="tab" hidden>
@@ -430,6 +489,12 @@
         <h2>Scale photos folder</h2>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
         <p class="hint">"Check folder for new photos" on the Weight tab looks here.</p>
+      </section>
+      <section class="card">
+        <h2>Walking</h2>
+        <label class="check"><input type="checkbox" name="treadmillOn"> I use a treadmill (show the Treadmill card on the Activity tab)</label>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="treadmillSteps"> Add treadmill steps to my daily steps</label>
+        <p class="hint">Turn this on if no phone app (like Samsung Health) counts your steps. If it does, leave it off so treadmill steps aren't counted twice.</p>
       </section>
       <section class="card">
         <h2>Animations</h2>
@@ -578,6 +643,8 @@ async function refresh(d) {
   window.renderDiary?.();
   window.renderCoach?.();
   window.renderBackup?.();
+  window.renderAchievements?.();
+  window.checkAchievements?.();
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -1434,6 +1501,7 @@ function showTab(name) {
   if (name === "foods") window.initFoods?.();
   if (name === "diary") window.renderDiary?.();
   if (name === "coach") window.renderCoach?.();
+  if (name === "achievements") window.renderAchievements?.();
   window.scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
@@ -1464,10 +1532,12 @@ refresh().catch(err => toast("Couldn't load your data: " + err.message));
 window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("tab") || "weight"));
 </script>
 <script src="nutrition.js"></script>
+<script src="walk.js"></script>
 <script src="activity.js" defer></script>
 <script src="treadmill.js" defer></script>
 <script src="foods.js" defer></script>
 <script src="diary.js" defer></script>
 <script src="coach-ui.js" defer></script>
+<script src="achievements.js" defer></script>
 </body>
 </html>

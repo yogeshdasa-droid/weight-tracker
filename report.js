@@ -24,7 +24,7 @@
     const trIn = trend.filter(p => inR(p.date));
     const weeks = (new Date(P.to) - new Date(P.from)) / DAY / 7 + 1 / 7;
 
-    const A = D.activity.filter(a => inR(a.date));
+    const A = WALK.activity(D).filter(a => inR(a.date));
     const steps = A.filter(a => a.steps != null), water = A.filter(a => a.water != null), walk = A.filter(a => a.walkMin != null);
     const M = D.measures.filter(m => m.waist != null);
     const mIn = M.filter(m => inR(m.date)), mBefore = M.filter(m => m.date < P.from).pop();

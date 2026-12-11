@@ -43,6 +43,11 @@ const DEFAULT = {
     mealReminderTime: "20:00",
     treadmillGoalMin: 30,
     treadmillWeekKm: 15,
+    tmRoute: "", // the virtual route walked now (treadmill.js ROUTES id)
+    routeSource: "treadmill", // what moves you along the route: "treadmill" km or all daily "steps"
+    treadmillOn: true, // show the treadmill card
+    treadmillSteps: false, // add treadmill steps to daily steps (when no phone app counts them)
+    achievementSound: true,
     autoBackup: false,
     backupFolder: "",
     lastAutoBackup: "",
@@ -57,13 +62,15 @@ const DEFAULT = {
   ignored: [],
   progress: [], // body progress photos: { id, date, pose, photo }
   treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
+  routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
+  achievements: [], // unlocked achievements: { id, date }
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "activity.js", "treadmill.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
+const APP_FILES = new Set(["index.html", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -178,6 +185,7 @@ function cleanTreadmill(b, old = {}) {
   if ("hr" in b) t.hr = num(b.hr, 30, 230, "heart rate", 0);
   if ("note" in b) t.note = String(b.note || "").slice(0, 300);
   if ("source" in b) t.source = ["live", "photo", "manual"].includes(b.source) ? b.source : "manual";
+  if ("route" in b) t.route = String(b.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
   if (!t.minutes || !t.km) throw new Error("enter the minutes and the distance");
   if (t.speed == null) t.speed = Math.round(t.km / (t.minutes / 60) * 10) / 10;
   return t;
@@ -330,6 +338,23 @@ async function handle(req) {
     } else if (m === "DELETE" && p.startsWith("/api/treadmill/")) {
       for (const t of d.treadmill.filter((x) => x.id === last)) if (t.photo) fs.rmSync(path.join(PHOTO_DIR, path.basename(t.photo)), { force: true });
       d.treadmill = d.treadmill.filter((x) => x.id !== last);
+
+    // choose the virtual route: remembered with today's date, so steps from today on count on it
+    } else if (m === "POST" && p === "/api/route") {
+      const r = String(b.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
+      if (!r) throw new Error("no route");
+      const today = new Date().toLocaleDateString("en-CA");
+      d.routeLog = d.routeLog.filter((x) => x.date !== today).concat({ date: today, route: r });
+      d.settings.tmRoute = r;
+      if (b.source === "steps" || b.source === "treadmill") d.settings.routeSource = b.source;
+
+    // achievements: the page works out which are earned; this keeps the date each was first unlocked
+    } else if (m === "POST" && p === "/api/achievements") {
+      const have = new Set(d.achievements.map((a) => a.id)), today = new Date().toLocaleDateString("en-CA");
+      for (const x of Array.isArray(b.ids) ? b.ids.slice(0, 500) : []) {
+        const aid = String(x).replace(/[^a-z0-9-]/g, "").slice(0, 60);
+        if (aid && !have.has(aid)) { d.achievements.push({ id: aid, date: today }); have.add(aid); }
+      }
 
     // body measurements: one record per day
     } else if (m === "PUT" && p.startsWith("/api/measures/")) {
