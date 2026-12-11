@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.10.0** (2026-12-11)
+**Current version: 1.11.0** (2026-12-11)
 
 ## Rules
 
