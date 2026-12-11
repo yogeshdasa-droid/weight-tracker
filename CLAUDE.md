@@ -26,6 +26,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 | Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
 | Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, automatic weekly backup to a chosen folder (keeps the newest 6; `autoBackup()` checks 60 s after start and every 6 h), Excel export | `index.html`, `main.js`, `xlsx.js` |
+| First-time setup wizard (name, height, weight today = first weigh-in and start, goal with healthy range, treadmill/phone → `treadmillOn`, `treadmillSteps`, `routeSource`, step/kcal/protein/water goals, morning reminder; or restore a backup). Shown only on a new install with no data and `setupDone` false; anyone with data gets `setupDone` set silently, so updates never show it. Settings has "Run the first-time setup again". If skipped, the first weigh-in becomes the start weight | `setup.js`, `main.js` |
 | Read weight from a scale photo (Claude) | `scale-reader.js` |
 | Rebuild `foods.json` from the USDA SR Legacy CSV download | `tools/make_foods.py` |
 

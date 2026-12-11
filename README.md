@@ -22,6 +22,8 @@ The app has six tabs:
 - **Foods:** 4,125 vegetarian foods from [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy, public domain): vegetables, fruit, pulses, grains, dairy, bread and bakery, drinks, soups and sauces, snacks, sweets and simple meals. Rank them by any of 36 nutrients (including lysine and leucine for protein quality), star favourites, and add them to your diary. **+ Add my own food** saves a food from its nutrition label; **🔎 Packaged foods (online)** searches [Open Food Facts](https://world.openfoodfacts.org) by name or barcode (free, ODbL; only your search words are sent).
 - **Settings:** your name and height, goals, scale-photo folder, daily reminder, an evening reminder when only one meal is logged, photo reading, backup and restore, Excel export.
 
+The first time you open the app, a one-minute setup asks your height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals (or restores a backup from another computer). It never shows again, and people updating from an earlier version don't see it.
+
 On the Weight tab:
 
 - **Add a weigh-in:** type the date and weight. To attach a scale photo, click the photo box, drag a photo onto it, or paste one with Ctrl+V.

@@ -44,6 +44,7 @@ const DEFAULT = {
     treadmillGoalMin: 30,
     treadmillWeekKm: 15,
     tmRoute: "", // the virtual route walked now (treadmill.js ROUTES id)
+    setupDone: false, // the first-time setup was finished or skipped (setup.js)
     routeSource: "treadmill", // what moves you along the route: "treadmill" km or all daily "steps"
     treadmillOn: true, // show the treadmill card
     treadmillSteps: false, // add treadmill steps to daily steps (when no phone app counts them)
@@ -68,9 +69,9 @@ const DEFAULT = {
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
+const APP_FILES = new Set(["index.html", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -268,6 +269,8 @@ async function handle(req) {
     if (m === "POST" && p === "/api/entries") {
       const e = cleanEntry(b);
       if (e.weight == null || !e.date) throw new Error("date and weight are required");
+      // the very first weigh-in on a new install (setup skipped): it's the starting point, not the example values
+      if (!d.entries.length && (!d.settings.setupDone || d.settings.startWeight == null)) { d.settings.startWeight = e.weight; d.settings.startDate = e.date; d.settings.setupDone = true; }
       e.id = id();
       if (b.photoData) e.photo = savePhoto(b.photoData, e.date);
       d.entries.push(e);

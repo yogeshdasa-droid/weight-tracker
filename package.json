@@ -19,6 +19,7 @@
       "preload.js",
       "index.html",
       "walk.js",
+      "setup.js",
       "activity.js",
       "treadmill.js",
       "achievements.js",
