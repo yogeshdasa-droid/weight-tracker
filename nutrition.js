@@ -115,9 +115,63 @@
     return { total, perServing: per, grams, gramsPerServing: grams / s, missing };
   }
 
+  // ---------- imported meals: estimate the nutrients the other app left empty ----------
+  // Each imported meal's name lists its foods with grams: "Hard-boiled egg (44g), Kefir (500g)".
+  // MATCH maps a food name (lower case) to a food id here (0 = no match).
+  let MATCH = null;
+  const toMap = list => new Map((list || []).map(m => [String(m.name).toLowerCase(), +m.id]));
+  function setMatches(list) { MATCH = toMap(list); }
+  // the page's data can arrive before this file loads: until setMatches is called, read it from there
+  const matches = () => MATCH || toMap(typeof DATA !== "undefined" ? DATA.foodMatches : []);
+  const items = name => [...String(name || "").matchAll(/(.+?) \((\d+(?:\.\d+)?)\s*g\)(?:,\s*|$)/g)].map(m => ({ name: m[1].trim(), grams: +m[2] }));
+  function estimate(e) {
+    const out = {};
+    const M = matches();
+    for (const it of items(e.name)) { const f = food(M.get(it.name.toLowerCase())); if (f) add(out, forFood(f, it.grams)); }
+    return out;
+  }
+  // words that don't help find the food
+  const STOP = new Set(("and with the for fresh organic original raw style mixed meal drink slices pieces plain whole free from simply seasoned sea traditional pdo gran reserva " +
+    "gluten based sugar classic natural beverage glass includes usda food distribution program tap drinking bottled").split(" "));
+  // processed forms: only right when the name says so ("Tomato" is not "Tomato powder")
+  const FORM = new Set("powder dry dried dehydrated mix oil juice nectar candy flour frozen concentrate sweetened fortified instant dough refrigerated prepared babyfood formula supplement pie cake syrup glazed leave green bun frosted".split(" "));
+  const tok = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]+/g, " ").split(" ")
+    .filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/ies$/, "y").replace(/oes$/, "o").replace(/(ch|sh|x)es$/, "$1").replace(/([^s])s$/, "$1"));
+  let TOK = null;
+  // best foods for a name, best first: [{ f, score }]
+  function suggest(name, n = 6) {
+    if (!FOODS) return [];
+    TOK ||= new Map();
+    const q = [...new Set(tok(name))];
+    if (!q.length || /^(glass of )?(water|agua)\b/i.test(name.trim())) return [];   // plain water: nothing to add
+    const out = [];
+    for (const f of FOODS) {
+      let ft = TOK.get(f.id);
+      if (!ft) { ft = tok(f.short); TOK.set(f.id, ft); }
+      const hits = q.filter(w => ft.includes(w)).length;
+      // the food's main word must be in the name, and the name's first or last word must be in the food
+      if (!hits || !ft.slice(0, 2).some(w => q.includes(w)) || !(ft.includes(q[0]) || ft.includes(q[q.length - 1]))) continue;
+      if (q.length <= 2 && hits < q.length) continue;   // "Coconut milk" needs both words
+      if (q.length >= 3 && !ft.includes(q[q.length - 1]) && hits / q.length < 0.66) continue;   // "bean burgers" are not beans
+      const forms = ft.filter(w => FORM.has(w) && !q.includes(w)).length;
+      const extra = ft.length - hits;
+      const brand = !f.mine && /\b[A-Z]{3,}\b/.test(f.short) ? 0.3 : 0;   // a USDA brand product (SILK, LIFEWAY...)
+      const score = hits / q.length - forms * 0.45 - extra * 0.04 - brand + (q.includes(ft[0]) ? 0.15 : 0) + (f.mine ? 0.1 : 0);
+      out.push({ f, score });
+    }
+    return out.sort((a, b) => b.score - a.score || a.f.short.length - b.f.short.length).slice(0, n);
+  }
+  const GOOD_MATCH = 0.5;   // below this, suggest nothing rather than guess
+  // a combined dish ("Meal with ...", "X with Y and Z") can't be split into foods
+  const combined = name => / with |^meal |^breakfast /i.test(name) || (name.match(/,| and /g) || []).length >= 2;
+
   // one diary line -> nutrients
   function forDiary(e, recipes) {
-    if (e.kind === "meal") return { ...(e.nutr || {}) };   // imported meal: its own totals
+    if (e.kind === "meal") {   // imported meal: its own totals, gaps filled from matched foods
+      const out = { ...(e.nutr || {}) }, est = estimate(e);
+      for (const k in est) if (out[k] == null) out[k] = est[k];
+      return out;
+    }
     if (e.kind === "recipe") {
       const r = recipes.find(x => x.id === e.ref);
       return r ? add({}, forRecipe(r).perServing, e.servings || 1) : {};
@@ -138,6 +192,54 @@
     return u;
   }
 
+  // short advice on where to get each nutrient the weekly check looks at
+  const TIPS = {
+    protein: "lentils, chickpeas, tofu, tempeh, Greek yogurt, paneer, eggs or edamame",
+    vitB12: "eggs, milk, yogurt or fortified plant milk; many vegetarians also take B12 (ask your doctor)",
+    iron: "lentils, chickpeas, tofu, spinach or oats, with something sour or vitamin C (lemon, peppers, orange) at the same meal",
+    zinc: "pumpkin seeds, chickpeas, cashews, oats or yogurt",
+    calcium: "yogurt, milk, paneer, cheese, calcium-set tofu or fortified plant milk",
+    vitD: "sunlight on your arms for 15 minutes, eggs, fortified milk, or a supplement (ask your doctor)",
+    ala: "1 tablespoon of ground flaxseed, chia seeds or a handful of walnuts",
+  };
+
+  // foods richest in a nutrient per normal portion (no sweets, snacks, spices, or dry pulses and grains)
+  const SKIP_CAT = /^(Sweets|Snacks|Spices & herbs|Meals & fast food)$/;
+  const UNCOOKED = /\b(raw|dry|dried|uncooked|unprepared|meal)\b/i;
+  // not something you'd eat as it is: powders, concentrates, flours, brans...
+  const NOT_AS_IS = /\b(powder|concentrate|undiluted|flour|crude|isolate|supplement|dehydrated|mix|bran|germ|imitation|substitute|spread|cheese food|process|cottonseed|sisymbrium)\b/i;
+  const DRIED = /\b(dry|dried)\b/i;   // fine for nuts, seeds and fruit
+  function richIn(k, n = 8) {
+    if (!FOODS) return [];
+    const seen = new Set(), out = [];
+    const list = FOODS.filter(f => f.portion && f[k] > 0 && !f.mine && !SKIP_CAT.test(f.cat)
+        && !(k !== "ala" && f.cat === "Oils & fats")
+        && !(/^(Legumes & soy|Grains & pasta)$/.test(f.cat) && UNCOOKED.test(f.name))
+        && !NOT_AS_IS.test(f.name) && !(DRIED.test(f.name) && !/^(Nuts & seeds|Fruits)$/.test(f.cat))
+        && !/\b[A-Z]{3,}\b/.test(f.short)   // no brand products
+        && f.portion[1] <= 300 && (f.kcal || 0) * f.portion[1] / 100 <= 450)
+      .map(f => ({ f, amount: f[k] * f.portion[1] / 100 }))
+      .sort((a, b) => b.amount - a.amount);
+    for (const x of list) {
+      const key = x.f.short.split(",")[0].toLowerCase();   // one of each kind: not five sorts of lentils
+      if (seen.has(key)) continue;
+      seen.add(key); out.push(x);
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+
+  // days with very few calories logged are probably not fully logged: leave them out of averages
+  function fullDays(diary, recipes, days, kcalGoal) {
+    const min = (kcalGoal || 2000) * 0.25;
+    return days.filter(d => (forDay(diary, recipes, d).kcal || 0) >= min);
+  }
+  // how many diary lines have an estimated value for each nutrient
+  function estimated(entries) {
+    const out = {};
+    for (const e of entries) if (e.kind === "meal") { const est = estimate(e); for (const k in est) if (e.nutr?.[k] == null) out[k] = (out[k] || 0) + 1; }
+    return out;
+  }
   // how many diary lines have no value for each nutrient (imported meals and some foods leave gaps)
   function missing(entries, recipes) {
     const out = {};
@@ -153,5 +255,5 @@
   // 22 / 2.4 / 0.12 / 1,233: no trailing zeros
   const num = v => v == null || isNaN(v) ? "–" : v >= 100 ? Math.round(v).toLocaleString() : String(+(+v).toFixed(v >= 10 ? 1 : 2));
 
-  window.NUTRITION = { NUT, META, VEG_CHECK, loadFoods, setMyFoods, food, foods: () => FOODS, rawCount: () => RAW_COUNT, simplify, forFood, forRecipe, forDiary, forDay, add, units, num, missing, bar };
+  window.NUTRITION = { NUT, META, VEG_CHECK, loadFoods, setMyFoods, food, foods: () => FOODS, rawCount: () => RAW_COUNT, simplify, forFood, forRecipe, forDiary, forDay, add, units, num, missing, bar, estimated, fullDays, TIPS, richIn, setMatches, items, suggest, combined, GOOD_MATCH };
 })();

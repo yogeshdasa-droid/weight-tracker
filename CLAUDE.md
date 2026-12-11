@@ -20,7 +20,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 | Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
 | Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
 | Activity: steps, walking, water | `activity.js` |
-| Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them) | `diary.js` |
+| Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
 | Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, Excel export | `index.html`, `main.js`, `xlsx.js` |
 | Read weight from a scale photo (Claude) | `scale-reader.js` |
@@ -31,6 +31,9 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 - Claude calls use `claude-opus-5-5` with `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`).
 - Local AI: any OpenAI-style server (Ollama `http://localhost:11434/v1`, llama-swap, llama.cpp, LM Studio). We send `reasoning_effort: "none"` and `chat_template_kwargs.enable_thinking: false`, otherwise thinking models spend the whole answer thinking.
 - Kokoro packaging: `onnxruntime-node` must stay in `asarUnpack`; `package.json` `files` leaves out web-only files (wasm, source maps, non-English voices). Test the voice in `dist/win-unpacked` after changing those rules.
+- Days with under 25% of the calorie goal logged are left out of nutrient averages (probably not fully logged).
+- The weekly nutrient notification comes from the page (`coach-ui.js` `weeklyNotice`), once per week, setting `weeklyReminder`.
+- Files served over `app://` use `Cache-Control: no-cache`, so an update never runs an old cached script.
 - Open Food Facts: `search.openfoodfacts.org` first (fast), the classic `world.openfoodfacts.org` as a fallback (often 502/503).
 
 ## Run and test

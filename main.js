@@ -38,6 +38,7 @@ const DEFAULT = {
     localModel: "",
     voiceEngine: "kokoro",
     voiceName: "af_heart",
+    weeklyReminder: true,
   },
   entries: [],
   activity: [],
@@ -48,10 +49,11 @@ const DEFAULT = {
   myFoods: [],
   ignored: [],
   progress: [], // body progress photos: { id, date, pose, photo }
+  foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder"];
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
@@ -193,7 +195,8 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 function file(p) {
   if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return json({ error: "not found" }, 404);
-  return new Response(fs.readFileSync(p), { headers: { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream" } });
+  // no-cache: after an update the page must never run an old copy of a script
+  return new Response(fs.readFileSync(p), { headers: { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" } });
 }
 
 async function handle(req) {
@@ -350,6 +353,16 @@ async function handle(req) {
       const x = find(d.progress);
       fs.rmSync(path.join(PHOTO_DIR, path.basename(x.photo)), { force: true });
       d.progress = d.progress.filter((e) => e.id !== last);
+
+    // matches for foods named in imported meals
+    } else if (m === "PUT" && p === "/api/foodmatches") {
+      if (!Array.isArray(b.matches)) throw new Error("no matches");
+      const by = new Map(d.foodMatches.map((x) => [x.name.toLowerCase(), x]));
+      for (const x of b.matches.slice(0, 5000)) {
+        const name = String(x.name || "").trim().slice(0, 300);
+        if (name) by.set(name.toLowerCase(), { name, id: parseInt(x.id, 10) || 0 });
+      }
+      d.foodMatches = [...by.values()];
 
     // favourite foods
     } else if (m === "PUT" && p === "/api/favorites") {
@@ -520,21 +533,13 @@ function applyDesktopSettings(s) {
     tray.on("click", showWindow);
   } else if (!s.trayOn && tray) { tray.destroy(); tray = null; }
 }
-let remindedOn = "", weeklyOn = "";
+let remindedOn = "";
 function checkReminder() {
   const d = load(), s = d.settings;
   if (!s.reminderOn || !Notification.isSupported()) return;
   const now = new Date(), today = now.toLocaleDateString("en-CA");
   const hm = now.toTimeString().slice(0, 5);
-  if (hm < (s.reminderTime || "08:00")) return;
-  // Mondays: point to the weekly summary on the Coach tab
-  if (now.getDay() === 1 && weeklyOn !== today) {
-    weeklyOn = today;
-    const w = new Notification({ title: "Your week in review", body: "Last week's summary is ready on the Coach tab.", icon: path.join(__dirname, "build", "icon.png") });
-    w.on("click", () => { showWindow(); win?.webContents.send("goto", "coach"); });
-    w.show();
-  }
-  if (remindedOn === today) return;
+  if (remindedOn === today || hm < (s.reminderTime || "08:00")) return;
   remindedOn = today;
   const weighed = d.entries.some((e) => e.date === today);
   const logged = d.activity.some((a) => a.date === today);

@@ -93,7 +93,8 @@
       const v = vals[n.k], tg = opt.goals?.[n.k] || n.dv;
       const pct = v != null && tg ? v / tg * 100 : null;
       const miss = opt.lines && opt.missing?.[n.k] ? `<div class="miss" title="Your food data has no ${n.label.toLowerCase()} value for some items, so the real amount is probably higher">⚠ no data for ${opt.missing[n.k]} of ${opt.lines}</div>` : "";
-      return `<tr><td>${n.label}${miss}</td><td class="num">${num(v)} ${v != null ? n.unit : ""}${tg ? `<div class="tgt">${n.limit ? "max" : "of"} ${num(tg)} ${n.unit}</div>` : ""}</td>
+      const est = opt.lines && opt.estimated?.[n.k] ? `<div class="est">≈ estimated for ${opt.estimated[n.k]} of ${opt.lines}</div>` : "";
+      return `<tr><td>${n.label}${miss}${est}</td><td class="num">${num(v)} ${v != null ? n.unit : ""}${tg ? `<div class="tgt">${n.limit ? "max" : "of"} ${num(tg)} ${n.unit}</div>` : ""}</td>
         <td class="num" style="white-space:nowrap">${pct != null ? `<span class="pct">${Math.round(pct)}%</span>` + NUTRITION.bar(pct, n.limit) : ""}</td></tr>`;
     }).join("");
   }
