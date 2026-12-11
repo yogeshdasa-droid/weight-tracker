@@ -150,6 +150,21 @@
   .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 0 18px; }
   .hint { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  /* progress photos */
+  .pp-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
+  .pp-strip figure { margin: 0; flex: 0 0 auto; text-align: center; font-size: 12px; color: var(--text-secondary); position: relative; }
+  .pp-strip img { width: 84px; height: 112px; object-fit: cover; border-radius: 8px; cursor: zoom-in; display: block; border: 2px solid transparent; }
+  .pp-strip figure.a img { border-color: var(--series-1); } .pp-strip figure.b img { border-color: var(--series-2); }
+  .pp-strip .del { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,.55); color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; padding: 0; font-size: 12px; line-height: 20px; display: none; }
+  .pp-strip figure:hover .del { display: block; }
+  .pp-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+  .pp-compare figure { margin: 0; }
+  .pp-compare img { width: 100%; max-height: 520px; object-fit: contain; background: var(--bg); border-radius: 10px; cursor: zoom-in; display: block; }
+  .pp-compare figcaption { margin-top: 6px; font-size: 14px; }
+  .pp-diff { text-align: center; margin-top: 10px; font-size: 15px; }
+  .howto summary { color: var(--accent); }
+  .howto-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 24px; background: var(--bg); border-radius: 10px; padding: 4px 16px 10px; margin-top: 8px; font-size: 14px; }
+  .howto ul { margin: 0; padding-left: 18px; } .howto li { margin: 4px 0; }
 </style>
 </head>
 <body>
@@ -239,7 +254,37 @@
 
   <section class="card">
     <div class="chart-head"><h2 style="margin:0">Body measurements</h2></div>
-    <p class="muted" style="margin:0 0 12px">Near your goal, the scale moves slowly but your waist keeps shrinking. Measure around your belly button, in the morning, every week or two.</p>
+    <p class="muted" style="margin:0 0 8px">Near your goal, the scale moves slowly but your waist keeps shrinking. Measure every week or two, the same way each time.</p>
+    <details class="howto" style="margin:0 0 14px">
+      <summary>📏 How to measure</summary>
+      <div class="howto-body">
+        <div>
+          <h4>Before you start</h4>
+          <ul>
+            <li><b>When:</b> in the morning, after the bathroom, before eating or drinking. Same day of the week each time.</li>
+            <li><b>Tape:</b> a soft tape measure that doesn't stretch (a tailor's tape). Not a metal one.</li>
+            <li><b>Clothes:</b> on bare skin, or very thin underwear. Thick clothes add 1–2 cm.</li>
+            <li><b>Stand:</b> straight and relaxed, feet together, weight on both feet, arms by your sides. Look straight ahead, not down.</li>
+            <li><b>Breathe:</b> breathe out normally and read the tape at the end of the breath. Don't suck your belly in or push it out.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>Where</h4>
+          <ul>
+            <li><b>Waist:</b> straight around your body at the level of your belly button. (Another common spot is halfway between your lowest rib and the top of your hip bone. Either is fine; just always use the same one.)</li>
+            <li><b>Hips:</b> around the widest part of your bottom, with your feet together.</li>
+            <li><b>Chest:</b> around the fullest part of your chest, under your armpits, with your arms down.</li>
+          </ul>
+          <h4>Get the same number every time</h4>
+          <ul>
+            <li>Keep the tape <b>level</b> all the way round: check in a mirror that it isn't lower at the back.</li>
+            <li>The tape should lie <b>flat and snug</b> on the skin without pressing in.</li>
+            <li>Measure <b>twice</b>. If the two differ by more than 0.5 cm, measure again and use the average.</li>
+            <li>Changes under 0.5 cm are normal day-to-day noise. Look at the trend over several weeks.</li>
+          </ul>
+        </div>
+      </div>
+    </details>
     <form id="msForm" class="row">
       <label>Date <input type="date" name="date" required></label>
       <label>Waist (cm) <input type="number" name="waist" step="0.1" min="30" max="250" placeholder="84"></label>
@@ -251,6 +296,22 @@
     </form>
     <div id="wsChart" style="margin-top:14px"></div>
     <table style="margin-top:8px"><thead><tr><th>Date</th><th class="num">Waist</th><th class="num">Change</th><th class="num">Hips</th><th class="num">Chest</th><th>Note</th><th></th></tr></thead><tbody id="msRows"></tbody></table>
+  </section>
+
+  <section class="card" id="ppCard">
+    <div class="chart-head">
+      <h2 style="margin:0">Progress photos</h2>
+      <div class="seg" id="ppPose"><button data-p="front" class="on">Front</button><button data-p="side">Side</button><button data-p="back">Back</button></div>
+    </div>
+    <p class="muted" style="margin:0 0 12px">The mirror shows changes the scale misses. Take one every 2–4 weeks: same place, same light, same clothes, phone at chest height. Photos stay on this PC.</p>
+    <form id="ppForm" class="row">
+      <label>Date <input type="date" name="date" required></label>
+      <label>Pose <select name="pose"><option value="front">Front</option><option value="side">Side</option><option value="back">Back</option></select></label>
+      <button type="button" id="ppPick">Choose photo…</button>
+      <input type="file" id="ppFile" accept="image/*" multiple hidden>
+      <span class="muted">or drag photos onto this card</span>
+    </form>
+    <div id="ppBody" style="margin-top:12px"></div>
   </section>
   </div>
 
@@ -313,6 +374,16 @@
         </div>
         <p class="hint" id="localStatus">Works with Ollama (<code>http://localhost:11434/v1</code>), llama-swap or llama.cpp (<code>http://&lt;address&gt;:&lt;port&gt;/v1</code>) and LM Studio (<code>http://localhost:1234/v1</code>). Small local models give simpler answers and can get numbers wrong.</p>
       </section>
+      <section class="card">
+        <h2>Coach voice (🔊 Speak)</h2>
+        <label class="check"><input type="radio" name="voiceEngine" value="kokoro"> Natural voice (Kokoro): free and private, runs on this PC</label>
+        <label class="check" style="margin-top:6px"><input type="radio" name="voiceEngine" value="windows"> Windows voice: basic, nothing to download</label>
+        <div class="row" style="margin-top:12px">
+          <label>Voice <select name="voiceName" id="voiceName"></select></label>
+          <button type="button" id="voiceTry">▶ Try it</button>
+        </div>
+        <p class="hint" id="voiceStatus">The natural voice downloads once (about 160 MB) the first time it speaks, then works offline.</p>
+      </section>
     </div>
     <div style="margin:-6px 0 18px"><button class="primary" type="submit">Save settings</button> <span class="muted" id="setSaved"></span></div>
     </form>
@@ -374,7 +445,7 @@
 <div id="toast"></div>
 
 <script>
-let DATA = { settings: {}, entries: [], activity: [], measures: [], diary: [], recipes: [], favorites: [] };
+let DATA = { settings: {}, entries: [], activity: [], measures: [], diary: [], recipes: [], favorites: [], progress: [] };
 let RANGE = 0;
 let VIEW = null;   // [from, to] in ms while the weight chart is zoomed
 let pendingPhoto = null;   // data URL for the add form
@@ -406,7 +477,7 @@ async function api(method, url, body) {
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
   window.NUTRITION?.setMyFoods(DATA.myFoods);
-  renderStats(); renderChart(); renderTable(); renderMeasures(); renderSettings();
+  renderStats(); renderChart(); renderTable(); renderMeasures(); renderProgress(); renderSettings();
   window.renderActivity?.();
   window.renderDiary?.();
   window.renderCoach?.();
@@ -849,6 +920,81 @@ $("#msRows").addEventListener("click", async ev => {
   if (act === "del" && confirm(`Delete the measurement from ${fmtDate(date)}?`)) { try { await refresh(await api("DELETE", "/api/measures/" + date)); } catch (err) { toast(err.message); } }
 });
 
+/* ---------- progress photos: compare two dates side by side ---------- */
+let ppPose = "front", ppSel = {};   // ppSel[pose] = [idA, idB]
+// the weigh-in and waist closest to a date (within 4 days), to show under each photo
+function nearestOn(list, date, key) {
+  const t = new Date(date + "T12:00").getTime();
+  let best = null, bd = 4.5 * DAY;
+  for (const x of list) { if (x[key] == null) continue; const d = Math.abs(new Date(x.date + "T12:00").getTime() - t); if (d < bd) { bd = d; best = x; } }
+  return best;
+}
+function renderProgress() {
+  const P = (DATA.progress || []).filter(p => p.pose === ppPose), box = $("#ppBody");
+  $("#ppPose").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.p === ppPose));
+  $("#ppForm").pose.value = ppPose;
+  if (!P.length) { box.innerHTML = `<p class="muted" style="margin:0">No ${ppPose} photos yet. Add your first one above; in a few weeks you can compare.</p>`; return; }
+  let [a, b] = ppSel[ppPose] || [];
+  if (!P.some(p => p.id === a)) a = P[0].id;
+  if (!P.some(p => p.id === b) || b === a) b = P.length > 1 ? P[P.length - 1].id : null;
+  ppSel[ppPose] = [a, b];
+  const pa = P.find(p => p.id === a), pb = P.find(p => p.id === b);
+  const info = p => {
+    const w = nearestOn(dailyValues(), p.date, "weight"), m = nearestOn(DATA.measures, p.date, "waist");
+    return { w, m, html: `<strong>${fmtDate(p.date)}</strong><span class="muted">${w ? ` · ${fmt(w.weight, 1)} kg` : ""}${m ? ` · waist ${fmt(m.waist)} cm` : ""}</span>` };
+  };
+  const fig = p => { const i = info(p); return `<figure><img src="/photos/${encodeURIComponent(p.photo)}" alt="${p.pose} photo, ${fmtDate(p.date)}" data-act="zoom" data-cap="${esc(fmtDate(p.date))}"><figcaption>${i.html}</figcaption></figure>`; };
+  let diff = "";
+  if (pa && pb) {
+    const A = info(pa), B = info(pb), days = Math.round((new Date(pb.date) - new Date(pa.date)) / DAY);
+    const parts = [];
+    if (A.w && B.w) parts.push(`${B.w.weight <= A.w.weight ? "−" : "+"}${fmt(Math.abs(B.w.weight - A.w.weight))} kg`);
+    if (A.m && B.m && A.m !== B.m) parts.push(`waist ${B.m.waist <= A.m.waist ? "−" : "+"}${fmt(Math.abs(B.m.waist - A.m.waist))} cm`);
+    diff = `<div class="pp-diff">${Math.abs(days) >= 14 ? Math.round(Math.abs(days) / 7) + " weeks" : Math.abs(days) + " days"} apart${parts.length ? ": <strong class=\"down\">" + parts.join(", ") + "</strong>" : ""}</div>`;
+  }
+  box.innerHTML = `
+    <div class="muted" style="margin-bottom:4px">Click a photo to put it on the <span style="color:var(--series-1);font-weight:600">left</span>; Shift+click (or right-click) for the <span style="color:var(--series-2);font-weight:600">right</span>.</div>
+    <div class="pp-strip">${P.map(p => `<figure class="${p.id === a ? "a" : p.id === b ? "b" : ""}" data-id="${p.id}"><img src="/photos/${encodeURIComponent(p.photo)}" alt="" data-act="pick" loading="lazy"><button class="del" data-act="del" title="Delete this photo" aria-label="Delete">×</button>${esc(new Date(p.date + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }))}</figure>`).join("")}</div>
+    ${pb ? `<div class="pp-compare">${fig(pa)}${fig(pb)}</div>${diff}` : `<div class="pp-compare" style="grid-template-columns:minmax(0,420px)">${fig(pa)}</div><p class="muted">Add another ${ppPose} photo later to compare.</p>`}`;
+}
+$("#ppPose").addEventListener("click", ev => { if (ev.target.dataset.p) { ppPose = ev.target.dataset.p; renderProgress(); } });
+async function addProgress(files) {
+  const f = $("#ppForm"), imgs = [...files].filter(x => x.type.startsWith("image/"));
+  if (!imgs.length) return;
+  try {
+    let d;
+    for (const file of imgs) {
+      // with several photos, use each file's own date (from its name or when it was taken)
+      let date = f.date.value;
+      if (imgs.length > 1) { const m = file.name.match(/(20\d\d)-?(\d\d)-?(\d\d)/); date = m ? `${m[1]}-${m[2]}-${m[3]}` : isoDay(new Date(file.lastModified)); }
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+      d = await api("POST", "/api/progress", { date, pose: f.pose.value, photoData: await shrink(url) });
+    }
+    ppPose = f.pose.value; delete ppSel[ppPose];
+    await refresh(d); toast(imgs.length > 1 ? `${imgs.length} photos added` : "Photo added");
+  } catch (err) { toast(err.message); }
+}
+$("#ppPick").onclick = () => $("#ppFile").click();
+$("#ppFile").addEventListener("change", ev => { addProgress(ev.target.files); ev.target.value = ""; });
+$("#ppCard").addEventListener("dragover", ev => { ev.preventDefault(); $("#ppCard").style.borderColor = "var(--accent)"; });
+$("#ppCard").addEventListener("dragleave", () => $("#ppCard").style.borderColor = "");
+$("#ppCard").addEventListener("drop", ev => { ev.preventDefault(); $("#ppCard").style.borderColor = ""; addProgress(ev.dataTransfer.files); });
+function ppClick(ev, right) {
+  const act = ev.target.dataset.act; if (!act) return;
+  if (act === "zoom") return openPhoto(ev.target.src, ev.target.dataset.cap);
+  const id = ev.target.closest("figure")?.dataset.id, p = DATA.progress.find(x => x.id === id); if (!p) return;
+  if (act === "del") {
+    if (confirm(`Delete the ${p.pose} photo from ${fmtDate(p.date)}?`)) api("DELETE", "/api/progress/" + id).then(refresh).catch(err => toast(err.message));
+    return;
+  }
+  const s = ppSel[ppPose] || [];
+  if (right) ppSel[ppPose] = [s[0] === id ? s[1] : s[0], id];
+  else ppSel[ppPose] = [id, s[1] === id ? s[0] : s[1]];
+  renderProgress();
+}
+$("#ppBody").addEventListener("click", ev => ppClick(ev, ev.shiftKey));
+$("#ppBody").addEventListener("contextmenu", ev => { if (ev.target.dataset.act === "pick") { ev.preventDefault(); ppClick(ev, true); } });
+
 /* ---------- settings ---------- */
 function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
@@ -965,6 +1111,79 @@ if (window.desktop) {
   $("#updBtn").disabled = true; $("#updBtn").textContent = "Browser preview";
 }
 
+/* ---------- voice: Kokoro (natural, local) or the Windows voice ---------- */
+const VOICES = [["af_heart", "Heart · US woman (best)"], ["af_bella", "Bella · US woman"], ["af_nicole", "Nicole · US woman, soft"], ["af_sarah", "Sarah · US woman"],
+  ["am_michael", "Michael · US man"], ["am_fenrir", "Fenrir · US man"], ["am_puck", "Puck · US man"],
+  ["bf_emma", "Emma · UK woman"], ["bf_isabella", "Isabella · UK woman"], ["bm_george", "George · UK man"], ["bm_fable", "Fable · UK man"]];
+$("#voiceName").innerHTML = VOICES.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+const VOICE = (() => {
+  let id = 0, queue = [], audio = null, cb = {}, done = false, got = 0;
+  const finish = () => { const f = cb.onEnd; cb = {}; f?.(); };
+  function next() {
+    if (audio) return;
+    const u = queue.shift();
+    if (!u) { if (done) finish(); return; }
+    audio = new Audio(u);
+    audio.onplay = () => cb.onStart?.();
+    audio.onended = audio.onerror = () => { URL.revokeObjectURL(u); audio = null; next(); };
+    audio.play().catch(() => { audio = null; next(); });
+  }
+  function windows(text) {
+    if (!window.speechSynthesis) return finish();
+    const u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
+    const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("en"));
+    if (v) u.voice = v; u.lang = v?.lang || "en-US";
+    u.onstart = () => cb.onStart?.();
+    u.onend = u.onerror = finish;
+    speechSynthesis.speak(u);
+  }
+  window.desktop?.onVoice?.(ev => {
+    if (ev.type === "status") { cb.onStatus?.(ev); voiceStatusText(ev); return; }
+    if (ev.id !== id) return;
+    if (ev.type === "audio") {
+      got++;
+      if (ev.wav) queue.push(URL.createObjectURL(new Blob([ev.wav], { type: "audio/wav" })));
+      if (ev.last) done = true;
+      next();
+    } else if (ev.type === "error") {
+      toast("The natural voice didn't work, so the Windows voice is speaking. " + ev.message, 6000);
+      if (!got) windows(cb.text || ""); else { done = true; next(); }
+    }
+  });
+  return {
+    say(text, callbacks = {}) {
+      this.stop(); cb = { ...callbacks, text }; queue = []; done = false; got = 0;
+      if (DATA.settings.voiceEngine === "windows" || !window.desktop?.voiceSay) return windows(text);
+      id = Date.now();
+      window.desktop.voiceSay({ id, text, voice: DATA.settings.voiceName || "af_heart" });
+    },
+    stop() {
+      id = 0; for (const u of queue) URL.revokeObjectURL(u); queue = [];
+      if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; }
+      window.speechSynthesis?.cancel(); window.desktop?.voiceStop?.();
+      const f = cb.onEnd; cb = {}; f?.();
+    },
+  };
+})();
+function voiceStatusText(s) {
+  const el = $("#voiceStatus");
+  if (s.state === "downloading") el.textContent = `Downloading the natural voice… ${s.percent ?? 0}% (once only, about 160 MB)`;
+  else if (s.state === "ready") el.textContent = "Natural voice ready ✓ It works offline.";
+  else if (s.state === "error") el.textContent = "The natural voice couldn't start: " + s.message + ". Check your internet for the first download, then try again.";
+}
+window.desktop?.voiceStatus?.().then(s => { if (s.state !== "idle") voiceStatusText(s); else if (s.downloaded) $("#voiceStatus").textContent = "Natural voice downloaded ✓ It works offline."; });
+$("#voiceTry").onclick = () => {
+  const f = $("#setForm"), eng = f.querySelector("[name=voiceEngine]:checked")?.value || "kokoro";
+  const old = { ...DATA.settings };
+  DATA.settings.voiceEngine = eng; DATA.settings.voiceName = f.voiceName.value;
+  const b = $("#voiceTry"); b.disabled = true; b.textContent = eng === "kokoro" ? "Getting ready…" : "▶ Try it";
+  VOICE.say("Hi! I'm your coach. Your seven-day average is down 0.3 kg this week. Nice work, keep it going!", {
+    onStart: () => { b.textContent = "Speaking…"; },
+    onEnd: () => { b.disabled = false; b.textContent = "▶ Try it"; },
+  });
+  DATA.settings.voiceEngine = old.voiceEngine; DATA.settings.voiceName = old.voiceName;
+};
+
 /* ---------- coach report ---------- */
 function openReport() {
   const f = $("#reportForm"), today = new Date();
@@ -1044,6 +1263,8 @@ const now = new Date();
 $("#addForm").date.value = isoDay(now);
 $("#addForm").time.value = now.toTimeString().slice(0, 5);
 $("#msForm").date.value = isoDay(now);
+$("#ppForm").date.value = isoDay(now);
+window.desktop?.onGoto?.(tab => showTab(tab));
 refresh().catch(err => toast("Couldn't load your data: " + err.message));
 window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("tab") || "weight"));
 </script>

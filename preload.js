@@ -19,4 +19,10 @@ contextBridge.exposeInMainWorld("desktop", {
   localModels: (url) => ipcRenderer.invoke("local-models", url),
   offSearch: (q) => ipcRenderer.invoke("off-search", q),
   onCoach: (cb) => ipcRenderer.on("coach-event", (_e, ev) => cb(ev)),
+  voiceSay: (req) => ipcRenderer.invoke("voice-say", req),
+  voiceStop: () => ipcRenderer.invoke("voice-stop"),
+  voiceLoad: () => ipcRenderer.invoke("voice-load"),
+  voiceStatus: () => ipcRenderer.invoke("voice-status"),
+  onVoice: (cb) => ipcRenderer.on("voice-event", (_e, ev) => cb(ev)),
+  onGoto: (cb) => ipcRenderer.on("goto", (_e, tab) => cb(tab)),
 });
