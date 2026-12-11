@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.5.0** (2026-12-10)
+**Current version: 1.7.0** (2026-12-11)
 
 ## Rules
 
@@ -63,13 +63,15 @@ GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its
 
 ## Next: agreed with the user on 2026-12-11, to do in this order
 
-1. ~~**Automatic backup** once a week, with no clicks, to a folder the user picks (another drive or a cloud-synced folder). Keep the last few copies. Today all data is on one PC only.~~ Done, not yet released.
-2. ~~**Import steps from Samsung Health** (its CSV export), like the Foodvisor meals import: steps per day into Activity, skip days already there.~~ Done, not yet released.
+1. ~~**Automatic backup** once a week, with no clicks, to a folder the user picks (another drive or a cloud-synced folder). Keep the last few copies. Today all data is on one PC only.~~ Done in v1.7.0.
+2. ~~**Import steps from Samsung Health** (its CSV export), like the Foodvisor meals import: steps per day into Activity, skip days already there.~~ Done in v1.7.0.
 3. **Warn on near-duplicate weigh-ins** when importing scale photos: a reading within a few minutes of another one (it happened on 2026-12-10, two photos 7 s apart).
 4. **Half-logged days**: an evening reminder when a day has only one meal logged, so the nutrient averages are real.
 5. **"Close the day" for protein**: in the afternoon or evening, say how many grams are missing and suggest 1–2 foods (favourites first) that close the gap.
 6. **Food in the coach PDF report**: the "How you've eaten" chart and the nutrients to work on.
 7. **Voice starts while the answer is still streaming** (now it waits for the full answer, then about 3–5 s).
+
+Plan (estimated 2026-12-11, about 4–5 h in total): session 1 does items 3–5 (~30 min, ~45 min, ~1 h) and publishes a release; session 2 does items 6 (~1 h) and 7 (1–2 h, the trickiest: split sentences while streaming, keep order, make Stop work, for both the local AI and Claude).
 
 ## Other ideas
 
