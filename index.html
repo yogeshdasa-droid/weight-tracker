@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script src="i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weight Tracker</title>
 <style>
@@ -273,6 +274,49 @@
   @keyframes suIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
   .su h2 { font-size: 22px; margin: 6px 0 8px; }
   .su-hero { font-size: 44px; text-align: center; letter-spacing: 6px; }
+  .rm-map { height: 420px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; background: #e8e4d8; z-index: 0; }
+  .rm-seg button { padding: 3px 10px; font-size: 13px; }
+  .rm-note { font-size: 12.5px; margin: -2px 0 6px; }
+  .rm-tip { font-size: 12px; padding: 2px 7px; }
+  .rm-tip.on { border-color: #2f9e44; }
+  .rm-arrow span { display: block; width: 16px; height: 16px; line-height: 15px; text-align: center; font-size: 10px; color: #1b5e20; background: #fff; border: 1.5px solid #1b5e20; border-radius: 50%; }
+  .rm-pin span { display: block; margin: 4px; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .rm-start { background: linear-gradient(90deg, #1b5e20 50%, #2f9e44 50%); border: 2.5px solid #fff; }
+  .rm-stop { background: #fff; border: 3px solid #7d8b7f; }
+  .rm-stop.on { border-color: #1b5e20; background: #2f9e44; }
+  .rm-pin .rm-end { width: auto; height: auto; margin: -2px; box-shadow: none; font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .rm-walker { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 3px solid #f47230; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .rm-walker i { font-style: normal; font-size: 22px; display: block; transform: scaleX(var(--flip, 1)); }
+  .walking .rm-walker i { animation: rm-step .36s ease-in-out infinite alternate; }
+  @keyframes rm-step { from { transform: scaleX(var(--flip, 1)) translateY(0) rotate(-6deg); } to { transform: scaleX(var(--flip, 1)) translateY(-3px) rotate(6deg); } }
+  .tm-pick-c { display: flex; align-items: stretch; gap: 4px; }
+  .tm-pick-c .tm-pick-item { flex: 1; }
+  .tm-pick-acts { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .tm-pick-acts button { font-size: 15px; padding: 2px 4px; text-decoration: none; }
+  .tm-pick-new { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+  .rm-ed { max-width: 1100px; }
+  .rm-ed-top { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin: 10px 0 8px; }
+  .rm-ed-top label { flex: 1; min-width: 220px; }
+  .rm-ends { display: flex; flex-wrap: wrap; gap: 3px; }
+  .rm-ends button { padding: 3px 6px; font-size: 17px; }
+  .rm-ends button.on { background: var(--accent); border-color: var(--accent); }
+  .rm-find { display: flex; gap: 6px; margin-bottom: 8px; }
+  .rm-find input { flex: 1; }
+  .rm-ed-body { display: flex; gap: 12px; }
+  .rm-ed-map { flex: 1; height: 480px; border-radius: 10px; border: 1px solid var(--border); z-index: 0; cursor: crosshair; }
+  .rm-ed-side { width: 270px; max-height: 480px; overflow: auto; }
+  .rm-stops { margin: 0; padding-left: 22px; }
+  .rm-stops li { display: flex; gap: 6px; align-items: center; margin-bottom: 5px; font-size: 13px; }
+  .rm-stops li input { flex: 1; min-width: 0; padding: 4px 6px; }
+  .rm-stops li .muted { white-space: nowrap; }
+  .rm-hint { font-size: 12.5px; }
+  .rm-ed-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; }
+  .rm-ed-foot #rmTotal { margin-right: auto; }
+  .rm-num span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #2f9e44; color: #fff; font: 600 12px system-ui; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  @media (max-width: 760px) { .rm-ed-body { flex-direction: column; } .rm-ed-side { width: auto; } }
+  .su-lang { display: flex; justify-content: flex-end; gap: 4px; margin: -6px 0 4px; }
+  .su-lang button { padding: 3px 10px; font-size: 13px; border-radius: 999px; }
+  .su-lang button.on { background: var(--accent); color: #fff; border-color: transparent; }
   .su-pop { font-size: 64px; animation: suPop .6s cubic-bezier(.2,1.6,.4,1); } @keyframes suPop { from { transform: scale(.3) rotate(-20deg); } }
   .su-f { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; flex: 1; }
   .su-f input { font-size: 17px; padding: 9px 11px; }
@@ -337,6 +381,7 @@
   .howto-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 24px; background: var(--bg); border-radius: 10px; padding: 4px 16px 10px; margin-top: 8px; font-size: 14px; }
   .howto-img { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 360px; border-radius: 8px; margin: 10px 0 4px; cursor: zoom-in; }
   .howto-img.big { max-width: 760px; cursor: zoom-out; }
+  .no-food [data-food] { display: none !important; }
   .howto ul { margin: 0; padding-left: 18px; } .howto li { margin: 4px 0; }
 </style>
 </head>
@@ -350,7 +395,7 @@
           <button class="primary" id="qaBtn" aria-haspopup="true" aria-expanded="false">＋ Add</button>
           <div class="qa-menu" id="qaMenu" role="menu" hidden>
             <button role="menuitem" data-add="weight">⚖️ Weigh-in</button>
-            <button role="menuitem" data-add="meal">🥗 Food</button>
+            <button role="menuitem" data-add="meal" data-food>🥗 Food</button>
             <button role="menuitem" data-add="steps">👟 Steps, walking or water</button>
             <button role="menuitem" data-add="treadmill">🏃 Treadmill session</button>
             <button role="menuitem" data-add="measure">📏 Body measurement</button>
@@ -366,7 +411,7 @@
       <button data-tab="weight">Weight</button>
       <button data-tab="body">Body</button>
       <button data-tab="activity">Activity</button>
-      <button data-tab="diary">Food</button>
+      <button data-tab="diary" data-food>Food</button>
       <button data-tab="coach">Coach</button>
       <button data-tab="achievements">🏆 Achievements</button>
       <button data-tab="settings">Settings</button>
@@ -527,8 +572,10 @@
           <label style="flex:1;min-width:180px">Your name (for reports) <input type="text" name="name"></label>
           <button type="button" class="link" onclick="window.SETUP?.open()" style="align-self:end">✨ Run the first-time setup again</button>
           <label>Height (cm) <input type="number" name="heightCm" step="0.5" min="100" max="250"></label>
+          <label>Language <select name="lang"><option value="en">English</option><option value="es">Español</option></select></label>
         </div>
         <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
+        <p class="hint">The app's language, and the coach's answers and voice.</p>
       </section>
       <section class="card">
         <h2>Weight goal</h2>
@@ -545,9 +592,9 @@
           <label>Water (glasses) <input type="number" name="waterGoal" step="1"></label>
           <label>Treadmill session (min) <input type="number" name="treadmillGoalMin" step="5" min="5"></label>
           <label>Treadmill per week (km) <input type="number" name="treadmillWeekKm" step="1" min="1"></label>
-          <label>Calories (kcal) <input type="number" name="kcalGoal" step="50"></label>
-          <label>Protein (g) <input type="number" name="proteinGoal" step="5"></label>
-          <label>Fiber (g) <input type="number" name="fiberGoal" step="1"></label>
+          <label data-food>Calories (kcal) <input type="number" name="kcalGoal" step="50"></label>
+          <label data-food>Protein (g) <input type="number" name="proteinGoal" step="5"></label>
+          <label data-food>Fiber (g) <input type="number" name="fiberGoal" step="1"></label>
         </div>
         <p class="hint">Not sure what to aim for? Ask your coach; these are starting points.</p>
       </section>
@@ -573,10 +620,10 @@
         <p class="hint">Shows a Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the system tray (next to the clock) when you close the window.</p>
         <label class="check"><input type="checkbox" name="trayOn"> Keep running in the tray when I close the window</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="startWithWindows"> Start with Windows (in the tray)</label>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="weeklyReminder"> Once a week: my week in review and the nutrients I was low on</label>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="weeklyReminder"> Once a week: my week in review<span data-food> and the nutrients I was low on</span></label>
         <p class="hint">Shown on Monday, or the first time you open the app that week.</p>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="mealReminder"> In the evening, if I've logged only one meal today, remind me at <input type="time" name="mealReminderTime" style="margin-left:6px"></label>
-        <p class="hint">Half-logged days make the nutrient averages look worse than they are. Needs the app open or in the tray.</p>
+        <div data-food><label class="check" style="margin-top:8px"><input type="checkbox" name="mealReminder"> In the evening, if I've logged only one meal today, remind me at <input type="time" name="mealReminderTime" style="margin-left:6px"></label>
+        <p class="hint">Half-logged days make the nutrient averages look worse than they are. Needs the app open or in the tray.</p></div>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to import my Samsung Health steps if I haven't for 7 days</label>
       </section>
       <section class="card">
@@ -650,7 +697,7 @@
 <!-- coach report dialog -->
 <div id="reportDlg" class="overlay"><div class="sheet" role="dialog" aria-modal="true" style="max-width:620px">
   <div class="chart-head"><h3 style="margin:0">Coach report</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
-  <p class="muted" style="margin:4px 0 14px">A PDF summary of your progress (weight, steps, water, food and measurements) like the one you made for your coach.</p>
+  <p class="muted" style="margin:4px 0 14px">A PDF summary of your progress (weight, steps, water<span data-food>, food</span> and measurements) like the one you made for your coach.</p>
   <form id="reportForm">
     <div class="row">
       <label>From <input type="date" name="from" required></label>
@@ -713,6 +760,7 @@ async function api(method, url, body) {
 
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
+  if ((DATA.settings.lang || "en") !== window.LANG) { localStorage.setItem("lang", DATA.settings.lang || "en"); location.reload(); return; }
   window.NUTRITION?.setMyFoods(DATA.myFoods);
   window.NUTRITION?.setMatches(DATA.foodMatches);
   document.documentElement.classList.toggle("motion-on", !!DATA.settings.animationsOn);
@@ -1319,6 +1367,7 @@ function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
   for (const el of f.elements) {
     if (!el.name || document.activeElement === el) continue;
+    if (el.name === "voiceName") { el.value = voiceFor(); continue; }
     if (el.type === "checkbox") el.checked = !!s[el.name];
     else if (el.type === "radio") el.checked = s[el.name] === el.value;
     else if (el.tagName === "SELECT") { if (s[el.name] && ![...el.options].some(o => o.value === s[el.name])) el.add(new Option(s[el.name], s[el.name])); el.value = s[el.name] ?? ""; }
@@ -1461,8 +1510,11 @@ if (window.desktop) {
 /* ---------- voice: Kokoro (natural, local) or the Windows voice ---------- */
 const VOICES = [["af_heart", "Heart · US woman (best)"], ["af_bella", "Bella · US woman"], ["af_nicole", "Nicole · US woman, soft"], ["af_sarah", "Sarah · US woman"],
   ["am_michael", "Michael · US man"], ["am_fenrir", "Fenrir · US man"], ["am_puck", "Puck · US man"],
-  ["bf_emma", "Emma · UK woman"], ["bf_isabella", "Isabella · UK woman"], ["bm_george", "George · UK man"], ["bm_fable", "Fable · UK man"]];
-$("#voiceName").innerHTML = VOICES.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  ["bf_emma", "Emma · UK woman"], ["bf_isabella", "Isabella · UK woman"], ["bm_george", "George · UK man"], ["bm_fable", "Fable · UK man"],
+  ["ef_dora", "Dora · mujer, España"], ["em_alex", "Álex · hombre, España"], ["em_santa", "Santa · hombre, España"]];
+// a voice that speaks the app's language: the chosen one if it does, else the first of that language
+const voiceFor = () => { const v = DATA.settings.voiceName || "af_heart", es = window.LANG === "es"; return (v[0] === "e") === es ? v : es ? "ef_dora" : "af_heart"; };
+$("#voiceName").innerHTML = VOICES.filter(([v]) => (v[0] === "e") === (window.LANG === "es")).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
 const VOICE = (() => {
   let id = 0, queue = [], audio = null, cb = {}, done = false, got = 0;
   const finish = () => { const f = cb.onEnd; cb = {}; f?.(); };
@@ -1481,8 +1533,8 @@ const VOICE = (() => {
     if (!window.speechSynthesis) { if (!streaming) finish(); return; }
     if (!/\w/.test(text)) { if (!streaming && !winLeft) finish(); return; }
     const my = winId, u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
-    const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("en"));
-    if (v) u.voice = v; u.lang = v?.lang || "en-US";
+    const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(window.LANG));
+    if (v) u.voice = v; u.lang = v?.lang || (window.LANG === "es" ? "es-ES" : "en-US");
     u.onstart = () => cb.onStart?.();
     u.onend = u.onerror = () => { if (my !== winId) return; winLeft--; if (done && !winLeft) finish(); };
     winLeft++; if (!streaming) done = true;
@@ -1507,13 +1559,13 @@ const VOICE = (() => {
       this.stop(); cb = { ...callbacks, text }; queue = []; done = false; got = 0;
       if (useWindows()) return windows(text);
       id = Date.now();
-      window.desktop.voiceSay({ id, text, voice: DATA.settings.voiceName || "af_heart" });
+      window.desktop.voiceSay({ id, text, voice: voiceFor() });
     },
     // speak an answer while it's still being written: add() each new piece in order, then end()
     stream(callbacks = {}) {
       this.stop(); cb = { ...callbacks, text: "" }; queue = []; done = false; got = 0;
       const win = useWindows(), my = id = Date.now();
-      if (!win) window.desktop.voiceSay({ id, text: "", more: true, voice: DATA.settings.voiceName || "af_heart" });
+      if (!win) window.desktop.voiceSay({ id, text: "", more: true, voice: voiceFor() });
       return {
         add(text) {
           if (id !== my || !/\w/.test(text)) return;
@@ -1546,7 +1598,7 @@ $("#voiceTry").onclick = () => {
   const old = { ...DATA.settings };
   DATA.settings.voiceEngine = eng; DATA.settings.voiceName = f.voiceName.value;
   const b = $("#voiceTry"); b.disabled = true; b.textContent = eng === "kokoro" ? "Getting ready…" : "▶ Try it";
-  VOICE.say("Hi! I'm your coach. Your seven-day average is down 0.3 kg this week. Nice work, keep it going!", {
+  VOICE.say(window.LANG === "es" ? "¡Hola! Soy tu coach. Tu media de siete días ha bajado 0.3 kg esta semana. ¡Buen trabajo, sigue así!" : "Hi! I'm your coach. Your seven-day average is down 0.3 kg this week. Nice work, keep it going!", {
     onStart: () => { b.textContent = "Speaking…"; },
     onEnd: () => { b.disabled = false; b.textContent = "▶ Try it"; },
   });
@@ -1600,6 +1652,7 @@ window.addEventListener("resize", () => { renderChart(); renderMeasures(); windo
 
 /* ---------- tabs ---------- */
 function showTab(name) {
+  if (!window.FOOD_ON && (name === "diary" || name === "foods")) name = "today";   // the Food section is switched off
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
   const top = name === "foods" ? "diary" : name;   // Browse foods lives under the Food tab
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === top));
@@ -1686,8 +1739,8 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="walk.js"></script>
 <script src="activity.js" defer></script>
 <script src="treadmill.js" defer></script>
-<script src="foods.js" defer></script>
-<script src="diary.js" defer></script>
+<script src="routemap.js" defer></script>
+<script>if (window.FOOD_ON) document.write('<script src="foods.js"><\/script><script src="diary.js"><\/script>'); else document.documentElement.classList.add("no-food");</script>
 <script src="coach-ui.js" defer></script>
 <script src="achievements.js" defer></script>
 <script src="setup.js" defer></script>

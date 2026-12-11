@@ -147,7 +147,7 @@
     { key: "food", title: "Days with food logged", icon: "🥗", unit: "days", fmt: v => String(v), val: f => f.foodDays,
       steps: [["food-7d", 7, "bronze"], ["food-30", 30, "silver"], ["food-100", 100, "gold"], ["food-365", 365, "legend"]], label: String },
   ];
-  const ladderDefs = () => LADDERS.flatMap(l => l.steps.map(([id, target, tier]) =>
+  const ladderDefs = () => LADDERS.filter(l => FOOD_ON || l.key !== "food").flatMap(l => l.steps.map(([id, target, tier]) =>
     [id, "Milestones", tier, l.icon, l.unit === "km" ? l.label(target) : `${l.label(target)} ${target === 1 ? l.unit.replace(/s$/, "") : l.unit}`, `${l.title}: reach ${l.fmt(target)}`, f => L(l.val(f), target), l.key]));
 
   // one achievement per virtual route finished
@@ -157,9 +157,10 @@
 
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
-    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
+    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.custom || r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
   }
-  const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }));
+  const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }))
+    .filter(a => FOOD_ON || (a.cat !== "Food" && a.ladder !== "food"));   // food badges only while the Food section is on
 
   /* ---------- checking ---------- */
   let checking = false, queue = [], showing = false;
@@ -241,7 +242,7 @@
         <label class="check" style="align-self:flex-start"><input type="checkbox" id="achSound" ${DATA.settings.achievementSound === false ? "" : "checked"}> Sound</label>
       </section>
       <div class="seg ach-filter" id="achFilter">${[["all", "All"], ["got", "Unlocked"], ["todo", "Still to do"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
-      ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.filter(l => !l.need || l.need(f)).map(l => {
+      ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.filter(l => (!l.need || l.need(f)) && (FOOD_ON || l.key !== "food")).map(l => {
         const v = l.val(f), nextStep = l.steps.find(([, t]) => v < t), prevT = [...l.steps].reverse().find(([, t]) => v >= t)?.[1] || 0;
         const p = nextStep ? (v - prevT) / (nextStep[1] - prevT) : 1;
         return `<div class="lad"><div class="lad-head"><span class="lad-ico" aria-hidden="true">${l.icon}</span><b>${esc(l.title)}</b><span class="muted">${l.fmt(v)}${nextStep ? ` · next: ${l.label(nextStep[1])}` : " · all done! 🎉"}</span></div>

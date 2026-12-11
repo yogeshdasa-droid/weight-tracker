@@ -7,3 +7,4 @@ photos/
 *.jpeg
 *.pdf
 weights.json
+tools/route-cache.json

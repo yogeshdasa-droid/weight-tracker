@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld("desktop", {
   coachAsk: (req) => ipcRenderer.invoke("coach-ask", req),
   coachStop: () => ipcRenderer.invoke("coach-stop"),
   localModels: (url) => ipcRenderer.invoke("local-models", url),
+  coachPull: (req) => ipcRenderer.invoke("coach-pull", req),
+  onCoachPull: (cb) => ipcRenderer.on("coach-pull", (_e, ev) => cb(ev)),
   offSearch: (q) => ipcRenderer.invoke("off-search", q),
   onCoach: (cb) => ipcRenderer.on("coach-event", (_e, ev) => cb(ev)),
   voiceSay: (req) => ipcRenderer.invoke("voice-say", req),

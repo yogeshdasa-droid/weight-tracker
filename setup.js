@@ -13,7 +13,7 @@
   const sheet = ov.querySelector(".sheet");
   const v = { name: "", height: "", weight: "", goal: "", treadmill: null, phone: null, stepGoal: 8000, kcal: 1800, protein: "", water: 8, reminder: true, remindAt: "08:00" };
   let step = 0;
-  const STEPS = ["welcome", "you", "goal", "walking", "food", "done"];
+  const STEPS = ["welcome", "you", "goal", "walking", "food", "done"];   // "food" asks the water goal and the reminder too; with FOOD_ON off it shows only those
 
   const num = (x, lo, hi) => { const n = parseFloat(String(x).replace(",", ".")); return n >= lo && n <= hi ? n : null; };
   const bmi = (kg, cm) => kg && cm ? kg / (cm / 100) ** 2 : null;
@@ -24,7 +24,8 @@
     const s = STEPS[step];
     let h = "", ok = true;
     if (s === "welcome") {
-      h = `<div class="su-hero" aria-hidden="true">⚖️🚶🥗</div>
+      h = `<div class="su-lang" data-notr>${[["en", "English"], ["es", "Español"]].map(([l, n]) => `<button type="button" class="${window.LANG === l ? "on" : ""}" data-lang="${l}">${n}</button>`).join("")}</div>
+        <div class="su-hero" aria-hidden="true">⚖️🚶</div>
         <h2 id="suTitle">Welcome to Weight Tracker!</h2>
         <p class="muted">A minute of setup and you're ready: your height, weight and goal, how you walk, and your daily goals. You can change everything later in Settings.</p>
         <label class="su-f">What should I call you? <span class="muted">(optional)</span><input id="suName" type="text" value="${esc(v.name)}" placeholder="Your first name" autocomplete="given-name"></label>
@@ -70,15 +71,15 @@
     if (s === "food") {
       const W = num(v.weight, 20, 400), G = num(v.goal, 20, 400);
       if (v.protein === "" && (G || W)) v.protein = String(Math.round(1.2 * (G || W) / 5) * 5);
-      ok = num(v.kcal, 800, 6000) != null && num(v.protein, 10, 400) != null;
+      ok = !FOOD_ON || (num(v.kcal, 800, 6000) != null && num(v.protein, 10, 400) != null);
       h = `${dots()}<h2 id="suTitle">Daily goals</h2>
         <p class="muted" style="margin-top:0">Good starting points. Change them any time in Settings, or ask the coach.</p>
         <div class="su-row">
-          <label class="su-f">Calories (kcal)<input id="suK" type="number" min="800" max="6000" step="50" value="${esc(v.kcal)}"></label>
-          <label class="su-f">Protein (g)<input id="suP" type="number" min="10" max="400" step="5" value="${esc(v.protein)}"></label>
+          ${FOOD_ON ? `<label class="su-f">Calories (kcal)<input id="suK" type="number" min="800" max="6000" step="50" value="${esc(v.kcal)}"></label>
+          <label class="su-f">Protein (g)<input id="suP" type="number" min="10" max="400" step="5" value="${esc(v.protein)}"></label>` : ""}
           <label class="su-f">Water (glasses)<input id="suWa" type="number" min="1" max="30" step="1" value="${esc(v.water)}"></label>
         </div>
-        <div class="su-note">Protein: about 1.2 g for each kilo of your goal weight helps keep muscle while you lose fat.</div>
+        ${FOOD_ON ? `<div class="su-note">Protein: about 1.2 g for each kilo of your goal weight helps keep muscle while you lose fat.</div>` : ""}
         <label class="check" style="margin-top:12px"><input type="checkbox" id="suRem" ${v.reminder ? "checked" : ""}> Remind me to weigh in every morning at <input type="time" id="suRemAt" value="${v.remindAt}" style="margin-left:6px"></label>
         <div class="su-nav"><button data-act="back">← Back</button><button class="primary" data-act="finish" ${ok ? "" : "disabled"}>Finish ✓</button></div>`;
     }
@@ -89,8 +90,8 @@
         <ul class="su-tips">
           <li>⚖️ <b>Weight</b>: weigh in each morning, before breakfast. A photo of the scale works too.</li>
           <li>${v.treadmill === "yes" ? "🏃 <b>Activity</b>: press ▶ Start walking when you step on the treadmill." : "👟 <b>Activity</b>: add your steps each day, or import them from your phone's health app."}</li>
-          <li>🥗 <b>Food diary</b>: log what you eat to see your calories, protein and nutrients.</li>
-          <li>💬 <b>Coach</b>: ask anything about your progress.</li>
+          ${FOOD_ON ? `<li>🥗 <b>Food diary</b>: log what you eat to see your calories, protein and nutrients.</li>` : ""}
+          <li>💬 <b>Coach</b>: ask anything about your progress. It runs on a free AI program; the Coach tab shows you how to set it up.</li>
           <li>🏆 <b>Achievements</b>: badges unlock as you go. Some are secret…</li>
         </ul>
         <div class="su-nav" style="justify-content:center"><button class="primary" data-act="close">Start ✓</button></div>`;
@@ -112,6 +113,12 @@
   sheet.addEventListener("change", ev => { if (ev.target.id === "suRem") v.reminder = ev.target.checked; });
   sheet.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") sheet.querySelector("[data-act=next]:not([disabled]), [data-act=finish]:not([disabled])")?.click(); });
   sheet.addEventListener("click", async ev => {
+    const lg = ev.target.closest("[data-lang]");
+    if (lg) {   // switch language: save it, then reload so every screen is drawn in it (the wizard opens again)
+      if (lg.dataset.lang === window.LANG) return;
+      await api("PUT", "/api/settings", { lang: lg.dataset.lang, name: $("#suName")?.value || DATA.settings.name || "" }).catch(() => {});
+      localStorage.setItem("lang", lg.dataset.lang); location.reload(); return;
+    }
     const c = ev.target.closest("[data-k]"); if (c) { v[c.dataset.k] = c.dataset.v; view(); return; }
     const st = ev.target.closest("[data-steps]"); if (st) { v.stepGoal = +st.dataset.steps; view(); return; }
     const act = ev.target.closest("[data-act]")?.dataset.act; if (!act) return;
@@ -132,7 +139,7 @@
     try {
       await api("PUT", "/api/settings", {
         name: v.name.trim(), heightCm: num(v.height, 100, 250), startWeight: W, startDate: today, goal: num(v.goal, 20, 400),
-        stepGoal: v.stepGoal, kcalGoal: num(v.kcal, 800, 6000), proteinGoal: num(v.protein, 10, 400), waterGoal: num(v.water, 1, 30) || 8,
+        stepGoal: v.stepGoal, ...(FOOD_ON ? { kcalGoal: num(v.kcal, 800, 6000), proteinGoal: num(v.protein, 10, 400) } : {}), waterGoal: num(v.water, 1, 30) || 8,
         treadmillOn: v.treadmill === "yes", treadmillSteps: v.treadmill === "yes" && v.phone === "no",
         routeSource: v.treadmill === "yes" && v.phone === "no" ? "treadmill" : "steps",
         reminderOn: v.reminder, reminderTime: v.remindAt || "08:00", setupDone: true,
@@ -143,7 +150,7 @@
   }
 
   function close() { ov.classList.remove("show"); }
-  function open() { step = 0; view(); ov.classList.add("show"); }
+  function open() { step = 0; v.name = v.name || DATA.settings.name || ""; view(); ov.classList.add("show"); }
   window.SETUP = { open };
 
   // wait for the data, then show it once if this is a brand-new install

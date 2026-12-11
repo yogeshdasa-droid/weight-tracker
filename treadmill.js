@@ -19,19 +19,21 @@
 
   // virtual routes: km from the start to each stop (about, along the walking route).
   // Each session counts on the route that was chosen when it was walked, so every route keeps its own progress.
-  const ROUTES = [
-    { id: "alpujarra", group: "Near you: Lanjarón and the Alpujarra", name: "La Alpujarra", end: "🏔", stops: [["Lanjarón", 0], ["Cáñar", 8], ["Soportújar", 12], ["Pampaneira", 19], ["Bubión", 21], ["Capileira", 23], ["Pitres", 28], ["Busquístar", 34], ["Trevélez", 43]] },
-    { id: "granada", group: "Near you: Lanjarón and the Alpujarra", name: "Lanjarón to Granada", end: "🏰", stops: [["Lanjarón", 0], ["Béznar", 8], ["Dúrcal", 18], ["Padul", 26], ["Alhendín", 36], ["Granada", 46]] },
-    { id: "costa", group: "Near you: Lanjarón and the Alpujarra", name: "Lanjarón to the sea", end: "🏖", stops: [["Lanjarón", 0], ["Vélez de Benaudalla", 21], ["Lobres", 29], ["Salobreña", 34]] },
-    { id: "mulhacen", group: "Near you: Lanjarón and the Alpujarra", name: "Up the Mulhacén", end: "⛰", stops: [["Capileira", 0], ["Hoya del Portillo", 7], ["Mirador de Trevélez", 13], ["Mulhacén, 3,479 m", 19]] },
+  const BUILT_IN = [
+    { id: "alpujarra", group: "Near you: Lanjarón and the Alpujarra", name: "La Alpujarra", end: "🏔", stops: [["Lanjarón", 0], ["Cáñar", 7.5], ["Soportújar", 12.1], ["Pampaneira", 18.9], ["Bubión", 21.4], ["Capileira", 23.1], ["Pitres", 29.1], ["Busquístar", 33.1], ["Trevélez", 45.8]] },
+    { id: "granada", group: "Near you: Lanjarón and the Alpujarra", name: "Lanjarón to Granada", end: "🏰", stops: [["Lanjarón", 0], ["Béznar", 8.8], ["Dúrcal", 18.4], ["Padul", 26.2], ["Alhendín", 38.1], ["Granada", 47.6]] },
+    { id: "costa", group: "Near you: Lanjarón and the Alpujarra", name: "Lanjarón to the sea", end: "🏖", stops: [["Lanjarón", 0], ["Vélez de Benaudalla", 25.1], ["Lobres", 42.2], ["Salobreña", 47.1]] },
+    { id: "mulhacen", group: "Near you: Lanjarón and the Alpujarra", name: "Up the Mulhacén", end: "⛰", stops: [["Capileira", 0], ["Hoya del Portillo", 6.9], ["Mirador de Trevélez", 13.4], ["Mulhacén, 3,479 m", 20.8]] },
     { id: "mozarabe", group: "Caminos de Santiago", name: "Camino Mozárabe", end: "🕌", stops: [["Granada", 0], ["Pinos Puente", 16], ["Moclín", 33], ["Alcalá la Real", 55], ["Alcaudete", 79], ["Baena", 107], ["Castro del Río", 128], ["Santa Cruz", 150], ["Córdoba", 175]] },
     { id: "frances", group: "Caminos de Santiago", name: "Camino Francés", end: "⛪", stops: [["Sarria", 0], ["Portomarín", 22.4], ["Palas de Rei", 47.2], ["Arzúa", 76], ["O Pedrouzo", 95.3], ["Santiago", 114.7]] },
     { id: "portugues", group: "Caminos de Santiago", name: "Camino Portugués", end: "⛪", stops: [["Tui", 0], ["O Porriño", 16], ["Redondela", 31.6], ["Pontevedra", 51.2], ["Caldas de Reis", 72.4], ["Padrón", 91], ["Santiago", 115.3]] },
     { id: "ingles", group: "Caminos de Santiago", name: "Camino Inglés", end: "⛪", stops: [["Ferrol", 0], ["Pontedeume", 28.6], ["Betanzos", 49], ["Hospital de Bruma", 74], ["Sigüeiro", 98], ["Santiago", 114.5]] },
     { id: "finisterre", group: "Caminos de Santiago", name: "Camino Finisterre", end: "🌅", stops: [["Santiago", 0], ["Negreira", 21], ["Olveiroa", 54], ["Cee", 73], ["Fisterra", 89]] },
   ];
+  // with the routes made in the app (Your routes), which carry their own map shape
+  const allRoutes = () => [...BUILT_IN, ...(DATA.customRoutes || []).map(r => ({ ...r, group: "Your routes", custom: true }))];
   const routeLen = r => r.stops[r.stops.length - 1][1];
-  const routeById = id => ROUTES.find(r => r.id === id);
+  const routeById = id => allRoutes().find(r => r.id === id);
   const routeOf = t => routeById(t.route) ? t.route : "frances";   // sessions from before routes could be chosen
   const currentId = () => routeById(S().tmRoute) ? S().tmRoute : "frances";
   const source = () => S().routeSource === "steps" || S().treadmillOn === false ? "steps" : "treadmill";
@@ -123,6 +125,10 @@
 
   /* ---------- the virtual route ---------- */
   let picking = false;
+  // Simple (the drawn road) or Map (OpenStreetMap); the map box is made once and moved into the card on each draw
+  let view = localStorage.getItem("routeView") === "map" ? "map" : "simple", replay = view === "map";
+  const mapEl = document.createElement("div"); mapEl.className = "rm-map";
+  mapEl.addEventListener("maperror", () => { const n = $t("#tmMapNote"); if (n) n.hidden = false; });
   function renderRoute() {
     const box = $t("#tmRoute"), id = currentId(), total = kmOn(id), w = where(id, total), len = w.len;
     const W = Math.max(500, box.clientWidth || 900), H = 150, padX = 30;
@@ -150,9 +156,11 @@
     box.innerHTML = `<div class="tm-route-head">
         <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
           <b>${esc(w.r.name)}</b> <span class="muted">from ${esc(first)} to ${esc(last)} · ${n1(w.km)} of ${n1(len)} km</span> <span class="tm-caret">▾</span></button>
+        <div class="seg rm-seg" role="group" aria-label="How to show the route"><button type="button" data-view="simple" class="${view === "simple" ? "on" : ""}">〰 Simple</button><button type="button" data-view="map" class="${view === "map" ? "on" : ""}">🗺️ Map</button></div>
         <span class="muted" style="margin-left:auto">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Pick your next route` : w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
       <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
-      <svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg>
+      ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet, so the map itself can't load. The Simple view works offline.</div>`
+        : `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg>`}
       <div class="muted" style="font-size:12.5px">${source() === "steps"
         ? `Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day.`
         : "Every km on the treadmill moves you along."} Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.</div>`;
@@ -163,8 +171,15 @@
       if (total >= len && shown < len) { toast(`🏅 You finished ${w.r.name}! Choose your next route.`, 5000); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
       else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); } }
     }
+    if (view === "map") {
+      box.querySelector("#tmViz").append(mapEl);
+      // the walker walks from where it was last shown; just after switching to the map, from the start
+      const from = replay ? 0 : shown == null ? null : Math.min(shown, len);
+      replay = false;
+      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
+    }
     const me = box.querySelector(".tm-me");
-    if (!reduce() && shown != null && shown < total && shown < len) {
+    if (me && !reduce() && shown != null && shown < total && shown < len) {
       const f0 = Math.min(shown, len) / len, t0 = performance.now(), dur = Math.min(2500, 600 + (f - f0) * 6000);
       me.setAttribute("transform", `translate(${at(f0).join(",")})`);
       const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), [x, y] = at(f0 + (f - f0) * e); me.setAttribute("transform", `translate(${x},${y})`); if (k < 1) requestAnimationFrame(step); };
@@ -173,18 +188,45 @@
     if (!tab.hidden) localStorage.setItem(key, total);
   }
   function pickerHtml(cur) {
-    const groups = [...new Set(ROUTES.map(r => r.group))];
-    return groups.map(g => `<div class="tm-pick-g">${esc(g)}</div><div class="tm-pick-list">${ROUTES.filter(r => r.group === g).map(r => {
+    const R = allRoutes(), groups = [...new Set(R.map(r => r.group))];
+    return groups.map(g => `<div class="tm-pick-g">${esc(g)}</div><div class="tm-pick-list">${R.filter(r => r.group === g).map(r => {
       const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
-      return `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
+      const item = `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
         <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
         <span class="tm-pick-txt"><b>${esc(r.name)}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Finished ✓" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
-    }).join("")}</div>`).join("") + `<p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
+      return r.custom ? `<div class="tm-pick-c">${item}<span class="tm-pick-acts"><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button></span></div>` : item;
+    }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>
+      <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
   }
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
+    const vb = ev.target.closest("[data-view]");
+    if (vb) { view = vb.dataset.view; replay = view === "map"; localStorage.setItem("routeView", view); renderRoute(); return; }
+    const nb = ev.target.closest("[data-new-route], [data-edit-route]");
+    if (nb) {
+      if (!window.ROUTEMAP) return;
+      const edit = nb.dataset.editRoute ? (DATA.customRoutes || []).find(r => r.id === nb.dataset.editRoute) : null;
+      const cur = routeById(currentId());
+      const center = cur?.geo ? cur.geo.stops[0] : await ROUTEMAP.startOf(cur?.id).catch(() => null);
+      ROUTEMAP.editor({ route: edit, center, onSave: async (d, r) => {
+        if (edit) { await refresh(d); toast(`Route saved: ${r.name}`); return; }
+        picking = false;
+        await refresh(await api("POST", "/api/route", { route: r.id }));
+        toast(`New route: ${r.name}. Buen camino! 🚶`);
+      } }).catch(err => toast(err.message));
+      return;
+    }
+    const del = ev.target.closest("[data-del-route]");
+    if (del) {
+      const r = routeById(del.dataset.delRoute); if (!r) return;
+      const km = kmOn(r.id);
+      if (!confirm(km ? `Delete your route ${r.name}? The ${n1(km)} km walked on it stay in your history.` : `Delete your route ${r.name}?`)) return;
+      try { await refresh(await api("DELETE", "/api/routes/" + r.id)); toast("Route deleted"); } catch (err) { toast(err.message); }
+      return;
+    }
     const b = ev.target.closest("[data-route]"); if (!b) return;
     const id = b.dataset.route;
     if (id === currentId()) { picking = false; renderRoute(); return; }
@@ -503,5 +545,5 @@
     renderTiles(); renderChart(); renderRows(); }
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden && DATA.settings) render(); };
-  window.TREADMILL = { ROUTES, routeLen, kmOn, routeOf, source, currentId, where };
+  window.TREADMILL = { get ROUTES() { return allRoutes(); }, routeLen, kmOn, routeOf, source, currentId, where };
 })();

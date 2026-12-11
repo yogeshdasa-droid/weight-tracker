@@ -91,8 +91,8 @@
           <div class="s">${lastA ? `last logged: ${n0(lastA.steps)} on ${short(lastA.date)}` : "nothing logged yet"}</div>
           <div class="act">${age != null ? `<button data-do="import">⇪ Import</button>` : ""}<button data-add="steps">Log steps</button></div></div></div>`;
 
-    let foodTile = `<div class="td-tile" data-go="diary"><div class="td-big">🥗</div><div><div class="k">Food today</div><div class="v">…</div></div></div>`;
-    if (window.NUTRITION?.foods().length) {
+    let foodTile = !FOOD_ON ? "" : `<div class="td-tile" data-go="diary"><div class="td-big">🥗</div><div><div class="k">Food today</div><div class="v">…</div></div></div>`;
+    if (FOOD_ON && window.NUTRITION?.foods().length) {
       const logged = D.diary.some(e => e.date === today);
       const t = logged ? NUTRITION.forDay(D.diary, D.recipes, today) : {};
       const kc = t.kcal || 0, pr = t.protein || 0, kg = S.kcalGoal || 1800, pg = S.proteinGoal || 80;

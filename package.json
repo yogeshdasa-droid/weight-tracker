@@ -36,6 +36,10 @@
       "today.js",
       "off.js",
       "voice-worker.js",
+      "es-phonemes.js",
+      "i18n.js",
+      "routes-geo.json",
+      "routemap.js",
       "build/icon.png",
       "assets/how-to-measure.webp",
       "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
@@ -46,8 +50,10 @@
       "!node_modules/@huggingface/transformers/dist/*.{wasm,map}",
       "!node_modules/@huggingface/transformers/dist/transformers.{web,min}*",
       "!node_modules/@huggingface/transformers/dist/transformers.js",
-      "!node_modules/kokoro-js/voices/{e,f,h,i,j,p,z}*",
-      "!node_modules/**/*.map"
+      "!node_modules/kokoro-js/voices/{f,h,i,j,p,z}*",
+      "!node_modules/**/*.map",
+      "!node_modules/leaflet/dist/leaflet-src*",
+      "!node_modules/leaflet/src/**"
     ],
     "directories": {
       "output": "dist"
@@ -80,6 +86,7 @@
     "@anthropic-ai/sdk": "^1.19.0",
     "electron-updater": "^6.8.11",
     "kokoro-js": "^1.2.1",
+    "leaflet": "1.9",
     "zod": "^4.6.7"
   },
   "devDependencies": {
