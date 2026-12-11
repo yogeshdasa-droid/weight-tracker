@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld("desktop", {
   offSearch: (q) => ipcRenderer.invoke("off-search", q),
   onCoach: (cb) => ipcRenderer.on("coach-event", (_e, ev) => cb(ev)),
   voiceSay: (req) => ipcRenderer.invoke("voice-say", req),
+  voiceAdd: (req) => ipcRenderer.invoke("voice-add", req),
+  voiceEnd: (req) => ipcRenderer.invoke("voice-end", req),
   voiceStop: () => ipcRenderer.invoke("voice-stop"),
   voiceLoad: () => ipcRenderer.invoke("voice-load"),
   voiceStatus: () => ipcRenderer.invoke("voice-status"),

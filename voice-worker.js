@@ -73,22 +73,46 @@ function wav(samples, rate) {
   return b;
 }
 
-port.on("message", async ({ data: m }) => {
-  if (m.type === "stop") { current = 0; return; }
-  if (m.type === "load") { load(m.cacheDir).catch(() => {}); return; }
-  if (m.type !== "say") return;
-  current = m.id;
+// One answer at a time. A "say" may come with more: true, then "add" messages bring the
+// next sentences while the coach is still writing, and "end" says nothing more is coming.
+// Pieces are spoken in the order they came, one after another.
+let job = null;   // { id, voice, speed, queue: [text], ended, i, wake }
+function waitMore(j) { return new Promise((res) => { j.wake = res; }); }
+async function run(j, cacheDir) {
   try {
-    const tts = await load(m.cacheDir);
-    const P = pieces(speakable(m.text));
-    for (let i = 0; i < P.length; i++) {
-      if (current !== m.id) return;
-      const a = await tts.generate(P[i], { voice: m.voice || "af_heart", speed: m.speed || 1 });
-      if (current !== m.id) return;
-      port.postMessage({ type: "audio", id: m.id, i, last: i === P.length - 1, wav: new Uint8Array(wav(a.audio, a.sampling_rate)) });
+    const tts = await load(cacheDir);
+    for (;;) {
+      if (current !== j.id) return;
+      if (!j.queue.length) {
+        if (j.ended) break;
+        await waitMore(j);
+        continue;
+      }
+      const text = j.queue.shift();
+      const a = await tts.generate(text, { voice: j.voice || "af_heart", speed: j.speed || 1 });
+      if (current !== j.id) return;
+      port.postMessage({ type: "audio", id: j.id, i: j.i++, last: false, wav: new Uint8Array(wav(a.audio, a.sampling_rate)) });
     }
-    if (!P.length) port.postMessage({ type: "audio", id: m.id, i: 0, last: true, wav: null });
+    port.postMessage({ type: "audio", id: j.id, i: j.i, last: true, wav: null });
   } catch (e) {
-    port.postMessage({ type: "error", id: m.id, message: String(e.message || e) });
+    if (current === j.id) port.postMessage({ type: "error", id: j.id, message: String(e.message || e) });
   }
+}
+const poke = (j) => { const w = j.wake; j.wake = null; w?.(); };
+
+port.on("message", async ({ data: m }) => {
+  if (m.type === "stop") { current = 0; if (job) { poke(job); job = null; } return; }
+  if (m.type === "load") { load(m.cacheDir).catch(() => {}); return; }
+  if (m.type === "add" || m.type === "end") {
+    if (!job || job.id !== m.id) return;
+    if (m.type === "add") job.queue.push(...pieces(speakable(m.text)));
+    else job.ended = true;
+    poke(job);
+    return;
+  }
+  if (m.type !== "say") return;
+  if (job) poke(job);
+  current = m.id;
+  job = { id: m.id, voice: m.voice, speed: m.speed, queue: pieces(speakable(m.text || "")), ended: !m.more, i: 0, wake: null };
+  run(job, m.cacheDir);
 });
