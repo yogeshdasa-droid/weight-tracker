@@ -43,6 +43,16 @@
   .ask-row textarea { flex: 1; resize: none; height: 44px; }
   .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .sugg button { border-radius: 999px; font-size: 13px; padding: 5px 12px; }
+  .week.monday { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .wk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+  .wk-grid > div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .wk-grid .k { font-size: 12.5px; color: var(--text-secondary); }
+  .wk-grid .v { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .wk-grid .s { font-size: 12.5px; color: var(--text-secondary); }
+  .week ul { margin: 6px 0 0; padding-left: 20px; }
+  .week li { margin: 3px 0; }
+  .wk-nav { display: flex; gap: 4px; align-items: center; }
+  .wk-nav button { padding: 3px 10px; }
   `;
   document.head.appendChild(css);
 
@@ -80,6 +90,14 @@
         <div id="coachTips" class="muted" style="font-size:14px;color:var(--text-primary)"></div>
       </section>
     </div>
+    <div>
+    <section class="card week" id="weekCard">
+      <div class="chart-head">
+        <h2 style="margin:0" id="wkTitle">Your week</h2>
+        <div class="wk-nav"><button id="wkPrev" aria-label="Earlier week">‹</button><span class="muted" id="wkRange"></span><button id="wkNext" aria-label="Later week">›</button></div>
+      </div>
+      <div id="wkBody"></div>
+    </section>
     <section class="card">
       <div class="chart-head">
         <h2 style="margin:0">Ask your coach</h2>
@@ -96,6 +114,7 @@
       </form>
       <p class="hint" style="margin-top:8px" id="coachHint">The coach is Claude (by Anthropic). Each question sends a short summary of your data (weights, steps, food diary, measurements) to Anthropic and costs about 2–4 US cents on your Anthropic account. It's not medical advice: for health questions, ask your doctor or your coach.</p>
     </section>
+    </div>
   </div>`;
 
   const $c = s => root.querySelector(s);
@@ -109,7 +128,8 @@
   let busy = false, reqId = 0;
   const speak = $c("#coachSpeak");
   speak.checked = localStorage.getItem("coachSpeak") === "1";
-  speak.onchange = () => { localStorage.setItem("coachSpeak", speak.checked ? "1" : "0"); if (!speak.checked) speechSynthesis.cancel(); };
+  const warmVoice = () => { if (speak.checked && DATA.settings.voiceEngine !== "windows") window.desktop?.voiceLoad?.(); };
+  speak.onchange = () => { localStorage.setItem("coachSpeak", speak.checked ? "1" : "0"); if (!speak.checked) VOICE.stop(); else warmVoice(); };
 
   function face(state, label = "") {
     const fc = $c("#faceCard");
@@ -296,36 +316,128 @@
     if (!busy) face(mood, mood === "happy" ? "proud of you" : "");
   }
 
+  /* ---------- weekly summary, Monday to Sunday (no AI, no cost) ---------- */
+  // wkOff 0 = the last full week; -1 the one before; 1 = this week so far
+  let wkOff = 0;
+  const monday = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  function weekData(off) {
+    const D = DATA, S = D.settings;
+    const from = monday(new Date()); from.setDate(from.getDate() + (off - 1) * 7);
+    const to = new Date(from); to.setDate(to.getDate() + 6);
+    const f = iso(from), t = iso(to), today = iso(new Date());
+    const end = t < today ? t : today;
+    const inWk = x => x.date >= f && x.date <= t;
+    const T = trendSeries();
+    const avgAt = ds => T.filter(p => p.date <= ds).pop();
+    const prevEnd = iso(new Date(from.getTime() - DAYMS / 2));
+    const a1 = avgAt(end), a0 = avgAt(prevEnd);
+    const W = dailyValues().filter(inWk);
+    const A = D.activity.filter(inWk), St = A.filter(a => a.steps != null), Wa = A.filter(a => a.water != null);
+    const days = [...new Set(D.diary.filter(inWk).map(e => e.date))];
+    const tot = {};
+    if (window.NUTRITION && NUTRITION.foods().length) for (const d of days) NUTRITION.add(tot, NUTRITION.forDay(D.diary, D.recipes, d));
+    const M = D.measures.filter(m => m.waist != null), mNow = M.filter(m => m.date <= t).pop(), mPrev = mNow && M.filter(m => m.date < f && m.date < mNow.date).pop();
+    return {
+      f, t, end, partial: t >= today,
+      a1: a1 && a1.date >= f ? a1 : null, a0,
+      W, lowest: W.length ? Math.min(...W.map(e => e.weight)) : null,
+      allTimeLow: W.length && Math.min(...W.map(e => e.weight)) <= Math.min(...D.entries.filter(e => e.date < f).map(e => e.weight), Infinity),
+      steps: St.length ? St.reduce((s, a) => s + a.steps, 0) / St.length : null, stepDays: St.length, goalDays: St.filter(a => a.steps >= S.stepGoal).length,
+      walk: A.reduce((s, a) => s + (a.walkMin || 0), 0),
+      water: Wa.length ? Wa.reduce((s, a) => s + a.water, 0) / Wa.length : null,
+      foodDays: days.length, tot,
+      waist: mNow && mNow.date >= f ? mNow : null, waistPrev: mPrev,
+      photos: (D.progress || []).filter(inWk).length,
+    };
+  }
+  function renderWeek() {
+    const S = DATA.settings, w = weekData(wkOff);
+    const fd = ds => new Date(ds + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    const isMon = new Date().getDay() === 1 && wkOff === 0;
+    $c("#weekCard").classList.toggle("monday", isMon);
+    $c("#wkTitle").textContent = w.partial ? "This week so far" : isMon ? "📅 Your week in review" : wkOff === 0 ? "Last week" : "Your week";
+    $c("#wkRange").textContent = `${fd(w.f)} – ${fd(w.t)}`;
+    $c("#wkNext").disabled = wkOff >= 1;
+    $c("#wkPrev").disabled = !DATA.entries.length || w.f <= (DATA.entries[0]?.date || "");
+    const wins = [], focus = [];
+    const d = w.a1 && w.a0 ? w.a1.v - w.a0.v : null;
+    // weight
+    let wt;
+    if (d != null) {
+      wt = `<div class="v ${d <= 0 ? "down" : ""}">${d <= 0 ? "−" : "+"}${f1(Math.abs(d), 2)} kg</div><div class="s">7-day average ${f1(w.a0.v, 1)} → ${f1(w.a1.v, 1)}</div>`;
+      if (d < -0.05) wins.push(`Your 7-day average went down ${f1(-d, 2)} kg.`);
+      else if (d > 0.2) focus.push("Your average went up a little. One week up is normal; look at the evenings and weekends in your food log.");
+    } else wt = `<div class="v">–</div><div class="s">${w.W.length ? "need weigh-ins the week before too" : "no weigh-ins"}</div>`;
+    if (w.allTimeLow && w.lowest != null) wins.push(`New lowest weight: ${f1(w.lowest, 2)} kg 🎉`);
+    const nDays = w.partial ? Math.round((new Date(w.end) - new Date(w.f)) / DAYMS) + 1 : 7;
+    if (w.W.length >= Math.min(5, nDays)) wins.push(`You weighed in ${w.W.length} of ${nDays} days. Great habit.`);
+    else if (!w.partial) focus.push(`You weighed in ${w.W.length} of 7 days. Try every morning: the average gets much more reliable.`);
+    // steps
+    if (w.steps != null) {
+      if (w.goalDays >= 4) wins.push(`${w.goalDays} days at your ${S.stepGoal.toLocaleString()}-step goal.`);
+      else if (w.steps < S.stepGoal * 0.8) focus.push(`Steps averaged ${Math.round(w.steps).toLocaleString()} a day. Add a 20-minute walk (about 2,000 steps) on most days.`);
+    } else if (!w.partial) focus.push("No steps logged. Add them on the Activity tab so I can track your movement.");
+    if (w.water != null && w.water < S.waterGoal * 0.75) focus.push(`Water averaged ${f1(w.water)} glasses (goal ${S.waterGoal}). Keep a bottle in sight.`);
+    // food
+    let foodHtml = `<div class="v">–</div><div class="s">nothing logged</div>`;
+    if (w.foodDays && window.NUTRITION && NUTRITION.foods().length) {
+      const per = k => (w.tot[k] || 0) / w.foodDays;
+      foodHtml = `<div class="v">${Math.round(per("kcal")).toLocaleString()} kcal</div><div class="s">a day on ${w.foodDays} logged day${w.foodDays > 1 ? "s" : ""} · protein ${f1(per("protein"), 0)} g</div>`;
+      if (per("protein") >= S.proteinGoal * 0.9) wins.push(`Protein averaged ${f1(per("protein"), 0)} g a day, on target.`);
+      const low = NUTRITION.VEG_CHECK.map(k => { const m = NUTRITION.META[k], tg = k === "protein" ? S.proteinGoal || m.dv : m.dv; return [k, per(k) / tg * 100]; }).sort((a, b) => a[1] - b[1])[0];
+      if (low && low[1] < 70) focus.push(`Lowest nutrient: <b>${NUTRITION.META[low[0]].label}</b> (${Math.round(low[1])}% of target). Try ${FIX[low[0]]}.`);
+    } else if (!w.partial) focus.push("Log your meals for at least 3 days this week, and I'll check your protein, iron and B12.");
+    // waist
+    let waistHtml = `<div class="v">–</div><div class="s">not measured this week</div>`;
+    if (w.waist) {
+      const dw = w.waistPrev ? w.waist.waist - w.waistPrev.waist : null;
+      waistHtml = `<div class="v">${f1(w.waist.waist)} cm</div><div class="s">${dw != null ? `${dw <= 0 ? "−" : "+"}${f1(Math.abs(dw))} cm since ${fd(w.waistPrev.date)}` : "first measurement"}</div>`;
+      if (dw != null && dw < 0) wins.push(`Waist ${f1(-dw)} cm smaller.`);
+    }
+    if (w.photos) wins.push(`${w.photos} progress photo${w.photos > 1 ? "s" : ""} taken.`);
+    const html = `
+      <div class="wk-grid">
+        <div><div class="k">Weight (7-day average)</div>${wt}</div>
+        <div><div class="k">Weigh-ins</div><div class="v">${w.W.length} / ${nDays}</div><div class="s">${w.lowest != null ? "lowest " + f1(w.lowest, 2) + " kg" : "&nbsp;"}</div></div>
+        <div><div class="k">Steps a day</div><div class="v">${w.steps != null ? Math.round(w.steps).toLocaleString() : "–"}</div><div class="s">${w.stepDays ? `${w.goalDays} of ${w.stepDays} days at goal${w.walk ? ` · ${w.walk} min walking` : ""}` : "nothing logged"}</div></div>
+        <div><div class="k">Food</div>${foodHtml}</div>
+        <div><div class="k">Waist</div>${waistHtml}</div>
+      </div>
+      ${wins.length ? `<b>✅ Went well</b><ul>${wins.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+      ${focus.length ? `<div style="margin-top:8px"><b>🎯 ${w.partial ? "For the rest of the week" : "Focus for this week"}</b><ul>${focus.slice(0, 3).map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+      <div style="margin-top:12px"><button type="button" id="wkAsk">💬 Ask the coach about this week</button></div>`;
+    $c("#wkBody").innerHTML = html;
+    $c("#wkAsk").onclick = () => ask(`Give me my weekly review for ${fd(w.f)} – ${fd(w.t)}: what went well, what I can do better, and one simple goal for next week.`);
+  }
+  $c("#wkPrev").onclick = () => { wkOff--; renderWeek(); };
+  $c("#wkNext").onclick = () => { if (wkOff < 1) { wkOff++; renderWeek(); } };
+
   /* ---------- chat ---------- */
   const SUGG = ["How did my week go?", "Why did my weight go up today?", "Give me a high-protein vegetarian dinner idea", "What should I focus on this week?", "Am I eating enough protein?"];
   function drawChat() {
     const box = $c("#chat");
     box.innerHTML = chat.length ? chat.map(m => `<div class="msg ${m.role}">${esc(m.role === "assistant" ? clean(m.text) : m.text)}</div>`).join("")
-      : `<div class="msg assistant">Hi! I'm your coach. I can see your weigh-ins, steps, food diary and measurements. Ask me anything, in any language.</div>`;
+      : `<div class="msg assistant">Hi! I'm your coach. I can see your weigh-ins, steps, food diary and measurements. Ask me anything.</div>`;
     $c("#sugg").innerHTML = SUGG.map(s => `<button type="button">${esc(s)}</button>`).join("");
     box.scrollTop = box.scrollHeight;
   }
   const save = () => localStorage.setItem("coachChat", JSON.stringify(chat.slice(-40)));
 
   function say(text) {
-    if (!speak.checked || !window.speechSynthesis) { face(null); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
-    const es = /[ñ¿¡áéíóú]|\b(que|para|con|los|las|una|pero|muy|tu|peso)\b/i.test(text);
-    const voices = speechSynthesis.getVoices();
-    const v = voices.find(v => v.lang.toLowerCase().startsWith(es ? "es" : "en"));
-    if (v) u.voice = v; u.lang = v?.lang || (es ? "es-ES" : "en-US");
-    if (es && !v && !say.hinted) { say.hinted = true; toast("No Spanish voice on this PC. Add one in Windows Settings → Time & language → Speech → Add voices.", 7000); }
-    u.onstart = () => face("talking", "speaking");
-    u.onend = u.onerror = () => face(null);
-    speechSynthesis.speak(u);
+    if (!speak.checked) { face(null); return; }
+    face("thinking", "getting ready to speak…");
+    VOICE.say(text, {
+      onStart: () => face("talking", "speaking"),
+      onEnd: () => face(null),
+      onStatus: s => { if (s.state === "downloading") face("thinking", `downloading the voice… ${s.percent ?? 0}%`); },
+    });
   }
 
   async function ask(q) {
     q = q.trim(); if (!q || busy) return;
     if (!window.desktop?.coachAsk) return toast("The coach works in the desktop app");
     busy = true; $c("#askBtn").textContent = "Stop"; $c("#askText").value = "";
-    speechSynthesis?.cancel();
+    VOICE.stop(); warmVoice();
     chat.push({ role: "user", text: q }); drawChat();
     const box = $c("#chat");
     const bubble = document.createElement("div"); bubble.className = "msg assistant"; bubble.innerHTML = `<span class="typing"></span>`;
@@ -356,12 +468,15 @@
   $c("#askForm").addEventListener("submit", ev => { ev.preventDefault(); if (busy) { window.desktop.coachStop(); return; } ask($c("#askText").value); });
   $c("#askText").addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $c("#askForm").requestSubmit(); } });
   $c("#sugg").addEventListener("click", ev => { if (ev.target.tagName === "BUTTON") ask(ev.target.textContent); });
-  $c("#coachClear").onclick = () => { if (busy) return; chat = []; save(); speechSynthesis?.cancel(); drawChat(); };
+  $c("#coachClear").onclick = () => { if (busy) return; chat = []; save(); VOICE.stop(); drawChat(); };
 
   window.renderCoach = () => { if (!root.hidden) {
+    warmVoice();
     const local = DATA.settings.coachEngine === "local";
     $c("#coachHint").innerHTML = local
       ? `The coach uses the free local AI set in <a href="#" data-goto="settings">Settings</a> (${esc(DATA.settings.localModel || "first model found")}); your data stays on your computer or network. Small local models can get numbers wrong, so double-check important ones. It's not medical advice: for health questions, ask your doctor or your coach.`
-      : `The coach is Claude (by Anthropic). Each question sends a short summary of your data to Anthropic and costs about 2–4 US cents on your Anthropic account. You can switch to a free local AI in <a href="#" data-goto="settings">Settings</a>. It's not medical advice: for health questions, ask your doctor or your coach.`; NUTRITION.loadFoods().then(tips, tips); if (!$c("#chat").children.length) drawChat(); } };
+      : `The coach is Claude (by Anthropic). Each question sends a short summary of your data to Anthropic and costs about 2–4 US cents on your Anthropic account. You can switch to a free local AI in <a href="#" data-goto="settings">Settings</a>. It's not medical advice: for health questions, ask your doctor or your coach.`;
+    const both = () => { tips(); renderWeek(); };
+    NUTRITION.loadFoods().then(both, both); if (!$c("#chat").children.length) drawChat(); } };
   drawChat();
 })();

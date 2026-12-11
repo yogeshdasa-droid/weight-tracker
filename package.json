@@ -30,7 +30,18 @@
       "coach.js",
       "coach-ui.js",
       "off.js",
-      "build/icon.png"
+      "voice-worker.js",
+      "build/icon.png",
+      "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**",
+      "!node_modules/onnxruntime-web/dist/*.{wasm,map}",
+      "!node_modules/onnxruntime-web/dist/ort.{all,webgl,webgpu,bundle,wasm,min,training}*",
+      "!node_modules/@huggingface/transformers/dist/*.{wasm,map}",
+      "!node_modules/@huggingface/transformers/dist/transformers.{web,min}*",
+      "!node_modules/@huggingface/transformers/dist/transformers.js",
+      "!node_modules/kokoro-js/voices/{e,f,h,i,j,p,z}*",
+      "!node_modules/**/*.map"
     ],
     "directories": {
       "output": "dist"
@@ -52,11 +63,17 @@
         "repo": "weight-tracker",
         "releaseType": "release"
       }
+    ],
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**"
     ]
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
     "electron-updater": "^6.8.11",
+    "kokoro-js": "^1.2.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

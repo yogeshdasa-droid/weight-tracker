@@ -7,7 +7,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 ## Rules
 
 - **No personal data in the repo** (it's public): weights, photos, PDFs and the user's name stay in `%APPDATA%\Weight Tracker`. `.gitignore` covers `data/`, `photos/`, images and PDFs.
-- The app's text is in **English**; the user often writes in Spanish. The coach answers in the user's language.
+- The app is **English only**, including the coach's answers and voice (a "(Reply in English.)" reminder is added to the last chat message). The user writes to Claude in Spanish; that's only for our conversations.
 - Commits use the repo's GitHub noreply identity, never a personal email.
 - Don't spend the user's money on Claude API calls when testing: use a local fake server (`ANTHROPIC_BASE_URL`) or the local AI.
 
@@ -16,8 +16,9 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 | Tab / part | Files |
 |---|---|
 | Top bar: update button, 📄 Coach report (PDF) | `index.html`, `main.js`, `report.html`, `report.js` |
-| Weight: chart with zoom, 7-day average (orange), goal forecast, BMI, waist, measurements, scale photos | `index.html` |
-| Coach: animated face, free "Today" tips, chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
+| Weight: chart with zoom, 7-day average (orange), goal forecast, BMI, waist, measurements, scale photos, body progress photos (compare two dates) | `index.html` |
+| Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
+| Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
 | Activity: steps, walking, water | `activity.js` |
 | Food diary: meals, goals, weekly vegetarian check, recipes | `diary.js` |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
@@ -29,6 +30,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 - The user's own foods have **negative ids** so they never clash with USDA ids.
 - Claude calls use `claude-opus-5-5` with `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`).
 - Local AI: any OpenAI-style server (Ollama `http://localhost:11434/v1`, llama-swap, llama.cpp, LM Studio). We send `reasoning_effort: "none"` and `chat_template_kwargs.enable_thinking: false`, otherwise thinking models spend the whole answer thinking.
+- Kokoro packaging: `onnxruntime-node` must stay in `asarUnpack`; `package.json` `files` leaves out web-only files (wasm, source maps, non-English voices). Test the voice in `dist/win-unpacked` after changing those rules.
 - Open Food Facts: `search.openfoodfacts.org` first (fast), the classic `world.openfoodfacts.org` as a fallback (often 502/503).
 
 ## Run and test
@@ -59,8 +61,7 @@ GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its
 ## Ideas for next time
 
 - Read scale photos with a local vision model (free), as an option next to Claude.
-- Find the user's llama-swap server address and add it in Settings → Coach AI.
-- Spanish voice for 🔊 Speak (only English Windows voices are installed now).
+- Voice: start speaking while the answer is still streaming (now it waits for the full answer, then about 3–5 s).
 - The coach chat has only been tested with a fake Claude server and with Ollama (`qwen3.5:4b`), not with the real Claude API.
 - Open Food Facts results from the new search service often lack vitamins; the classic product endpoint has them when it's up.
-- Possible next features: weekly coach summary on Mondays, photo progress comparison, meal plans built from favourites and recipes, sync to a phone.
+- Possible next features: meal plans built from favourites and recipes, sync to a phone.

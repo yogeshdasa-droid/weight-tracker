@@ -3,7 +3,7 @@
 // desktop parts: updates, tray + reminders, backups, Excel export, PDF reports,
 // and reading scale photos with Claude.
 // Data lives in the user's app-data folder, never inside the app or the repo.
-const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage, utilityProcess } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 const fs = require("fs");
@@ -36,6 +36,8 @@ const DEFAULT = {
     coachEngine: "local",
     localUrl: "http://localhost:11434/v1",
     localModel: "",
+    voiceEngine: "kokoro",
+    voiceName: "af_heart",
   },
   entries: [],
   activity: [],
@@ -45,9 +47,10 @@ const DEFAULT = {
   favorites: [],
   myFoods: [],
   ignored: [],
+  progress: [], // body progress photos: { id, date, pose, photo }
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows"];
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
@@ -77,12 +80,14 @@ function sortAll(d) {
   d.activity.sort((a, b) => (a.date < b.date ? -1 : 1));
   d.measures.sort((a, b) => (a.date < b.date ? -1 : 1));
   d.diary.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  d.progress.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
-function savePhoto(dataUrl, date) {
-  const [head, b64] = dataUrl.split(",");
+function savePhoto(dataUrl, date, prefix = "") {
+  const [head, b64] = String(dataUrl).split(",");
+  if (!/^data:image\/(jpeg|png);base64$/.test(head) || !b64) throw new Error("That photo couldn't be read");
   const ext = head.includes("png") ? ".png" : ".jpg";
-  const name = `${date}_${id()}${ext}`;
+  const name = `${prefix}${date}_${id()}${ext}`;
   fs.mkdirSync(PHOTO_DIR, { recursive: true });
   fs.writeFileSync(path.join(PHOTO_DIR, name), Buffer.from(b64, "base64"));
   return name;
@@ -307,6 +312,17 @@ async function handle(req) {
       d.myFoods = d.myFoods.filter((x) => x.id !== fid);
       d.favorites = d.favorites.filter((x) => x !== fid);
 
+    // body progress photos
+    } else if (m === "POST" && p === "/api/progress") {
+      if (!isDate(b.date)) throw new Error("date is not valid");
+      const pose = ["front", "side", "back"].includes(b.pose) ? b.pose : "front";
+      if (!b.photoData) throw new Error("add a photo");
+      d.progress.push({ id: id(), date: b.date, pose, photo: savePhoto(b.photoData, b.date, "body_") });
+    } else if (m === "DELETE" && p.startsWith("/api/progress/")) {
+      const x = find(d.progress);
+      fs.rmSync(path.join(PHOTO_DIR, path.basename(x.photo)), { force: true });
+      d.progress = d.progress.filter((e) => e.id !== last);
+
     // favourite foods
     } else if (m === "PUT" && p === "/api/favorites") {
       const fid = parseInt(b.id, 10);
@@ -363,6 +379,29 @@ ipcMain.handle("off-search", (_e, q) => off.search(q));
 ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
+
+// ---------- natural voice (Kokoro, in its own process) ----------
+let voiceProc = null, voiceState = { state: "idle" };
+function voice() {
+  if (voiceProc) return voiceProc;
+  voiceProc = utilityProcess.fork(path.join(__dirname, "voice-worker.js"), [], { serviceName: "Weight Tracker voice" });
+  voiceProc.on("message", (m) => {
+    if (m.type === "status") voiceState = m;
+    win?.webContents.send("voice-event", m);
+  });
+  voiceProc.on("exit", () => {
+    voiceProc = null;
+    if (voiceState.state !== "error") voiceState = { state: "idle" };
+    win?.webContents.send("voice-event", { type: "exit" });
+  });
+  return voiceProc;
+}
+const voiceDir = () => path.join(DATA_DIR, "voice-model");
+ipcMain.handle("voice-say", (_e, req) => { voice().postMessage({ type: "say", cacheDir: voiceDir(), id: req.id, text: String(req.text).slice(0, 4000), voice: req.voice }); });
+ipcMain.handle("voice-stop", () => { voiceProc?.postMessage({ type: "stop" }); });
+ipcMain.handle("voice-load", () => { voice().postMessage({ type: "load", cacheDir: voiceDir() }); return voiceState; });
+ipcMain.handle("voice-status", () => ({ ...voiceState, downloaded: fs.existsSync(path.join(voiceDir(), "onnx-community")) }));
+app.on("will-quit", () => voiceProc?.kill());
 
 // ---------- backup, restore, Excel export ----------
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -453,13 +492,21 @@ function applyDesktopSettings(s) {
     tray.on("click", showWindow);
   } else if (!s.trayOn && tray) { tray.destroy(); tray = null; }
 }
-let remindedOn = "";
+let remindedOn = "", weeklyOn = "";
 function checkReminder() {
   const d = load(), s = d.settings;
   if (!s.reminderOn || !Notification.isSupported()) return;
   const now = new Date(), today = now.toLocaleDateString("en-CA");
   const hm = now.toTimeString().slice(0, 5);
-  if (remindedOn === today || hm < (s.reminderTime || "08:00")) return;
+  if (hm < (s.reminderTime || "08:00")) return;
+  // Mondays: point to the weekly summary on the Coach tab
+  if (now.getDay() === 1 && weeklyOn !== today) {
+    weeklyOn = today;
+    const w = new Notification({ title: "Your week in review", body: "Last week's summary is ready on the Coach tab.", icon: path.join(__dirname, "build", "icon.png") });
+    w.on("click", () => { showWindow(); win?.webContents.send("goto", "coach"); });
+    w.show();
+  }
+  if (remindedOn === today) return;
   remindedOn = today;
   const weighed = d.entries.some((e) => e.date === today);
   const logged = d.activity.some((a) => a.date === today);
