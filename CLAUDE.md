@@ -19,10 +19,10 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 | Weight: chart with zoom, 7-day average (orange), goal forecast, BMI, waist, measurements, scale photos, body progress photos (compare two dates) | `index.html` |
 | Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
 | Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
-| Activity: steps, walking, water | `activity.js` |
+| Activity: steps, walking, water; import steps from a Samsung Health export folder (`pedometer_day_summary` CSV, highest count per day, also height) | `activity.js`, `main.js` (`/api/activity/import`) |
 | Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
-| Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, Excel export | `index.html`, `main.js`, `xlsx.js` |
+| Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, automatic weekly backup to a chosen folder (keeps the newest 6; `autoBackup()` checks 60 s after start and every 6 h), Excel export | `index.html`, `main.js`, `xlsx.js` |
 | Read weight from a scale photo (Claude) | `scale-reader.js` |
 | Rebuild `foods.json` from the USDA SR Legacy CSV download | `tools/make_foods.py` |
 
@@ -61,10 +61,19 @@ git push origin main --follow-tags
 
 GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its `.blockmap` to a GitHub Release (about 2 minutes). Check with `gh run list` and `gh release view vX.Y.Z`.
 
-## Ideas for next time
+## Next: agreed with the user on 2026-12-11, to do in this order
+
+1. ~~**Automatic backup** once a week, with no clicks, to a folder the user picks (another drive or a cloud-synced folder). Keep the last few copies. Today all data is on one PC only.~~ Done, not yet released.
+2. ~~**Import steps from Samsung Health** (its CSV export), like the Foodvisor meals import: steps per day into Activity, skip days already there.~~ Done, not yet released.
+3. **Warn on near-duplicate weigh-ins** when importing scale photos: a reading within a few minutes of another one (it happened on 2026-12-10, two photos 7 s apart).
+4. **Half-logged days**: an evening reminder when a day has only one meal logged, so the nutrient averages are real.
+5. **"Close the day" for protein**: in the afternoon or evening, say how many grams are missing and suggest 1–2 foods (favourites first) that close the gap.
+6. **Food in the coach PDF report**: the "How you've eaten" chart and the nutrients to work on.
+7. **Voice starts while the answer is still streaming** (now it waits for the full answer, then about 3–5 s).
+
+## Other ideas
 
 - Read scale photos with a local vision model (free), as an option next to Claude.
-- Voice: start speaking while the answer is still streaming (now it waits for the full answer, then about 3–5 s).
 - The coach chat has only been tested with a fake Claude server and with Ollama (`qwen3.5:4b`), not with the real Claude API.
 - Open Food Facts results from the new search service often lack vitamins; the classic product endpoint has them when it's up.
-- Possible next features: meal plans built from favourites and recipes, sync to a phone.
+- Possible later features: meal plans built from favourites and recipes, sync to a phone.

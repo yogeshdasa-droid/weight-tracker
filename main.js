@@ -39,6 +39,9 @@ const DEFAULT = {
     voiceEngine: "kokoro",
     voiceName: "af_heart",
     weeklyReminder: true,
+    autoBackup: false,
+    backupFolder: "",
+    lastAutoBackup: "",
   },
   entries: [],
   activity: [],
@@ -52,8 +55,8 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup"];
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
@@ -272,6 +275,22 @@ async function handle(req) {
       if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
       if (b.oldDate && b.oldDate !== last) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
       d.activity = d.activity.filter((x) => x.date !== last).concat(a);
+    } else if (m === "POST" && p === "/api/activity/import") {
+      // days from a phone app (Samsung Health): steps and active minutes; water and notes already here stay
+      if (!Array.isArray(b.days) || b.days.length > 20000) throw new Error("no days to import");
+      const by = new Map(d.activity.map((a) => [a.date, a]));
+      for (const x of b.days) {
+        if (!isDate(x.date)) continue;
+        const steps = x.steps == null ? null : Math.round(num(x.steps, 0, 200000, "steps"));
+        const walkMin = x.walkMin == null ? null : Math.round(num(x.walkMin, 0, 1440, "minutes"));
+        const a = by.get(x.date) || { date: x.date, steps: null, walkMin: null, water: null, note: "" };
+        if (steps != null) a.steps = steps;
+        if (walkMin != null) a.walkMin = walkMin;
+        a.source = String(x.source || "import").slice(0, 40);
+        by.set(x.date, a);
+      }
+      d.activity = [...by.values()];
+      if (b.heightCm != null) d.settings.heightCm = num(b.heightCm, 100, 250, "height", 1);
     } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
       d.activity = d.activity.filter((x) => x.date !== last);
 
@@ -460,6 +479,37 @@ ipcMain.handle("backup", async () => {
   fs.writeFileSync(r.filePath, JSON.stringify(backupObject()));
   return { ok: true, path: r.filePath };
 });
+// automatic backup: once a week into a folder the user picked, keeping the newest few
+const AUTO_KEEP = 6, AUTO_NAME = /^Weight Tracker auto-backup \d{4}-\d{2}-\d{2}\.wtbackup$/;
+let autoBackupState = { ok: true };
+function autoBackup(force = false) {
+  const s = load().settings;
+  if (!s.autoBackup || !s.backupFolder) return (autoBackupState = { ok: true, off: true });
+  if (!fs.existsSync(s.backupFolder)) return (autoBackupState = { ok: false, message: `The backup folder isn't there: ${s.backupFolder}. Is the drive connected?` });
+  const last = Date.parse(s.lastAutoBackup || "") || 0;
+  if (!force && Date.now() - last < 7 * 864e5) return (autoBackupState = { ok: true, last: s.lastAutoBackup });
+  try {
+    const file = path.join(s.backupFolder, `Weight Tracker auto-backup ${stamp()}.wtbackup`);
+    fs.writeFileSync(file + ".tmp", JSON.stringify(backupObject()));
+    fs.renameSync(file + ".tmp", file);
+    // keep the newest AUTO_KEEP automatic backups; never touch other files
+    const old = fs.readdirSync(s.backupFolder).filter((f) => AUTO_NAME.test(f)).sort().slice(0, -AUTO_KEEP);
+    for (const f of old) fs.rmSync(path.join(s.backupFolder, f), { force: true });
+    const d = load(); d.settings.lastAutoBackup = new Date().toISOString(); save(d);
+    autoBackupState = { ok: true, last: d.settings.lastAutoBackup, file };
+  } catch (e) {
+    autoBackupState = { ok: false, message: "The automatic backup failed: " + String(e.message || e).split("\n")[0] };
+  }
+  win?.webContents.send("auto-backup", autoBackupState);
+  return autoBackupState;
+}
+ipcMain.handle("auto-backup", (_e, force) => autoBackup(!!force));
+ipcMain.handle("auto-backup-state", () => autoBackupState);
+ipcMain.handle("pick-folder", async (_e, title) => {
+  const r = await dialog.showOpenDialog(win, { title: title || "Choose a folder", properties: ["openDirectory", "createDirectory"] });
+  return r.canceled ? null : r.filePaths[0];
+});
+
 ipcMain.handle("restore", async () => {
   const r = await dialog.showOpenDialog(win, { title: "Restore a backup", properties: ["openFile"], filters: [{ name: "Weight Tracker backup", extensions: ["wtbackup"] }] });
   if (r.canceled) return { ok: false };
@@ -588,6 +638,8 @@ app.whenReady().then(() => {
   win.webContents.once("did-finish-load", setupUpdates);
   applyDesktopSettings(settings);
   setInterval(checkReminder, 60 * 1000);
+  setTimeout(() => autoBackup(), 60 * 1000);
+  setInterval(() => autoBackup(), 6 * 3600 * 1000);
   setTimeout(checkReminder, 15 * 1000);
 });
 app.on("before-quit", () => { quitting = true; });

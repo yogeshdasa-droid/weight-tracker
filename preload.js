@@ -24,5 +24,9 @@ contextBridge.exposeInMainWorld("desktop", {
   voiceLoad: () => ipcRenderer.invoke("voice-load"),
   voiceStatus: () => ipcRenderer.invoke("voice-status"),
   onVoice: (cb) => ipcRenderer.on("voice-event", (_e, ev) => cb(ev)),
+  autoBackup: (force) => ipcRenderer.invoke("auto-backup", force),
+  autoBackupState: () => ipcRenderer.invoke("auto-backup-state"),
+  onAutoBackup: (cb) => ipcRenderer.on("auto-backup", (_e, s) => cb(s)),
+  pickFolder: (title) => ipcRenderer.invoke("pick-folder", title),
   onGoto: (cb) => ipcRenderer.on("goto", (_e, tab) => cb(tab)),
 });

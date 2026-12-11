@@ -19,7 +19,9 @@
       <p class="muted" style="margin:6px 0 0" id="actLegend"></p>
     </section>
     <section class="card">
-      <h2>Log a day</h2>
+      <div class="chart-head"><h2 style="margin:0">Log a day</h2>
+        <button type="button" id="shImport" title="Choose the folder you exported from Samsung Health">⇪ Import from Samsung Health…</button>
+        <input type="file" id="shFolder" webkitdirectory multiple hidden></div>
       <form id="actForm" class="row">
         <label>Date <input type="date" name="date" required></label>
         <label>Steps <input type="number" name="steps" min="0" step="1" placeholder="8000"></label>
@@ -188,6 +190,51 @@
     RANGE = +ev.target.dataset.r;
     root.querySelectorAll("#actRange button").forEach(b => b.classList.toggle("on", b === ev.target));
     renderChart();
+  });
+
+  // ---------- import from a Samsung Health export (Settings → Download personal data) ----------
+  // Its CSVs have one extra line before the header row.
+  function shCsv(text) {
+    const L = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(l => l.trim());
+    const h = L[1]?.split(",") || [];
+    return L.slice(2).map(l => { const v = l.split(","); return Object.fromEntries(h.map((k, i) => [k, v[i]])); });
+  }
+  async function shRead(files) {
+    const pick = re => files.find(f => re.test(f.name));
+    const ped = pick(/^com\.samsung\.shealth\.tracker\.pedometer_day_summary\..*\.csv$/i) || pick(/^com\.samsung\.shealth\.step_daily_trend\..*\.csv$/i);
+    if (!ped) throw new Error("No Samsung Health step file in that folder. Choose the folder named samsunghealth_… that the export made.");
+    const days = new Map();
+    for (const r of shCsv(await ped.text())) {
+      const date = String(r.day_time || "").slice(0, 10), steps = +(r.step_count ?? r.count);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isFinite(steps)) continue;
+      // the phone and the "all devices" total can both be listed: keep the highest
+      const cur = days.get(date);
+      if (!cur || steps > cur.steps) days.set(date, { date, steps, walkMin: r.active_time ? Math.round(+r.active_time / 60000) : null, source: "samsung" });
+    }
+    const hf = pick(/^com\.samsung\.health\.height\..*\.csv$/i);
+    const hs = hf ? shCsv(await hf.text()).map(r => +r.height).filter(h => h >= 100 && h <= 250) : [];
+    return { days: [...days.values()].sort((a, b) => a.date < b.date ? -1 : 1), height: hs.length ? hs[hs.length - 1] : null };
+  }
+  root.querySelector("#shImport").onclick = () => root.querySelector("#shFolder").click();
+  root.querySelector("#shFolder").addEventListener("change", async ev => {
+    const files = [...ev.target.files]; ev.target.value = "";
+    if (!files.length) return;
+    let r;
+    try { r = await shRead(files); } catch (err) { return toast(err.message, 7000); }
+    if (!r.days.length) return toast("No steps found in that export.");
+    const have = new Map((DATA.activity || []).map(a => [a.date, a]));
+    const fresh = r.days.filter(d => !have.has(d.date)).length;
+    const changed = r.days.filter(d => have.has(d.date) && have.get(d.date).steps !== d.steps).length;
+    const setH = r.height && !DATA.settings.heightCm;
+    const msg = `Samsung Health: ${r.days.length} days of steps, ${fmtDate(r.days[0].date)} to ${fmtDate(r.days[r.days.length - 1].date)}.\n\n`
+      + `• ${fresh} new day${fresh === 1 ? "" : "s"}\n• ${changed} day${changed === 1 ? "" : "s"} where the steps change\n• ${r.days.length - fresh - changed} already the same\n`
+      + (setH ? `• Your height, ${r.height} cm, goes into Settings (for your BMI)\n` : "")
+      + `\nWater and notes you typed stay as they are. Import?`;
+    if (!confirm(msg)) return;
+    try {
+      await refresh(await api("POST", "/api/activity/import", { days: r.days, heightCm: setH ? r.height : null }));
+      toast(`${r.days.length} days imported${setH ? ", height set" : ""}`, 4000);
+    } catch (err) { toast(err.message, 6000); }
   });
 
   window.renderActivity = () => {
