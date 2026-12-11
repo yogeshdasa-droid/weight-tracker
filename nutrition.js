@@ -117,6 +117,7 @@
 
   // one diary line -> nutrients
   function forDiary(e, recipes) {
+    if (e.kind === "meal") return { ...(e.nutr || {}) };   // imported meal: its own totals
     if (e.kind === "recipe") {
       const r = recipes.find(x => x.id === e.ref);
       return r ? add({}, forRecipe(r).perServing, e.servings || 1) : {};

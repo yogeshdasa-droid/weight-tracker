@@ -137,6 +137,22 @@ function cleanDiary(b, old = {}) {
   if ("name" in b) e.name = String(b.name || "").slice(0, 200);
   return e;
 }
+// an imported meal: its own nutrient totals instead of a link to a food
+function cleanMeal(b) {
+  if (!isDate(b.date)) throw new Error("date is not valid");
+  if (!["breakfast", "lunch", "dinner", "snacks"].includes(b.meal)) throw new Error("meal is not valid");
+  const nutr = {};
+  for (const k of FOOD_KEYS) if (b.nutr?.[k] != null && b.nutr[k] !== "") { const v = num(b.nutr[k], 0, k === "kcal" ? 20000 : 1000000, k, 3); if (v != null) nutr[k] = v; }
+  if (nutr.kcal == null) throw new Error("a meal has no calories");
+  return {
+    date: b.date, meal: b.meal, kind: "meal",
+    name: String(b.name || "Imported meal").slice(0, 500),
+    grams: num(b.grams, 0, 100000, "amount", 1),
+    source: String(b.source || "import").slice(0, 40),
+    importKey: String(b.importKey || "").slice(0, 600),
+    nutr,
+  };
+}
 function cleanRecipe(b, old = {}) {
   const r = { ...old };
   if ("name" in b) { r.name = String(b.name || "").trim().slice(0, 120); if (!r.name) throw new Error("give the recipe a name"); }
@@ -267,6 +283,18 @@ async function handle(req) {
       d.measures = d.measures.filter((x) => x.date !== last);
 
     // food diary
+    } else if (m === "POST" && p === "/api/diary/import") {
+      // whole meals from another app (e.g. a Foodvisor CSV): totals only; skip ones already imported
+      if (!Array.isArray(b.meals) || !b.meals.length) throw new Error("no meals to import");
+      if (b.meals.length > 5000) throw new Error("too many meals in one file");
+      const have = new Set(d.diary.map((e) => e.importKey).filter(Boolean));
+      for (const x of b.meals) {
+        const e = cleanMeal(x);
+        if (have.has(e.importKey)) continue;
+        have.add(e.importKey);
+        e.id = id();
+        d.diary.push(e);
+      }
     } else if (m === "POST" && p === "/api/diary") {
       const e = cleanDiary(b);
       if (!e.date || !e.meal || !e.kind || e.ref == null) throw new Error("missing food details");
