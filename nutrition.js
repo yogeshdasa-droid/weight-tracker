@@ -3,16 +3,16 @@
 (() => {
   // % Daily Value uses the US food-label reference amounts for adults.
   const NUT = [
-    { k: "kcal", label: "Calories", unit: "kcal", dv: 2000, g: "macro" },
+    { k: "kcal", label: "Calories", unit: "kcal", dv: 2000, g: "macro", limit: true },
     { k: "protein", label: "Protein", unit: "g", dv: 50, g: "macro" },
     { k: "fiber", label: "Fiber", unit: "g", dv: 28, g: "macro" },
     { k: "carbs", label: "Carbohydrates", unit: "g", dv: 275, g: "macro" },
     { k: "sugar", label: "Sugars", unit: "g", g: "macro" },
     { k: "fat", label: "Fat", unit: "g", dv: 78, g: "macro" },
-    { k: "satfat", label: "Saturated fat", unit: "g", dv: 20, g: "macro" },
+    { k: "satfat", label: "Saturated fat", unit: "g", dv: 20, g: "macro", limit: true },
     { k: "ala", label: "Omega-3 (ALA)", unit: "g", dv: 1.6, g: "macro" },
     { k: "omega6", label: "Omega-6 (linoleic)", unit: "g", g: "macro" },
-    { k: "cholesterol", label: "Cholesterol", unit: "mg", dv: 300, g: "macro" },
+    { k: "cholesterol", label: "Cholesterol", unit: "mg", dv: 300, g: "macro", limit: true },
     { k: "calcium", label: "Calcium", unit: "mg", dv: 1300, g: "mineral" },
     { k: "iron", label: "Iron", unit: "mg", dv: 18, g: "mineral" },
     { k: "magnesium", label: "Magnesium", unit: "mg", dv: 420, g: "mineral" },
@@ -20,7 +20,7 @@
     { k: "zinc", label: "Zinc", unit: "mg", dv: 11, g: "mineral" },
     { k: "phosphorus", label: "Phosphorus", unit: "mg", dv: 1250, g: "mineral" },
     { k: "selenium", label: "Selenium", unit: "µg", dv: 55, g: "mineral" },
-    { k: "sodium", label: "Sodium", unit: "mg", dv: 2300, g: "mineral" },
+    { k: "sodium", label: "Sodium", unit: "mg", dv: 2300, g: "mineral", limit: true },
     { k: "copper", label: "Copper", unit: "mg", dv: 0.9, g: "mineral" },
     { k: "manganese", label: "Manganese", unit: "mg", dv: 2.3, g: "mineral" },
     { k: "vitB12", label: "Vitamin B12", unit: "µg", dv: 2.4, g: "vitamin" },
@@ -138,8 +138,20 @@
     return u;
   }
 
+  // how many diary lines have no value for each nutrient (imported meals and some foods leave gaps)
+  function missing(entries, recipes) {
+    const out = {};
+    for (const e of entries) { const n = forDiary(e, recipes); for (const x of NUT) if (n[x.k] == null) out[x.k] = (out[x.k] || 0) + 1; }
+    return out;
+  }
+  // a bar with a mark at 100% of the target; the bar runs to 150% so you can see past the mark
+  function bar(pct, limit) {
+    const cls = pct >= 100 ? (limit ? " over" : " ok") : "";
+    return `<span class="tbar${cls}" aria-hidden="true"><i style="width:${Math.min(100, pct / 1.5)}%"></i><b></b></span>`;
+  }
+
   // 22 / 2.4 / 0.12 / 1,233: no trailing zeros
   const num = v => v == null || isNaN(v) ? "–" : v >= 100 ? Math.round(v).toLocaleString() : String(+(+v).toFixed(v >= 10 ? 1 : 2));
 
-  window.NUTRITION = { NUT, META, VEG_CHECK, loadFoods, setMyFoods, food, foods: () => FOODS, rawCount: () => RAW_COUNT, simplify, forFood, forRecipe, forDiary, forDay, add, units, num };
+  window.NUTRITION = { NUT, META, VEG_CHECK, loadFoods, setMyFoods, food, foods: () => FOODS, rawCount: () => RAW_COUNT, simplify, forFood, forRecipe, forDiary, forDay, add, units, num, missing, bar };
 })();

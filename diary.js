@@ -96,20 +96,25 @@
     if (!logged.length) { $d("#dyWeek").innerHTML = ""; return; }
     const tot = {};
     for (const d of logged) NUTRITION.add(tot, NUTRITION.forDay(DATA.diary, DATA.recipes, d));
-    $d("#dyWeek").innerHTML = `<table><thead><tr><th>Nutrient</th><th class="num">Average per day</th><th class="num">Target</th><th class="num">%</th><th>Status</th></tr></thead><tbody>` +
+    const lines = DATA.diary.filter(e => logged.includes(e.date)), miss = NUTRITION.missing(lines, DATA.recipes);
+    $d("#dyWeek").innerHTML = `<table><thead><tr><th>Nutrient</th><th class="num">Average per day</th><th class="num">Target</th><th>Progress to target</th><th>Status</th></tr></thead><tbody>` +
       VEG_CHECK.map(k => {
         const m = META[k], avg = (tot[k] || 0) / logged.length;
         const target = k === "protein" ? (DATA.settings.proteinGoal || m.dv) : m.dv;
-        const pct = avg / target * 100;
+        const pct = avg / target * 100, gap = (miss[k] || 0) / lines.length;
         const st = pct >= 90 ? ["good", "✓", "On track"] : pct >= 50 ? ["warning", "!", "A bit low"] : ["critical", "✕", "Low"];
-        return `<tr><td>${m.label}</td><td class="num">${num(avg)} ${m.unit}</td><td class="num muted">${num(target)} ${m.unit}</td><td class="num">${Math.round(pct)}%</td>
-          <td><span class="status ${st[0]}"><span class="ico" aria-hidden="true">${st[1]}</span>${st[2]}</span></td></tr>`;
-      }).join("") + `</tbody></table>`;
+        const note = miss[k] ? `<div class="miss">⚠ no data for ${miss[k]} of ${lines.length} items${gap > 0.5 ? ": the real amount is probably higher" : ""}</div>` : "";
+        return `<tr><td>${m.label}${note}</td><td class="num">${num(avg)} ${m.unit}</td><td class="num muted">${num(target)} ${m.unit}</td>
+          <td style="white-space:nowrap"><span class="pct">${Math.round(pct)}%</span>${NUTRITION.bar(pct)}</td>
+          <td><span class="status ${st[0]}"><span class="ico" aria-hidden="true">${st[1]}</span>${st[2]}</span>${pct < 90 ? `<div class="tgt">${num(target - avg)} ${m.unit} more a day</div>` : ""}</td></tr>`;
+      }).join("") + `</tbody></table><p class="muted nlegend">The <b>mark</b> on each bar is your daily target. Reach it and the bar turns green.</p>`;
   }
 
   function renderMicro() {
     if (!$d("#dyMicro").open) return;
-    $d("#dyMicroBody").innerHTML = window.nutrientPanel(NUTRITION.forDay(DATA.diary, DATA.recipes, day));
+    const S = DATA.settings, lines = DATA.diary.filter(e => e.date === day);
+    $d("#dyMicroBody").innerHTML = window.nutrientPanel(NUTRITION.forDay(DATA.diary, DATA.recipes, day),
+      { goals: { kcal: S.kcalGoal, protein: S.proteinGoal, fiber: S.fiberGoal }, missing: NUTRITION.missing(lines, DATA.recipes), lines: lines.length });
   }
 
   function renderRecipes() {

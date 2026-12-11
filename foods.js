@@ -87,19 +87,22 @@
   }
 
   // full nutrient panel (also used by the diary)
-  function nutrientTable(vals, group) {
+  // opt.goals: the user's own targets (calories, protein, fiber); opt.missing / opt.lines: gaps in the data
+  function nutrientTable(vals, group, opt = {}) {
     return NUT.filter(n => n.g === group).map(n => {
-      const v = vals[n.k];
-      const pct = v != null && n.dv ? v / n.dv * 100 : null;
-      return `<tr><td>${n.label}</td><td class="num">${num(v)} ${v != null ? n.unit : ""}</td>
-        <td class="num" style="white-space:nowrap">${pct != null ? Math.round(pct) + "%" : ""}${pct != null ? `<span class="dvbar"><i style="width:${Math.min(100, pct)}%"></i></span>` : ""}</td></tr>`;
+      const v = vals[n.k], tg = opt.goals?.[n.k] || n.dv;
+      const pct = v != null && tg ? v / tg * 100 : null;
+      const miss = opt.lines && opt.missing?.[n.k] ? `<div class="miss" title="Your food data has no ${n.label.toLowerCase()} value for some items, so the real amount is probably higher">⚠ no data for ${opt.missing[n.k]} of ${opt.lines}</div>` : "";
+      return `<tr><td>${n.label}${miss}</td><td class="num">${num(v)} ${v != null ? n.unit : ""}${tg ? `<div class="tgt">${n.limit ? "max" : "of"} ${num(tg)} ${n.unit}</div>` : ""}</td>
+        <td class="num" style="white-space:nowrap">${pct != null ? `<span class="pct">${Math.round(pct)}%</span>` + NUTRITION.bar(pct, n.limit) : ""}</td></tr>`;
     }).join("");
   }
-  window.nutrientPanel = vals => `<div class="ncols">
-      <div><h4>Energy &amp; macros</h4><table>${nutrientTable(vals, "macro")}</table></div>
-      <div><h4>Minerals</h4><table>${nutrientTable(vals, "mineral")}</table></div>
-      <div><h4>Vitamins</h4><table>${nutrientTable(vals, "vitamin")}</table></div>
-      ${NUT.some(n => n.g === "other" && vals[n.k] != null) ? `<div><h4>Protein quality &amp; more</h4><table>${nutrientTable(vals, "other")}</table>
+  window.nutrientPanel = (vals, opt = {}) => `<div class="ncols">
+      <div><h4>Energy &amp; macros</h4><table>${nutrientTable(vals, "macro", opt)}</table></div>
+      <div><h4>Minerals</h4><table>${nutrientTable(vals, "mineral", opt)}</table></div>
+      <div><h4>Vitamins</h4><table>${nutrientTable(vals, "vitamin", opt)}</table></div>
+      <p class="muted nlegend">The <b>mark</b> on each bar is the daily target (100%). Green = reached. For <b>max</b> values (calories, saturated fat, cholesterol, sodium), stay under the mark; orange = over. Targets are the adult daily values used on food labels${opt.goals ? "; calories, protein and fiber use your goals from Settings" : ""}.</p>
+      ${NUT.some(n => n.g === "other" && vals[n.k] != null) ? `<div><h4>Protein quality &amp; more</h4><table>${nutrientTable(vals, "other", opt)}</table>
         <p class="muted" style="font-size:12px;margin:6px 0 0">Lysine is the amino acid plant protein is usually shortest of (pulses, soy and dairy are rich in it). Leucine helps keep muscle while you lose weight.</p></div>` : ""}</div>`;
 
   function detail(f, basis = state.basis === "portion" && f.portion ? "portion" : "100g") {
