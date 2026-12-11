@@ -26,7 +26,33 @@
   const tr = s => window.tr ? window.tr(s) : s;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const maps = new WeakMap();
-  const GREEN = "#2f9e44", DARK = "#1b5e20";
+  // trail colours (🎨 on the map): what's left to walk, and what's walked; a dark edge keeps both easy to see
+  const PALETTES = {
+    sun: { rest: "#ffd60a", walked: "#ff6a00", label: "Yellow and orange" },
+    green: { rest: "#a3e4b0", walked: "#1f9d3a", label: "Green" },
+    blue: { rest: "#8fd3ff", walked: "#1561d6", label: "Blue" },
+    pink: { rest: "#ffb3d1", walked: "#d6336c", label: "Pink" },
+    purple: { rest: "#d0bfff", walked: "#7048e8", label: "Purple" },
+  };
+  const colors = () => PALETTES[localStorage.getItem("mapColors")] || PALETTES.sun;
+  const EDGE = "#2b2b2b";
+  // the 🎨 button on a map: pick the trail colours, then redraw
+  function colorControl(map, redraw) {
+    const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
+      const box = L.DomUtil.create("div", "leaflet-bar rm-colors");
+      box.innerHTML = `<button type="button" class="rm-cbtn" title="${tr("Trail colours")}" aria-label="${tr("Trail colours")}">🎨</button><div class="rm-cpick" hidden>${Object.entries(PALETTES).map(([k, p]) =>
+        `<button type="button" data-pal="${k}" title="${tr(p.label)}" aria-label="${tr(p.label)}"><i style="background:${p.rest}"></i><i style="background:${p.walked}"></i></button>`).join("")}</div>`;
+      L.DomEvent.disableClickPropagation(box);
+      box.addEventListener("click", ev => {
+        const pick = box.querySelector(".rm-cpick");
+        if (ev.target.closest(".rm-cbtn")) { pick.hidden = !pick.hidden; return; }
+        const b = ev.target.closest("[data-pal]"); if (!b) return;
+        localStorage.setItem("mapColors", b.dataset.pal); pick.hidden = true; redraw();
+      });
+      return box;
+    } });
+    new C().addTo(map);
+  }
 
   // two map styles: Topo (contour lines and paths, like a hiking map) and Streets; the choice is remembered
   function baseLayers(map) {
@@ -77,17 +103,20 @@
       baseLayers(map).forEach(t => t.on("tileerror", () => { if (m.warned) return; m.warned = true; el.dispatchEvent(new CustomEvent("maperror", { bubbles: true })); }));
       m = { map, layer: L.layerGroup().addTo(map), id: null };
       maps.set(el, m);
+      colorControl(map, () => draw(el, m.route, m.km));
     }
     cancelAnimationFrame(m.raf);
     m.map.invalidateSize();
     m.layer.clearLayers();
-    const S = route.stops, len = S[S.length - 1][1], path = pathOf(route, geo);
+    const S = route.stops, len = S[S.length - 1][1], path = pathOf(route, geo), C = colors();
     km = Math.max(0, Math.min(km, len));
-    // the trail: still to walk in pale green, walked in bold green with a dark edge, arrows showing the way
-    L.polyline(path.P, { color: "#fff", weight: 9, opacity: .9 }).addTo(m.layer);
-    L.polyline(path.P, { color: GREEN, weight: 5, opacity: .45 }).addTo(m.layer);
-    const edge = L.polyline([], { color: DARK, weight: 9, opacity: .95 }).addTo(m.layer);
-    const walked = L.polyline([], { color: GREEN, weight: 6 }).addTo(m.layer);
+    m.route = route; m.km = km;
+    el.style.setProperty("--rm-walked", C.walked);
+    // the trail: still to walk and walked, each with a dark edge so it stands out on the map; arrows show the way
+    L.polyline(path.P, { color: EDGE, weight: 10, opacity: .75 }).addTo(m.layer);
+    L.polyline(path.P, { color: C.rest, weight: 6 }).addTo(m.layer);
+    const edge = L.polyline([], { color: EDGE, weight: 11, opacity: .9 }).addTo(m.layer);
+    const walked = L.polyline([], { color: C.walked, weight: 7 }).addTo(m.layer);
     const n = Math.max(4, Math.min(14, Math.round(len / 4)));
     for (let j = 1; j < n; j++) {
       const a = at(path, len * j / n);
@@ -168,6 +197,12 @@
     out.push(line[line.length - 1]);
     return out;
   }
+  // the route's name in a GPX file, without what sites add (Wikiloc: "Wikiloc - … - Wikilo...")
+  function gpxName(x) {
+    const raw = ["trk > name", "rte > name", "metadata > name"].map(q => x.querySelector(q)?.textContent.trim()).find(Boolean) || "";
+    return raw.replace(/^wikiloc\s*-\s*/i, "").replace(/\s*-\s*wikiloc\s*$/i, "").replace(/\s*-\s*wikilo\.*$/i, "")
+      .replace(/\s*(\.\.\.|…)$/, "").replace(/\s+(de|del|la|el|y|-)$/i, "").trim().slice(0, 60);
+  }
   const ENDS = ["🏁", "🏔", "⛰", "🏖", "🏰", "⛪", "🌳", "🏞", "🌅", "☕", "🏠", "⭐"];
 
   // route: a made-in-the-app route to edit, or nothing for a new one; center: [lat, lon] to start a new map at
@@ -211,7 +246,7 @@
     function paint() {
       layer.clearLayers();
       st.pts.forEach((p, i) => {
-        if (p.line) { L.polyline(p.line, { color: "#fff", weight: 9, opacity: .9 }).addTo(layer); L.polyline(p.line, { color: p.straight ? "#f47230" : GREEN, weight: 5, dashArray: p.straight ? "6 6" : null }).addTo(layer); }
+        if (p.line) { L.polyline(p.line, { color: EDGE, weight: 10, opacity: .75 }).addTo(layer); L.polyline(p.line, { color: p.straight ? "#ff3b30" : colors().walked, weight: 6, dashArray: p.straight ? "6 6" : null }).addTo(layer); }
         L.marker(p.ll, { draggable: true, icon: L.divIcon({ className: "rm-num", html: `<span>${i === st.pts.length - 1 && i ? st.end : i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
           .bindTooltip(esc(p.name || "…"), { direction: "top", offset: [0, -12] })
           .on("dragend", ev => { const ll = ev.target.getLatLng(); moveStop(i, [+ll.lat.toFixed(5), +ll.lng.toFixed(5)]); })
@@ -237,10 +272,24 @@
       if (st.pts[i] === p && st.pts[i - 1].ll === ll0 && p.ll === ll1) Object.assign(p, { line: thin(r.line), km: r.km, straight: !!r.straight });
       paint();
     }
-    async function nameStop(p) { if (p.name) return; const n = await placeName(p.ll); if (!p.name) { p.name = n; paint(); } }
+    // the same name as the stop before (a big municipality, a long road): add the km so they can be told apart
+    async function nameStop(p) {
+      if (p.name) return;
+      let n = await placeName(p.ll);
+      const i = st.pts.indexOf(p), prev = st.pts.slice(0, i).map(x => x.name.replace(/ · km [\d.,]+$/, ""));
+      if (i > 0 && i < st.pts.length - 1 && prev.includes(n)) n += " · km " + st.pts.slice(0, i + 1).reduce((t, x) => t + (x.km || 0), 0).toFixed(1).replace(".", window.LANG === "es" ? "," : ".");
+      if (!p.name) { p.name = n; paint(); }
+    }
     function addStop(ll) { const p = { ll, name: "" }; st.pts.push(p); paint(); routeLeg(st.pts.length - 1); nameStop(p); }
     function moveStop(i, ll) { const p = st.pts[i]; p.ll = ll; p.name = ""; paint(); routeLeg(i); routeLeg(i + 1); nameStop(p); }
-    function removeStop(i) { st.pts.splice(i, 1); if (st.pts[0]) { st.pts[0].line = null; st.pts[0].km = 0; st.pts[0].straight = false; } paint(); if (i > 0 && i < st.pts.length) routeLeg(i); }
+    function removeStop(i) {
+      // a stop in the middle of a GPX track: join its two parts of the track instead of working out a new path
+      const p = st.pts[i], q = st.pts[i + 1];
+      if (i > 0 && q && p.gpx && q.gpx && p.line && q.line) {
+        Object.assign(q, { line: [...p.line, ...q.line.slice(1)], km: p.km + q.km });
+        st.pts.splice(i, 1); paint(); return;
+      }
+      st.pts.splice(i, 1); if (st.pts[0]) { st.pts[0].line = null; st.pts[0].km = 0; st.pts[0].straight = false; } paint(); if (i > 0 && i < st.pts.length) routeLeg(i); }
 
     map.on("click", ev => addStop([+ev.latlng.lat.toFixed(5), +ev.latlng.lng.toFixed(5)]));
     const close = () => { map.remove(); ov.remove(); document.removeEventListener("keydown", onKey); };
@@ -284,11 +333,12 @@
           line.forEach((q, i) => { const d = dist(p, q); if (d < bd) { bd = d; best = i; } });
           return bd < 0.5 ? { i: best, name: w.querySelector("name")?.textContent.trim() || "" } : null;
         }).filter(Boolean);
-        if (!cuts.length) { const n = Math.max(1, Math.min(10, Math.round(len / 5))); for (let j = 1; j < n; j++) cuts.push({ i: cum.findIndex(c => c >= len * j / n), name: "" }); }
+        const loop = dist(line[0], line[line.length - 1]) < 0.3;   // a circular walk: stops on the way, or start and end are the same place
+        if (!cuts.length) { const n = Math.max(len > 2 && loop ? 3 : 1, Math.min(10, Math.round(len / 5))); for (let j = 1; j < n; j++) cuts.push({ i: cum.findIndex(c => c >= len * j / n), name: "" }); }
         cuts = cuts.filter(c => c.i > 0 && c.i < line.length - 1).sort((a, b) => a.i - b.i).filter((c, j, a) => !j || c.i !== a[j - 1].i);
         const idx = [{ i: 0, name: "" }, ...cuts, { i: line.length - 1, name: "" }];
-        st.pts = idx.map((c, j) => j ? { ll: line[c.i], name: c.name, line: thin(line.slice(idx[j - 1].i, c.i + 1)), km: cum[c.i] - cum[idx[j - 1].i] } : { ll: line[0], name: c.name, km: 0 });
-        if (!st.name) { st.name = x.querySelector("trk > name, metadata > name, rte > name")?.textContent.trim().slice(0, 60) || ""; $e("#rmName").value = st.name; }
+        st.pts = idx.map((c, j) => j ? { ll: line[c.i], name: c.name, line: thin(line.slice(idx[j - 1].i, c.i + 1)), km: cum[c.i] - cum[idx[j - 1].i], gpx: true } : { ll: line[0], name: c.name, km: 0, gpx: true });
+        if (!st.name) { st.name = gpxName(x); $e("#rmName").value = st.name; }
         map.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
         paint();
         for (const p of st.pts) await nameStop(p);
