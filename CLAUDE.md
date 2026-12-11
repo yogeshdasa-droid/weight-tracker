@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.12.1** (2026-12-11)
+**Current version: 1.13.0** (2026-12-11)
 
 ## Rules
 
@@ -70,7 +70,7 @@ GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its
 
 All 7 items of the 2026-12-11 list are done and released (v1.7.0 to v1.9.0). The same day added: Treadmill (v1.10.0), routes near Lanjarón with a picker, achievements with milestones and secret ones, routes by steps (v1.11.0), the first-time setup wizard (v1.12.0), route achievement wording (v1.12.1).
 
-Built after v1.12.1, tested, **not committed or released yet** (ask the user first): drag to pan the zoomed weight chart, the Waist tile jumping to the measurement form, and the reorganisation (tabs Weight · Body · Activity · Food · Coach · 🏆 Achievements · Settings, History folded, ＋ Add menu, "Go there →" on achievements).
+Then v1.13.0: a tidier layout (tabs Weight · Body · Activity · Food · Coach · 🏆 Achievements · Settings; History folded; ＋ Add menu; "Go there →" on locked achievements; Foods moved under Food as "Browse foods"), drag to pan the zoomed weight chart, and the Waist tile opening the Body tab's form. Nothing is pending; ask the user what's next, or offer the ideas below.
 
 The user's own setup: Samsung Health, no treadmill (Treadmill card hidden, route moves with steps, current route Camino Finisterre since 2026-12-11). Their brother installs the app from GitHub and uses a treadmill without a phone step counter.
 
