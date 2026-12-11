@@ -41,6 +41,8 @@ const DEFAULT = {
     weeklyReminder: true,
     mealReminder: true,
     mealReminderTime: "20:00",
+    importReminder: true, // once a week, if the Samsung Health steps haven't been imported for 7+ days
+    lastStepImport: "", // when steps were last imported from a phone export (ISO time)
     treadmillGoalMin: 30,
     treadmillWeekKm: 15,
     tmRoute: "", // the virtual route walked now (treadmill.js ROUTES id)
@@ -69,9 +71,9 @@ const DEFAULT = {
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
+const APP_FILES = new Set(["index.html", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -308,6 +310,8 @@ async function handle(req) {
       const n = (v, max) => (v === "" || v == null ? null : Math.round(num(v, 0, max, "a number")));
       const a = { date: last, steps: n(b.steps, 200000), walkMin: n(b.walkMin, 1440), water: n(b.water, 50), note: String(b.note || "").slice(0, 300) };
       if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
+      const had = d.activity.find((x) => x.date === last);
+      if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import
       if (b.oldDate && b.oldDate !== last) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
       d.activity = d.activity.filter((x) => x.date !== last).concat(a);
     } else if (m === "POST" && p === "/api/activity/import") {
@@ -326,6 +330,7 @@ async function handle(req) {
       }
       d.activity = [...by.values()];
       if (b.heightCm != null) d.settings.heightCm = num(b.heightCm, 100, 250, "height", 1);
+      d.settings.lastStepImport = new Date().toISOString();
     } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
       d.activity = d.activity.filter((x) => x.date !== last);
 
@@ -535,7 +540,7 @@ ipcMain.handle("voice-status", () => ({ ...voiceState, downloaded: fs.existsSync
 app.on("will-quit", () => voiceProc?.kill());
 
 // ---------- backup, restore, Excel export ----------
-const stamp = () => new Date().toISOString().slice(0, 10);
+const stamp = () => new Date().toLocaleDateString("en-CA"); // local date, not UTC
 function backupObject() {
   const photos = {};
   if (fs.existsSync(PHOTO_DIR)) for (const f of fs.readdirSync(PHOTO_DIR)) photos[f] = fs.readFileSync(path.join(PHOTO_DIR, f)).toString("base64");
@@ -663,7 +668,7 @@ function checkReminder() {
   if (remindedOn === today || hm < (s.reminderTime || "08:00")) return;
   remindedOn = today;
   const weighed = d.entries.some((e) => e.date === today);
-  const logged = d.activity.some((a) => a.date === today);
+  const logged = d.activity.some((a) => a.date === today && a.steps != null); // water alone doesn't count
   if (weighed && logged) return;
   const n = new Notification({
     title: "Weight Tracker",
@@ -692,6 +697,28 @@ function checkMealReminder() {
     icon: path.join(__dirname, "build", "icon.png"),
   });
   n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("diary")').catch(() => {}); });
+  n.show();
+}
+
+// once a week: if steps come from a Samsung Health export and the last import is 7+ days old
+const stepImportAge = (d) => {
+  if (!d.activity.some((a) => a.source === "samsung")) return null;
+  const last = Date.parse(d.settings.lastStepImport || "") || Math.max(...d.activity.filter((a) => a.source === "samsung").map((a) => Date.parse(a.date + "T12:00")));
+  return Math.floor((Date.now() - last) / 864e5);
+};
+function checkImportReminder() {
+  const d = load(), s = d.settings;
+  if (s.importReminder === false || !Notification.isSupported()) return;
+  const age = stepImportAge(d);
+  if (age == null || age < 7) return;
+  if (Date.now() - (Date.parse(s.importNoticeAt || "") || 0) < 7 * 864e5) return;
+  d.settings.importNoticeAt = new Date().toISOString(); save(d);
+  const n = new Notification({
+    title: "Import your steps",
+    body: `Your Samsung Health steps were last imported ${age} days ago. Export them on your phone, then click here to import.`,
+    icon: path.join(__dirname, "build", "icon.png"),
+  });
+  n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("today")').catch(() => {}); });
   n.show();
 }
 
@@ -735,6 +762,8 @@ app.whenReady().then(() => {
   setInterval(() => autoBackup(), 6 * 3600 * 1000);
   setTimeout(checkReminder, 15 * 1000);
   setTimeout(checkMealReminder, 20 * 1000);
+  setTimeout(checkImportReminder, 90 * 1000);
+  setInterval(checkImportReminder, 3 * 3600 * 1000);
 });
 app.on("before-quit", () => { quitting = true; });
 app.on("window-all-closed", () => { if (!tray) app.quit(); });

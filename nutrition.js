@@ -62,7 +62,7 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
-  let FOODS = null, USDA = null, BY_ID = null, RAW_COUNT = 0, loading = null, MINE = null;
+  let FOODS = null, USDA = null, HIDDEN = [], BY_ID = null, RAW_COUNT = 0, loading = null, MINE = null;
   // the user's own foods (typed in, or saved from Open Food Facts): negative ids
   function build() {
     // before the first setMyFoods call, use the page's data if it has loaded already
@@ -74,7 +74,7 @@
       return f;
     });
     FOODS = mine.concat(USDA);
-    BY_ID = new Map(FOODS.map(f => [f.id, f]));
+    BY_ID = new Map(FOODS.concat(HIDDEN).map(f => [f.id, f]));
   }
   function setMyFoods(list) { MINE = list || []; if (USDA) build(); }
   function loadFoods() {
@@ -83,11 +83,12 @@
       RAW_COUNT = list.length;
       // hide "with salt" duplicates when the same food exists "without salt"
       const names = new Set(list.map(f => f.name));
-      list = list.filter(f => !(f.name.includes(", with salt") && names.has(f.name.replace(", with salt", ", without salt"))));
       for (const f of list) { f.short = simplify(f.name); f.lc = (f.name + " " + f.short).toLowerCase(); }
-      USDA = list;
+      const dup = f => f.name.includes(", with salt") && names.has(f.name.replace(", with salt", ", without salt"));
+      USDA = list.filter(f => !dup(f));
+      // hidden from search, but their ids still work (diary entries and recipes that use them)
+      HIDDEN = list.filter(dup);
       build();
-      // keep ids of hidden duplicates resolvable (e.g. old diary entries)
       return FOODS;
     });
     return loading;

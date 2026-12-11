@@ -123,7 +123,7 @@
       catch (e) { toast(String(e.message).replace(/^.*Error: /, "")); }
     }
     if (act === "finish") await finish(ev.target);
-    if (act === "close") { close(); showTab("weight"); }
+    if (act === "close") { close(); showTab("today"); }
   });
 
   async function finish(btn) {

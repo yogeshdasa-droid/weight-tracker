@@ -270,6 +270,22 @@
   });
 
   window.renderAchievements = render;
+  // the locked achievement you're closest to (not secret ones), for the Today tab
+  window.ACH_NEXT = () => {
+    if (!DATA?.settings) return null;
+    const f = facts(DATA), got = new Set((DATA.achievements || []).map(a => a.id));
+    let best = null, bp = -1;
+    const A = all();
+    for (const a of A) {
+      if (got.has(a.id) || a.cat === "Secret") continue;
+      const lad = a.ladder && LADDERS.find(l => l.key === a.ladder);
+      if (lad?.need && !lad.need(f)) continue;
+      const [v, t] = a.prog(f); if (!(t > 0) || v >= t) continue;
+      if (lad && A.some(b => b.ladder === a.ladder && !got.has(b.id) && b.prog(f)[1] < t)) continue;   // only the next step of a ladder
+      if (v / t > bp) { bp = v / t; best = { ...a, v, t, pct: v / t, go: goTo(a) }; }
+    }
+    return best;
+  };
   // check after every change of data (refresh calls this), once the foods are loaded for the food ones
   window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
   window.checkAchievements();

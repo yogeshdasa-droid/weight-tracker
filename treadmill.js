@@ -503,5 +503,5 @@
     renderTiles(); renderChart(); renderRows(); }
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden && DATA.settings) render(); };
-  window.TREADMILL = { ROUTES, routeLen, kmOn, routeOf, source };
+  window.TREADMILL = { ROUTES, routeLen, kmOn, routeOf, source, currentId, where };
 })();

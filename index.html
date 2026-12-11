@@ -335,6 +335,8 @@
   .pp-diff { text-align: center; margin-top: 10px; font-size: 15px; }
   .howto summary { color: var(--accent); }
   .howto-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 24px; background: var(--bg); border-radius: 10px; padding: 4px 16px 10px; margin-top: 8px; font-size: 14px; }
+  .howto-img { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 360px; border-radius: 8px; margin: 10px 0 4px; cursor: zoom-in; }
+  .howto-img.big { max-width: 760px; cursor: zoom-out; }
   .howto ul { margin: 0; padding-left: 18px; } .howto li { margin: 4px 0; }
 </style>
 </head>
@@ -360,7 +362,8 @@
       </div>
     </div>
     <nav class="tabs" id="tabs">
-      <button data-tab="weight" class="on">Weight</button>
+      <button data-tab="today" class="on">Today</button>
+      <button data-tab="weight">Weight</button>
       <button data-tab="body">Body</button>
       <button data-tab="activity">Activity</button>
       <button data-tab="diary">Food</button>
@@ -370,8 +373,10 @@
     </nav>
   </header>
 
+  <div id="tab-today" class="tab"></div>
+
   <!-- ================= WEIGHT ================= -->
-  <div id="tab-weight" class="tab">
+  <div id="tab-weight" class="tab" hidden>
   <p class="sub" id="subtitle"></p>
   <div class="stats" id="stats"></div>
 
@@ -447,6 +452,7 @@
     <details class="howto" style="margin:0 0 14px">
       <summary>📏 How to measure</summary>
       <div class="howto-body">
+        <img class="howto-img" src="assets/how-to-measure.webp" alt="Where to put the tape: chest under the armpits, waist just above the belly button, hips at the widest part" title="Click to enlarge" onclick="this.classList.toggle('big')">
         <div>
           <h4>Before you start</h4>
           <ul>
@@ -571,6 +577,7 @@
         <p class="hint">Shown on Monday, or the first time you open the app that week.</p>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="mealReminder"> In the evening, if I've logged only one meal today, remind me at <input type="time" name="mealReminderTime" style="margin-left:6px"></label>
         <p class="hint">Half-logged days make the nutrient averages look worse than they are. Needs the app open or in the tray.</p>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to import my Samsung Health steps if I haven't for 7 days</label>
       </section>
       <section class="card">
         <h2>Coach AI</h2>
@@ -716,6 +723,7 @@ async function refresh(d) {
   window.renderBackup?.();
   window.renderAchievements?.();
   window.checkAchievements?.();
+  window.renderToday?.();
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -1605,6 +1613,7 @@ function showTab(name) {
   if (name === "diary") window.renderDiary?.();
   if (name === "coach") window.renderCoach?.();
   if (name === "achievements") window.renderAchievements?.();
+  if (name === "today") window.renderToday?.();
   window.scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
@@ -1670,7 +1679,8 @@ $("#msForm").date.value = isoDay(now);
 $("#ppForm").date.value = isoDay(now);
 window.desktop?.onGoto?.(tab => showTab(tab));
 refresh().catch(err => toast("Couldn't load your data: " + err.message));
-window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("tab") || "weight"));
+// the app always opens on Today
+window.addEventListener("DOMContentLoaded", () => showTab("today"));
 </script>
 <script src="nutrition.js"></script>
 <script src="walk.js"></script>
@@ -1681,5 +1691,6 @@ window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("
 <script src="coach-ui.js" defer></script>
 <script src="achievements.js" defer></script>
 <script src="setup.js" defer></script>
+<script src="today.js" defer></script>
 </body>
 </html>
