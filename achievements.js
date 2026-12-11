@@ -1,0 +1,272 @@
+// Achievements: badges for weigh-ins, weight lost, steps, treadmill walks, routes, food and habits.
+// The page works out which are earned from the data; the server keeps the date each was unlocked.
+// A new one pops up like in a game (with a short chime, if the sound is on).
+// Uses helpers from index.html: api, esc, fmtDate, toast, dailyValues, trendSeries, DATA, showTab.
+(() => {
+  const root = document.getElementById("tab-achievements");
+  const iso = d => d.toLocaleDateString("en-CA");
+  const DAY = 864e5;
+  const TIER = { bronze: { pts: 10, label: "Bronze" }, silver: { pts: 25, label: "Silver" }, gold: { pts: 50, label: "Gold" }, legend: { pts: 100, label: "Legend" } };
+
+  // longest run of consecutive dates in a set of "YYYY-MM-DD"
+  function longestRun(dates) {
+    const s = [...new Set(dates)].sort(); let best = 0, run = 0, prev = null;
+    for (const d of s) { run = prev && (new Date(d + "T12:00") - new Date(prev + "T12:00")) / DAY === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+    return best;
+  }
+
+  // facts worked out once per check
+  function facts(D) {
+    const S = D.settings || {}, f = { S };
+    f.weighDays = new Set(D.entries.map(e => e.date));
+    f.weighIns = D.entries.length;
+    const T = typeof trendSeries === "function" ? trendSeries() : [];
+    f.avgNow = T.length ? T[T.length - 1].v : null;
+    f.lost = f.avgNow != null && S.startWeight ? S.startWeight - f.avgNow : 0;
+    f.toGoal = S.startWeight && S.goal ? S.startWeight - S.goal : 0;
+    f.bmi = f.avgNow && S.heightCm ? f.avgNow / (S.heightCm / 100) ** 2 : null;
+    f.weighRun = longestRun(D.entries.map(e => e.date));
+    const A = WALK.activity(D);
+    f.maxSteps = Math.max(0, ...A.map(a => a.steps || 0));
+    f.totalSteps = A.reduce((t, a) => t + (a.steps || 0), 0);
+    f.walkedKm = WALK.stepsToKm(f.totalSteps, D);
+    f.goalDays = A.filter(a => a.steps >= (S.stepGoal || 10000)).length;
+    f.goalRun = longestRun(A.filter(a => a.steps >= (S.stepGoal || 10000)).map(a => a.date));
+    f.waterDays = A.filter(a => a.water >= (S.waterGoal || 8)).length;
+    const TM = D.treadmill || [];
+    f.tmCount = TM.length;
+    f.tmKm = TM.reduce((t, x) => t + x.km, 0);
+    f.tmLongest = Math.max(0, ...TM.map(x => x.minutes));
+    f.tmFastest = Math.max(0, ...TM.filter(x => x.minutes >= 10).map(x => x.speed || 0));
+    f.tmRun = longestRun(TM.map(x => x.date));
+    f.tmIncline = TM.some(x => x.incline >= 5 && x.minutes >= 20);
+    const R = window.TREADMILL;
+    f.routesDone = R ? R.ROUTES.filter(r => R.kmOn(r.id) >= R.routeLen(r)).map(r => r.id) : [];
+    const foodDays = [...new Set((D.diary || []).map(e => e.date))].sort();
+    f.foodDays = foodDays.length;
+    f.foodRun = longestRun(foodDays);
+    f.proteinDays = 0; f.fiberDays = 0;
+    if (window.NUTRITION?.foods()) for (const d of foodDays) {
+      const t = NUTRITION.forDay(D.diary, D.recipes, d);
+      if (t.protein >= (S.proteinGoal || 80)) f.proteinDays++;
+      if (t.fiber >= (S.fiberGoal || 30)) f.fiberDays++;
+    }
+    f.recipes = (D.recipes || []).length;
+    f.favs = (D.favorites || []).length;
+    f.myFoods = (D.myFoods || []).length;
+    f.photos = (D.progress || []).length;
+    f.measures = (D.measures || []).filter(m => m.waist != null);
+    f.waistDown = f.measures.length > 1 ? f.measures[0].waist - Math.min(...f.measures.map(m => m.waist)) : 0;
+    f.chat = (() => { try { return JSON.parse(localStorage.getItem("coachChat") || "[]").filter(m => m.role === "user").length; } catch { return 0; } })();
+    f.scalePhotos = D.entries.filter(e => e.photo).length;
+    // for the secret ones
+    const perDay = {}; for (const x of TM) perDay[x.date] = (perDay[x.date] || 0) + 1;
+    f.tmTwice = Object.values(perDay).some(n => n >= 2);
+    f.tmNight = TM.some(x => x.time && x.time >= "00:00" && x.time < "05:00");
+    f.tmEarly = TM.some(x => x.time && x.time >= "05:00" && x.time < "07:00");
+    f.lucky7 = A.some(a => a.steps === 7777);
+    f.palindrome = A.some(a => a.steps >= 10000 && String(a.steps) === [...String(a.steps)].reverse().join(""));
+    f.roundKg = D.entries.some(e => Number.isInteger(e.weight));
+    f.xmas = TM.some(x => x.date.slice(5) === "12-25") || A.some(a => a.date.slice(5) === "12-25" && a.steps >= 5000);
+    f.newYear = D.entries.some(e => e.date.slice(5) === "01-01");
+    const wd = [...f.weighDays].sort();
+    f.comeback = wd.some((d, i) => i && (new Date(d + "T12:00") - new Date(wd[i - 1] + "T12:00")) / DAY >= 14);
+    f.allTabs = !!S.autoBackup;
+    return f;
+  }
+
+  // [id, category, tier, icon, title, how to earn it, progress(f) -> [value, target]]
+  const L = (v, t) => [Math.min(v, t), t];
+  const DEFS = [
+    ["first-weigh", "Weight", "bronze", "⚖️", "First step", "Log your first weigh-in", f => L(f.weighIns, 1)],
+    ["weigh-run-7", "Weight", "silver", "📆", "A week on the scale", "Weigh in 7 days in a row", f => L(f.weighRun, 7)],
+    ["weigh-run-30", "Weight", "gold", "🗓️", "Month of mornings", "Weigh in 30 days in a row", f => L(f.weighRun, 30)],
+    ["scale-photo", "Weight", "bronze", "📸", "Proof on the scale", "Save a weigh-in with a photo of the scale", f => L(f.scalePhotos, 1)],
+    ["lost-1", "Weight", "bronze", "🌱", "First kilo", "Your 7-day average is 1 kg below where you started", f => L(Math.max(0, f.lost), 1)],
+    ["lost-3", "Weight", "bronze", "🍃", "Three down", "7-day average 3 kg below your start", f => L(Math.max(0, f.lost), 3)],
+    ["lost-5", "Weight", "silver", "🌿", "Five kilos lighter", "7-day average 5 kg below your start", f => L(Math.max(0, f.lost), 5)],
+    ["lost-10", "Weight", "gold", "🌳", "Ten kilos lighter", "7-day average 10 kg below your start", f => L(Math.max(0, f.lost), 10)],
+    ["lost-15", "Weight", "legend", "🏔️", "Fifteen kilos", "7-day average 15 kg below your start", f => L(Math.max(0, f.lost), 15)],
+    ["halfway", "Weight", "silver", "🌗", "Halfway there", "Lose half of what you set out to lose", f => f.toGoal > 0 ? L(Math.max(0, f.lost), f.toGoal / 2) : [0, 1]],
+    ["goal", "Weight", "legend", "🏆", "Goal reached", "Your 7-day average reaches your goal weight", f => f.toGoal > 0 ? L(Math.max(0, f.lost), f.toGoal) : [0, 1]],
+    ["bmi-25", "Weight", "gold", "💚", "Healthy range", "7-day average BMI under 25", f => f.bmi ? [f.bmi < 25 ? 1 : 0, 1] : [0, 1]],
+    ["first-waist", "Body", "bronze", "📏", "Tape measure", "Log your first waist measurement", f => L(f.measures.length, 1)],
+    ["waist-3", "Body", "silver", "🎯", "Belt notch", "Your waist is 3 cm smaller than your first measurement", f => L(Math.max(0, f.waistDown), 3)],
+    ["waist-6", "Body", "gold", "👖", "New jeans", "Your waist is 6 cm smaller than your first measurement", f => L(Math.max(0, f.waistDown), 6)],
+    ["first-photo", "Body", "bronze", "🪞", "Mirror, mirror", "Add your first progress photo", f => L(f.photos, 1)],
+    ["photos-6", "Body", "silver", "🖼️", "Before and after", "Add 6 progress photos", f => L(f.photos, 6)],
+    ["steps-5k", "Activity", "bronze", "👟", "5,000 steps", "Walk 5,000 steps in a day", f => L(f.maxSteps, 5000)],
+    ["steps-10k", "Activity", "silver", "🥾", "10,000 steps", "Walk 10,000 steps in a day", f => L(f.maxSteps, 10000)],
+    ["steps-15k", "Activity", "gold", "🚀", "15,000 steps", "Walk 15,000 steps in a day", f => L(f.maxSteps, 15000)],
+    ["steps-20k", "Activity", "legend", "🦸", "20,000 steps", "Walk 20,000 steps in a day", f => L(f.maxSteps, 20000)],
+    ["goal-days-7", "Activity", "bronze", "✅", "On target", "Reach your step goal on 7 days", f => L(f.goalDays, 7)],
+    ["goal-run-7", "Activity", "gold", "🔥", "Week on fire", "Reach your step goal 7 days in a row", f => L(f.goalRun, 7)],
+    ["water-7", "Activity", "bronze", "💧", "Well watered", "Reach your water goal on 7 days", f => L(f.waterDays, 7)],
+    ["tm-30min", "Treadmill", "bronze", "⏱️", "Half an hour", "Walk 30 minutes in one session", f => L(f.tmLongest, 30)],
+    ["tm-60min", "Treadmill", "silver", "⌛", "The full hour", "Walk 60 minutes in one session", f => L(f.tmLongest, 60)],
+    ["tm-5kmh", "Treadmill", "silver", "⚡", "Brisk walker", "Average 5 km/h or more over a session of 10+ minutes", f => L(f.tmFastest, 5)],
+    ["tm-6kmh", "Treadmill", "gold", "💨", "Power walker", "Average 6 km/h or more over a session of 10+ minutes", f => L(f.tmFastest, 6)],
+    ["tm-hill", "Treadmill", "silver", "⛰️", "Hill climber", "20+ minutes at an incline of 5 or more", f => [f.tmIncline ? 1 : 0, 1]],
+    ["tm-run-3", "Treadmill", "bronze", "🔥", "Three in a row", "Treadmill on 3 days in a row", f => L(f.tmRun, 3)],
+    ["tm-run-7", "Treadmill", "gold", "☄️", "Seven in a row", "Treadmill on 7 days in a row", f => L(f.tmRun, 7)],
+    ["food-first", "Food", "bronze", "🥗", "Food diary", "Log your first meal", f => L(f.foodDays, 1)],
+    ["food-run-7", "Food", "silver", "🍽️", "Week of meals", "Log food 7 days in a row", f => L(f.foodRun, 7)],
+    ["protein-1", "Food", "bronze", "💪", "Protein goal", "Reach your protein goal in a day", f => L(f.proteinDays, 1)],
+    ["protein-7", "Food", "silver", "🫘", "Protein habit", "Reach your protein goal on 7 days", f => L(f.proteinDays, 7)],
+    ["fiber-1", "Food", "bronze", "🌾", "Fiber goal", "Reach your fiber goal in a day", f => L(f.fiberDays, 1)],
+    ["recipe", "Food", "bronze", "👩‍🍳", "Home cook", "Save your first recipe", f => L(f.recipes, 1)],
+    ["favs-5", "Food", "bronze", "⭐", "Favourites", "Star 5 foods", f => L(f.favs, 5)],
+    ["my-food", "Food", "bronze", "🏷️", "Label reader", "Add your own food from a label", f => L(f.myFoods, 1)],
+    ["coach-1", "Habits", "bronze", "💬", "Hello, coach", "Ask the coach a question", f => L(f.chat, 1)],
+    ["coach-10", "Habits", "silver", "🧠", "Good student", "Ask the coach 10 questions", f => L(f.chat, 10)],
+    // secret: hidden until earned
+    ["secret-double", "Secret", "gold", "✌️", "Double shift", "Two treadmill sessions on the same day", f => [f.tmTwice ? 1 : 0, 1]],
+    ["secret-night", "Secret", "gold", "🦉", "Night owl", "A treadmill walk after midnight", f => [f.tmNight ? 1 : 0, 1]],
+    ["secret-early", "Secret", "silver", "🐓", "Early bird", "A treadmill walk before 7 in the morning", f => [f.tmEarly ? 1 : 0, 1]],
+    ["secret-777", "Secret", "gold", "🎰", "Lucky sevens", "Exactly 7,777 steps in a day", f => [f.lucky7 ? 1 : 0, 1]],
+    ["secret-palindrome", "Secret", "gold", "🔁", "Palindrome", "A day's steps read the same backwards, like 12,321", f => [f.palindrome ? 1 : 0, 1]],
+    ["secret-round", "Secret", "silver", "🎯", "Bang on", "A weigh-in of an exact whole number of kilos", f => [f.roundKg ? 1 : 0, 1]],
+    ["secret-xmas", "Secret", "silver", "🎄", "Christmas walk", "A walk on Christmas Day", f => [f.xmas ? 1 : 0, 1]],
+    ["secret-newyear", "Secret", "silver", "🥂", "New year, new me", "Weigh in on the 1st of January", f => [f.newYear ? 1 : 0, 1]],
+    ["secret-comeback", "Secret", "bronze", "🔙", "Comeback", "Weigh in again after two weeks or more away", f => [f.comeback ? 1 : 0, 1]],
+    ["backup", "Habits", "bronze", "🛟", "Safe and sound", "Turn on the automatic weekly backup", f => [f.S.autoBackup ? 1 : 0, 1]],
+  ];
+  // milestone ladders: one badge per step, shown as a row of medals (ids kept from earlier versions where they existed)
+  const K = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : n >= 1000 ? +(n / 1000).toFixed(1) + "K" : String(n);
+  const LADDERS = [
+    { key: "steps", title: "Total steps", icon: "👣", unit: "steps", fmt: v => Math.round(v).toLocaleString(), val: f => f.totalSteps,
+      steps: [["total-10k", 1e4, "bronze"], ["total-50k", 5e4, "bronze"], ["steps-100k", 1e5, "silver"], ["total-250k", 2.5e5, "silver"], ["steps-500k", 5e5, "gold"], ["steps-1m", 1e6, "gold"], ["total-2500k", 2.5e6, "legend"], ["total-5m", 5e6, "legend"]], label: K },
+    { key: "walked", title: "Distance walked (from your steps)", icon: "🧭", unit: "km", fmt: v => Math.round(v).toLocaleString() + " km", val: f => f.walkedKm,
+      steps: [["walked-10", 10, "bronze"], ["walked-50", 50, "bronze"], ["walked-100", 100, "silver"], ["walked-250", 250, "silver"], ["walked-500", 500, "gold"], ["walked-1000", 1000, "legend"]], label: v => v + " km" },
+    { key: "tmkm", title: "Treadmill distance", icon: "🛤️", unit: "km", fmt: v => (+v).toFixed(1) + " km", val: f => f.tmKm, need: f => f.S.treadmillOn !== false || f.tmCount,
+      steps: [["tm-10km", 10, "bronze"], ["tm-42", 42.2, "silver"], ["tm-100", 100, "gold"], ["tm-250", 250, "gold"], ["tm-500", 500, "legend"], ["tm-1000", 1000, "legend"]], label: v => v + " km" },
+    { key: "tmn", title: "Treadmill sessions", icon: "🚶", unit: "sessions", fmt: v => String(v), val: f => f.tmCount, need: f => f.S.treadmillOn !== false || f.tmCount,
+      steps: [["tm-first", 1, "bronze"], ["tm-10", 10, "silver"], ["tm-50", 50, "gold"], ["tm-100s", 100, "legend"]], label: String },
+    { key: "weigh", title: "Weigh-ins", icon: "⚖️", unit: "weigh-ins", fmt: v => String(v), val: f => f.weighIns,
+      steps: [["weigh-10", 10, "bronze"], ["weigh-50", 50, "silver"], ["weigh-100", 100, "gold"], ["weigh-250", 250, "gold"], ["weigh-365", 365, "legend"]], label: String },
+    { key: "food", title: "Days with food logged", icon: "🥗", unit: "days", fmt: v => String(v), val: f => f.foodDays,
+      steps: [["food-7d", 7, "bronze"], ["food-30", 30, "silver"], ["food-100", 100, "gold"], ["food-365", 365, "legend"]], label: String },
+  ];
+  const ladderDefs = () => LADDERS.flatMap(l => l.steps.map(([id, target, tier]) =>
+    [id, "Milestones", tier, l.icon, l.unit === "km" ? l.label(target) : `${l.label(target)} ${target === 1 ? l.unit.replace(/s$/, "") : l.unit}`, `${l.title}: reach ${l.fmt(target)}`, f => L(l.val(f), target), l.key]));
+
+  // one achievement per virtual route finished
+  function routeDefs() {
+    const R = window.TREADMILL; if (!R) return [];
+    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Finish ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km) on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
+  }
+  const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }));
+
+  /* ---------- checking ---------- */
+  let checking = false, queue = [], showing = false;
+  async function check() {
+    if (checking || !DATA?.settings) return;
+    checking = true;
+    try {
+      const f = facts(DATA), have = new Set((DATA.achievements || []).map(a => a.id));
+      const earned = all().filter(a => { const [v, t] = a.prog(f); return t > 0 && v >= t; }).map(a => a.id).filter(id => !have.has(id));
+      if (!earned.length) return;
+      const first = !(DATA.achievements || []).length && !localStorage.getItem("achSeen");
+      localStorage.setItem("achSeen", "1");
+      DATA = await api("POST", "/api/achievements", { ids: earned });
+      render();
+      const defs = all();
+      if (first && earned.length > 3) pop({ icon: "🏆", title: `${earned.length} achievements unlocked`, how: "for everything you've done so far. Open the Achievements tab to see them all.", tier: "gold" });
+      else {
+        // secrets first; with many at once, a few pop-ups and then one for the rest
+        const list = earned.map(id => defs.find(a => a.id === id)).sort((x, y) => (y.cat === "Secret") - (x.cat === "Secret"));
+        const showN = list.length > 4 ? 3 : list.length;
+        queue.push(...list.slice(0, showN));
+        if (list.length > showN) queue.push({ icon: "🏆", tier: "gold", title: `+${list.length - showN} more achievements`, how: "Open the Achievements tab to see them all." });
+        next();
+      }
+    } catch {} finally { checking = false; }
+  }
+
+  /* ---------- the pop-up, like in a game ---------- */
+  function chime() {
+    if (DATA.settings.achievementSound === false) return;
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), t = ac.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((fq, i) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = "triangle"; o.frequency.value = fq;
+        g.gain.setValueAtTime(0, t + i * 0.09); g.gain.linearRampToValueAtTime(0.12, t + i * 0.09 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.5);
+        o.connect(g).connect(ac.destination); o.start(t + i * 0.09); o.stop(t + i * 0.09 + 0.55);
+      });
+      setTimeout(() => ac.close(), 1500);
+    } catch {}
+  }
+  function pop(a) {
+    showing = true;
+    const el = document.createElement("div");
+    el.className = `ach-pop tier-${a.tier}`; el.setAttribute("role", "status");
+    el.innerHTML = `<div class="ach-pop-ico">${a.icon}</div><div><div class="ach-pop-k">${a.cat === "Secret" ? "🤫 Secret achievement" : "🏆 Achievement unlocked"}${TIER[a.tier] ? ` · ${TIER[a.tier].label} +${TIER[a.tier].pts}` : ""}</div><div class="ach-pop-t">${esc(a.title)}</div><div class="ach-pop-d">${esc(a.how)}</div></div>`;
+    el.onclick = () => { showTab("achievements"); el.remove(); };
+    document.body.appendChild(el);
+    chime();
+    requestAnimationFrame(() => el.classList.add("in"));
+    setTimeout(() => { el.classList.remove("in"); el.classList.add("out"); setTimeout(() => { el.remove(); showing = false; next(); }, 500); }, 4200);
+  }
+  function next() { if (showing || !queue.length) return; pop(queue.shift()); }
+
+  /* ---------- the tab ---------- */
+  let filter = "all";
+  function render() {
+    if (!root || root.hidden || !DATA?.settings) return;
+    const f = facts(DATA), got = new Map((DATA.achievements || []).map(a => [a.id, a.date])), A = all();
+    const pts = A.filter(a => got.has(a.id)).reduce((t, a) => t + TIER[a.tier].pts, 0);
+    const secrets = A.filter(a => a.cat === "Secret"), found = secrets.filter(a => got.has(a.id)).length, open = A.filter(a => a.cat !== "Secret");
+    const level = Math.floor(Math.sqrt(pts / 20)) + 1, lo = 20 * (level - 1) ** 2, hi = 20 * level ** 2;
+    const cats = [...new Set(A.map(a => a.cat))];
+    const shown = A.filter(a => !a.ladder && (filter === "all" || (filter === "got" ? got.has(a.id) : filter === "todo" ? !got.has(a.id) : a.cat === filter)));
+    const showLadders = ["all", "Milestones"].includes(filter);
+    // nearly there first among the locked ones
+    const pct = a => { const [v, t] = a.prog(f); return t ? v / t : 0; };
+    const lockedSecret = a => a.cat === "Secret" && !got.has(a.id);
+    shown.sort((a, b) => (lockedSecret(a) - lockedSecret(b)) || (got.has(b.id) - got.has(a.id)) || (got.has(a.id) ? (got.get(b.id) || "").localeCompare(got.get(a.id) || "") : pct(b) - pct(a)));
+    root.innerHTML = `
+      <section class="card ach-head">
+        <div class="ach-level"><div class="ach-lv">${level}</div><div class="muted" style="font-size:12px">level</div></div>
+        <div style="flex:1;min-width:220px">
+          <h2 style="margin:0 0 4px">Achievements</h2>
+          <div><b>${open.filter(a => got.has(a.id)).length}</b> of ${open.length} unlocked · <b>${pts}</b> points · 🤫 ${found} of ${secrets.length} secrets found</div>
+          <div class="bar" style="height:10px;margin-top:8px"><div style="width:${(pts - lo) / (hi - lo) * 100}%;background:linear-gradient(90deg,var(--series-1),var(--series-2))"></div></div>
+          <div class="muted" style="font-size:12.5px;margin-top:4px">${hi - pts} points to level ${level + 1}</div>
+        </div>
+        <label class="check" style="align-self:flex-start"><input type="checkbox" id="achSound" ${DATA.settings.achievementSound === false ? "" : "checked"}> Sound</label>
+      </section>
+      <div class="seg ach-filter" id="achFilter">${[["all", "All"], ["got", "Unlocked"], ["todo", "Still to do"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
+      ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.filter(l => !l.need || l.need(f)).map(l => {
+        const v = l.val(f), nextStep = l.steps.find(([, t]) => v < t), prevT = [...l.steps].reverse().find(([, t]) => v >= t)?.[1] || 0;
+        const p = nextStep ? (v - prevT) / (nextStep[1] - prevT) : 1;
+        return `<div class="lad"><div class="lad-head"><span class="lad-ico" aria-hidden="true">${l.icon}</span><b>${esc(l.title)}</b><span class="muted">${l.fmt(v)}${nextStep ? ` · next: ${l.label(nextStep[1])}` : " · all done! 🎉"}</span></div>
+          <div class="lad-row">${l.steps.map(([id, t, tier], i) => {
+            const on = got.has(id) || v >= t, isNext = nextStep && nextStep[0] === id;
+            return `${i ? `<span class="lad-link ${on ? "on" : ""}">${isNext ? `<span style="width:${Math.max(0, Math.min(1, p)) * 100}%"></span>` : ""}</span>` : ""}<span class="lad-medal tier-${tier} ${on ? "on" : ""} ${isNext ? "next" : ""}" title="${esc(l.fmt(t))}${got.has(id) ? " · " + fmtDate(got.get(id)) : ""}"><span>${esc(l.label(t))}</span></span>`;
+          }).join("")}</div></div>`;
+      }).join("")}</section>` : ""}
+      <div class="ach-grid">${shown.map(a => {
+        const on = got.has(a.id), [v, t] = a.prog(f), p = t ? Math.min(1, v / t) : 0;
+        if (a.cat === "Secret" && !on) return `<div class="ach ach-secret" title="A secret achievement"><div class="ach-ico" aria-hidden="true">🔒</div><div class="ach-txt"><b>???</b><span>Secret achievement. Keep going: it shows itself when you earn it.</span><span class="ach-date">${TIER[a.tier].label}</span></div></div>`;
+        const show = x => x >= 1000 ? Math.round(x).toLocaleString() : +(+x).toFixed(1);
+        return `<div class="ach ${on ? "on" : ""} tier-${a.tier}" title="${esc(a.how)}">
+          <div class="ach-ico" aria-hidden="true">${a.icon}</div>
+          <div class="ach-txt"><b>${esc(a.title)}</b><span>${esc(a.how)}</span>
+            ${on ? `<span class="ach-date">✓ ${fmtDate(got.get(a.id))} · ${TIER[a.tier].label}</span>` : `<span class="bar"><span style="width:${p * 100}%"></span></span><span class="ach-date">${t > 1 ? `${show(v)} / ${show(t)}` : "Not yet"} · ${TIER[a.tier].label}</span>`}
+          </div></div>`;
+      }).join("") || `<p class="muted">Nothing here yet.</p>`}</div>`;
+  }
+  root?.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); }
+  });
+  root?.addEventListener("change", async ev => {
+    if (ev.target.id !== "achSound") return;
+    try { DATA = await api("PUT", "/api/settings", { achievementSound: ev.target.checked }); if (ev.target.checked) chime(); } catch (err) { toast(err.message); }
+  });
+
+  window.renderAchievements = render;
+  // check after every change of data (refresh calls this), once the foods are loaded for the food ones
+  window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
+  window.checkAchievements();
+})();

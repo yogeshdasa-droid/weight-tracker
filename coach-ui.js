@@ -158,7 +158,7 @@
     } else lines.push("No weigh-ins yet.");
     const M = D.measures.slice(-8);
     if (M.length) lines.push("Body measurements (cm): " + M.map(m => `${m.date} waist ${m.waist ?? "-"} hips ${m.hips ?? "-"} chest ${m.chest ?? "-"}`).join("; "));
-    const A = D.activity.filter(a => a.date >= iso(new Date(Date.now() - 21 * DAYMS)));
+    const A = WALK.activity(D).filter(a => a.date >= iso(new Date(Date.now() - 21 * DAYMS)));
     lines.push("Activity, last 21 days: " + (A.map(a => `${a.date} steps ${a.steps ?? "-"} walk ${a.walkMin ?? "-"} min water ${a.water ?? "-"}`).join("; ") || "nothing logged"));
     const TM = (DATA.treadmill || []).filter(t => t.date >= iso(new Date(Date.now() - 28 * DAYMS)));
     if (TM.length) lines.push(`Treadmill walks at home, last 28 days (goal ${S.treadmillGoalMin || 30} min a session, ${S.treadmillWeekKm || 15} km a week): ` + TM.map(t => `${t.date} ${t.minutes} min ${t.km} km at ${t.speed} km/h${t.incline ? " incline " + t.incline : ""}`).join("; "));
@@ -265,7 +265,7 @@
     if (streak >= 3) add(70, `🔥 ${streak}-day weigh-in streak. Keep it going!`);
 
     // steps
-    const A = D.activity.filter(a => a.steps != null && a.date >= iso(new Date(now - 14 * DAYMS)));
+    const A = WALK.activity(D).filter(a => a.steps != null && a.date >= iso(new Date(now - 14 * DAYMS)));
     const recent = A.filter(a => a.date >= iso(new Date(now - 3 * DAYMS))).pop();
     if (recent) add(65, recent.steps >= S.stepGoal ? `👟 ${recent.date === today ? "Today" : dayName(recent.date)}: <b>${recent.steps.toLocaleString()} steps</b>, goal reached ✓` : `👟 ${recent.date === today ? "Today so far" : dayName(recent.date)}: ${recent.steps.toLocaleString()} of ${S.stepGoal.toLocaleString()} steps. A 20-minute walk adds about 2,000.`);
     if (A.length >= 5) {
@@ -274,7 +274,7 @@
       if (we.length && wd.length && avg(we) < avg(wd) * 0.7) add(60, `Your weekends are quieter: ${Math.round(avg(we)).toLocaleString()} steps vs ${Math.round(avg(wd)).toLocaleString()} on weekdays. Plan a weekend walk or bike ride.`);
       let st = 0; for (const a of [...A].reverse()) { if (a.steps >= S.stepGoal) st++; else break; }
       if (st >= 3) add(68, `🔥 ${st} days in a row at your step goal.`);
-    } else if (!D.activity.some(a => a.date >= iso(new Date(now - 7 * DAYMS)))) add(45, "No steps logged this week. Add them on the Activity tab; walking is one of the easiest ways to lose more.");
+    } else if (!WALK.activity(D).some(a => a.date >= iso(new Date(now - 7 * DAYMS)))) add(45, "No steps logged this week. Add them on the Activity tab; walking is one of the easiest ways to lose more.");
     // water
     const W = D.activity.filter(a => a.water != null && a.date >= iso(new Date(now - 3 * DAYMS)));
     if (W.length >= 2) { const w = W.reduce((s, a) => s + a.water, 0) / W.length; if (w < S.waterGoal * 0.75) add(55, `💧 About ${f1(w)} glasses of water a day lately (goal ${S.waterGoal}). Keep a bottle on your desk.`); }
@@ -326,7 +326,7 @@
     const prevEnd = iso(new Date(from.getTime() - DAYMS / 2));
     const a1 = avgAt(end), a0 = avgAt(prevEnd);
     const W = dailyValues().filter(inWk);
-    const A = D.activity.filter(inWk), St = A.filter(a => a.steps != null), Wa = A.filter(a => a.water != null);
+    const A = WALK.activity(D).filter(inWk), St = A.filter(a => a.steps != null), Wa = A.filter(a => a.water != null);
     const anyDays = [...new Set(D.diary.filter(inWk).map(e => e.date))];
     const days = window.NUTRITION && NUTRITION.foods() ? NUTRITION.fullDays(D.diary, D.recipes, anyDays, S.kcalGoal) : anyDays;
     const tot = {};
@@ -492,7 +492,7 @@
     catch (err) { r = { ok: false, message: String(err.message).replace(/^.*Error: /, "") }; }
     pending = null; busy = false; $c("#askBtn").textContent = "Send";
     if (r.ok) {
-      chat.push({ role: "assistant", text: r.text || text }); save(); drawChat();
+      chat.push({ role: "assistant", text: r.text || text }); save(); drawChat(); window.checkAchievements?.();
       // the rest of the answer (all of it if nothing came while streaming)
       if (voice) voice.feed(r.text && r.text.startsWith(text) ? r.text : text || r.text || "", true); else face(null);
     } else {

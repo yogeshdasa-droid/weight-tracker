@@ -1,0 +1,24 @@
+// Walking helpers shared by the app page and the PDF report.
+// - stride length (from height), steps <-> km
+// - daily activity with treadmill steps added, for people whose phone doesn't count them
+//   (setting treadmillSteps); the stored activity is never changed.
+(() => {
+  const strideM = D => D.settings?.heightCm ? D.settings.heightCm * 0.415 / 100 : 0.7;
+  // steps of one session: what the display showed, or worked out from the distance
+  const sessionSteps = (t, D) => t.steps != null ? t.steps : Math.round(t.km * 1000 / strideM(D));
+  function activity(D) {
+    const A = D.activity || [];
+    if (!D.settings?.treadmillSteps || !(D.treadmill || []).length) return A;
+    const by = new Map(A.map(a => [a.date, { ...a }]));
+    for (const t of D.treadmill) {
+      const a = by.get(t.date) || { date: t.date, steps: null, walkMin: null, water: null, note: "", onlyTreadmill: true };
+      a.steps = (a.steps || 0) + sessionSteps(t, D);
+      a.walkMin = Math.round((a.walkMin || 0) + t.minutes);
+      a.tmSteps = (a.tmSteps || 0) + sessionSteps(t, D);
+      by.set(t.date, a);
+    }
+    return [...by.values()].sort((x, y) => (x.date < y.date ? -1 : 1));
+  }
+  const stepsToKm = (steps, D) => steps * strideM(D) / 1000;
+  window.WALK = { strideM, sessionSteps, activity, stepsToKm };
+})();

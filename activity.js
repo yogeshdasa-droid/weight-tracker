@@ -49,7 +49,7 @@
   form.date.value = iso(new Date());
 
   function renderStats() {
-    const A = DATA.activity || [], s = DATA.settings;
+    const A = WALK.activity(DATA), s = DATA.settings;
     const today = iso(new Date());
     const last7 = A.filter(a => a.date > iso(new Date(Date.now() - 7 * DAY)) && a.date <= today);
     const withSteps = A.filter(a => a.steps != null);
@@ -70,7 +70,7 @@
   function renderChart() {
     const box = root.querySelector("#actChart");
     box.querySelector("svg")?.remove();
-    const A = (DATA.activity || []).filter(a => a.steps != null);
+    const A = WALK.activity(DATA).filter(a => a.steps != null);
     const goal = DATA.settings.stepGoal;
     root.querySelector("#actLegend").textContent = `Dashed green line: your goal of ${n0(goal)} steps. Hover a bar for that day's details.`;
     const W = box.clientWidth || 900, H = 280, m = { t: 14, r: 12, b: 28, l: 52 };
@@ -88,7 +88,7 @@
     const start = RANGE ? new Date(Math.max(startAll, end - (RANGE - 1) * DAY)) : startAll;
     const days = [];
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(iso(d));
-    const byDate = Object.fromEntries((DATA.activity || []).map(a => [a.date, a]));
+    const byDate = Object.fromEntries(WALK.activity(DATA).map(a => [a.date, a]));
     const max = Math.max(goal, ...days.map(d => byDate[d]?.steps || 0));
     const top = Math.ceil(max / 2000) * 2000;
     const slot = (W - m.l - m.r) / days.length;
@@ -123,7 +123,7 @@
       const d = days[i], a = byDate[d];
       hov.setAttribute("x", m.l + slot * i); hov.setAttribute("visibility", "visible");
       tip.innerHTML = `<strong>${fmtDate(d)}</strong>` + (a
-        ? `<div>${n0(a.steps)} steps</div>${a.walkMin != null ? `<div class="muted">${a.walkMin} min walking</div>` : ""}${a.water != null ? `<div class="muted">${a.water} glasses of water</div>` : ""}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ""}`
+        ? `<div>${n0(a.steps)} steps</div>${a.tmSteps ? `<div class="muted">incl. ${n0(a.tmSteps)} on the treadmill</div>` : ""}${a.walkMin != null ? `<div class="muted">${a.walkMin} min walking</div>` : ""}${a.water != null ? `<div class="muted">${a.water} glasses of water</div>` : ""}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ""}`
         : `<div class="muted">Nothing logged</div>`);
       tip.style.display = "block";
       const px = (m.l + slot * (i + 0.5)) * r.width / W, tw = tip.offsetWidth;
@@ -134,7 +134,7 @@
   }
 
   function renderWeeks() {
-    const A = DATA.activity || [], goal = DATA.settings.stepGoal;
+    const A = WALK.activity(DATA), goal = DATA.settings.stepGoal;
     root.querySelector("#actGoalHead").textContent = `Days ${n0(goal)}+`;
     const weeks = {};
     A.forEach(a => (weeks[mondayOf(a.date)] ||= []).push(a));
@@ -149,12 +149,12 @@
   }
 
   function renderRows() {
-    const A = DATA.activity || [], goal = DATA.settings.stepGoal;
+    const A = WALK.activity(DATA), goal = DATA.settings.stepGoal;
     root.querySelector("#actRows").innerHTML = A.slice().reverse().map(a => `
       <tr data-date="${a.date}"><td>${fmtDate(a.date)}</td>
-      <td class="num">${a.steps != null ? `<strong>${n0(a.steps)}</strong>${a.steps >= goal ? ' <span class="down" title="Goal reached">✓</span>' : ""}` : "–"}</td>
+      <td class="num">${a.steps != null ? `<strong>${n0(a.steps)}</strong>${a.steps >= goal ? ' <span class="down" title="Goal reached">✓</span>' : ""}${a.tmSteps ? ` <span class="muted" style="font-size:12px">incl. ${n0(a.tmSteps)} treadmill</span>` : ""}` : "–"}</td>
       <td class="num">${a.walkMin ?? "–"}</td><td class="num">${a.water ?? "–"}</td><td class="muted">${esc(a.note)}</td>
-      <td style="white-space:nowrap"><button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button></td></tr>`).join("")
+      <td style="white-space:nowrap">${a.onlyTreadmill ? `<span class="muted" style="font-size:12px">from the treadmill</span>` : `<button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button>`}</td></tr>`).join("")
       || `<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>`;
   }
 
@@ -173,7 +173,7 @@
   root.querySelector("#actRows").addEventListener("click", async ev => {
     const act = ev.target.dataset.act; if (!act) return;
     const date = ev.target.closest("tr").dataset.date;
-    const a = DATA.activity.find(x => x.date === date);
+    const a = DATA.activity.find(x => x.date === date) || { date };   // a day with only treadmill steps has no record yet
     if (act === "edit") {
       form.date.value = a.date; form.oldDate.value = a.date;
       form.steps.value = a.steps ?? ""; form.walkMin.value = a.walkMin ?? ""; form.water.value = a.water ?? ""; form.note.value = a.note || "";

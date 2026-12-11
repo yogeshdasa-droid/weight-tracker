@@ -17,25 +17,56 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const reduce = () => calm.matches && !DATA.settings?.animationsOn;
 
-  // routes walked one after another; km from the start of each route (stage towns, about)
+  // virtual routes: km from the start to each stop (about, along the walking route).
+  // Each session counts on the route that was chosen when it was walked, so every route keeps its own progress.
   const ROUTES = [
-    { name: "Camino Francés", from: "Sarria", stops: [["Sarria", 0], ["Portomarín", 22.4], ["Palas de Rei", 47.2], ["Arzúa", 76], ["O Pedrouzo", 95.3], ["Santiago", 114.7]] },
-    { name: "Camino Portugués", from: "Tui", stops: [["Tui", 0], ["O Porriño", 16], ["Redondela", 31.6], ["Pontevedra", 51.2], ["Caldas de Reis", 72.4], ["Padrón", 91], ["Santiago", 115.3]] },
-    { name: "Camino Inglés", from: "Ferrol", stops: [["Ferrol", 0], ["Pontedeume", 28.6], ["Betanzos", 49], ["Hospital de Bruma", 74], ["Sigüeiro", 98], ["Santiago", 114.5]] },
-    { name: "Camino Finisterre", from: "Santiago", stops: [["Santiago", 0], ["Negreira", 21], ["Olveiroa", 54], ["Cee", 73], ["Fisterra", 89]] },
+    { id: "alpujarra", group: "Near you: Lanjarón and the Alpujarra", name: "La Alpujarra", end: "🏔", stops: [["Lanjarón", 0], ["Cáñar", 8], ["Soportújar", 12], ["Pampaneira", 19], ["Bubión", 21], ["Capileira", 23], ["Pitres", 28], ["Busquístar", 34], ["Trevélez", 43]] },
+    { id: "granada", group: "Near you: Lanjarón and the Alpujarra", name: "Lanjarón to Granada", end: "🏰", stops: [["Lanjarón", 0], ["Béznar", 8], ["Dúrcal", 18], ["Padul", 26], ["Alhendín", 36], ["Granada", 46]] },
+    { id: "costa", group: "Near you: Lanjarón and the Alpujarra", name: "Lanjarón to the sea", end: "🏖", stops: [["Lanjarón", 0], ["Vélez de Benaudalla", 21], ["Lobres", 29], ["Salobreña", 34]] },
+    { id: "mulhacen", group: "Near you: Lanjarón and the Alpujarra", name: "Up the Mulhacén", end: "⛰", stops: [["Capileira", 0], ["Hoya del Portillo", 7], ["Mirador de Trevélez", 13], ["Mulhacén, 3,479 m", 19]] },
+    { id: "mozarabe", group: "Caminos de Santiago", name: "Camino Mozárabe", end: "🕌", stops: [["Granada", 0], ["Pinos Puente", 16], ["Moclín", 33], ["Alcalá la Real", 55], ["Alcaudete", 79], ["Baena", 107], ["Castro del Río", 128], ["Santa Cruz", 150], ["Córdoba", 175]] },
+    { id: "frances", group: "Caminos de Santiago", name: "Camino Francés", end: "⛪", stops: [["Sarria", 0], ["Portomarín", 22.4], ["Palas de Rei", 47.2], ["Arzúa", 76], ["O Pedrouzo", 95.3], ["Santiago", 114.7]] },
+    { id: "portugues", group: "Caminos de Santiago", name: "Camino Portugués", end: "⛪", stops: [["Tui", 0], ["O Porriño", 16], ["Redondela", 31.6], ["Pontevedra", 51.2], ["Caldas de Reis", 72.4], ["Padrón", 91], ["Santiago", 115.3]] },
+    { id: "ingles", group: "Caminos de Santiago", name: "Camino Inglés", end: "⛪", stops: [["Ferrol", 0], ["Pontedeume", 28.6], ["Betanzos", 49], ["Hospital de Bruma", 74], ["Sigüeiro", 98], ["Santiago", 114.5]] },
+    { id: "finisterre", group: "Caminos de Santiago", name: "Camino Finisterre", end: "🌅", stops: [["Santiago", 0], ["Negreira", 21], ["Olveiroa", 54], ["Cee", 73], ["Fisterra", 89]] },
   ];
   const routeLen = r => r.stops[r.stops.length - 1][1];
-  // where the total km put you: which route, how far along it, routes finished
-  function where(totalKm) {
-    let left = totalKm, i = 0, done = [];
-    while (left >= routeLen(ROUTES[i % ROUTES.length])) { left -= routeLen(ROUTES[i % ROUTES.length]); done.push(ROUTES[i % ROUTES.length].name); i++; }
-    const r = ROUTES[i % ROUTES.length];
-    const next = r.stops.find(s => s[1] > left);
-    return { r, km: left, done, next, toNext: next ? next[1] - left : 0 };
+  const routeById = id => ROUTES.find(r => r.id === id);
+  const routeOf = t => routeById(t.route) ? t.route : "frances";   // sessions from before routes could be chosen
+  const currentId = () => routeById(S().tmRoute) ? S().tmRoute : "frances";
+  const source = () => S().routeSource === "steps" || S().treadmillOn === false ? "steps" : "treadmill";
+  // the route chosen on a day (steps source): the last choice made on or before it
+  function routeAt(date) {
+    let r = null;
+    for (const x of DATA.routeLog || []) if (x.date <= date) r = x.route;
+    return r;
+  }
+  function kmOn(id) {
+    if (source() === "steps") {
+      const log = DATA.routeLog || []; if (!log.length) return 0;
+      return WALK.activity(DATA).filter(a => a.steps && a.date >= log[0].date && routeAt(a.date) === id).reduce((t, a) => t + WALK.stepsToKm(a.steps, DATA), 0);
+    }
+    return sessions().filter(t => routeOf(t) === id).reduce((a, t) => a + t.km, 0);
+  }
+  // how far along a route `km` puts you
+  function where(id, km) {
+    const r = routeById(id), len = routeLen(r), k = Math.min(km, len);
+    const next = r.stops.find(s => s[1] > k);
+    return { r, km: k, len, done: km >= len, next, toNext: next ? next[1] - k : 0 };
   }
 
   host.innerHTML = `
-    <section class="card tm">
+    <section class="card" id="routeCard">
+      <div class="chart-head">
+        <h2 style="margin:0">🗺️ Your route</h2>
+        <div class="seg" id="routeSrc" role="group" aria-label="What moves you along the route">
+          <button data-src="steps">👟 All my steps</button><button data-src="treadmill">🚶 Treadmill km</button>
+        </div>
+      </div>
+      <div id="tmMotion"></div>
+      <div class="tm-route" id="tmRoute"></div>
+    </section>
+    <section class="card tm" id="tmCard">
       <div class="chart-head">
         <h2 style="margin:0">🚶 Treadmill</h2>
         <div class="row" style="gap:8px">
@@ -43,13 +74,16 @@
           <button id="tmAdd">+ Log a session</button>
         </div>
       </div>
-      <div id="tmMotion"></div>
       <div class="tm-tiles" id="tmTiles"></div>
-      <div class="tm-route" id="tmRoute"></div>
       <div id="tmChart" style="position:relative;margin-top:8px"></div>
       <details id="tmListBox" style="margin-top:8px"><summary class="muted" style="cursor:pointer">All sessions</summary>
         <table><thead><tr><th>Date</th><th class="num">Time</th><th class="num">km</th><th class="num">km/h</th><th class="num">Incline</th><th class="num">kcal</th><th class="num">Steps</th><th></th><th></th></tr></thead><tbody id="tmRows"></tbody></table>
       </details>
+      <div class="row" style="margin-top:10px;gap:16px;align-items:center">
+        <label class="check"><input type="checkbox" id="tmStepsOpt"> Add treadmill steps to my daily steps</label>
+        <span class="muted" style="font-size:12.5px;flex:1">Turn on if no phone app counts your steps. Without a step count on the display, steps are worked out from the distance and your height.</span>
+        <button class="link" id="tmHide">I don't use a treadmill: hide this</button>
+      </div>
     </section>
     <div id="tmLog" class="overlay"><div class="sheet" role="dialog" aria-modal="true" style="max-width:640px"></div></div>
     <div id="tmLiveDlg" class="overlay tm-live-ov"><div class="sheet tm-live" role="dialog" aria-modal="true" aria-label="Treadmill session"></div></div>`;
@@ -88,43 +122,79 @@
   }
 
   /* ---------- the virtual route ---------- */
-  let shownKm = +localStorage.getItem("tmShownKm") || 0;
+  let picking = false;
   function renderRoute() {
-    const box = $t("#tmRoute"), total = sessions().reduce((t, x) => t + x.km, 0), w = where(total);
+    const box = $t("#tmRoute"), id = currentId(), total = kmOn(id), w = where(id, total), len = w.len;
     const W = Math.max(500, box.clientWidth || 900), H = 150, padX = 30;
     // a winding road across the card
     const pts = []; for (let i = 0; i <= 200; i++) { const f = i / 200; pts.push([padX + f * (W - 2 * padX), 78 + Math.sin(f * Math.PI * 3.2 + 0.6) * 30 + Math.sin(f * Math.PI * 7.5) * 8]); }
     const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const L = cum[cum.length - 1];
     const at = f => { const t = Math.max(0, Math.min(1, f)) * L; let i = cum.findIndex(c => c >= t); if (i <= 0) return pts[0]; const k = (t - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; };
-    const len = routeLen(w.r), f = w.km / len;
+    const f = w.km / len;
     const d = "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L");
     const doneIdx = Math.max(1, Math.round(f * 200));
     const dDone = "M" + pts.slice(0, doneIdx + 1).map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L");
     let h = `<path d="${d}" fill="none" stroke="var(--grid)" stroke-width="7" stroke-linecap="round"/>
       <path d="${d}" fill="none" stroke="var(--surface-1)" stroke-width="1.5" stroke-dasharray="6 7"/>
-      <path d="${dDone}" fill="none" stroke="var(--series-1)" stroke-width="7" stroke-linecap="round" class="tm-done"/>`;
+      ${w.km > 0 ? `<path d="${dDone}" fill="none" stroke="var(--series-1)" stroke-width="7" stroke-linecap="round" class="tm-done"/>` : ""}`;
     w.r.stops.forEach(([name, km], i) => {
       const [x, y] = at(km / len), reached = km <= w.km, up = i % 2 === 0;
       h += `<circle cx="${x}" cy="${y}" r="${i === 0 || i === w.r.stops.length - 1 ? 7 : 5.5}" fill="${reached ? "var(--series-1)" : "var(--surface-1)"}" stroke="${reached ? "var(--series-1)" : "var(--text-secondary)"}" stroke-width="2"/>
-        <text x="${x}" y="${up ? y - 16 : y + 26}" text-anchor="middle" font-size="12" font-weight="${reached ? 600 : 400}" fill="${reached ? "var(--text-primary)" : "var(--text-secondary)"}">${esc(name)}${i === w.r.stops.length - 1 ? " ⛪" : ""}</text>
-        <text x="${x}" y="${up ? y - 4 + -26 : y + 39}" text-anchor="middle" font-size="10" fill="var(--text-secondary)">${km ? n1(km) + " km" : "start"}</text>`;
+        <text x="${x}" y="${up ? y - 16 : y + 26}" text-anchor="middle" font-size="12" font-weight="${reached ? 600 : 400}" fill="${reached ? "var(--text-primary)" : "var(--text-secondary)"}">${esc(name)}${i === w.r.stops.length - 1 ? " " + w.r.end : ""}</text>
+        <text x="${x}" y="${up ? y - 30 : y + 39}" text-anchor="middle" font-size="10" fill="var(--text-secondary)">${km ? n1(km) + " km" : "start"}</text>`;
     });
     const [px, py] = at(f);
-    h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">🚶</text></g>`;
-    box.innerHTML = `<div class="tm-route-head"><b>${esc(w.r.name)}</b> <span class="muted">from ${esc(w.r.from)} to ${esc(w.r.stops[w.r.stops.length - 1][0])} · ${n1(w.km)} of ${n1(len)} km</span>
-      <span class="muted" style="margin-left:auto">${w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
-      <svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk along the ${esc(w.r.name)}: ${n1(w.km)} of ${n1(len)} km">${h}</svg>
-      ${w.done.length ? `<div class="tm-badges">${w.done.map(n => `<span class="tm-badge">🏅 ${esc(n)}</span>`).join("")}</div>` : `<div class="muted" style="font-size:12.5px">Every km on the treadmill moves you along the Camino de Santiago. Finish it and the next Camino starts.</div>`}`;
+    h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : "🚶"}</text></g>`;
+    const first = w.r.stops[0][0], last = w.r.stops[w.r.stops.length - 1][0];
+    box.innerHTML = `<div class="tm-route-head">
+        <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
+          <b>${esc(w.r.name)}</b> <span class="muted">from ${esc(first)} to ${esc(last)} · ${n1(w.km)} of ${n1(len)} km</span> <span class="tm-caret">▾</span></button>
+        <span class="muted" style="margin-left:auto">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Pick your next route` : w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
+      <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
+      <svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg>
+      <div class="muted" style="font-size:12.5px">${source() === "steps"
+        ? `Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day.`
+        : "Every km on the treadmill moves you along."} Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.</div>`;
     // walk the marker from where it was last time to where it is now
-    const me = box.querySelector(".tm-me"), from = where(shownKm);
-    if (!reduce() && from.r === w.r && shownKm < total) {
-      const f0 = from.km / len, t0 = performance.now(), dur = Math.min(2500, 600 + (f - f0) * 6000);
+    const key = `tmShown:${source()}:${id}`, shown = localStorage.getItem(key) == null ? null : +localStorage.getItem(key);
+    // new stops reached since last time: say so (only when the tab is in view, and not the first time a route is shown)
+    if (!tab.hidden && shown != null && total > shown) {
+      if (total >= len && shown < len) { toast(`🏅 You finished ${w.r.name}! Choose your next route.`, 5000); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
+      else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); } }
+    }
+    const me = box.querySelector(".tm-me");
+    if (!reduce() && shown != null && shown < total && shown < len) {
+      const f0 = Math.min(shown, len) / len, t0 = performance.now(), dur = Math.min(2500, 600 + (f - f0) * 6000);
+      me.setAttribute("transform", `translate(${at(f0).join(",")})`);
       const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), [x, y] = at(f0 + (f - f0) * e); me.setAttribute("transform", `translate(${x},${y})`); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     }
-    if (!tab.hidden) { shownKm = total; localStorage.setItem("tmShownKm", total); }
+    if (!tab.hidden) localStorage.setItem(key, total);
   }
+  function pickerHtml(cur) {
+    const groups = [...new Set(ROUTES.map(r => r.group))];
+    return groups.map(g => `<div class="tm-pick-g">${esc(g)}</div><div class="tm-pick-list">${ROUTES.filter(r => r.group === g).map(r => {
+      const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
+      return `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
+        <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
+        <span class="tm-pick-txt"><b>${esc(r.name)}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km</span>
+          <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
+          <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Finished ✓" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
+    }).join("")}</div>`).join("") + `<p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
+  }
+  $t("#tmRoute").addEventListener("click", async ev => {
+    if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
+    const b = ev.target.closest("[data-route]"); if (!b) return;
+    const id = b.dataset.route;
+    if (id === currentId()) { picking = false; renderRoute(); return; }
+    try {
+      picking = false;
+      await refresh(await api("POST", "/api/route", { route: id }));
+      const r = routeById(id), km = kmOn(id);
+      toast(km ? `Back on ${r.name}: carrying on from ${n1(Math.min(km, routeLen(r)))} km` : `New route: ${r.name}. Buen camino! 🚶`);
+    } catch (err) { toast(err.message); }
+  });
 
   /* ---------- chart: minutes per day for 30 days, with speed ---------- */
   function renderChart() {
@@ -230,26 +300,23 @@
       if (!f.reportValidity()) return;
       const b = Object.fromEntries(new FormData(f).entries());
       b.source = edit ? edit.source : preset.source || (photo ? "photo" : "manual");
+      if (!edit) b.route = currentId();
       if (photo) b.photoData = photo;
-      const before = sessions().reduce((t, x) => t + x.km, 0);
+      const rid = currentId(), before = kmOn(rid);
       try {
         await refresh(await api(edit ? "PUT" : "POST", edit ? "/api/treadmill/" + edit.id : "/api/treadmill", b));
         close();
-        if (!edit) celebrate(before, before + (+b.km || 0));
+        if (!edit) celebrate(rid, before, before + (+b.km || 0));
         else toast("Session updated");
       } catch (err) { toast(err.message); }
     };
   }
   $t("#tmAdd").onclick = () => openLog(null);
 
-  // a new stop reached on the route: say so
-  function celebrate(before, after) {
-    const a = where(before), b = where(after);
-    let news = "";
-    if (b.done.length > a.done.length) news = `🏅 You finished the ${a.r.name}! Next: the ${b.r.name}.`;
-    else { const passed = b.r.stops.filter(s => s[1] > a.km && s[1] <= b.km && s[1] > 0); if (passed.length) news = `📍 You reached ${passed[passed.length - 1][0]} on the ${b.r.name}!`; }
-    toast(news || `Saved · ${n1(b.toNext)} km to ${b.next?.[0] || "the end"}`, news ? 5000 : 2800);
-    if (news) confetti(document.body);
+  // stops and finished routes are announced by renderRoute; here just confirm
+  function celebrate(id, before, after) {
+    const b = where(id, after);
+    if (after < b.len && !b.r.stops.some(st => st[1] > before && st[1] <= after)) toast(b.next ? `Saved · ${n1(b.toNext)} km to ${b.next[0]}` : "Saved");
   }
 
   /* ---------- live mode ---------- */
@@ -281,7 +348,7 @@
     const ov = $t("#tmLiveDlg"), sheet = ov.querySelector(".sheet"), goal = S().treadmillGoalMin || 30;
     const startSpeed = +(localStorage.getItem("tmSpeed") || 3.5);
     live = { start: null, ran: 0, km: 0, kcal: 0, speed: startSpeed, incline: +(localStorage.getItem("tmIncline") || 0), paused: true, last: 0, said: {}, goal, startClock: null, timer: 0, lock: null };
-    const before = sessions().reduce((t, x) => t + x.km, 0), wr = where(before);
+    const rid = currentId(), before = kmOn(rid), wr = where(rid, before);
     sheet.innerHTML = `<div class="chart-head"><h3 style="margin:0">▶ Walking</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
       <div class="tm-live-grid">
         <div class="tm-stage">${walkerSvg()}
@@ -294,7 +361,7 @@
         <div class="tm-panel">
           <div class="tm-ringbox">${ring(0, 200, 14, "var(--series-1)")}<div class="tm-ringtxt"><div id="tlTime">0:00</div><div class="muted" id="tlGoal">goal ${goal} min</div></div></div>
           <div class="tm-nums"><div><b id="tlKm">0.00</b><span>km</span></div><div><b id="tlKcal">0</b><span>kcal (about)</span></div></div>
-          <div class="muted tm-next" id="tlNext">${wr.next ? `${n1(wr.toNext)} km to ${esc(wr.next[0])} on the ${esc(wr.r.name)}` : ""}</div>
+          <div class="muted tm-next" id="tlNext">${wr.next ? `${n1(wr.toNext)} km to ${esc(wr.next[0])} on ${esc(wr.r.name)}` : ""}</div>
           <div class="row" style="justify-content:center;margin-top:12px;gap:10px">
             <button class="primary tm-go" id="tlGo">▶ Start</button>
             <button id="tlEnd" disabled>■ Finish</button>
@@ -325,15 +392,15 @@
       const p = Math.min(1, mins / goal);
       fill.setAttribute("stroke-dashoffset", C * (1 - p));
       if (mins >= goal) { fill.setAttribute("stroke", "var(--goal)"); sheet.querySelector("#tlGoal").textContent = "goal reached ✓"; }
-      const w = where(before + live.km);
-      sheet.querySelector("#tlNext").textContent = w.next ? `${n1(w.toNext)} km to ${w.next[0]} on the ${w.r.name}` : "";
+      const w = where(rid, before + live.km);
+      sheet.querySelector("#tlNext").textContent = w.next ? `${n1(w.toNext)} km to ${w.next[0]} on ${w.r.name}` : `${w.r.name} finished 🏅`;
       // a few words from the coach, if the coach's voice is on
       const cue = (key, text) => { if (live.said[key]) return; live.said[key] = 1; if (localStorage.getItem("coachSpeak") === "1" && typeof VOICE !== "undefined") VOICE.say(text); toast(text, 3500); };
       if (mins >= goal / 2 && mins < goal) cue("half", "Halfway there. Nice and steady, keep going!");
       if (mins >= goal) { if (!live.said.goal) { confetti(sheet); } cue("goal", `${goal} minutes done. Great walk! Stop whenever you like.`); }
       // a stage town passed on the route
-      const at = wr.r.stops.filter(st => st[1] > wr.km && st[1] <= wr.km + live.km).pop();
-      if (at && !live.said["at" + at[0]]) { live.said["at" + at[0]] = 1; toast(`📍 You reached ${at[0]} on the ${wr.r.name}!`, 4000); }
+      const at = wr.r.stops.filter(st => st[1] > before && st[1] <= before + live.km).pop();
+      if (at && !live.said["at" + at[0]]) { live.said["at" + at[0]] = 1; toast(`📍 You reached ${at[0]} on ${wr.r.name}!`, 4000); }
     };
     const setPaused = async p => {
       live.paused = p; live.last = Date.now();
@@ -405,8 +472,36 @@
   // turned on in Windows while the app is open: update straight away
   calm.addEventListener("change", () => { if (!tab.hidden) render(); });
 
-  function render() { renderMotion(); renderTiles(); renderRoute(); renderChart(); renderRows(); }
+  $t("#routeSrc").addEventListener("click", async ev => {
+    const src = ev.target.closest("[data-src]")?.dataset.src; if (!src || src === source()) return;
+    try {
+      if (src === "steps" && !(DATA.routeLog || []).length) await api("POST", "/api/route", { route: currentId() });
+      await refresh(await api("PUT", "/api/settings", { routeSource: src }));
+      toast(src === "steps" ? "Your steps from today on move you along the route 👟" : "Treadmill km move you along the route 🚶", 4000);
+    } catch (err) { toast(err.message); }
+  });
+  $t("#tmStepsOpt").addEventListener("change", async ev => {
+    try { await refresh(await api("PUT", "/api/settings", { treadmillSteps: ev.target.checked })); toast(ev.target.checked ? "Treadmill steps now count in your daily steps" : "Treadmill steps no longer added"); } catch (err) { toast(err.message); }
+  });
+  $t("#tmHide").addEventListener("click", async () => {
+    try { await refresh(await api("PUT", "/api/settings", { treadmillOn: false, ...(source() === "treadmill" ? { routeSource: "steps" } : {}) })); toast("Treadmill hidden. Turn it back on in Settings → Walking"); } catch (err) { toast(err.message); }
+  });
+
+  function render() {
+    const on = S().treadmillOn !== false;
+    $t("#tmCard").hidden = !on;
+    $t("#routeSrc").style.display = on ? "" : "none";   // without a treadmill, only steps can move you
+    $t("#routeSrc").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.src === source()));
+    $t("#tmStepsOpt").checked = !!S().treadmillSteps;
+    renderMotion(); renderRoute();
+    // counting steps needs a start date: the first time, start today on the current route
+    if (source() === "steps" && !(DATA.routeLog || []).length && !render.starting) {
+      render.starting = true;
+      api("POST", "/api/route", { route: currentId() }).then(refresh, () => {}).finally(() => { render.starting = false; });
+    }
+    if (!on) return;
+    renderTiles(); renderChart(); renderRows(); }
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden && DATA.settings) render(); };
-  window.TREADMILL = { where, ROUTES };
+  window.TREADMILL = { ROUTES, routeLen, kmOn, routeOf, source };
 })();
