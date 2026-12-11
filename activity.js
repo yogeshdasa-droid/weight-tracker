@@ -10,15 +10,7 @@
 
   root.innerHTML = `
     <div class="stats" id="actStats"></div>
-    <section class="card">
-      <div class="chart-head">
-        <h2 style="margin:0">Steps per day</h2>
-        <div class="seg" id="actRange"><button data-r="14">2W</button><button data-r="30" class="on">1M</button><button data-r="90">3M</button><button data-r="0">All</button></div>
-      </div>
-      <div id="actChart" style="position:relative"><div id="actTip" class="tipbox"></div></div>
-      <p class="muted" style="margin:6px 0 0" id="actLegend"></p>
-    </section>
-    <section class="card">
+    <section class="card" id="actLog">
       <div class="chart-head"><h2 style="margin:0">Log a day</h2>
         <button type="button" id="shImport" title="Choose the folder you exported from Samsung Health">⇪ Import from Samsung Health…</button>
         <input type="file" id="shFolder" webkitdirectory multiple hidden></div>
@@ -26,13 +18,22 @@
         <label>Date <input type="date" name="date" required></label>
         <label>Steps <input type="number" name="steps" min="0" step="1" placeholder="8000"></label>
         <label>Walking (min) <input type="number" name="walkMin" min="0" step="1" placeholder="45"></label>
+        <span class="muted act-est" id="actEst" aria-live="polite"></span>
         <label>Water (glasses) <input type="number" name="water" min="0" step="1" placeholder="8"></label>
         <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
         <input type="hidden" name="oldDate">
         <button class="primary" type="submit" id="actSave">Save day</button>
         <button type="button" class="link" id="actCancel" hidden>Cancel edit</button>
       </form>
-      <p class="muted" style="margin:8px 0 0">Saving a date that's already logged replaces that day.</p>
+      <p class="muted" style="margin:8px 0 0">For a day that's already logged, what you type replaces it and empty boxes keep what it had. Only minutes? The steps are worked out from them.</p>
+    </section>
+    <section class="card">
+      <div class="chart-head">
+        <h2 style="margin:0">Steps per day</h2>
+        <div class="seg" id="actRange"><button data-r="14">2W</button><button data-r="30" class="on">1M</button><button data-r="90">3M</button><button data-r="0">All</button></div>
+      </div>
+      <div id="actChart" style="position:relative"><div id="actTip" class="tipbox"></div></div>
+      <p class="muted" style="margin:6px 0 0" id="actLegend"></p>
     </section>
     <section class="card">
       <details class="fold" id="actWeeksBox">
@@ -173,15 +174,31 @@
   function resetForm() {
     form.reset(); form.date.value = iso(new Date()); form.oldDate.value = "";
     root.querySelector("#actSave").textContent = "Save day";
-    root.querySelector("#actCancel").hidden = true;
+    root.querySelector("#actCancel").hidden = true; root.querySelector("#actEst").textContent = "";
   }
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
     const b = Object.fromEntries(new FormData(form).entries());
-    try { await refresh(await api("PUT", "/api/activity/" + b.date, b)); resetForm(); toast("Day saved"); }
+    // a new log for a day that has something already (water from Today's +1 glass…): empty fields keep what it had
+    const had = !b.oldDate && DATA.activity.find(a => a.date === b.date);
+    if (had) for (const k of ["steps", "walkMin", "water", "note"]) if (b[k] === "" && had[k] != null && had[k] !== "") b[k] = String(had[k]);
+    // only minutes walked: count the steps from them
+    const est = b.steps === "" && +b.walkMin > 0 ? WALK.minutesToSteps(+b.walkMin, DATA) : null;
+    if (est) b.steps = String(est);
+    try {
+      await refresh(await api("PUT", "/api/activity/" + b.date, b)); resetForm();
+      toast(est ? `Day saved: about ${est.toLocaleString()} steps from ${b.walkMin} min walking` : "Day saved");
+      // the route card is just below: bring it into view so the walker can be seen moving on
+      document.getElementById("routeCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
     catch (err) { toast(err.message); }
   });
   root.querySelector("#actCancel").addEventListener("click", resetForm);
+  // show the steps that minutes alone would give
+  form.addEventListener("input", () => {
+    const m = +form.walkMin.value, est = !form.steps.value && m > 0 ? WALK.minutesToSteps(m, DATA) : null;
+    root.querySelector("#actEst").textContent = est ? `≈ ${est.toLocaleString()} steps` : "";
+  });
   root.querySelector("#actMore").addEventListener("click", () => { showAll = true; renderRows(); });
   root.querySelector("#actRows").addEventListener("click", async ev => {
     const act = ev.target.dataset.act; if (!act) return;

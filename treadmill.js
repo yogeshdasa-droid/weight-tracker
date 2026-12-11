@@ -7,7 +7,7 @@
 (() => {
   const tab = document.getElementById("tab-activity");
   const host = document.createElement("div");
-  tab.querySelector("#actStats").after(host);
+  tab.querySelector("#actLog").after(host);   // under "Log a day", so a saved day's walk shows right below
   const $t = s => host.querySelector(s);
   const DAY = 864e5;
   const iso = d => d.toLocaleDateString("en-CA");
@@ -230,7 +230,8 @@
       if (!window.desktop?.saveGpx) return toast("Sharing works in the desktop app");
       try {
         const res = await window.desktop.saveGpx({ name: r.name, gpx: ROUTEMAP.toGpx(r), title: tr("Share the route") });
-        if (res.ok) toast(`Saved ${r.name}.gpx. Send it by WhatsApp or email; it opens with 📂 Import GPX in Create a route.`, 7000);
+        if (res.ok) toast(res.copied ? `📋 ${r.name}.gpx is copied: paste it (Ctrl+V) into WhatsApp or an email. It opens with 📂 Import GPX in Create a route.`
+          : `Saved ${r.name}.gpx. Send it by WhatsApp or email; it opens with 📂 Import GPX in Create a route.`, 8000);
       } catch (err) { toast(err.message); }
       return;
     }
