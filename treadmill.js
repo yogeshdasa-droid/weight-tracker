@@ -200,7 +200,7 @@
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Finished ✓" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
       return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${r.custom
-        ? `<button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
+        ? `<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
         : r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}</span></div>`;
     }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
       <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
@@ -222,6 +222,16 @@
         await refresh(await api("POST", "/api/route", { route: r.id }));
         toast(`New route: ${r.name}. Buen camino! 🚶`);
       } }).catch(err => toast(err.message));
+      return;
+    }
+    const sh = ev.target.closest("[data-share-route]");
+    if (sh) {
+      const r = routeById(sh.dataset.shareRoute); if (!r || !window.ROUTEMAP) return;
+      if (!window.desktop?.saveGpx) return toast("Sharing works in the desktop app");
+      try {
+        const res = await window.desktop.saveGpx({ name: r.name, gpx: ROUTEMAP.toGpx(r), title: tr("Share the route") });
+        if (res.ok) toast(`Saved ${r.name}.gpx. Send it by WhatsApp or email; it opens with 📂 Import GPX in Create a route.`, 7000);
+      } catch (err) { toast(err.message); }
       return;
     }
     const hide = ev.target.closest("[data-hide-route], [data-unhide]");

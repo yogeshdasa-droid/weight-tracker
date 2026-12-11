@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld("desktop", {
   autoBackup: (force) => ipcRenderer.invoke("auto-backup", force),
   autoBackupState: () => ipcRenderer.invoke("auto-backup-state"),
   onAutoBackup: (cb) => ipcRenderer.on("auto-backup", (_e, s) => cb(s)),
+  saveGpx: (req) => ipcRenderer.invoke("save-gpx", req),
   pickFolder: (title) => ipcRenderer.invoke("pick-folder", title),
   onGoto: (cb) => ipcRenderer.on("goto", (_e, tab) => cb(tab)),
 });
