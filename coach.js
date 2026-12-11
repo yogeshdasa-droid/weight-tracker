@@ -11,17 +11,21 @@ How to coach:
 - Ground what you say in the data summary below. Quote specific numbers (weights, the 7-day average, steps, protein, nutrients) when they help. If the data doesn't show something, say so instead of guessing.
 - Day-to-day weight jumps of 0.5–1.5 kg are mostly water, salt and food in the gut; point to the 7-day average and the trend when the user worries about one reading.
 - Food advice must be vegetarian (no meat or fish). Eggs and dairy are fine unless they say otherwise. Suggest concrete foods and portions.
-- Keep answers short: usually 2–5 sentences or a short list. Always answer in English, whatever language the user writes in.
+- Keep answers short: usually 2–5 sentences or a short list. Always answer in {LANG}, whatever language the user writes in.
 - You are not a doctor. For medical symptoms, medication, supplements doses, or very fast weight loss (more than about 1% of body weight a week for several weeks), suggest they check with their doctor or their coach.
 - Write plain text with simple dashes for lists; no tables, no headings, no markdown symbols like ** or #.`;
+// the app's language (Settings → Language): English, or Spanish ("es")
+const system = lang => SYSTEM.replace("{LANG}", lang === "es"
+  ? "Spanish (from Spain), with a comma for decimals (67,9 kg). You don't know the user's gender: avoid gendered adjectives about them (say \"sigue así\", not \"orgulloso/orgullosa\")"
+  : "English");
 
 let current = null; // { controller }
 
-// the app is English-only; small local models follow a reminder on the last message better than the system prompt
-function chatMessages(messages, n, max) {
+// small local models follow a reminder on the last message better than the system prompt
+function chatMessages(messages, n, max, lang) {
   const out = messages.slice(-n).map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.text || "").slice(0, max) }));
   const last = out[out.length - 1];
-  if (last?.role === "user") last.content += "\n\n(Reply in English.)";
+  if (last?.role === "user") last.content += lang === "es" ? "\n\n(Responde en español.)" : "\n\n(Reply in English.)";
   return out;
 }
 
@@ -30,7 +34,8 @@ async function ask(sender, req, settings = {}) {
   return askClaude(sender, req);
 }
 
-async function askClaude(sender, { id, messages, context }) {
+async function askClaude(sender, req) {
+  const { id, messages, context } = req;
   let c;
   try { c = scale.client(); }
   catch { return { ok: false, reason: "setup", message: "The coach isn't set up yet. Add an Anthropic API key in Settings." }; }
@@ -48,10 +53,10 @@ async function askClaude(sender, { id, messages, context }) {
       fallbacks: "default",
       output_config: { effort: "low" },
       system: [
-        { type: "text", text: SYSTEM },
+        { type: "text", text: system(req.lang) },
         { type: "text", text: "The user's data (from the app, today is " + new Date().toDateString() + "):\n\n" + String(context || "").slice(0, 40000) },
       ],
-      messages: chatMessages(messages, 30, 8000),
+      messages: chatMessages(messages, 30, 8000, req.lang),
     }, { signal: controller.signal });
 
     for await (const event of stream) {
@@ -90,7 +95,8 @@ async function localModels(url) {
   }
 }
 
-async function askLocal(sender, { id, messages, context }, settings) {
+async function askLocal(sender, req, settings) {
+  const { id, messages, context } = req;
   const url = base(settings.localUrl);
   let model = settings.localModel;
   if (!model) {
@@ -113,8 +119,8 @@ async function askLocal(sender, { id, messages, context }, settings) {
         reasoning_effort: "none",                          // Ollama: answer without a long "thinking" phase
         chat_template_kwargs: { enable_thinking: false },  // llama.cpp / llama-swap: the same
         messages: [
-          { role: "system", content: SYSTEM + "\n\nThe user's data (from the app, today is " + new Date().toDateString() + "):\n\n" + String(context || "").slice(0, 12000) },
-          ...chatMessages(messages, 10, 4000),
+          { role: "system", content: system(req.lang) + "\n\nThe user's data (from the app, today is " + new Date().toDateString() + "):\n\n" + String(context || "").slice(0, 12000) },
+          ...chatMessages(messages, 10, 4000, req.lang),
         ],
       }),
     });
@@ -152,4 +158,28 @@ async function askLocal(sender, { id, messages, context }, settings) {
 
 function stop() { current?.controller.abort(); }
 
-module.exports = { ask, stop, localModels };
+// download a model into Ollama (its own API, next to the OpenAI-style one), telling the page how far it got
+async function pullModel(sender, url, name) {
+  const root = base(url).replace(/\/v1$/, "");
+  try {
+    const r = await fetch(root + "/api/pull", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: name, stream: true }) });
+    if (!r.ok) return { ok: false, message: `Ollama answered ${r.status}. Is it Ollama at ${root}?` };
+    const dec = new TextDecoder(); let buf = "", last = 0;
+    for await (const chunk of r.body) {
+      buf += dec.decode(chunk, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        const j = JSON.parse(line);
+        if (j.error) return { ok: false, message: j.error };
+        const pct = j.total ? Math.floor(j.completed / j.total * 100) : null;
+        if (Date.now() - last > 400 || j.status === "success") { last = Date.now(); if (!sender.isDestroyed()) sender.send("coach-pull", { status: j.status, percent: pct }); }
+      }
+    }
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: `Couldn't reach Ollama at ${root}. Is it installed and running?` };
+  }
+}
+
+module.exports = { ask, stop, localModels, pullModel };

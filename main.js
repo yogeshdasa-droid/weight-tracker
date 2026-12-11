@@ -38,6 +38,7 @@ const DEFAULT = {
     localModel: "",
     voiceEngine: "kokoro",
     voiceName: "af_heart",
+    lang: "en",
     weeklyReminder: true,
     mealReminder: true,
     mealReminderTime: "20:00",
@@ -67,13 +68,16 @@ const DEFAULT = {
   treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
   routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
   achievements: [], // unlocked achievements: { id, date }
+  customRoutes: [], // routes made in the app: { id: "c-…", name, end (emoji), stops: [[name, km]], geo: { stops: [[lat, lon]], legs: [[[lat, lon]…]] } }
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp"]);
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js",
+  "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
+  "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -93,6 +97,20 @@ function save(d) {
   const tmp = DATA_FILE + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(d, null, 2));
   fs.renameSync(tmp, DATA_FILE);
+}
+// a made-in-the-app route from the page, checked: 2–30 stops with km going up, and a walking line for each leg
+function cleanRoute(b) {
+  const num = (v) => { const n = Number(v); if (!Number.isFinite(n)) throw new Error("bad route"); return n; };
+  const pt = (p) => { const la = num(p?.[0]), lo = num(p?.[1]); if (Math.abs(la) > 90 || Math.abs(lo) > 180) throw new Error("bad route"); return [+la.toFixed(5), +lo.toFixed(5)]; };
+  const stops = Array.isArray(b.stops) ? b.stops.slice(0, 30).map((x) => [String(x?.[0] || "").trim().slice(0, 60) || "Stop", +num(x?.[1]).toFixed(2)]) : [];
+  if (stops.length < 2) throw new Error("A route needs at least two stops");
+  stops[0][1] = 0;
+  for (let i = 1; i < stops.length; i++) if (!(stops[i][1] > stops[i - 1][1])) throw new Error("bad route");
+  const g = b.geo || {};
+  const gs = Array.isArray(g.stops) ? g.stops.map(pt) : [], legs = Array.isArray(g.legs) ? g.legs.map((l) => (Array.isArray(l) ? l.slice(0, 5000).map(pt) : [])) : [];
+  if (gs.length !== stops.length || legs.length !== stops.length - 1 || legs.some((l) => l.length < 2)) throw new Error("bad route");
+  const rid = /^c-[a-z0-9]{4,20}$/.test(String(b.id)) ? String(b.id) : "c-" + id();
+  return { id: rid, name: String(b.name || "").trim().slice(0, 60) || "My route", end: String(b.end || "🏁").slice(0, 8), stops, geo: { stops: gs, legs } };
 }
 function sortAll(d) {
   const k = (e) => e.date + " " + (e.time || "12:00");
@@ -230,7 +248,7 @@ function cleanFood(b, old = {}) {
 
 // ---------- API ----------
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
+const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 function file(p) {
   if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return json({ error: "not found" }, 404);
   // no-cache: after an update the page must never run an old copy of a script
@@ -346,6 +364,15 @@ async function handle(req) {
     } else if (m === "DELETE" && p.startsWith("/api/treadmill/")) {
       for (const t of d.treadmill.filter((x) => x.id === last)) if (t.photo) fs.rmSync(path.join(PHOTO_DIR, path.basename(t.photo)), { force: true });
       d.treadmill = d.treadmill.filter((x) => x.id !== last);
+
+    // a route made in the app (new, or an edit of one with the same id)
+    } else if (m === "POST" && p === "/api/routes") {
+      const r = cleanRoute(b);
+      const old = d.customRoutes.find((x) => x.id === r.id);
+      if (old) Object.assign(old, r); else d.customRoutes.push(r);
+    } else if (m === "DELETE" && p.startsWith("/api/routes/")) {
+      d.customRoutes = d.customRoutes.filter((x) => x.id !== last);
+      if (d.settings.tmRoute === last) d.settings.tmRoute = "";
 
     // choose the virtual route: remembered with today's date, so steps from today on count on it
     } else if (m === "POST" && p === "/api/route") {
@@ -508,6 +535,7 @@ ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
 ipcMain.handle("read-treadmill", (_e, dataUrl) => scale.readTreadmill(dataUrl));
 ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req, load().settings));
 ipcMain.handle("local-models", (_e, url) => coach.localModels(url));
+ipcMain.handle("coach-pull", (e, req) => coach.pullModel(e.sender, req.url, String(req.model || "").slice(0, 100)));
 ipcMain.handle("off-search", (_e, q) => off.search(q));
 ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
@@ -651,13 +679,16 @@ function applyDesktopSettings(s) {
   if (s.trayOn && !tray) {
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, "build", "icon.png")).resize({ width: 16, height: 16 }));
     tray.setToolTip("Weight Tracker");
-    tray.setContextMenu(Menu.buildFromTemplate([
-      { label: "Open Weight Tracker", click: showWindow },
-      { type: "separator" },
-      { label: "Quit", click: () => { quitting = true; app.quit(); } },
-    ]));
     tray.on("click", showWindow);
   } else if (!s.trayOn && tray) { tray.destroy(); tray = null; }
+  if (tray) {
+    const es = s.lang === "es";
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: es ? "Abrir Weight Tracker" : "Open Weight Tracker", click: showWindow },
+      { type: "separator" },
+      { label: es ? "Salir" : "Quit", click: () => { quitting = true; app.quit(); } },
+    ]));
+  }
 }
 let remindedOn = "";
 function checkReminder() {
@@ -672,7 +703,9 @@ function checkReminder() {
   if (weighed && logged) return;
   const n = new Notification({
     title: "Weight Tracker",
-    body: !weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps and water.",
+    body: s.lang === "es"
+      ? (!weighed ? "¡Hora de pesarte! Toca para apuntar el peso de hoy." : "No olvides apuntar los pasos y el agua de hoy.")
+      : (!weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps and water."),
     icon: path.join(__dirname, "build", "icon.png"),
   });
   n.on("click", showWindow);
@@ -682,9 +715,10 @@ function checkReminder() {
 // Days with nothing logged are left alone (meals may be imported later from Foodvisor).
 let mealRemindedOn = "";
 const ONLY_MEAL = { breakfast: "breakfast is", lunch: "lunch is", dinner: "dinner is", snacks: "snacks are" };
+const FOOD_ON = false; // the Food section is switched off (walk.js FOOD_ON); no meal reminders
 function checkMealReminder() {
   const d = load(), s = d.settings;
-  if (!s.mealReminder || !Notification.isSupported()) return;
+  if (!FOOD_ON || !s.mealReminder || !Notification.isSupported()) return;
   const now = new Date(), today = now.toLocaleDateString("en-CA");
   if (mealRemindedOn === today || now.toTimeString().slice(0, 5) < (s.mealReminderTime || "20:00")) return;
   const meals = new Set(d.diary.filter((e) => e.date === today).map((e) => e.meal));
@@ -714,8 +748,9 @@ function checkImportReminder() {
   if (Date.now() - (Date.parse(s.importNoticeAt || "") || 0) < 7 * 864e5) return;
   d.settings.importNoticeAt = new Date().toISOString(); save(d);
   const n = new Notification({
-    title: "Import your steps",
-    body: `Your Samsung Health steps were last imported ${age} days ago. Export them on your phone, then click here to import.`,
+    title: s.lang === "es" ? "Importa tus pasos" : "Import your steps",
+    body: s.lang === "es" ? `Importaste los pasos de Samsung Health hace ${age} días. Expórtalos en el móvil y luego haz clic aquí para importarlos.`
+      : `Your Samsung Health steps were last imported ${age} days ago. Export them on your phone, then click here to import.`,
     icon: path.join(__dirname, "build", "icon.png"),
   });
   n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("today")').catch(() => {}); });

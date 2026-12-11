@@ -2,6 +2,10 @@
 // - stride length (from height), steps <-> km
 // - daily activity with treadmill steps added, for people whose phone doesn't count them
 //   (setting treadmillSteps); the stored activity is never changed.
+// The Food section (diary, foods, nutrients) is switched off: the user is making a separate food app.
+// Its code and the food data already saved stay; set this to true to bring it back.
+window.FOOD_ON = false;
+
 (() => {
   const strideM = D => D.settings?.heightCm ? D.settings.heightCm * 0.415 / 100 : 0.7;
   // steps of one session: what the display showed, or worked out from the distance

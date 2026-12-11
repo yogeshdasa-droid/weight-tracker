@@ -30,7 +30,22 @@ function load(cacheDir) {
 }
 
 // say it the way a person would read it
-function speakable(t) {
+function speakable(t, es) {
+  if (es) return String(t)
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
+    .replace(/[*#_`>]/g, "")
+    .replace(/(\d)\.(\d)/g, "$1,$2")
+    .replace(/(\d)\s*kcal\b/gi, "$1 calorías")
+    .replace(/(\d)\s*kg\b/gi, "$1 kilos")
+    .replace(/(\d)\s*cm\b/gi, "$1 centímetros")
+    .replace(/(\d)\s*km\b/gi, "$1 kilómetros")
+    .replace(/(\d)\s*g\b/g, "$1 gramos")
+    .replace(/(\d)\s*%/g, "$1 por ciento")
+    .replace(/−\s*(\d)/g, "menos $1")
+    .replace(/(\d)\s*[–-]\s*(\d)/g, "$1 a $2")
+    .replace(/[–—]/g, ", ")
+    .replace(/\s+/g, " ")
+    .trim();
   return String(t)
     .replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
     .replace(/[*#_`>]/g, "")
@@ -77,6 +92,14 @@ function wav(samples, rate) {
 // next sentences while the coach is still writing, and "end" says nothing more is coming.
 // Pieces are spoken in the order they came, one after another.
 let job = null;   // { id, voice, speed, queue: [text], ended, i, wake }
+// kokoro-js only reads English; Kokoro itself also has Spanish voices (ef_dora, em_alex, em_santa).
+// For those: Spanish phonemes from our own rules (es-phonemes.js), then the model as usual.
+const { phonemesEs } = require("./es-phonemes.js");
+async function generate(tts, text, voice, speed) {
+  if (voice[0] !== "e") return tts.generate(text, { voice, speed });
+  const { input_ids } = tts.tokenizer(phonemesEs(text), { truncation: true });
+  return tts.generate_from_ids(input_ids, { voice, speed });
+}
 function waitMore(j) { return new Promise((res) => { j.wake = res; }); }
 async function run(j, cacheDir) {
   try {
@@ -89,7 +112,7 @@ async function run(j, cacheDir) {
         continue;
       }
       const text = j.queue.shift();
-      const a = await tts.generate(text, { voice: j.voice || "af_heart", speed: j.speed || 1 });
+      const a = await generate(tts, text, j.voice || "af_heart", j.speed || 1);
       if (current !== j.id) return;
       port.postMessage({ type: "audio", id: j.id, i: j.i++, last: false, wav: new Uint8Array(wav(a.audio, a.sampling_rate)) });
     }
@@ -105,7 +128,7 @@ port.on("message", async ({ data: m }) => {
   if (m.type === "load") { load(m.cacheDir).catch(() => {}); return; }
   if (m.type === "add" || m.type === "end") {
     if (!job || job.id !== m.id) return;
-    if (m.type === "add") job.queue.push(...pieces(speakable(m.text)));
+    if (m.type === "add") job.queue.push(...pieces(speakable(m.text, job.voice?.[0] === "e")));
     else job.ended = true;
     poke(job);
     return;
@@ -113,6 +136,6 @@ port.on("message", async ({ data: m }) => {
   if (m.type !== "say") return;
   if (job) poke(job);
   current = m.id;
-  job = { id: m.id, voice: m.voice, speed: m.speed, queue: pieces(speakable(m.text || "")), ended: !m.more, i: 0, wake: null };
+  job = { id: m.id, voice: m.voice, speed: m.speed, queue: pieces(speakable(m.text || "", m.voice?.[0] === "e")), ended: !m.more, i: 0, wake: null };
   run(job, m.cacheDir);
 });

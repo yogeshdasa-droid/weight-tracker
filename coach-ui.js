@@ -9,15 +9,26 @@
   .coach-side { position: sticky; top: 110px; }
   .face-card { background: radial-gradient(circle at 50% 40%, #0f2a3d 0%, #0a1620 70%); border: 1px solid #1d3a4f; border-radius: 16px; padding: 10px 10px 16px; text-align: center; color: #cfe9ff; }
   .face { width: 100%; max-width: 280px; display: block; margin: 0 auto; overflow: visible; }
-  .face .ring { transform-origin: 100px 100px; animation: spin 40s linear infinite; }
-  .face .ring2 { transform-origin: 100px 100px; animation: spin 60s linear infinite reverse; }
   .face .glow { animation: breathe 4s ease-in-out infinite; transform-origin: 100px 100px; }
+  /* walking on the treadmill: legs and arms swing from hip and shoulder, the body bobs, the belt runs */
+  .face .legF { transform-origin: 103px 170px; animation: swing 1s ease-in-out infinite alternate; }
+  .face .legB { transform-origin: 96px 170px; animation: swing 1s ease-in-out infinite alternate-reverse; }
+  .face .armF { transform-origin: 122px 122px; animation: swing 1s ease-in-out infinite alternate-reverse; }
+  .face .armB { transform-origin: 77px 122px; animation: swing 1s ease-in-out infinite alternate; }
+  .face .walker { animation: bob .5s ease-in-out infinite alternate; }
+  .face .belt { animation: belt .6s linear infinite; }
+  @keyframes swing { from { transform: rotate(20deg); } to { transform: rotate(-20deg); } }
+  @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+  @keyframes belt { to { stroke-dashoffset: 18; } }
+  .face-card.thinking :is(.legF, .legB, .armF, .armB) { animation-duration: 2s; }
+  .face-card.thinking .walker { animation-duration: 1s; }
+  .face-card.happy .armF { transform-origin: 122px 122px; animation: wave .5s ease-in-out infinite alternate; }
+  @keyframes wave { from { transform: rotate(-150deg); } to { transform: rotate(-190deg); } }
+  @media (prefers-reduced-motion: reduce) { :root:not(.motion-on) .face * { animation: none !important; } }
   .face .eyes { transition: transform .4s ease; }
   .face .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
   .face .mouth-talk { opacity: 0; transform-box: fill-box; transform-origin: center; }
   .face .cheek { opacity: 0; transition: opacity .4s; }
-  .face-card.thinking .ring { animation-duration: 3s; }
-  .face-card.thinking .ring2 { animation-duration: 5s; }
   .face-card.thinking .eyes { transform: translate(6px, -6px); }
   .face-card.talking .mouth-smile { opacity: 0; }
   .face-card.talking .mouth-talk { opacity: 1; animation: talk .18s ease-in-out infinite alternate; }
@@ -53,6 +64,9 @@
   .week li { margin: 3px 0; }
   .wk-nav { display: flex; gap: 4px; align-items: center; }
   .wk-nav button { padding: 3px 10px; }
+  .cs-card { border-color: var(--series-2); }
+  .cs-card ol { margin: 8px 0; padding-left: 22px; } .cs-card li { margin: 6px 0; }
+  .cs-card .bar > div { background: var(--series-1); transition: width .3s; }
   `;
   document.head.appendChild(css);
 
@@ -60,27 +74,58 @@
   <div class="coach-wrap">
     <div class="coach-side">
       <div class="face-card" id="faceCard">
-        <svg class="face" viewBox="0 0 200 200" role="img" aria-label="Your coach">
+        <svg class="face" viewBox="0 0 200 270" role="img" aria-label="Your coach, walking on a treadmill">
           <defs>
             <radialGradient id="fg" cx="45%" cy="38%" r="65%">
               <stop offset="0%" stop-color="#5fe0c8"/><stop offset="55%" stop-color="#1f9bb8"/><stop offset="100%" stop-color="#0b4f74"/>
             </radialGradient>
             <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
           </defs>
-          <g class="ring"><circle cx="100" cy="100" r="92" fill="none" stroke="#3fc6e8" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="40 14 4 14"/></g>
-          <g class="ring2"><circle cx="100" cy="100" r="84" fill="none" stroke="#7fe3c9" stroke-opacity=".35" stroke-width="1" stroke-dasharray="2 8"/></g>
-          <g class="glow">
-            <circle cx="100" cy="100" r="66" fill="#2bc0d6" opacity=".35" filter="url(#soft)"/>
-            <circle cx="100" cy="100" r="64" fill="url(#fg)" stroke="#9af0ff" stroke-opacity=".6" stroke-width="1.5"/>
-            <ellipse cx="80" cy="70" rx="22" ry="12" fill="#fff" opacity=".12"/>
+          <!-- treadmill: console, handlebar, deck and moving belt -->
+          <g class="tread">
+            <path d="M158 236 L146 150" stroke="#3a5468" stroke-width="7" stroke-linecap="round"/>
+            <rect x="128" y="138" width="40" height="16" rx="5" fill="#1d3a4f" stroke="#3fc6e8" stroke-opacity=".6"/>
+            <rect x="134" y="142" width="18" height="8" rx="2" fill="#7fe3c9" opacity=".8"/>
+            <path d="M146 158 L112 158" stroke="#3a5468" stroke-width="5" stroke-linecap="round"/>
+            <rect x="22" y="232" width="150" height="16" rx="8" fill="#1d3a4f"/>
+            <line class="belt" x1="30" y1="234" x2="164" y2="234" stroke="#7fa7c2" stroke-width="3" stroke-dasharray="10 8"/>
+            <rect x="34" y="248" width="10" height="10" rx="2" fill="#3a5468"/><rect x="150" y="248" width="10" height="10" rx="2" fill="#3a5468"/>
           </g>
-          <g class="eyes">
-            <rect class="eye" x="72" y="86" width="12" height="20" rx="6" fill="#eafcff"/>
-            <rect class="eye" x="116" y="86" width="12" height="20" rx="6" fill="#eafcff"/>
+          <g class="walker">
+            <!-- back arm and leg (behind the body) -->
+            <g class="armB"><rect x="72" y="118" width="11" height="44" rx="5.5" fill="#1a85a0"/><circle cx="77.5" cy="160" r="6.5" fill="#1a85a0"/></g>
+            <g class="legB">
+              <rect x="88" y="166" width="17" height="64" rx="8" fill="#1b2a3f"/>
+              <path d="M86 224 h22 a6 6 0 0 1 6 6 v3 h-28 z" fill="#e9f2f7"/><rect x="86" y="231" width="28" height="3" fill="#ff5a5f"/>
+            </g>
+            <!-- body: t-shirt with a number, sports pants with side stripes -->
+            <path d="M78 116 Q100 108 122 116 L124 170 Q100 176 76 170 Z" fill="#f5a623"/>
+            <path d="M88 114 Q100 122 112 114" fill="none" stroke="#c77d00" stroke-width="2"/>
+            <text x="100" y="150" text-anchor="middle" font-size="16" font-weight="800" fill="#fff4dc" font-family="Segoe UI, sans-serif">1</text>
+            <path d="M77 166 Q100 172 123 166 L122 180 Q100 186 78 180 Z" fill="#22324a"/>
+            <!-- front leg and arm -->
+            <g class="legF">
+              <rect x="95" y="166" width="17" height="64" rx="8" fill="#22324a"/><rect x="108" y="172" width="3" height="52" rx="1.5" fill="#e9f2f7" opacity=".85"/>
+              <path d="M93 224 h22 a6 6 0 0 1 6 6 v3 h-28 z" fill="#ffffff"/><rect x="93" y="231" width="28" height="3" fill="#ff5a5f"/>
+            </g>
+            <g class="armF"><rect x="117" y="118" width="11" height="44" rx="5.5" fill="#1f9bb8"/><rect x="116" y="116" width="13" height="14" rx="5" fill="#f5a623"/><circle cx="122.5" cy="160" r="6.5" fill="#1f9bb8"/></g>
+            <!-- the head: the old face, smaller -->
+            <g class="head" transform="translate(100 64) scale(.72) translate(-100 -100)">
+              <g class="glow">
+                <circle cx="100" cy="100" r="66" fill="#2bc0d6" opacity=".35" filter="url(#soft)"/>
+                <circle cx="100" cy="100" r="64" fill="url(#fg)" stroke="#9af0ff" stroke-opacity=".6" stroke-width="1.5"/>
+                <ellipse cx="80" cy="70" rx="22" ry="12" fill="#fff" opacity=".12"/>
+              </g>
+              <path d="M40 78 Q100 26 160 78" fill="none" stroke="#ff5a5f" stroke-width="9" stroke-linecap="round"/>
+              <g class="eyes">
+                <rect class="eye" x="72" y="86" width="12" height="20" rx="6" fill="#eafcff"/>
+                <rect class="eye" x="116" y="86" width="12" height="20" rx="6" fill="#eafcff"/>
+              </g>
+              <circle class="cheek" cx="66" cy="116" r="7" fill="#ff9db0"/><circle class="cheek" cx="134" cy="116" r="7" fill="#ff9db0"/>
+              <path class="mouth-smile" d="M86 122 Q100 134 114 122" fill="none" stroke="#eafcff" stroke-width="4" stroke-linecap="round"/>
+              <ellipse class="mouth-talk" cx="100" cy="126" rx="9" ry="7" fill="#eafcff"/>
+            </g>
           </g>
-          <circle class="cheek" cx="66" cy="116" r="7" fill="#ff9db0"/><circle class="cheek" cx="134" cy="116" r="7" fill="#ff9db0"/>
-          <path class="mouth-smile" d="M86 122 Q100 134 114 122" fill="none" stroke="#eafcff" stroke-width="4" stroke-linecap="round"/>
-          <ellipse class="mouth-talk" cx="100" cy="126" rx="9" ry="7" fill="#eafcff"/>
         </svg>
         <div class="face-name">COACH</div>
         <div class="face-state" id="faceState"></div>
@@ -98,6 +143,7 @@
       </div>
       <div id="wkBody"></div>
     </section>
+    <section class="card cs-card" id="coachSetup" hidden></section>
     <section class="card">
       <div class="chart-head">
         <h2 style="margin:0">Ask your coach</h2>
@@ -144,7 +190,7 @@
     const T = trendSeries(), daily = dailyValues(), fc = D.entries.length ? forecast() : null;
     const last = D.entries[D.entries.length - 1];
     lines.push(`Profile: ${S.name || "(no name)"}; vegetarian; height ${S.heightCm ? S.heightCm + " cm" : "unknown"}. Started ${S.startDate} at ${S.startWeight} kg; goal ${S.goal} kg.`);
-    lines.push(`Daily goals: ${S.stepGoal} steps, ${S.waterGoal} glasses of water, ${S.kcalGoal} kcal, ${S.proteinGoal} g protein, ${S.fiberGoal} g fiber.`);
+    lines.push(`Daily goals: ${S.stepGoal} steps, ${S.waterGoal} glasses of water` + (FOOD_ON ? `, ${S.kcalGoal} kcal, ${S.proteinGoal} g protein, ${S.fiberGoal} g fiber.` : ". (Food is not tracked in this app.)"));
     if (last) {
       lines.push(`Latest weigh-in: ${last.weight} kg on ${last.date}${last.time ? " " + last.time : ""}. Lost so far: ${f1(S.startWeight - last.weight)} kg.`);
       if (S.heightCm) lines.push(`BMI now: ${f1(last.weight / (S.heightCm / 100) ** 2)}.`);
@@ -162,7 +208,7 @@
     lines.push("Activity, last 21 days: " + (A.map(a => `${a.date} steps ${a.steps ?? "-"} walk ${a.walkMin ?? "-"} min water ${a.water ?? "-"}`).join("; ") || "nothing logged"));
     const TM = (DATA.treadmill || []).filter(t => t.date >= iso(new Date(Date.now() - 28 * DAYMS)));
     if (TM.length) lines.push(`Treadmill walks at home, last 28 days (goal ${S.treadmillGoalMin || 30} min a session, ${S.treadmillWeekKm || 15} km a week): ` + TM.map(t => `${t.date} ${t.minutes} min ${t.km} km at ${t.speed} km/h${t.incline ? " incline " + t.incline : ""}`).join("; "));
-    if (window.NUTRITION && NUTRITION.foods().length) {
+    if (FOOD_ON && window.NUTRITION && NUTRITION.foods().length) {
       const days = [...new Set(D.diary.map(e => e.date))].sort().filter(d => d >= iso(new Date(Date.now() - 7 * DAYMS)));
       if (days.length) {
         lines.push("Food diary totals, last 7 days:");
@@ -230,7 +276,7 @@
       if (wk) {
         const d = cur.v - wk.v;
         if (d < -0.05) { add(90, `📉 Your 7-day average is <b>down ${f1(-d, 2)} kg</b> on last week (${f1(wk.v, 2)} → ${f1(cur.v, 2)}). Nice work!`); mood = "happy"; }
-        else if (d > 0.05) add(85, `Your 7-day average is up ${f1(d, 2)} kg on last week. One week up is normal; look at your steps and food log for the week and keep going.`);
+        else if (d > 0.05) add(85, `Your 7-day average is up ${f1(d, 2)} kg on last week. One week up is normal; look at your steps for the week and keep going.`);
         else add(80, `Your 7-day average is steady at ${f1(cur.v, 2)} kg this week.`);
         // fast loss: more than 1% of body weight a week, two weeks running
         if (two && (two.v - cur.v) / 2 > cur.v * 0.01) add(95, `⚠️ You're losing more than 1% of your weight a week (${f1((two.v - cur.v) / 2, 2)} kg/week over 2 weeks). That's fast; make sure you eat enough protein and check with your coach.`);
@@ -281,7 +327,7 @@
     if (W.length >= 2) { const w = W.reduce((s, a) => s + a.water, 0) / W.length; if (w < S.waterGoal * 0.75) add(55, `💧 About ${f1(w)} glasses of water a day lately (goal ${S.waterGoal}). Keep a bottle on your desk.`); }
 
     // food
-    if (window.NUTRITION && NUTRITION.foods().length) {
+    if (FOOD_ON && window.NUTRITION && NUTRITION.foods().length) {
       if (D.diary.some(e => e.date === today)) {
         const t = NUTRITION.forDay(D.diary, D.recipes, today);
         const left = S.proteinGoal - (t.protein || 0);
@@ -351,7 +397,7 @@
   }
   // nutrients under 70% of target in a week of food logging, lowest first
   function weekLows(w) {
-    if (!w.foodDays || !window.NUTRITION || !NUTRITION.foods()) return [];
+    if (!FOOD_ON || !w.foodDays || !window.NUTRITION || !NUTRITION.foods()) return [];
     const S = DATA.settings, lines = DATA.diary.filter(e => w.foodDayList.includes(e.date)), miss = NUTRITION.missing(lines, DATA.recipes);
     return NUTRITION.VEG_CHECK.map(k => {
       const m = NUTRITION.META[k], tg = k === "protein" ? S.proteinGoal || m.dv : m.dv;
@@ -364,7 +410,7 @@
     const mon = iso(monday(new Date()));
     if (localStorage.getItem("weeklyNotice") === mon) return;
     const w = weekData(0);
-    if (!DATA.entries.length && !w.foodDays) return;
+    if (!DATA.entries.length) return;
     localStorage.setItem("weeklyNotice", mon);
     const lows = weekLows(w).map(l => NUTRITION.META[l.k].label);
     const n = new Notification("Your week in review", { body: lows.length ? `Low last week: ${lows.join(", ")}. Open the Coach tab for foods that help.` : "Last week's summary is ready on the Coach tab.", silent: false });
@@ -389,7 +435,7 @@
     if (d != null) {
       wt = `<div class="v ${d <= 0 ? "down" : ""}">${d <= 0 ? "−" : "+"}${f1(Math.abs(d), 2)} kg</div><div class="s">7-day average ${f1(w.a0.v, 1)} → ${f1(w.a1.v, 1)}</div>`;
       if (d < -0.05) wins.push(`Your 7-day average went down ${f1(-d, 2)} kg.`);
-      else if (d > 0.2) focus.push("Your average went up a little. One week up is normal; look at the evenings and weekends in your food log.");
+      else if (d > 0.2) focus.push("Your average went up a little. One week up is normal; look at the evenings and weekends.");
     } else wt = `<div class="v">–</div><div class="s">${w.W.length ? "need weigh-ins the week before too" : "no weigh-ins"}</div>`;
     if (w.allTimeLow && w.lowest != null) wins.push(`New lowest weight: ${f1(w.lowest, 2)} kg 🎉`);
     const nDays = w.partial ? Math.round((new Date(w.end) - new Date(w.f)) / DAYMS) + 1 : 7;
@@ -404,7 +450,8 @@
     // food
     let lows = [];
     let foodHtml = `<div class="v">–</div><div class="s">nothing logged</div>`;
-    if (w.foodDays && window.NUTRITION && NUTRITION.foods().length) {
+    if (!FOOD_ON) {}
+    else if (w.foodDays && window.NUTRITION && NUTRITION.foods().length) {
       const per = k => (w.tot[k] || 0) / w.foodDays;
       foodHtml = `<div class="v">${Math.round(per("kcal")).toLocaleString()} kcal</div><div class="s">a day on ${w.foodDays} logged day${w.foodDays > 1 ? "s" : ""} · protein ${f1(per("protein"), 0)} g</div>`;
       if (per("protein") >= S.proteinGoal * 0.9) wins.push(`Protein averaged ${f1(per("protein"), 0)} g a day, on target.`);
@@ -423,7 +470,7 @@
         <div><div class="k">Weight (7-day average)</div>${wt}</div>
         <div><div class="k">Weigh-ins</div><div class="v">${w.W.length} / ${nDays}</div><div class="s">${w.lowest != null ? "lowest " + f1(w.lowest, 2) + " kg" : "&nbsp;"}</div></div>
         <div><div class="k">Steps a day</div><div class="v">${w.steps != null ? Math.round(w.steps).toLocaleString() : "–"}</div><div class="s">${w.stepDays ? `${w.goalDays} of ${w.stepDays} days at goal${w.walk ? ` · ${w.walk} min walking` : ""}` : "nothing logged"}</div></div>
-        <div><div class="k">Food</div>${foodHtml}</div>
+        ${FOOD_ON ? `<div><div class="k">Food</div>${foodHtml}</div>` : ""}
         <div><div class="k">Waist</div>${waistHtml}</div>
       </div>
       ${wins.length ? `<b>✅ Went well</b><ul>${wins.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
@@ -439,11 +486,12 @@
   $c("#wkNext").onclick = () => { if (wkOff < 1) { wkOff++; renderWeek(); } };
 
   /* ---------- chat ---------- */
-  const SUGG = ["How did my week go?", "Why did my weight go up today?", "Give me a high-protein vegetarian dinner idea", "What should I focus on this week?", "Am I eating enough protein?"];
+  const SUGG = FOOD_ON ? ["How did my week go?", "Why did my weight go up today?", "Give me a high-protein vegetarian dinner idea", "What should I focus on this week?", "Am I eating enough protein?"]
+    : ["How did my week go?", "Why did my weight go up today?", "What should I focus on this week?", "How many steps should I aim for?", "When will I reach my goal?"];
   function drawChat() {
     const box = $c("#chat");
     box.innerHTML = chat.length ? chat.map(m => `<div class="msg ${m.role}">${esc(m.role === "assistant" ? clean(m.text) : m.text)}</div>`).join("")
-      : `<div class="msg assistant">Hi! I'm your coach. I can see your weigh-ins, steps, food diary and measurements. Ask me anything.</div>`;
+      : `<div class="msg assistant">${window.tr(`Hi! I'm your coach. I can see your weigh-ins, steps${FOOD_ON ? ", food diary" : ""} and measurements. Ask me anything.`)}</div>`;
     $c("#sugg").innerHTML = SUGG.map(s => `<button type="button">${esc(s)}</button>`).join("");
     box.scrollTop = box.scrollHeight;
   }
@@ -492,7 +540,7 @@
     const voice = speaker();
     pending = { id, onText: t => { text += t; face("talking", ""); bubble.innerHTML = esc(clean(text)) + `<span class="typing"></span>`; box.scrollTop = box.scrollHeight; voice?.feed(text); } };
     let r;
-    try { r = await window.desktop.coachAsk({ id, messages: chat, context: contextText() }); }
+    try { r = await window.desktop.coachAsk({ id, messages: chat, context: contextText(), lang: window.LANG || "en" }); }
     catch (err) { r = { ok: false, message: String(err.message).replace(/^.*Error: /, "") }; }
     pending = null; busy = false; $c("#askBtn").textContent = "Send";
     if (r.ok) {
@@ -518,7 +566,55 @@
   $c("#sugg").addEventListener("click", ev => { if (ev.target.tagName === "BUTTON") ask(ev.target.textContent); });
   $c("#coachClear").onclick = () => { if (busy) return; chat = []; save(); VOICE.stop(); drawChat(); };
 
+  /* ---------- is the coach ready? If not, say what's missing and help fix it ---------- */
+  const PULL_MODEL = "qwen3.5:4b";   // small, quick, good enough for coaching; about 3 GB
+  let checkedAt = 0, pulling = false;
+  async function coachCheck(force) {
+    const box = $c("#coachSetup"), S = DATA.settings;
+    if (!window.desktop || pulling || (!force && Date.now() - checkedAt < 30000)) return;
+    checkedAt = Date.now();
+    const show = html => { box.innerHTML = html; box.hidden = !html; };
+    const toClaude = `<p class="muted" style="margin:8px 0 0">Or use Claude instead: better answers, a few cents a question, needs an Anthropic API key. Choose it in <a href="#" data-goto="settings">Settings → Coach AI</a>.</p>`;
+    if (S.coachEngine === "claude") {
+      const info = await window.desktop.info();
+      if (info.hasApiKey) return show("");
+      return show(`<h2>💬 One step to set up your coach</h2><p style="margin:0">You chose Claude, but there's no Anthropic API key yet. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> and paste it in <a href="#" data-goto="settings">Settings</a>. Or switch to the free local AI there.</p>`);
+    }
+    const m = await window.desktop.localModels(S.localUrl);
+    if (!m.ok) return show(`<h2>💬 Set up your free coach</h2>
+      <p style="margin:0">The coach runs on a free AI program on this PC, called Ollama. It isn't running yet (${esc(m.message)}).</p>
+      <ol><li>Download Ollama for Windows from <a href="https://ollama.com/download" target="_blank">ollama.com/download</a> and install it. It starts by itself and sits next to the clock.</li>
+        <li>Come back here and click <b>Check again</b>. I'll then download the coach's brain for you (about 3 GB, once).</li></ol>
+      <button class="primary" data-cs="check">Check again</button>${toClaude}`);
+    if (!m.models.length) return show(`<h2>💬 Almost ready</h2>
+      <p style="margin:0">Ollama is running, but it has no AI model yet. Download one to give the coach a brain: about 3 GB, once. It works offline after that.</p>
+      <div style="margin-top:10px"><button class="primary" data-cs="pull">⬇ Download the coach (${PULL_MODEL})</button> <span class="muted" id="csMsg"></span></div>
+      <div class="bar" id="csBar" hidden><div style="width:0%"></div></div>${toClaude}`);
+    if (S.localModel && !m.models.includes(S.localModel)) return show(`<h2>💬 Check the coach's model</h2><p style="margin:0">The model chosen in Settings (${esc(S.localModel)}) isn't in Ollama any more. Pick another in <a href="#" data-goto="settings">Settings → Coach AI</a>, or leave it empty to use the first one found.</p>`);
+    show("");
+  }
+  window.desktop?.onCoachPull?.(ev => {
+    const bar = $c("#csBar"), msg = $c("#csMsg"); if (!bar) return;
+    bar.hidden = false;
+    if (ev.percent != null) bar.firstElementChild.style.width = ev.percent + "%";
+    msg.textContent = ev.status === "success" ? "Done ✓" : (ev.percent != null ? `${ev.percent}%` : "") + (/pulling/.test(ev.status) ? " downloading…" : ev.status ? " " + ev.status : "");
+  });
+  $c("#coachSetup").addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-cs]"); if (!b) return;
+    if (b.dataset.cs === "check") { b.disabled = true; await coachCheck(true); return; }
+    if (b.dataset.cs === "pull") {
+      b.disabled = true; pulling = true; $c("#csMsg").textContent = "Starting…";
+      const r = await window.desktop.coachPull({ url: DATA.settings.localUrl, model: PULL_MODEL });
+      pulling = false;
+      if (!r.ok) { $c("#csMsg").textContent = r.message; b.disabled = false; return; }
+      try { DATA = await api("PUT", "/api/settings", { localModel: PULL_MODEL }); } catch {}
+      toast("Your coach is ready. Ask it anything!", 4000);
+      coachCheck(true);
+    }
+  });
+
   window.renderCoach = () => { if (!root.hidden) {
+    coachCheck();
     warmVoice();
     const local = DATA.settings.coachEngine === "local";
     $c("#coachHint").innerHTML = local

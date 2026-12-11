@@ -1,0 +1,477 @@
+// Languages: English (the source text everywhere) and Spanish (Settings → Language).
+// Spanish works by translating the page as it's drawn: every text and tooltip is looked up here.
+// Keys with {} match any value (a number, a date, a name); the values fill the {} of the Spanish
+// in the same order, or {1} {2}… to reorder. The values are translated too when they're known.
+// Dates and numbers follow Spanish rules while Spanish is on. The coach's chat answers are left alone.
+(() => {
+  const LANG = window.LANG = localStorage.getItem("lang") === "es" ? "es" : "en";
+  document.documentElement.lang = LANG;
+
+  const ES = {
+    // ---------- top bar, tabs, menus ----------
+    "Weight Tracker": "Weight Tracker",
+    "＋ Add": "＋ Añadir", "⚖️ Weigh-in": "⚖️ Pesada", "🥗 Food": "🥗 Comida", "👟 Steps, walking or water": "👟 Pasos, paseo o agua",
+    "🏃 Treadmill session": "🏃 Sesión de cinta", "📏 Body measurement": "📏 Medida corporal", "🪞 Progress photo": "🪞 Foto de progreso",
+    "📄 Coach report": "📄 Informe para el coach", "Make a PDF progress report for your coach": "Crea un informe PDF de tu progreso para tu coach",
+    "Check for updates": "Buscar actualizaciones", "Check for updates · v{}": "Buscar actualizaciones · v{}", "Check for a new version": "Buscar una versión nueva",
+    "Checking for updates…": "Buscando actualizaciones…", "Downloading update…": "Descargando actualización…", "Downloading update {}%": "Descargando actualización {}%",
+    "⟳ Restart to update to {}": "⟳ Reiniciar para actualizar a {}", "✓ Up to date · v{}": "✓ Al día · v{}", "✓ Up to date": "✓ Al día",
+    "Update check failed. Retry": "Falló la búsqueda. Reintentar", "Install the new version now": "Instalar la versión nueva ahora",
+    "Development · v{}": "Desarrollo · v{}", "Browser preview": "Vista en navegador",
+    "Today": "Hoy", "Weight": "Peso", "Body": "Cuerpo", "Activity": "Actividad", "Food": "Comida", "Coach": "Coach", "🏆 Achievements": "🏆 Logros", "Settings": "Ajustes",
+
+    // ---------- Today ----------
+    "Good morning!": "¡Buenos días!", "Good afternoon!": "¡Buenas tardes!", "Good evening!": "¡Buenas noches!",
+    "Good morning, {}!": "¡Buenos días, {}!", "Good afternoon, {}!": "¡Buenas tardes, {}!", "Good evening, {}!": "¡Buenas noches, {}!",
+    "Import your steps.": "Importa tus pasos.",
+    "Your Samsung Health steps were last imported {} days ago (they reach {}). On your phone: Samsung Health → Settings → Download personal data, copy the folder to this PC, then import it.":
+      "Importaste los pasos de Samsung Health hace {} días (llegan hasta el {}). En el móvil: Samsung Health → Ajustes → Descargar datos personales, copia la carpeta a este PC y luego impórtala.",
+    "⇪ Import…": "⇪ Importar…", "⇪ Import": "⇪ Importar",
+    "Measure your waist.": "Mide tu cintura.", "Measure your waist": "Mide tu cintura",
+    "The last time was {}. It shows progress the scale can miss.": "La última vez fue el {}. Muestra progresos que la báscula no ve.",
+    "once. It shows fat loss even when the scale is stuck.": "una vez. Muestra la pérdida de grasa aunque la báscula no se mueva.",
+    "Measure": "Medir", "Weight today": "Peso de hoy", "Not yet": "Aún no", "Best now: after the bathroom, before breakfast": "Mejor ahora: después del baño, antes de desayunar",
+    "last: {} kg on {}": "último: {} kg el {}", "add your first weigh-in": "añade tu primera pesada", "Weigh in": "Pesarme", "first weigh-in": "primera pesada",
+    "{} since {} · 7-day avg {}": "{} desde el {} · media 7 días {}", "since {} · 7-day avg {}": "desde el {} · media 7 días {}",
+    "Steps today": "Pasos de hoy", "last logged: {} on {}": "último registro: {} el {}", "nothing logged yet": "nada registrado aún", "Log steps": "Apuntar pasos",
+    "goal reached 🎉": "objetivo cumplido 🎉", "{} to go: about {} min walking": "faltan {}: unos {} min andando",
+    "Water today": "Agua de hoy", "/ {} glasses": "/ {} vasos", "{} more to go": "faltan {}", "well done 💧": "muy bien 💧", "+1 glass": "+1 vaso",
+    "I drank a glass": "Me he bebido un vaso", "Take one off": "Quitar uno", "💧 Water goal reached!": "💧 ¡Objetivo de agua cumplido!",
+    "Food today": "Comida de hoy", "Nothing yet": "Nada aún", "+ Add food": "+ Añadir comida",
+    "🗺️ {}": "🗺️ {}", "{} of {} km": "{} de {} km", "Next stop:": "Próxima parada:", "in {} km on the treadmill.": "a {} km en la cinta.",
+    "in {} km, about {} steps.": "a {} km, unos {} pasos.", "Finished! 🏅": "¡Terminada! 🏅", "Choose your next route on the Activity tab.": "Elige tu próxima ruta en la pestaña Actividad.",
+    "🏆 Next achievement": "🏆 Próximo logro", "almost": "casi", "💬 Your coach says": "💬 Tu coach dice", "💡 Tip of the day": "💡 Consejo del día", "Ask your coach →": "Pregunta a tu coach →",
+
+    // ---------- Weight ----------
+    "Since {} · last weigh-in {}": "Desde el {} · última pesada el {}", "Add your first weigh-in below.": "Añade tu primera pesada abajo.",
+    "Current": "Actual", "started at {} kg": "empezaste con {} kg", "Lost so far": "Perdido hasta ahora", "{} kg per week on average": "{} kg por semana de media",
+    "To goal ({} kg)": "Hasta el objetivo ({} kg)", "{}% of the way there": "{}% del camino", "{}% of the way": "{}% del camino", "Goal forecast": "Previsión del objetivo",
+    "add weigh-ins first": "primero añade pesadas", "Reached!": "¡Conseguido!", "your 7-day average is at goal 🎉": "tu media de 7 días está en el objetivo 🎉",
+    "needs a few more weigh-ins in the last 4 weeks": "faltan algunas pesadas en las últimas 4 semanas", "Holding": "Estable", "no downward trend in the last 4 weeks": "sin tendencia a la baja en las últimas 4 semanas",
+    "2+ years": "2+ años", "at {} kg/week (last 4 weeks)": "a {} kg/semana (últimas 4 semanas)", "BMI": "IMC",
+    "below the healthy range": "por debajo del rango saludable", "in the healthy range": "en el rango saludable", "overweight range": "rango de sobrepeso", "obesity range": "rango de obesidad",
+    "add your height": "añade tu altura", "to see it": "para verlo", "Waist": "Cintura", "+ add a measurement": "+ añadir una medida", "Go to body measurements": "Ir a las medidas corporales",
+    "first measurement": "primera medida", "{} cm since {}": "{} cm desde el {}", "{} cm since {} · waist/height {}": "{} cm desde el {} · cintura/altura {}", "first measurement · waist/height {}": "primera medida · cintura/altura {}",
+    "Weight over time (kg)": "Peso en el tiempo (kg)", "Reset zoom": "Quitar zoom", "All": "Todo", "1M": "1M", "3M": "3M",
+    "7-day average": "Media de 7 días", "Goal forecast ": "Previsión", "One dot per day (morning)": "Un punto por día (mañana)",
+    "Zoom:": "Zoom:", "drag across the chart or scroll the mouse wheel; once zoomed in, drag to move left and right (Shift+drag zooms again). Double-click to zoom out. Click a dot with a photo to open it.":
+      "arrastra sobre el gráfico o usa la rueda del ratón; con zoom, arrastra para moverte (Mayús+arrastrar vuelve a hacer zoom). Doble clic para alejar. Clic en un punto con foto para abrirla.",
+    "today": "hoy", "Goal {}": "Objetivo {}", "Weigh-in (filled = has photo)": "Pesada (relleno = con foto)", "Forecast to goal": "Previsión hasta el objetivo", "Goal": "Objetivo",
+    "No weigh-ins yet": "Aún no hay pesadas", "No weigh-ins yet.": "Aún no hay pesadas.", "Line chart of weight in kilograms over time": "Gráfico de líneas del peso en kilos",
+    "7-day average: {} kg": "Media de 7 días: {} kg",
+    "Add a weigh-in": "Añadir una pesada", "Date": "Fecha", "Time": "Hora", "Weight (kg)": "Peso (kg)", "Note": "Nota", "optional": "opcional",
+    "Scale photo (optional)": "Foto de la báscula (opcional)", "Click, drag a photo here, or paste one (Ctrl+V)": "Haz clic, arrastra una foto aquí o pégala (Ctrl+V)",
+    "Save weigh-in": "Guardar pesada", "✨ Read weight from photo": "✨ Leer el peso de la foto", "remove": "quitar", "pasted image": "imagen pegada",
+    "Reading the display…": "Leyendo la pantalla…", "Read {} kg (display: {}). Please check it before saving.": "Leído {} kg (pantalla: {}). Compruébalo antes de guardar.",
+    "Weigh-in saved": "Pesada guardada", "Saved": "Guardado", "Deleted": "Borrado",
+    "Import from your scale photos folder": "Importar desde tu carpeta de fotos de la báscula", "✨ Read all weights": "✨ Leer todos los pesos", "Check folder for new photos": "Buscar fotos nuevas en la carpeta",
+    "Folder: {}": "Carpeta: {}", "Folder: (not set, see Settings)": "Carpeta: (sin elegir, mira Ajustes)", "Checking…": "Comprobando…",
+    "No new photos. Everything in the folder is already imported.": "No hay fotos nuevas. Todo lo de la carpeta ya está importado.",
+    "Add": "Añadir", "✨ Read": "✨ Leer", "Skip": "Saltar", "Reading…": "Leyendo…", "Read: {}. Check it, then Add.": "Leído: {}. Compruébalo y pulsa Añadir.",
+    "Type the weight shown on the scale first, or click ✨ Read": "Escribe primero el peso de la báscula, o pulsa ✨ Leer", "Imported": "Importado",
+    "History": "Historial", "{} weigh-ins · last {} kg on {}": "{} pesadas · última {} kg el {}", "1 weigh-in · last {} kg on {}": "1 pesada · última {} kg el {}", "no weigh-ins yet": "aún no hay pesadas",
+    "Change": "Cambio", "Photo": "Foto", "Edit": "Editar", "Delete": "Borrar", "Cancel": "Cancelar", "Show all {}": "Mostrar las {}", "Show all": "Mostrar todo", "Scale photo": "Foto de la báscula",
+    "Starting weight": "Peso inicial",
+
+    // ---------- Body ----------
+    "Body measurements": "Medidas corporales",
+    "Near your goal, the scale moves slowly but your waist keeps shrinking. Measure every week or two, the same way each time.": "Cerca del objetivo la báscula se mueve despacio, pero la cintura sigue bajando. Mídete cada una o dos semanas, siempre igual.",
+    "📏 How to measure": "📏 Cómo medirte", "Before you start": "Antes de empezar", "When:": "Cuándo:",
+    "in the morning, after the bathroom, before eating or drinking. Same day of the week each time.": "por la mañana, después del baño, antes de comer o beber. Siempre el mismo día de la semana.",
+    "Tape:": "Cinta:", "a soft tape measure that doesn't stretch (a tailor's tape). Not a metal one.": "una cinta métrica blanda que no se estire (de costura). No una metálica.",
+    "Clothes:": "Ropa:", "on bare skin, or very thin underwear. Thick clothes add 1–2 cm.": "sobre la piel, o con ropa interior muy fina. La ropa gruesa añade 1–2 cm.",
+    "Stand:": "Postura:", "straight and relaxed, feet together, weight on both feet, arms by your sides. Look straight ahead, not down.": "recto y relajado, pies juntos, el peso en los dos pies, brazos a los lados. Mira al frente, no hacia abajo.",
+    "Breathe:": "Respira:", "breathe out normally and read the tape at the end of the breath. Don't suck your belly in or push it out.": "suelta el aire con normalidad y lee la cinta al final. No metas ni saques la barriga.",
+    "Where": "Dónde", "Waist:": "Cintura:",
+    "straight around your body at the level of your belly button. (Another common spot is halfway between your lowest rib and the top of your hip bone. Either is fine; just always use the same one.)":
+      "alrededor del cuerpo a la altura del ombligo. (Otro sitio habitual es a medio camino entre la última costilla y la cadera. Cualquiera vale; usa siempre el mismo.)",
+    "Hips:": "Caderas:", "around the widest part of your bottom, with your feet together.": "por la parte más ancha del trasero, con los pies juntos.",
+    "Chest:": "Pecho:", "around the fullest part of your chest, under your armpits, with your arms down.": "por la parte más ancha del pecho, bajo las axilas, con los brazos bajados.",
+    "Get the same number every time": "Para que salga igual cada vez", "Keep the tape": "Mantén la cinta", "level": "nivelada", "all the way round: check in a mirror that it isn't lower at the back.": "en toda la vuelta: mira en un espejo que no quede más baja por detrás.",
+    "The tape should lie": "La cinta debe quedar", "flat and snug": "plana y ajustada", "on the skin without pressing in.": "sobre la piel, sin apretar.",
+    "Measure": "Medir", "twice": "dos veces", ". If the two differ by more than 0.5 cm, measure again and use the average.": ". Si las dos difieren más de 0,5 cm, vuelve a medir y usa la media.",
+    "Changes under 0.5 cm are normal day-to-day noise. Look at the trend over several weeks.": "Cambios de menos de 0,5 cm son ruido normal del día a día. Fíjate en la tendencia de varias semanas.",
+    "Where to put the tape: chest under the armpits, waist just above the belly button, hips at the widest part": "Dónde poner la cinta: pecho bajo las axilas, cintura justo encima del ombligo, caderas en la parte más ancha",
+    "Click to enlarge": "Clic para ampliar",
+    "Waist (cm)": "Cintura (cm)", "Hips (cm)": "Caderas (cm)", "Chest (cm)": "Pecho (cm)", "Save": "Guardar", "Update": "Actualizar", "Hips": "Caderas", "Chest": "Pecho",
+    "No measurements yet.": "Aún no hay medidas.", "Measurement saved": "Medida guardada", "Waist measurement over time": "Medida de cintura en el tiempo",
+    "Progress photos": "Fotos de progreso", "Front": "Frente", "Side": "Perfil", "Back": "Espalda",
+    "The mirror shows changes the scale misses. Take one every 2–4 weeks: same place, same light, same clothes, phone at chest height. Photos stay on this PC.":
+      "El espejo muestra cambios que la báscula no ve. Haz una cada 2–4 semanas: mismo sitio, misma luz, misma ropa, el móvil a la altura del pecho. Las fotos se quedan en este PC.",
+    "Pose": "Postura", "Choose photo…": "Elegir foto…", "or drag photos onto this card": "o arrastra fotos a esta tarjeta",
+    "Click a photo to put it on the": "Haz clic en una foto para ponerla a la", "left": "izquierda", "; Shift+click (or right-click) for the": "; Mayús+clic (o clic derecho) para la", "right": "derecha",
+    "Add another front photo later to compare.": "Añade otra foto de frente más adelante para comparar.", "Add another side photo later to compare.": "Añade otra foto de perfil más adelante para comparar.", "Add another back photo later to compare.": "Añade otra foto de espalda más adelante para comparar.",
+    "No front photos yet. Add your first one above; in a few weeks you can compare.": "Aún no hay fotos de frente. Añade la primera arriba; en unas semanas podrás comparar.",
+    "No side photos yet. Add your first one above; in a few weeks you can compare.": "Aún no hay fotos de perfil. Añade la primera arriba; en unas semanas podrás comparar.",
+    "No back photos yet. Add your first one above; in a few weeks you can compare.": "Aún no hay fotos de espalda. Añade la primera arriba; en unas semanas podrás comparar.",
+    "Delete this photo": "Borrar esta foto", "Photo added": "Foto añadida", "{} photos added": "{} fotos añadidas",
+    "{} weeks apart": "{} semanas de diferencia", "{} days apart": "{} días de diferencia", "{} weeks apart:": "{} semanas de diferencia:", "{} days apart:": "{} días de diferencia:",
+    " · waist {} cm": " · cintura {} cm",
+
+    // ---------- Activity ----------
+    "Last logged day": "Último día registrado", "steps on {}": "pasos el {}", "Last 7 days": "Últimos 7 días", "average steps per day": "media de pasos al día",
+    "This week at goal": "Esta semana en el objetivo", "days with {}+ steps": "días con {}+ pasos", "Best day": "Mejor día", "Water, last 7 days": "Agua, últimos 7 días",
+    "glasses a day (goal {})": "vasos al día (objetivo {})", "Steps per day": "Pasos al día", "2W": "2S",
+    "Dashed green line: your goal of {} steps. Hover a bar for that day's details.": "Línea verde discontinua: tu objetivo de {} pasos. Pasa el ratón por una barra para ver ese día.",
+    "No steps logged yet": "Aún no hay pasos", "Bar chart of steps per day": "Gráfico de barras de pasos al día", "Nothing logged": "Nada registrado",
+    "{} steps": "{} pasos", "incl. {} on the treadmill": "incl. {} en la cinta", "{} min walking": "{} min andando", "{} glasses of water": "{} vasos de agua",
+    "Log a day": "Apuntar un día", "⇪ Import from Samsung Health…": "⇪ Importar de Samsung Health…", "Choose the folder you exported from Samsung Health": "Elige la carpeta que exportaste de Samsung Health",
+    "Steps": "Pasos", "Walking (min)": "Paseo (min)", "Water (glasses)": "Agua (vasos)", "Save day": "Guardar día", "Update day": "Actualizar día", "Cancel edit": "Cancelar edición",
+    "Saving a date that's already logged replaces that day.": "Guardar una fecha ya registrada sustituye ese día.", "Day saved": "Día guardado",
+    "Week by week": "Semana a semana", "Week of": "Semana del", "Total steps": "Pasos totales", "Avg steps/day": "Media pasos/día", "Walking (min) ": "Paseo (min)",
+    "Days at goal": "Días en objetivo", "Days {}+": "Días {}+", "Avg water": "Media agua", "Daily log": "Registro diario", "Water": "Agua", "Goal reached": "Objetivo cumplido",
+    "{} weeks · this week {} steps": "{} semanas · esta semana {} pasos", "1 week · this week {} steps": "1 semana · esta semana {} pasos",
+    "{} days · last {}": "{} días · último {}", "1 day · last {}": "1 día · último {}", "Nothing logged yet.": "Aún no hay nada registrado.",
+    "from the treadmill": "de la cinta", "incl. {} treadmill": "incl. {} de cinta",
+    "No Samsung Health step file in that folder. Choose the folder named samsunghealth_… that the export made.": "No hay archivo de pasos de Samsung Health en esa carpeta. Elige la carpeta samsunghealth_… que creó la exportación.",
+    "No steps found in that export.": "No hay pasos en esa exportación.", "{} days imported": "{} días importados", "{} days imported, height set": "{} días importados, altura guardada",
+
+    // ---------- route and treadmill ----------
+    "🗺️ Your route": "🗺️ Tu ruta", "👟 All my steps": "👟 Todos mis pasos", "🚶 Treadmill km": "🚶 Km de cinta", "What moves you along the route": "Qué te hace avanzar en la ruta",
+    "from {} to {} · {} of {} km": "de {} a {} · {} de {} km", "Next:": "Siguiente:", "in {} km": "a {} km", "Pick your next route": "Elige tu próxima ruta", "Choose another route": "Elegir otra ruta",
+    "Virtual walk: {}, {} of {} km": "Paseo virtual: {}, {} de {} km", "start": "salida", "{} km": "{} km",
+    "Every km on the treadmill moves you along.": "Cada km en la cinta te hace avanzar.",
+    "Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.": "Haz clic en el nombre de la ruta para elegir otra: cada una guarda su progreso, así que puedes volver y seguir.",
+    "Every km on the treadmill moves you along. Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.": "Cada km en la cinta te hace avanzar. Haz clic en el nombre de la ruta para elegir otra: cada una guarda su progreso, así que puedes volver y seguir.",
+    "Your daily steps move you along ({} cm a step, from your height): about {} steps a km. Steps count on the route you had chosen that day. Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.":
+      "Tus pasos diarios te hacen avanzar ({} cm por paso, según tu altura): unos {} pasos por km. Los pasos cuentan en la ruta que tenías elegida ese día. Haz clic en el nombre de la ruta para elegir otra: cada una guarda su progreso, así que puedes volver y seguir.",
+    "Your daily steps move you along ({} cm a step): about {} steps a km. Steps count on the route you had chosen that day. Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.":
+      "Tus pasos diarios te hacen avanzar ({} cm por paso): unos {} pasos por km. Los pasos cuentan en la ruta que tenías elegida ese día. Haz clic en el nombre de la ruta para elegir otra: cada una guarda su progreso, así que puedes volver y seguir.",
+    "Near you: Lanjarón and the Alpujarra": "Cerca de ti: Lanjarón y la Alpujarra", "Caminos de Santiago": "Caminos de Santiago",
+    "Lanjarón to Granada": "De Lanjarón a Granada", "Lanjarón to the sea": "De Lanjarón al mar", "Up the Mulhacén": "Subida al Mulhacén",
+    "Not started": "Sin empezar", "Walking now · Not started": "Andando ahora · Sin empezar", "Walking now · {}": "Andando ahora · {}", "Walking now": "Andando ahora", "Done 🏅": "Hecha 🏅",
+    "{} of {} km done": "{} de {} km hechos", "{} → {} · {} km": "{} → {} · {} km",
+    "Distances are about right, measured along the walking route between towns.": "Las distancias son aproximadas, medidas por el camino entre pueblos.",
+    "🏅 You finished {}! Choose your next route.": "🏅 ¡Has terminado {}! Elige tu próxima ruta.", "📍 You reached {} on {}!": "📍 ¡Has llegado a {} en {}!",
+    "🚶 Treadmill": "🚶 Cinta", "▶ Start walking": "▶ Empezar a andar", "+ Log a session": "+ Apuntar una sesión", "All sessions": "Todas las sesiones",
+    "km/h": "km/h", "Incline": "Inclinación", "kcal": "kcal", "Add treadmill steps to my daily steps": "Sumar los pasos de la cinta a mis pasos diarios",
+    "Turn on if no phone app counts your steps. Without a step count on the display, steps are worked out from the distance and your height.": "Actívalo si ninguna app del móvil cuenta tus pasos. Si la pantalla no muestra pasos, se calculan con la distancia y tu altura.",
+    "I don't use a treadmill: hide this": "No uso cinta: ocultar esto", "This week": "Esta semana", "/ {} km": "/ {} km", "{} sessions": "{} sesiones", "1 session": "1 sesión", "0 sessions": "0 sesiones",
+    "{} sessions · goal reached 🎉": "{} sesiones · objetivo cumplido 🎉", "Streak": "Racha", "days": "días", "day": "día", "in a row, keep it going": "seguidos, ¡sigue así!", "walk today to start one": "anda hoy para empezar una",
+    "All together": "En total", "{} h {} min on the treadmill": "{} h {} min en la cinta", "Average speed": "Velocidad media", "last 5 sessions": "últimas 5 sesiones",
+    "▲ {} faster than before": "▲ {} más rápido que antes", "▼ {} slower than before": "▼ {} más lento que antes",
+    "No sessions yet. Press": "Aún no hay sesiones. Pulsa", "when you step on, or log one from the display afterwards.": "al subirte, o apunta una desde la pantalla después.", "No sessions yet.": "Aún no hay sesiones.",
+    "Minutes walked": "Minutos andados", "Average speed (right axis)": "Velocidad media (eje derecho)", "Session goal ({} min)": "Objetivo de sesión ({} min)",
+    "Log a treadmill session": "Apuntar una sesión de cinta", "Edit treadmill session": "Editar sesión de cinta",
+    "📷 Photo of the treadmill display: click, drag one here, or paste (Ctrl+V). ✨ Claude reads the numbers.": "📷 Foto de la pantalla de la cinta: haz clic, arrástrala aquí o pégala (Ctrl+V). ✨ Claude lee los números.",
+    "Start": "Inicio", "Minutes": "Minutos", "Distance (km)": "Distancia (km)", "Avg speed (km/h)": "Vel. media (km/h)", "Heart rate": "Pulso", "auto": "auto", "bpm": "ppm",
+    "Treadmill steps aren't added to your daily steps: your phone or Samsung Health may already count them.": "Los pasos de la cinta no se suman a tus pasos diarios: puede que el móvil o Samsung Health ya los cuenten.",
+    "Save session": "Guardar sesión", "Session saved": "Sesión guardada", "Session updated": "Sesión actualizada", "Session deleted": "Sesión borrada",
+    "Delete the treadmill session from {} ({} km)?": "¿Borrar la sesión de cinta del {} ({} km)?",
+    "Reading photos works in the desktop app. Type the numbers.": "Leer fotos solo funciona en la app de escritorio. Escribe los números.",
+    "✨ Reading the display…": "✨ Leyendo la pantalla…", "Read: {}. Check the numbers, then save.": "Leído: {}. Revisa los números y guarda.",
+    "Treadmill session": "Sesión de cinta", "▶ Walking": "▶ Andando", "Speed": "Velocidad", "Set the same speed here as on the treadmill, so the distance comes out right.": "Pon aquí la misma velocidad que en la cinta para que la distancia salga bien.",
+    "goal {} min": "objetivo {} min", "kcal (about)": "kcal (aprox.)", "{} km to {} on {}": "{} km hasta {} en {}", "▶ Start": "▶ Empezar", "■ Finish": "■ Terminar", "⏸ Pause": "⏸ Pausa", "▶ Go on": "▶ Seguir",
+    "Slower": "Más despacio", "Faster": "Más rápido", "Less incline": "Menos inclinación", "More incline": "Más inclinación", "goal reached ✓": "objetivo cumplido ✓",
+    "That was under 30 seconds, so nothing was saved": "Han sido menos de 30 segundos, así que no se ha guardado nada", "Stop this walk without saving it?": "¿Parar este paseo sin guardarlo?",
+    "Animations are turned off in Windows": "Las animaciones están desactivadas en Windows", ", so the walker, the route and the confetti stand still. Turn them on in Windows:": ", así que el caminante, la ruta y el confeti no se mueven. Actívalas en Windows:",
+    "Settings → Accessibility → Visual effects → Animation effects": "Configuración → Accesibilidad → Efectos visuales → Efectos de animación", ". Or show them only in this app.": ". O muéstralas solo en esta app.",
+    "Open Windows settings": "Abrir la configuración de Windows", "Show animations in this app": "Mostrar animaciones en esta app", "Not now": "Ahora no",
+    "Animations on ✓ (you can change it in Settings)": "Animaciones activadas ✓ (puedes cambiarlo en Ajustes)", "Treadmill hidden. Turn it back on in Settings → Walking": "Cinta oculta. Vuelve a activarla en Ajustes → Andar",
+    "{}: {} min, {} km, {} km/h": "{}: {} min, {} km, {} km/h",
+    "Your routes": "Tus rutas", "＋ Create a route": "＋ Crear una ruta", "Edit this route": "Editar esta ruta", "Delete this route": "Borrar esta ruta",
+    "Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.": "Haz clic en sitios del mapa, o importa un archivo GPX (Wikiloc, AllTrails…). El camino a pie entre ellos se calcula solo.",
+    "Route saved: {}": "Ruta guardada: {}", "New route: {}. Buen camino! 🚶": "Ruta nueva: {}. ¡Buen camino! 🚶", "Back on {}: carrying on from {} km": "De vuelta en {}: sigues desde el km {}",
+    "Delete your route {}? The {} km walked on it stay in your history.": "¿Borrar tu ruta {}? Los {} km andados en ella se quedan en tu historial.", "Delete your route {}?": "¿Borrar tu ruta {}?", "Route deleted": "Ruta borrada",
+    "Create a route": "Crear una ruta", "Edit your route": "Editar tu ruta", "Name": "Nombre", "My route": "Mi ruta", "Finish line icon": "Icono de la meta",
+    "Find a place: a town, a mountain…": "Busca un sitio: un pueblo, una montaña…", "Find": "Buscar", "📂 Import GPX…": "📂 Importar GPX…",
+    "A route saved as a GPX file, from Wikiloc, AllTrails, Komoot or a watch": "Una ruta guardada como archivo GPX, de Wikiloc, AllTrails, Komoot o un reloj",
+    "↶ Undo last stop": "↶ Quitar la última parada", "Save route": "Guardar ruta", "Looking up the name…": "Buscando el nombre…", "Stop name": "Nombre de la parada", "Remove this stop": "Quitar esta parada",
+    "{} km in all": "{} km en total", "Working out the walking path…": "Calculando el camino a pie…", "Click on the map where your walk starts.": "Haz clic en el mapa donde empieza tu paseo.",
+    "Now click the next place. Add as many stops as you like.": "Ahora haz clic en el siguiente sitio. Añade todas las paradas que quieras.",
+    "⚠ No walking path was found for a part (or there's no internet), so it's a straight line.": "⚠ No se encontró camino a pie para un tramo (o no hay internet), así que es una línea recta.",
+    "Click to add more stops. Drag a stop to move it.": "Haz clic para añadir más paradas. Arrastra una parada para moverla.",
+    "Nothing found with that name": "No se encontró nada con ese nombre", "The search didn't work. Is there internet?": "La búsqueda no funcionó. ¿Hay internet?",
+    "No track found in that file": "No hay ninguna ruta en ese archivo", "That file couldn't be read": "No se pudo leer ese archivo", "Stop": "Parada", "Start": "Salida", "Stop {}": "Parada {}",
+    "A route needs at least two stops": "Una ruta necesita al menos dos paradas",
+    "⛰ Topo": "⛰ Topográfico", "🛣 Streets": "🛣 Calles",
+    "〰 Simple": "〰 Simple", "🗺️ Map": "🗺️ Mapa", "How to show the route": "Cómo mostrar la ruta",
+    "No internet, so the map itself can't load. The Simple view works offline.": "Sin internet no se puede cargar el mapa. La vista Simple funciona sin conexión.",
+    "The map couldn't be shown: {}": "No se pudo mostrar el mapa: {}", "no map for this route": "esta ruta no tiene mapa", "Close": "Cerrar",
+
+    // ---------- Coach ----------
+    "Your coach": "Tu coach", "Your coach, walking on a treadmill": "Tu coach, andando en una cinta", "COACH": "COACH", "proud of you": "orgulloso de ti", "thinking…": "pensando…", "speaking…": "hablando…",
+    "Hello!": "¡Hola!", "Your week": "Tu semana", "This week so far": "Esta semana hasta ahora", "📅 Your week in review": "📅 Resumen de tu semana", "Last week": "La semana pasada",
+    "Earlier week": "Semana anterior", "Later week": "Semana siguiente", "Weight (7-day average)": "Peso (media de 7 días)", "7-day average {} → {}": "media de 7 días {} → {}",
+    "need weigh-ins the week before too": "hacen falta pesadas también la semana anterior", "no weigh-ins": "sin pesadas", "Weigh-ins": "Pesadas", "lowest {} kg": "mínimo {} kg",
+    "Steps a day": "Pasos al día", "{} of {} days at goal · {} min walking": "{} de {} días en objetivo · {} min andando", "{} of {} days at goal": "{} de {} días en objetivo", "nothing logged": "nada registrado",
+    "not measured this week": "sin medir esta semana", "✅ Went well": "✅ Fue bien", "🎯 Focus for this week": "🎯 Para esta semana", "🎯 For the rest of the week": "🎯 Para el resto de la semana",
+    "Your 7-day average went down {} kg.": "Tu media de 7 días bajó {} kg.", "New lowest weight: {} kg 🎉": "Nuevo peso mínimo: {} kg 🎉", "You weighed in {} of {} days. Great habit.": "Te pesaste {} de {} días. ¡Buen hábito!",
+    "You weighed in {} of 7 days. Try every morning: the average gets much more reliable.": "Te pesaste {} de 7 días. Prueba cada mañana: la media es mucho más fiable.",
+    "{} days at your {}-step goal.": "{} días en tu objetivo de {} pasos.", "Steps averaged {} a day. Add a 20-minute walk (about 2,000 steps) on most days.": "Media de {} pasos al día. Añade un paseo de 20 minutos (unos 2.000 pasos) casi todos los días.",
+    "No steps logged. Add them on the Activity tab so I can track your movement.": "No hay pasos. Añádelos en la pestaña Actividad para que pueda seguir tu movimiento.",
+    "Water averaged {} glasses (goal {}). Keep a bottle in sight.": "Media de {} vasos de agua (objetivo {}). Ten una botella a la vista.",
+    "Waist {} cm smaller.": "Cintura {} cm menos.", "{} progress photos taken.": "{} fotos de progreso.", "1 progress photo taken.": "1 foto de progreso.",
+    "Your average went up a little. One week up is normal; look at the evenings and weekends.": "Tu media subió un poco. Una semana al alza es normal; fíjate en las noches y los fines de semana.",
+    "💬 Ask the coach about this week": "💬 Pregunta al coach por esta semana", "Today ": "Hoy",
+    "Ask your coach": "Pregunta a tu coach", "🔊 Speak": "🔊 Hablar", "Read the answers out loud with a Windows voice": "Leer las respuestas en voz alta", "New conversation": "Conversación nueva",
+    "Hi! I'm your coach. I can see your weigh-ins, steps and measurements. Ask me anything.": "¡Hola! Soy tu coach. Veo tus pesadas, pasos y medidas. Pregúntame lo que quieras.",
+    "How did my week go?": "¿Qué tal fue mi semana?", "Why did my weight go up today?": "¿Por qué ha subido hoy mi peso?", "What should I focus on this week?": "¿En qué me centro esta semana?",
+    "How many steps should I aim for?": "¿Cuántos pasos debería hacer?", "When will I reach my goal?": "¿Cuándo llegaré a mi objetivo?",
+    "Ask anything: food ideas, why the scale went up, how your week went…": "Pregunta lo que quieras: por qué subió la báscula, qué tal tu semana…", "Send": "Enviar", "Stop": "Parar",
+    "The coach uses the free local AI set in": "El coach usa la IA local gratuita elegida en", "(first model found)": "(el primer modelo encontrado)", "first model found": "el primer modelo encontrado",
+    "({}); your data stays on your computer or network. Small local models can get numbers wrong, so double-check important ones. It's not medical advice: for health questions, ask your doctor or your coach.":
+      "({}); tus datos se quedan en tu ordenador o tu red. Los modelos locales pequeños pueden equivocarse con los números, así que comprueba los importantes. No es consejo médico: para temas de salud, pregunta a tu médico o a tu coach.",
+    "One per line, e.g. What should I eat before long walks? Should I raise my step goal?": "Una por línea, p. ej.\n¿Qué como antes de un paseo largo?\n¿Debería subir mi objetivo de pasos?",
+    "); your data stays on your computer or network. Small local models can get numbers wrong, so double-check important ones. It's not medical advice: for health questions, ask your doctor or your coach.":
+      "); tus datos se quedan en tu ordenador o tu red. Los modelos locales pequeños pueden equivocarse con los números, así que comprueba los importantes. No es consejo médico: para temas de salud, pregunta a tu médico o a tu coach.",
+    "The coach is Claude (by Anthropic). Each question sends a short summary of your data to Anthropic and costs about 2–4 US cents on your Anthropic account. You can switch to a free local AI in":
+      "El coach es Claude (de Anthropic). Cada pregunta envía un resumen de tus datos a Anthropic y cuesta unos 2–4 céntimos de dólar en tu cuenta de Anthropic. Puedes cambiar a una IA local gratuita en",
+    ". It's not medical advice: for health questions, ask your doctor or your coach.": ". No es consejo médico: para temas de salud, pregunta a tu médico o a tu coach.",
+    "The coach works in the desktop app": "El coach funciona en la app de escritorio",
+    "💬 Set up your free coach": "💬 Prepara tu coach gratuito", "The coach runs on a free AI program on this PC, called Ollama. It isn't running yet ({}).": "El coach funciona con un programa de IA gratuito en este PC, llamado Ollama. Aún no está en marcha ({}).",
+    "Download Ollama for Windows from": "Descarga Ollama para Windows de", "and install it. It starts by itself and sits next to the clock.": "e instálalo. Se abre solo y se queda junto al reloj.",
+    "Come back here and click": "Vuelve aquí y pulsa", "Check again": "Comprobar otra vez", ". I'll then download the coach's brain for you (about 3 GB, once).": ". Entonces descargaré el cerebro del coach por ti (unos 3 GB, una sola vez).",
+    "Or use Claude instead: better answers, a few cents a question, needs an Anthropic API key. Choose it in": "O usa Claude: mejores respuestas, unos céntimos por pregunta, necesita una clave de API de Anthropic. Elígelo en",
+    "Settings → Coach AI": "Ajustes → IA del coach", "Settings": "Ajustes", "💬 Almost ready": "💬 Casi listo",
+    "Ollama is running, but it has no AI model yet. Download one to give the coach a brain: about 3 GB, once. It works offline after that.": "Ollama está en marcha, pero aún no tiene ningún modelo de IA. Descarga uno para darle cerebro al coach: unos 3 GB, una vez. Después funciona sin internet.",
+    "⬇ Download the coach ({})": "⬇ Descargar el coach ({})", "Starting…": "Empezando…", "Done ✓": "Hecho ✓", "{}% downloading…": "{}% descargando…",
+    "Your coach is ready. Ask it anything!": "Tu coach está listo. ¡Pregúntale lo que quieras!", "💬 One step to set up your coach": "💬 Falta un paso para tu coach",
+    "You chose Claude, but there's no Anthropic API key yet. Get one at": "Elegiste Claude, pero aún no hay clave de API de Anthropic. Consíguela en", "and paste it in": "y pégala en",
+    ". Or switch to the free local AI there.": ". O cambia allí a la IA local gratuita.", "💬 Check the coach's model": "💬 Revisa el modelo del coach",
+    "The model chosen in Settings ({}) isn't in Ollama any more. Pick another in": "El modelo elegido en Ajustes ({}) ya no está en Ollama. Elige otro en", ", or leave it empty to use the first one found.": ", o déjalo vacío para usar el primero que encuentre.",
+    "Nothing answered at {}. Is Ollama or llama-swap running?": "Nada respondió en {}. ¿Está Ollama en marcha?",
+
+    // coach tips
+    "📉 Your 7-day average is": "📉 Tu media de 7 días ha", "down {} kg": "bajado {} kg", "on last week ({} → {}). Nice work!": "respecto a la semana pasada ({} → {}). ¡Buen trabajo!",
+    "Your 7-day average is up {} kg on last week. One week up is normal; look at your steps for the week and keep going.": "Tu media de 7 días subió {} kg respecto a la semana pasada. Una semana al alza es normal; mira tus pasos de la semana y sigue.",
+    "Your 7-day average is steady at {} kg this week.": "Tu media de 7 días está estable en {} kg esta semana.",
+    "⚠️ You're losing more than 1% of your weight a week ({} kg/week over 2 weeks). That's fast; make sure you eat enough protein and check with your coach.": "⚠️ Estás perdiendo más del 1% de tu peso por semana ({} kg/semana en 2 semanas). Es rápido; asegúrate de comer suficiente proteína y coméntalo con tu coach.",
+    "⏸️ Your average has stayed within 0.3 kg for 3 weeks. Plateaus are normal. Ideas: add 2,000 steps a day, log your food for a week to spot extras, or add strength exercises. Your waist may still be shrinking.":
+      "⏸️ Tu media lleva 3 semanas sin moverse más de 0,3 kg. Los estancamientos son normales. Ideas: añade 2.000 pasos al día, apunta lo que comes una semana para ver extras, o haz ejercicios de fuerza. Puede que tu cintura siga bajando.",
+    "🎯 At this pace you'll reach": "🎯 A este ritmo llegarás a", "{} kg around {}": "{} kg hacia el {}", "🏆 Your 7-day average is at your goal of {} kg. Time to talk to your coach about maintenance!": "🏆 Tu media de 7 días está en tu objetivo de {} kg. ¡Es hora de hablar con tu coach sobre el mantenimiento!",
+    "🎉": "🎉", "New lowest weight: {} kg!": "¡Nuevo peso mínimo: {} kg!", "🏅 You've passed": "🏅 Has superado", "{} kg lost": "{} kg perdidos", "! That's {}% of your starting weight.": "! Es el {}% de tu peso inicial.",
+    "You've lost {} kg so far, {}% of your starting weight.": "Has perdido {} kg hasta ahora, el {}% de tu peso inicial.",
+    "Up {} kg since {}? That's water, not fat: salt, a late or big meal, carbs, or hard exercise all do it. Your 7-day average is what counts.": "¿{} kg más desde el {}? Es agua, no grasa: la sal, una cena tarde o grande, los hidratos o el ejercicio intenso lo hacen. Lo que cuenta es tu media de 7 días.",
+    "It's been {} days since your last weigh-in. Hop on the scale tomorrow morning; regular weigh-ins keep you on track.": "Hace {} días de tu última pesada. Súbete a la báscula mañana por la mañana; pesarte a menudo te mantiene en el buen camino.",
+    "No weigh-in yet today. Best done now: after the bathroom, before breakfast.": "Aún no te has pesado hoy. Mejor ahora: después del baño, antes de desayunar.",
+    "🔥 {}-day weigh-in streak. Keep it going!": "🔥 Racha de {} días pesándote. ¡Sigue así!",
+    "👟 {}:": "👟 {}:", "👟 Today:": "👟 Hoy:", "👟 Today so far:": "👟 Hoy hasta ahora:", ", goal reached ✓": ", objetivo cumplido ✓",
+    "👟 {}: {} of {} steps. A 20-minute walk adds about 2,000.": "👟 {}: {} de {} pasos. Un paseo de 20 minutos suma unos 2.000.", "👟 Today so far: {} of {} steps. A 20-minute walk adds about 2,000.": "👟 Hoy hasta ahora: {} de {} pasos. Un paseo de 20 minutos suma unos 2.000.",
+    "Your weekends are quieter: {} steps vs {} on weekdays. Plan a weekend walk or bike ride.": "Tus fines de semana son más tranquilos: {} pasos frente a {} entre semana. Planea un paseo o una salida en bici el fin de semana.",
+    "🔥 {} days in a row at your step goal.": "🔥 {} días seguidos en tu objetivo de pasos.", "No steps logged this week. Add them on the Activity tab; walking is one of the easiest ways to lose more.": "No hay pasos esta semana. Añádelos en la pestaña Actividad; andar es una de las formas más fáciles de perder más.",
+    "💧 About {} glasses of water a day lately (goal {}). Keep a bottle on your desk.": "💧 Unos {} vasos de agua al día últimamente (objetivo {}). Ten una botella en la mesa.",
+    "📏 Your waist is {} cm smaller than on {}.": "📏 Tu cintura tiene {} cm menos que el {}.", "📏 Your waist is {} cm smaller than on {}. Your waist is now under half your height, a healthy sign ✓": "📏 Tu cintura tiene {} cm menos que el {}. Ya mide menos de la mitad de tu altura, buena señal ✓",
+    "It's been a while since you measured your waist ({}). Measure this week to see progress the scale might hide.": "Hace tiempo que no mides tu cintura ({}). Mídete esta semana para ver progresos que la báscula puede esconder.",
+    "Measure your waist once (Body tab). It shows fat loss even when the scale is stuck.": "Mide tu cintura una vez (pestaña Cuerpo). Muestra la pérdida de grasa aunque la báscula no se mueva.",
+    "Add your height in Settings to see your BMI.": "Añade tu altura en Ajustes para ver tu IMC.",
+    // tips of the day
+    "Fill half your plate with vegetables first; they fill you up for very few calories.": "Llena primero medio plato de verdura; sacia con muy pocas calorías.",
+    "Put protein in every meal (dal, tofu, yogurt, eggs, paneer). It keeps you full and protects your muscles while you lose fat.": "Pon proteína en cada comida (legumbres, tofu, yogur, huevos, queso fresco). Sacia y protege tus músculos mientras pierdes grasa.",
+    "Thirsty often feels like hungry. Drink a glass of water before each meal.": "La sed a menudo parece hambre. Bebe un vaso de agua antes de cada comida.",
+    "A 10-minute walk after meals helps your blood sugar and adds about 1,000 steps.": "Un paseo de 10 minutos después de comer ayuda al azúcar en sangre y suma unos 1.000 pasos.",
+    "Sleep matters: less than 7 hours makes you hungrier the next day.": "El sueño importa: dormir menos de 7 horas te da más hambre al día siguiente.",
+    "Weigh yourself at the same time each day: in the morning, after the bathroom, before eating or drinking.": "Pésate a la misma hora cada día: por la mañana, después del baño, antes de comer o beber.",
+    "Oil adds up fast: one tablespoon is about 120 kcal. Measure it instead of pouring.": "El aceite suma rápido: una cucharada son unas 120 kcal. Mídelo en vez de echarlo a ojo.",
+    "Pulses (lentils, chickpeas, beans) give protein and fiber together. Aim for one portion a day.": "Las legumbres (lentejas, garbanzos, alubias) dan proteína y fibra a la vez. Intenta tomar una ración al día.",
+    "Eat slowly. It takes about 20 minutes for your brain to notice you're full.": "Come despacio. El cerebro tarda unos 20 minutos en notar que estás lleno.",
+    "Plan tomorrow's meals tonight: it's easier to eat well when you've already decided.": "Planea esta noche las comidas de mañana: es más fácil comer bien cuando ya lo has decidido.",
+    "Keep cut fruit or vegetables in the fridge at eye level, and snacks out of sight.": "Ten fruta o verdura cortada en la nevera a la altura de los ojos, y los picoteos fuera de la vista.",
+    "Strength exercises 2–3 times a week (even squats and push-ups at home) help you keep muscle as you lose weight.": "Ejercicios de fuerza 2–3 veces por semana (aunque sean sentadillas y flexiones en casa) te ayudan a mantener el músculo mientras adelgazas.",
+    "Liquid calories count: juices, sweet coffee drinks and alcohol add up without filling you.": "Las calorías líquidas cuentan: zumos, cafés dulces y alcohol suman sin saciar.",
+    "Nuts are healthy but dense: a small handful (about 30 g) is a portion.": "Los frutos secos son sanos pero densos: un puñado pequeño (unos 30 g) es una ración.",
+    "A bad day doesn't undo a good week. Just make the next meal a good one.": "Un mal día no deshace una buena semana. Simplemente haz que la próxima comida sea buena.",
+    "Soak or sprout pulses and grains: it helps your body absorb more iron and zinc.": "Pon en remojo o germina legumbres y cereales: ayuda a absorber más hierro y zinc.",
+    "Tea and coffee block iron. Have them between meals rather than with them.": "El té y el café bloquean el hierro. Tómalos entre comidas mejor que con ellas.",
+    "Swap white rice or bread for whole grains some of the time: more fiber, longer fullness.": "Cambia a veces el arroz o el pan blanco por integrales: más fibra y más saciedad.",
+    "Take the stairs, park further away, walk while on the phone: small steps add up.": "Sube por las escaleras, aparca más lejos, anda mientras hablas por teléfono: los pequeños pasos suman.",
+    "Measurements and how your clothes fit show progress the scale can miss.": "Las medidas y cómo te queda la ropa muestran progresos que la báscula no ve.",
+    "Restaurant tip: start with a salad or soup, and ask for sauces on the side.": "En el restaurante: empieza con ensalada o sopa y pide las salsas aparte.",
+    "Greek yogurt with berries and a spoon of chia is a high-protein, high-fiber snack.": "Yogur griego con frutos rojos y una cucharada de chía es un tentempié con mucha proteína y fibra.",
+    "Write down what you eat: people who log their food lose more weight.": "Apunta lo que comes: quienes lo hacen pierden más peso.",
+    "Hungry at night? Have a cup of herbal tea and wait 15 minutes before deciding.": "¿Hambre por la noche? Tómate una infusión y espera 15 minutos antes de decidir.",
+    "Celebrate non-scale wins: more energy, better sleep, walking further.": "Celebra los logros fuera de la báscula: más energía, mejor sueño, andar más lejos.",
+    "Cook a big pot of dal or chili on Sunday: easy healthy meals for days.": "Cocina el domingo una olla grande de lentejas o chili: comidas sanas y fáciles para varios días.",
+    "Spices like chili, cumin and ginger add lots of flavor for no calories.": "Especias como guindilla, comino y jengibre dan mucho sabor sin calorías.",
+    "Weekends are where progress often stalls. Plan one active thing for Saturday and Sunday.": "El fin de semana es donde más se atasca el progreso. Planea algo activo para el sábado y el domingo.",
+
+    // ---------- Achievements ----------
+    "Achievements": "Logros", "{} of {} unlocked ·": "{} de {} desbloqueados ·", "of {} unlocked ·": "de {} desbloqueados ·", "points · 🤫 {} of {} secrets found": "puntos · 🤫 {} de {} secretos encontrados", "{} points to level {}": "{} puntos para el nivel {}",
+    "level": "nivel", "Sound": "Sonido", "Unlocked": "Desbloqueados", "Still to do": "Pendientes", "Milestones": "Hitos", "Treadmill": "Cinta", "Habits": "Hábitos", "Secret": "Secretos", "Routes": "Rutas",
+    "🎖️ Milestones": "🎖️ Hitos", "{} · next: {}": "{} · siguiente: {}", "{} km · next: {} km": "{} km · siguiente: {} km", "{} · all done! 🎉": "{} · ¡todo hecho! 🎉",
+    "Total steps": "Pasos totales", "Distance walked (from your steps)": "Distancia andada (según tus pasos)", "Treadmill distance": "Distancia en cinta", "Treadmill sessions": "Sesiones de cinta", "Days with food logged": "Días con comida apuntada",
+    "Total steps: reach {}": "Pasos totales: llega a {}", "Distance walked (from your steps): reach {}": "Distancia andada: llega a {}", "Treadmill distance: reach {}": "Distancia en cinta: llega a {}", "Treadmill sessions: reach {}": "Sesiones de cinta: llega a {}", "Weigh-ins: reach {}": "Pesadas: llega a {}",
+    "{} steps ": "{} pasos", "{} weigh-ins": "{} pesadas", "{} sessions ": "{} sesiones",
+    "Bronze": "Bronce", "Silver": "Plata", "Gold": "Oro", "Legend": "Leyenda", "Go there →": "Ir allí →", "Not yet · {} ·": "Aún no · {} ·", "{} / {} · {} ·": "{} / {} · {} ·", "✓ {} · {}": "✓ {} · {}",
+    "Secret achievement. Keep going: it shows itself when you earn it.": "Logro secreto. Sigue así: se mostrará cuando lo consigas.", "A secret achievement": "Un logro secreto", "Nothing here yet.": "Aún no hay nada aquí.",
+    "🏆 Achievement unlocked": "🏆 Logro desbloqueado", "🤫 Secret achievement": "🤫 Logro secreto", "{} · {} +{}": "{} · {} +{}", "🏆 Achievement unlocked · {} +{}": "🏆 Logro desbloqueado · {} +{}", "🤫 Secret achievement · {} +{}": "🤫 Logro secreto · {} +{}",
+    "{} achievements unlocked": "{} logros desbloqueados", "for everything you've done so far. Open the Achievements tab to see them all.": "por todo lo que has hecho hasta ahora. Abre la pestaña Logros para verlos todos.",
+    "+{} more achievements": "+{} logros más", "Open the Achievements tab to see them all.": "Abre la pestaña Logros para verlos todos.",
+    "First step": "Primer paso", "Log your first weigh-in": "Apunta tu primera pesada", "A week on the scale": "Una semana en la báscula", "Weigh in 7 days in a row": "Pésate 7 días seguidos",
+    "Month of mornings": "Un mes de mañanas", "Weigh in 30 days in a row": "Pésate 30 días seguidos", "Proof on the scale": "Prueba en la báscula", "Save a weigh-in with a photo of the scale": "Guarda una pesada con foto de la báscula",
+    "First kilo": "Primer kilo", "Your 7-day average is 1 kg below where you started": "Tu media de 7 días está 1 kg por debajo de donde empezaste", "Three down": "Tres menos", "7-day average 3 kg below your start": "Media de 7 días 3 kg por debajo de tu inicio",
+    "Five kilos lighter": "Cinco kilos menos", "7-day average 5 kg below your start": "Media de 7 días 5 kg por debajo de tu inicio", "Ten kilos lighter": "Diez kilos menos", "7-day average 10 kg below your start": "Media de 7 días 10 kg por debajo de tu inicio",
+    "Fifteen kilos": "Quince kilos", "7-day average 15 kg below your start": "Media de 7 días 15 kg por debajo de tu inicio", "Halfway there": "A mitad de camino", "Lose half of what you set out to lose": "Pierde la mitad de lo que te propusiste",
+    "Goal reached": "Objetivo cumplido", "Your 7-day average reaches your goal weight": "Tu media de 7 días llega a tu peso objetivo", "Healthy range": "Rango saludable", "7-day average BMI under 25": "IMC (media de 7 días) por debajo de 25",
+    "Tape measure": "Cinta métrica", "Log your first waist measurement": "Apunta tu primera medida de cintura", "Belt notch": "Un agujero del cinturón", "Your waist is 3 cm smaller than your first measurement": "Tu cintura tiene 3 cm menos que en tu primera medida",
+    "New jeans": "Vaqueros nuevos", "Your waist is 6 cm smaller than your first measurement": "Tu cintura tiene 6 cm menos que en tu primera medida", "Mirror, mirror": "Espejito, espejito", "Add your first progress photo": "Añade tu primera foto de progreso",
+    "Before and after": "Antes y después", "Add 6 progress photos": "Añade 6 fotos de progreso", "5,000 steps": "5.000 pasos", "10,000 steps": "10.000 pasos", "15,000 steps": "15.000 pasos", "20,000 steps": "20.000 pasos",
+    "Walk 5,000 steps in a day": "Anda 5.000 pasos en un día", "Walk 10,000 steps in a day": "Anda 10.000 pasos en un día", "Walk 15,000 steps in a day": "Anda 15.000 pasos en un día", "Walk 20,000 steps in a day": "Anda 20.000 pasos en un día",
+    "On target": "En el objetivo", "Reach your step goal on 7 days": "Cumple tu objetivo de pasos 7 días", "Week on fire": "Semana en llamas", "Reach your step goal 7 days in a row": "Cumple tu objetivo de pasos 7 días seguidos",
+    "Well watered": "Bien hidratado", "Reach your water goal on 7 days": "Cumple tu objetivo de agua 7 días", "Half an hour": "Media hora", "Walk 30 minutes in one session": "Anda 30 minutos en una sesión",
+    "The full hour": "La hora completa", "Walk 60 minutes in one session": "Anda 60 minutos en una sesión", "Brisk walker": "Paso ligero", "Average 5 km/h or more over a session of 10+ minutes": "Media de 5 km/h o más en una sesión de 10+ minutos",
+    "Power walker": "Marcha rápida", "Average 6 km/h or more over a session of 10+ minutes": "Media de 6 km/h o más en una sesión de 10+ minutos", "Hill climber": "Escalador", "20+ minutes at an incline of 5 or more": "20+ minutos con inclinación de 5 o más",
+    "Three in a row": "Tres seguidos", "Treadmill on 3 days in a row": "Cinta 3 días seguidos", "Seven in a row": "Siete seguidos", "Treadmill on 7 days in a row": "Cinta 7 días seguidos",
+    "Hello, coach": "Hola, coach", "Ask the coach a question": "Hazle una pregunta al coach", "Good student": "Buen alumno", "Ask the coach 10 questions": "Hazle 10 preguntas al coach",
+    "Safe and sound": "Sano y salvo", "Turn on the automatic weekly backup": "Activa la copia de seguridad semanal automática",
+    "Double shift": "Doble turno", "Two treadmill sessions on the same day": "Dos sesiones de cinta el mismo día", "Night owl": "Búho nocturno", "A treadmill walk after midnight": "Un paseo en la cinta después de medianoche",
+    "Early bird": "Madrugador", "A treadmill walk before 7 in the morning": "Un paseo en la cinta antes de las 7 de la mañana", "Lucky sevens": "Sietes de la suerte", "Exactly 7,777 steps in a day": "Exactamente 7.777 pasos en un día",
+    "Palindrome": "Capicúa", "A day's steps read the same backwards, like 12,321": "Los pasos de un día se leen igual al revés, como 12.321", "Bang on": "Clavado", "A weigh-in of an exact whole number of kilos": "Una pesada de un número exacto de kilos",
+    "Christmas walk": "Paseo de Navidad", "A walk on Christmas Day": "Un paseo el día de Navidad", "New year, new me": "Año nuevo, vida nueva", "Weigh in on the 1st of January": "Pésate el 1 de enero",
+    "Comeback": "La vuelta", "Weigh in again after two weeks or more away": "Vuelve a pesarte tras dos semanas o más sin hacerlo",
+    "Walk all of {} ({} → {}, {} km), with your steps or on the treadmill": "Recorre toda la ruta {} ({} → {}, {} km), con tus pasos o en la cinta",
+
+    // ---------- Settings ----------
+    "You": "Tú", "Your name (for reports)": "Tu nombre (para los informes)", "✨ Run the first-time setup again": "✨ Repetir la configuración inicial", "Height (cm)": "Altura (cm)",
+    "Height is used for your BMI and waist-to-height ratio.": "La altura se usa para tu IMC y la relación cintura/altura.", "Language": "Idioma",
+    "The app's language, and the coach's answers and voice.": "El idioma de la app, y de las respuestas y la voz del coach.",
+    "Weight goal": "Objetivo de peso", "Starting weight (kg)": "Peso inicial (kg)", "Start date": "Fecha de inicio", "Goal (kg)": "Objetivo (kg)", "Daily goals": "Objetivos diarios",
+    "Treadmill session (min)": "Sesión de cinta (min)", "Treadmill per week (km)": "Cinta por semana (km)", "Not sure what to aim for? Ask your coach; these are starting points.": "¿No sabes qué objetivo poner? Pregunta a tu coach; esto es un punto de partida.",
+    "Scale photos folder": "Carpeta de fotos de la báscula", "Folder": "Carpeta", "\"Check folder for new photos\" on the Weight tab looks here.": "\"Buscar fotos nuevas en la carpeta\" de la pestaña Peso mira aquí.",
+    "Walking": "Andar", "I use a treadmill (show the Treadmill card on the Activity tab)": "Uso una cinta (mostrar la tarjeta Cinta en Actividad)",
+    "Turn this on if no phone app (like Samsung Health) counts your steps. If it does, leave it off so treadmill steps aren't counted twice.": "Actívalo si ninguna app del móvil (como Samsung Health) cuenta tus pasos. Si lo hace, déjalo apagado para no contar dos veces los pasos de la cinta.",
+    "Animations": "Animaciones", "Show animations even if Windows has animation effects turned off": "Mostrar animaciones aunque Windows tenga los efectos de animación apagados",
+    "The treadmill walker, confetti and moving charts. Windows' own switch is in Settings → Accessibility → Visual effects → Animation effects.": "El caminante de la cinta, el confeti y los gráficos que se mueven. El interruptor de Windows está en Configuración → Accesibilidad → Efectos visuales → Efectos de animación.",
+    "Reminders": "Recordatorios", "Remind me every day at": "Recuérdamelo cada día a las",
+    "Shows a Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the system tray (next to the clock) when you close the window.": "Muestra un aviso de Windows si aún no te has pesado o no has apuntado tus pasos. Los recordatorios mantienen la app en la bandeja del sistema (junto al reloj) al cerrar la ventana.",
+    "Keep running in the tray when I close the window": "Seguir en la bandeja al cerrar la ventana", "Start with Windows (in the tray)": "Abrir al iniciar Windows (en la bandeja)",
+    "Once a week: my week in review": "Una vez por semana: el resumen de mi semana", "Shown on Monday, or the first time you open the app that week.": "Se muestra el lunes, o la primera vez que abres la app esa semana.",
+    "Once a week, remind me to import my Samsung Health steps if I haven't for 7 days": "Una vez por semana, recuérdame importar mis pasos de Samsung Health si llevo 7 días sin hacerlo",
+    "Coach AI": "IA del coach", "Local AI on this PC or your network: free and private": "IA local en este PC o tu red: gratis y privada", "Claude (Anthropic): better answers, about 2–4 US cents a question": "Claude (Anthropic): mejores respuestas, unos 2–4 céntimos de dólar por pregunta",
+    "Local AI address": "Dirección de la IA local", "Model": "Modelo", "(first one found)": "(el primero que encuentre)", "Find models": "Buscar modelos", "Looking…": "Buscando…",
+    "Works with Ollama (": "Funciona con Ollama (", "), llama-swap or llama.cpp (": "), llama-swap o llama.cpp (", ") and LM Studio (": ") y LM Studio (",
+    "). Small local models give simpler answers and can get numbers wrong.": "). Los modelos locales pequeños dan respuestas más simples y pueden equivocarse con los números.",
+    "Found {} models. Pick one and click Save settings.": "Encontrados {} modelos. Elige uno y pulsa Guardar ajustes.", "Found 1 model. Pick one and click Save settings.": "Encontrado 1 modelo. Elígelo y pulsa Guardar ajustes.", "The server has no chat models yet.": "El servidor aún no tiene modelos de chat.",
+    "Coach voice (🔊 Speak)": "Voz del coach (🔊 Hablar)", "Natural voice (Kokoro): free and private, runs on this PC": "Voz natural (Kokoro): gratis y privada, funciona en este PC", "Windows voice: basic, nothing to download": "Voz de Windows: básica, sin descargas",
+    "Voice": "Voz", "▶ Try it": "▶ Probar", "Getting ready…": "Preparando…", "Speaking…": "Hablando…",
+    "The natural voice downloads once (about 160 MB) the first time it speaks, then works offline.": "La voz natural se descarga una vez (unos 160 MB) la primera vez que habla; después funciona sin internet.",
+    "Natural voice ready ✓ It works offline.": "Voz natural lista ✓ Funciona sin internet.", "Natural voice downloaded ✓ It works offline.": "Voz natural descargada ✓ Funciona sin internet.",
+    "Downloading the natural voice… {}% (once only, about 160 MB)": "Descargando la voz natural… {}% (solo una vez, unos 160 MB)",
+    "Save settings": "Guardar ajustes", "Saved ✓": "Guardado ✓", "Reminders keep the app in the tray, so that's switched on too": "Los recordatorios mantienen la app en la bandeja, así que eso también se ha activado",
+    "Claude (photo reading, and the coach if you pick Claude)": "Claude (leer fotos, y el coach si eliges Claude)",
+    "\"✨ Read weight\" (and the coach, if you pick Claude above) uses Claude, Anthropic's AI, on your own Anthropic account: about 1–2 US cents per photo and 2–4 cents per coach question. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.":
+      "\"✨ Leer el peso\" (y el coach, si eliges Claude arriba) usa Claude, la IA de Anthropic, con tu propia cuenta de Anthropic: unos 1–2 céntimos de dólar por foto y 2–4 por pregunta al coach. Cada pregunta envía un resumen de tus datos a Anthropic; cada lectura envía esa foto. Comprueba siempre el peso leído antes de guardarlo.",
+    "No key saved.": "No hay clave guardada.", "Key saved": "Clave guardada", "Anthropic API key": "Clave de API de Anthropic", "Save key": "Guardar clave", "Remove key": "Quitar clave", "Remove the saved API key?": "¿Quitar la clave de API guardada?",
+    "Get a key at": "Consigue una clave en", ". It's stored encrypted on this PC only. If you've signed in on this PC with the Anthropic command-line tool (": ". Se guarda cifrada solo en este PC. Si has iniciado sesión en este PC con la herramienta de línea de comandos de Anthropic (", "), you don't need a key.": "), no necesitas clave.",
+    "Your data": "Tus datos", "💾 Back up everything": "💾 Copia de seguridad de todo", "Restore a backup…": "Restaurar una copia…", "📊 Export to Excel": "📊 Exportar a Excel", "Open data folder": "Abrir la carpeta de datos",
+    "Your data is saved in {}": "Tus datos se guardan en {}", "Back up automatically once a week": "Copia de seguridad automática una vez por semana", "No folder chosen yet.": "Aún no has elegido carpeta.",
+    "Choose folder…": "Elegir carpeta…", "Back up now": "Copiar ahora", "Automatic backup is off.": "La copia automática está apagada.", "The first backup is made in a moment.": "La primera copia se hace en un momento.", "Backing up…": "Haciendo copia…",
+    "Last automatic backup: {}, {}": "Última copia automática: {}, {}", ". Next one in about {} days.": ". La siguiente en unos {} días.", "Backup saved": "Copia guardada", "Backup saved: {}": "Copia guardada: {}", "Backup restored": "Copia restaurada", "Saved: {}": "Guardado: {}",
+    "The backup folder isn't there: {}. Is the drive connected?": "La carpeta de copias no está: {}. ¿Está conectado el disco?", "The automatic backup failed: {}": "Falló la copia automática: {}",
+    "Pick a folder on another drive or one that syncs to the cloud (Google Drive, OneDrive), so a broken PC can't take your data with it. The newest 6 automatic backups are kept.": "Elige una carpeta en otro disco o una que se sincronice con la nube (Google Drive, OneDrive), para que un PC roto no se lleve tus datos. Se guardan las 6 copias automáticas más recientes.",
+    "A backup is one file with all your weigh-ins, photos, activity, food diary, recipes and settings. Keep a copy on a USB stick or cloud drive.": "Una copia es un archivo con todas tus pesadas, fotos, actividad, diario de comidas, recetas y ajustes. Guarda una copia en un USB o en la nube.",
+    "About": "Acerca de", "Version {}": "Versión {}", "Version {} (development)": "Versión {} (desarrollo)",
+    "Updates download by themselves. Use the button at the top of the window to check now or to restart into a new version.": "Las actualizaciones se descargan solas. Usa el botón de arriba para buscar ahora o reiniciar con una versión nueva.",
+    "Food data: USDA FoodData Central (SR Legacy), public domain. Source code:": "Datos de alimentos: USDA FoodData Central (SR Legacy), dominio público. Código fuente:",
+    "up to date (checked {})": "al día (comprobado a las {})", "last check failed: {}": "falló la última comprobación: {}", "downloading an update…": "descargando una actualización…", "version {} is ready to install": "la versión {} está lista para instalar", "checking…": "comprobando…",
+    "You have the latest version": "Tienes la última versión", "Updates only work in the installed app": "Las actualizaciones solo funcionan en la app instalada",
+    "Version {} is ready. Click the green button at the top to restart.": "La versión {} está lista. Pulsa el botón verde de arriba para reiniciar.",
+    "Heart · US woman (best)": "Heart · mujer, EE. UU. (la mejor)", "Bella · US woman": "Bella · mujer, EE. UU.", "Nicole · US woman, soft": "Nicole · mujer, EE. UU., suave", "Sarah · US woman": "Sarah · mujer, EE. UU.",
+    "Michael · US man": "Michael · hombre, EE. UU.", "Fenrir · US man": "Fenrir · hombre, EE. UU.", "Puck · US man": "Puck · hombre, EE. UU.", "Emma · UK woman": "Emma · mujer, Reino Unido", "Isabella · UK woman": "Isabella · mujer, Reino Unido",
+    "George · UK man": "George · hombre, Reino Unido", "Fable · UK man": "Fable · hombre, Reino Unido",
+
+    // ---------- coach report dialog ----------
+    "Coach report": "Informe para el coach", "A PDF summary of your progress (weight, steps, water": "Un resumen en PDF de tu progreso (peso, pasos, agua", "and measurements) like the one you made for your coach.": "y medidas) como el que hiciste para tu coach.",
+    "From": "Desde", "To": "Hasta", "1 week": "1 semana", "4 weeks": "4 semanas", "12 weeks": "12 semanas", "Your name": "Tu nombre", "Coach (optional)": "Coach (opcional)",
+    "Questions or notes for your coach (optional)": "Preguntas o notas para tu coach (opcional)", "Create PDF": "Crear PDF", "Building the PDF…": "Creando el PDF…", "Saved and opened ✓": "Guardado y abierto ✓",
+    "'From' must be before 'To'": "'Desde' debe ser antes que 'Hasta'", "Reports work in the desktop app": "Los informes funcionan en la app de escritorio",
+    // the report itself
+    "Progress report": "Informe de progreso", "made {}": "hecho el {}", "Weight now": "Peso actual", "Change this period": "Cambio en este periodo", "Lost since {}": "Perdido desde el {}",
+    "from {} kg · goal {} kg": "desde {} kg · objetivo {} kg", "Average steps": "Media de pasos", "Highlights": "Lo más destacado", "Weigh-in": "Pesada", "Avg weight (kg)": "Peso medio (kg)",
+    "Water (glasses/day)": "Agua (vasos/día)", "Body measurements (cm)": "Medidas corporales (cm)", "Questions and notes": "Preguntas y notas",
+    "Made with Weight Tracker. Weights are from the scale (morning reading used for daily averages); steps and water as logged.": "Hecho con Weight Tracker. Pesos de la báscula (se usa la pesada de la mañana para las medias); pasos y agua según se apuntaron.",
+
+    // ---------- first-time setup ----------
+    "Welcome to Weight Tracker!": "¡Bienvenido a Weight Tracker!",
+    "A minute of setup and you're ready: your height, weight and goal, how you walk, and your daily goals. You can change everything later in Settings.": "Un minuto de configuración y listo: tu altura, peso y objetivo, cómo andas y tus objetivos diarios. Puedes cambiarlo todo después en Ajustes.",
+    "What should I call you?": "¿Cómo te llamo?", "(optional)": "(opcional)", "Moving from another computer? Restore a backup": "¿Vienes de otro ordenador? Restaura una copia", "Let's start →": "Empezar →", "Skip setup": "Saltar la configuración",
+    "Your first name": "Tu nombre", "About you": "Sobre ti", "Weight today (kg)": "Peso de hoy (kg)", "Your weight today becomes your starting point, so you can see how far you've come.": "Tu peso de hoy será tu punto de partida, para que veas cuánto has avanzado.",
+    "← Back": "← Atrás", "Next →": "Siguiente →", "Your goal": "Tu objetivo", "Goal weight (kg)": "Peso objetivo (kg)", "How do you walk?": "¿Cómo andas?", "Do you use a treadmill at home?": "¿Usas una cinta en casa?",
+    "Yes": "Sí", "No": "No", "I walk on a treadmill": "Ando en una cinta", "I walk outside or around": "Ando por la calle o por ahí", "Does your phone or watch count your steps?": "¿Tu móvil o reloj cuenta tus pasos?",
+    "Samsung Health, Google Fit…": "Samsung Health, Google Fit…", "I'll type them or use the treadmill": "Los apuntaré o usaré la cinta", "Daily step goal": "Objetivo de pasos diario",
+    "Your treadmill steps will count as your daily steps.": "Los pasos de la cinta contarán como tus pasos diarios.", "Your phone already counts your treadmill steps, so they won't be counted twice.": "Tu móvil ya cuenta los pasos de la cinta, así que no se contarán dos veces.",
+    "Your steps will move you along a virtual walk, like the Camino de Santiago.": "Tus pasos te harán avanzar por un paseo virtual, como el Camino de Santiago.",
+    "Good starting points. Change them any time in Settings, or ask the coach.": "Buenos puntos de partida. Cámbialos cuando quieras en Ajustes, o pregunta al coach.",
+    "Remind me to weigh in every morning at": "Recuérdame pesarme cada mañana a las", "Finish ✓": "Terminar ✓", "All set!": "¡Todo listo!", "All set, {}!": "¡Todo listo, {}!", "Here's how to get going:": "Así puedes empezar:",
+    ": weigh in each morning, before breakfast. A photo of the scale works too.": ": pésate cada mañana, antes de desayunar. También vale una foto de la báscula.",
+    ": press ▶ Start walking when you step on the treadmill.": ": pulsa ▶ Empezar a andar cuando te subas a la cinta.", ": add your steps each day, or import them from your phone's health app.": ": apunta tus pasos cada día, o impórtalos de la app de salud del móvil.",
+    ": ask anything about your progress. It runs on a free AI program; the Coach tab shows you how to set it up.": ": pregúntale lo que quieras sobre tu progreso. Funciona con un programa de IA gratuito; la pestaña Coach te explica cómo prepararlo.",
+    ": badges unlock as you go. Some are secret…": ": las medallas se desbloquean sobre la marcha. Algunas son secretas…", "Start ✓": "Empezar ✓",
+    "You can set your goals any time in Settings": "Puedes poner tus objetivos cuando quieras en Ajustes", "Backup restored. Welcome back!": "Copia restaurada. ¡Bienvenido de nuevo!",
+    "Healthy range for your height: {}–{} kg (BMI 18.5–25).": "Rango saludable para tu altura: {}–{} kg (IMC 18,5–25).",
+  };
+
+  // ---------- lookup ----------
+  const exact = new Map(), pats = [];
+  const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+  for (const [k, v] of Object.entries(ES)) {
+    if (!k.includes("{}")) { exact.set(k, v); continue; }
+    const re = new RegExp("^" + k.split("{}").map(esc).join("(.+?)") + "$");
+    pats.push([re, v, k.replace(/\{\}/g, "").length]);
+  }
+  pats.sort((a, b) => b[2] - a[2]);   // the most specific first, so "{} km" doesn't swallow "{} km · next: {}"
+  function tr(s) {
+    if (LANG !== "es" || !s) return s;
+    const t = s.replace(/\s+/g, " ").trim();
+    if (!t || !/[A-Za-z]/.test(t)) return s;
+    const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0];
+    let out = exact.get(t);
+    if (out == null) for (const [re, v] of pats) {
+      const m = t.match(re); if (!m) continue;
+      let i = 0;
+      const vals = m.slice(1).map(x => exact.get(x) ?? x);
+      out = v.replace(/\{(\d?)\}/g, (_, n) => vals[n ? n - 1 : i++] ?? "");
+      break;
+    }
+    return out == null ? s : lead + out + trail;
+  }
+  window.tr = tr;
+  window.t = s => tr(s);
+  if (LANG !== "es") return;
+
+  // ---------- dates and numbers the Spanish way ----------
+  for (const [proto, names] of [[Date.prototype, ["toLocaleDateString", "toLocaleTimeString", "toLocaleString"]], [Number.prototype, ["toLocaleString"]]])
+    for (const n of names) { const orig = proto[n]; proto[n] = function (loc, opt) { return orig.call(this, loc === undefined ? "es-ES" : loc, opt); }; }
+
+  // ---------- the page: translate texts and tooltips as they appear ----------
+  const ATTRS = ["placeholder", "title", "aria-label", "alt"];
+  const skip = el => !el || el.closest("script, style, textarea, [data-notr], .msg");
+  const done = new WeakMap();
+  // 0.88 → 0,88; leaves versions (1.14.0) and Spanish thousands (12.500, made by toLocaleString) alone
+  const comma = s => s.replace(/(^|[^\d.v])(\d+)\.(\d+)(?![\d.])/g, (m, a, i, f) => f.length === 3 && i !== "0" && i.length <= 3 ? m : `${a}${i},${f}`);
+  function textNode(n) {
+    if (done.get(n) === n.nodeValue || skip(n.parentElement)) return;
+    const v = comma(tr(n.nodeValue));
+    if (v !== n.nodeValue) n.nodeValue = v;
+    done.set(n, n.nodeValue);
+  }
+  function attrs(el) {
+    for (const a of ATTRS) { const v = el.getAttribute?.(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
+  }
+  function walk(root) {
+    if (root.nodeType === 3) return textNode(root);
+    if (root.nodeType !== 1 || skip(root)) return;
+    attrs(root);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let n; (n = w.nextNode());) n.nodeType === 3 ? textNode(n) : attrs(n);
+  }
+  const mo = new MutationObserver(list => {
+    for (const m of list) {
+      if (m.type === "characterData") textNode(m.target);
+      else if (m.type === "attributes") { if (!skip(m.target)) attrs(m.target); }
+      else for (const n of m.addedNodes) walk(n);
+    }
+  });
+  const start = () => { walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS }); document.title = tr(document.title); };
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+
+  // pop-ups that aren't part of the page
+  const conf = window.confirm, al = window.alert;
+  window.confirm = m => conf(String(m).split("\n").map(tr).join("\n"));
+  window.alert = m => al(String(m).split("\n").map(tr).join("\n"));
+  if (window.Notification) {
+    const N = window.Notification;
+    window.Notification = class extends N { constructor(title, o = {}) { super(tr(title), { ...o, body: tr(o.body || "") }); } };
+    window.Notification.permission = N.permission;
+  }
+})();

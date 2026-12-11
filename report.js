@@ -98,7 +98,7 @@
 
     // food: the "How you've eaten" chart, averages over fully logged days, and the nutrients to work on
     const anyDays = [...new Set(D.diary.filter(e => inR(e.date)).map(e => e.date))].sort();
-    if (anyDays.length) {
+    if (window.FOOD_ON && anyDays.length) {
       NUTRITION.setMyFoods(D.myFoods); NUTRITION.setMatches(D.foodMatches); await NUTRITION.loadFoods();
       const num = NUTRITION.num, META = NUTRITION.META;
       const target = k => k === "protein" ? S.proteinGoal || META[k].dv : k === "fiber" ? S.fiberGoal || META[k].dv : META[k].dv;

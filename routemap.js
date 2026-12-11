@@ -1,0 +1,315 @@
+// The route on a real map (OpenStreetMap, with Leaflet): the walked part in blue, the rest dashed grey,
+// a marker where you are now, and the stops with their km. Leaflet and the route shapes (routes-geo.json,
+// made by tools/make_routes.js) load the first time a map is shown. A route made in the app carries its own shape (route.geo).
+(() => {
+  let ready = null, GEO = {};
+  function load() {
+    if (ready) return ready;
+    ready = new Promise((res, rej) => {
+      const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "node_modules/leaflet/dist/leaflet.css"; document.head.append(css);
+      const s = document.createElement("script"); s.src = "node_modules/leaflet/dist/leaflet.js"; s.onload = res; s.onerror = () => rej(new Error("the map couldn't load")); document.head.append(s);
+    }).then(() => fetch("routes-geo.json")).then(r => r.ok ? r.json() : {}).then(g => { GEO = g; }).catch(e => { ready = null; throw e; });
+    return ready;
+  }
+  // km along a line of [lat, lon] points (flat-earth is fine at this size)
+  const dist = (a, b) => Math.hypot((a[0] - b[0]) * 111.2, (a[1] - b[1]) * 111.2 * Math.cos(a[0] * Math.PI / 180));
+  // split a line at fraction f of its length: [walked part, the rest, the point]
+  function cut(line, f) {
+    if (f <= 0) return [[], line, line[0]];
+    if (f >= 1) return [line, [], line[line.length - 1]];
+    const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + dist(line[i - 1], line[i]));
+    const t = f * cum[cum.length - 1]; let i = cum.findIndex(c => c >= t); if (i < 1) i = 1;
+    const k = (t - cum[i - 1]) / (cum[i] - cum[i - 1] || 1), a = line[i - 1], b = line[i];
+    const p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    return [[...line.slice(0, i), p], [p, ...line.slice(i)], p];
+  }
+  const tr = s => window.tr ? window.tr(s) : s;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const maps = new WeakMap();
+  const GREEN = "#2f9e44", DARK = "#1b5e20";
+
+  // two map styles: Topo (contour lines and paths, like a hiking map) and Streets; the choice is remembered
+  function baseLayers(map) {
+    const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc",
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
+    const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+    const names = { [tr("⛰ Topo")]: topo, [tr("🛣 Streets")]: streets };
+    (localStorage.getItem("mapStyle") === "streets" ? streets : topo).addTo(map);
+    L.control.layers(names, null, { position: "topright" }).addTo(map);
+    map.on("baselayerchange", ev => localStorage.setItem("mapStyle", ev.layer === streets ? "streets" : "topo"));
+    return [topo, streets];
+  }
+
+  // the whole route as one line, each point with its route km (each leg stretched to the route's own km for it)
+  function pathOf(route, geo) {
+    const P = [], K = [], S = route.stops;
+    geo.legs.forEach((line, i) => {
+      const k0 = S[i][1], k1 = S[i + 1][1];
+      const c = [0]; for (let j = 1; j < line.length; j++) c.push(c[j - 1] + dist(line[j - 1], line[j]));
+      const L_ = c[c.length - 1] || 1;
+      line.forEach((p, j) => { if (i && !j) return; P.push(p); K.push(k0 + (c[j] / L_) * (k1 - k0)); });
+    });
+    return { P, K };
+  }
+  // the point at route km k, the heading there, and the line walked so far
+  function at({ P, K }, k) {
+    if (k <= K[0]) return { p: P[0], dir: bearing(P[0], P[1]), walked: [P[0]] };
+    let i = K.findIndex(x => x >= k);
+    if (i < 0) return { p: P[P.length - 1], dir: bearing(P[P.length - 2], P[P.length - 1]), walked: P };
+    const f = (k - K[i - 1]) / (K[i] - K[i - 1] || 1), a = P[i - 1], b = P[i];
+    const p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    return { p, dir: bearing(a, b), walked: [...P.slice(0, i), p] };
+  }
+  // screen angle in degrees (0 = east, 90 = south) from a to b
+  const bearing = (a, b) => Math.atan2(-(b[0] - a[0]), (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)) * 180 / Math.PI;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches && !document.documentElement.classList.contains("motion-on");
+
+  // el: the box for the map; route: { id, stops: [[name, km]], end, geo? }; km: how far along it you are;
+  // from: where the walker was last time it was shown (it walks from there to km)
+  async function draw(el, route, km, { from = null } = {}) {
+    await load();
+    const geo = route.geo || GEO[route.id];
+    if (!geo) throw new Error("no map for this route");
+    let m = maps.get(el);
+    if (!m) {
+      const map = L.map(el, { scrollWheelZoom: true, zoomSnap: 0.5 });
+      baseLayers(map).forEach(t => t.on("tileerror", () => { if (m.warned) return; m.warned = true; el.dispatchEvent(new CustomEvent("maperror", { bubbles: true })); }));
+      m = { map, layer: L.layerGroup().addTo(map), id: null };
+      maps.set(el, m);
+    }
+    cancelAnimationFrame(m.raf);
+    m.map.invalidateSize();
+    m.layer.clearLayers();
+    const S = route.stops, len = S[S.length - 1][1], path = pathOf(route, geo);
+    km = Math.max(0, Math.min(km, len));
+    // the trail: still to walk in pale green, walked in bold green with a dark edge, arrows showing the way
+    L.polyline(path.P, { color: "#fff", weight: 9, opacity: .9 }).addTo(m.layer);
+    L.polyline(path.P, { color: GREEN, weight: 5, opacity: .45 }).addTo(m.layer);
+    const edge = L.polyline([], { color: DARK, weight: 9, opacity: .95 }).addTo(m.layer);
+    const walked = L.polyline([], { color: GREEN, weight: 6 }).addTo(m.layer);
+    const n = Math.max(4, Math.min(14, Math.round(len / 4)));
+    for (let j = 1; j < n; j++) {
+      const a = at(path, len * j / n);
+      L.marker(a.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "rm-arrow", html: `<span style="transform:rotate(${a.dir}deg)">➜</span>`, iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(m.layer);
+    }
+    const next = S.findIndex(([, k]) => k > km);
+    S.forEach(([name, k], i) => {
+      const reached = k <= km, first = i === 0, last = i === S.length - 1;
+      const icon = first ? `<span class="rm-start"></span>` : last ? `<span class="rm-end">${route.end || "🏁"}</span>` : `<span class="rm-stop ${reached ? "on" : ""}"></span>`;
+      L.marker(geo.stops[i], { keyboard: false, icon: L.divIcon({ className: "rm-pin", html: icon, iconSize: [24, 24], iconAnchor: [12, 12] }) })
+        .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: first || last || i === next, className: "rm-tip" + (reached ? " on" : "") })
+        .addTo(m.layer);
+    });
+    // the walker: walks from where it was last time to where you are now, turned the way it's going
+    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker"><i>${km >= len ? "🏅" : "🚶"}</i></span>`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
+      .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [18, -10] }).addTo(m.layer);
+    const put = k => {
+      const a = at(path, k);
+      me.setLatLng(a.p); edge.setLatLngs(a.walked); walked.setLatLngs(a.walked);
+      const east = Math.abs(a.dir) < 90;   // the emoji faces left: turn it round when going east
+      me.getElement()?.querySelector("i")?.style.setProperty("--flip", east ? -1 : 1);
+    };
+    if (m.id !== route.id) {   // a new route: show all of it
+      m.id = route.id;
+      m.map.fitBounds(L.latLngBounds(path.P), { padding: [36, 36] });
+    }
+    const k0 = from == null ? km : Math.max(0, Math.min(from, km));
+    if (calm() || k0 >= km) { put(km); el.classList.remove("walking"); return m.map; }
+    put(k0); el.classList.add("walking");
+    const t0 = performance.now(), dur = Math.min(6000, 1500 + (km - k0) / len * 8000);
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      put(k0 + (km - k0) * e);
+      if (t < 1) m.raf = requestAnimationFrame(step); else el.classList.remove("walking");
+    };
+    m.raf = requestAnimationFrame(step);
+    return m.map;
+  }
+
+  /* ---------- make or edit a route: click places on a map ---------- */
+  // Names come from OpenStreetMap's Nominatim (at most one request a second), walking paths from the OSRM foot router.
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let lastGeo = 0;
+  async function nominatim(url) {
+    const gap = lastGeo + 1100 - Date.now(); lastGeo = Date.now() + Math.max(0, gap);
+    if (gap > 0) await wait(gap);
+    const r = await fetch(url, { headers: { "Accept-Language": window.LANG === "es" ? "es" : "en" } });
+    if (!r.ok) throw new Error("search failed (" + r.status + ")");
+    return r.json();
+  }
+  async function placeName([la, lo]) {
+    try {
+      const j = await nominatim(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${la}&lon=${lo}`);
+      const a = j.address || {};
+      return a.village || a.town || a.city || a.hamlet || a.suburb || a.neighbourhood || a.locality || a.peak || j.name || a.road || tr("Stop");
+    } catch { return tr("Stop"); }
+  }
+  async function osrm(profile, a, b) {
+    const u = `https://routing.openstreetmap.de/routed-${profile}/route/v1/${profile === "foot" ? "foot" : "driving"}/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
+    const j = await (await fetch(u)).json();
+    if (j.code !== "Ok") throw new Error(j.code);
+    return { km: j.routes[0].distance / 1000, line: j.routes[0].geometry.coordinates.map(([lo, la]) => [+la.toFixed(5), +lo.toFixed(5)]) };
+  }
+  // the walking path between two points; where only a big road joins them the bike path is shorter; offline: a straight line
+  async function pathBetween(a, b) {
+    const crow = dist(a, b);
+    try {
+      const foot = await osrm("foot", a, b);
+      if (foot.km < 2.2 * crow + 0.3) return foot;
+      const bike = await osrm("bike", a, b).catch(() => foot);
+      return bike.km < foot.km ? bike : foot;
+    } catch { return { km: crow * 1.25, line: [a, b], straight: true }; }
+  }
+  // drop points closer than ~25 m to the last one kept
+  function thin(line) {
+    const out = [line[0]];
+    for (const p of line.slice(1, -1)) if (dist(p, out[out.length - 1]) > 0.025) out.push(p);
+    out.push(line[line.length - 1]);
+    return out;
+  }
+  const ENDS = ["🏁", "🏔", "⛰", "🏖", "🏰", "⛪", "🌳", "🏞", "🌅", "☕", "🏠", "⭐"];
+
+  // route: a made-in-the-app route to edit, or nothing for a new one; center: [lat, lon] to start a new map at
+  async function editor({ route = null, center = null, onSave }) {
+    await load();
+    const ov = document.createElement("div");
+    ov.className = "overlay show rm-ed-ov";
+    ov.innerHTML = `<div class="sheet rm-ed" role="dialog" aria-modal="true" aria-labelledby="rmEdT">
+      <div class="chart-head"><h3 id="rmEdT" style="margin:0">${tr(route ? "Edit your route" : "Create a route")}</h3><button class="link" data-close style="font-size:20px" aria-label="${tr("Close")}">×</button></div>
+      <div class="rm-ed-top">
+        <label>${tr("Name")} <input id="rmName" type="text" maxlength="60" placeholder="${tr("My route")}"></label>
+        <div class="rm-ends" role="group" aria-label="${tr("Finish line icon")}">${ENDS.map(e => `<button type="button" data-end="${e}">${e}</button>`).join("")}</div>
+      </div>
+      <form class="rm-find" id="rmFind"><input type="search" id="rmQ" placeholder="${tr("Find a place: a town, a mountain…")}"><button type="submit">${tr("Find")}</button>
+        <button type="button" id="rmGpxBtn" title="${tr("A route saved as a GPX file, from Wikiloc, AllTrails, Komoot or a watch")}">${tr("📂 Import GPX…")}</button><input type="file" id="rmGpx" accept=".gpx,application/gpx+xml" hidden></form>
+      <div class="rm-ed-body">
+        <div class="rm-ed-map" id="rmMap"></div>
+        <div class="rm-ed-side">
+          <ol class="rm-stops" id="rmStops"></ol>
+          <p class="muted rm-hint" id="rmHint"></p>
+        </div>
+      </div>
+      <div class="rm-ed-foot"><span id="rmTotal" class="muted"></span>
+        <button type="button" id="rmUndo">${tr("↶ Undo last stop")}</button>
+        <button type="button" class="primary" id="rmSave">${tr("Save route")}</button></div>
+    </div>`;
+    document.body.append(ov);
+    const $e = q => ov.querySelector(q);
+    const st = { name: route?.name || "", end: route?.end || "🏁", pts: [] };
+    if (route) route.stops.forEach(([name, k], i) => st.pts.push({ ll: route.geo.stops[i], name, line: i ? route.geo.legs[i - 1] : null, km: i ? k - route.stops[i - 1][1] : 0 }));
+    $e("#rmName").value = st.name;
+    const map = L.map($e("#rmMap"), { zoomSnap: 0.5 });
+    baseLayers(map);
+    const layer = L.layerGroup().addTo(map);
+    if (route) map.fitBounds(L.latLngBounds(route.geo.legs.flat()), { padding: [30, 30] });
+    else map.setView(center || [40.2, -3.7], center ? 12 : 6);
+    setTimeout(() => map.invalidateSize(), 50);
+
+    let busy = 0;
+    const total = () => st.pts.reduce((t, p) => t + (p.km || 0), 0);
+    function paint() {
+      layer.clearLayers();
+      st.pts.forEach((p, i) => {
+        if (p.line) { L.polyline(p.line, { color: "#fff", weight: 9, opacity: .9 }).addTo(layer); L.polyline(p.line, { color: p.straight ? "#f47230" : GREEN, weight: 5, dashArray: p.straight ? "6 6" : null }).addTo(layer); }
+        L.marker(p.ll, { draggable: true, icon: L.divIcon({ className: "rm-num", html: `<span>${i === st.pts.length - 1 && i ? st.end : i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }) })
+          .bindTooltip(esc(p.name || "…"), { direction: "top", offset: [0, -12] })
+          .on("dragend", ev => { const ll = ev.target.getLatLng(); moveStop(i, [+ll.lat.toFixed(5), +ll.lng.toFixed(5)]); })
+          .addTo(layer);
+      });
+      let k = 0;
+      $e("#rmStops").innerHTML = st.pts.map((p, i) => { k += p.km || 0; return `<li><input type="text" data-name="${i}" value="${esc(p.name)}" placeholder="${tr("Looking up the name…")}" aria-label="${tr("Stop name")}">
+        <span class="muted">${i ? tr(`${k.toFixed(1)} km`) : tr("start")}${p.straight ? " ⚠" : ""}</span><button type="button" class="link" data-rm="${i}" aria-label="${tr("Remove this stop")}" title="${tr("Remove this stop")}">×</button></li>`; }).join("");
+      $e("#rmTotal").textContent = st.pts.length > 1 ? tr(`${total().toFixed(1)} km in all`) : "";
+      $e("#rmHint").textContent = tr(busy ? "Working out the walking path…" : !st.pts.length ? "Click on the map where your walk starts." : st.pts.length === 1 ? "Now click the next place. Add as many stops as you like." : st.pts.some(p => p.straight) ? "⚠ No walking path was found for a part (or there's no internet), so it's a straight line." : "Click to add more stops. Drag a stop to move it.");
+      $e("#rmSave").disabled = busy > 0 || st.pts.length < 2 || total() < 0.1;
+      $e("#rmUndo").disabled = !st.pts.length;
+      ov.querySelectorAll("[data-end]").forEach(b => b.classList.toggle("on", b.dataset.end === st.end));
+    }
+    // work out leg i (from stop i-1 to stop i) again
+    async function routeLeg(i) {
+      const p = st.pts[i]; if (!p) return;
+      if (i === 0) { p.line = null; p.km = 0; p.straight = false; return; }
+      const ll0 = st.pts[i - 1].ll, ll1 = p.ll;
+      busy++; paint();
+      const r = await pathBetween(ll0, ll1);
+      busy--;
+      if (st.pts[i] === p && st.pts[i - 1].ll === ll0 && p.ll === ll1) Object.assign(p, { line: thin(r.line), km: r.km, straight: !!r.straight });
+      paint();
+    }
+    async function nameStop(p) { if (p.name) return; const n = await placeName(p.ll); if (!p.name) { p.name = n; paint(); } }
+    function addStop(ll) { const p = { ll, name: "" }; st.pts.push(p); paint(); routeLeg(st.pts.length - 1); nameStop(p); }
+    function moveStop(i, ll) { const p = st.pts[i]; p.ll = ll; p.name = ""; paint(); routeLeg(i); routeLeg(i + 1); nameStop(p); }
+    function removeStop(i) { st.pts.splice(i, 1); if (st.pts[0]) { st.pts[0].line = null; st.pts[0].km = 0; st.pts[0].straight = false; } paint(); if (i > 0 && i < st.pts.length) routeLeg(i); }
+
+    map.on("click", ev => addStop([+ev.latlng.lat.toFixed(5), +ev.latlng.lng.toFixed(5)]));
+    const close = () => { map.remove(); ov.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = ev => { if (ev.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    ov.addEventListener("click", ev => {
+      if (ev.target === ov || ev.target.closest("[data-close]")) return close();
+      const e = ev.target.closest("[data-end]"); if (e) { st.end = e.dataset.end; paint(); return; }
+      const rm = ev.target.closest("[data-rm]"); if (rm) removeStop(+rm.dataset.rm);
+    });
+    ov.addEventListener("input", ev => {
+      if (ev.target.id === "rmName") st.name = ev.target.value;
+      if (ev.target.dataset.name != null) st.pts[+ev.target.dataset.name].name = ev.target.value;
+    });
+    $e("#rmUndo").onclick = () => removeStop(st.pts.length - 1);
+    $e("#rmFind").onsubmit = async ev => {
+      ev.preventDefault();
+      const q = $e("#rmQ").value.trim(); if (!q) return;
+      try {
+        const j = await nominatim("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
+        if (!j[0]) return toast(tr("Nothing found with that name"));
+        map.setView([+j[0].lat, +j[0].lon], 13);
+      } catch (err) { toast(tr("The search didn't work. Is there internet?")); }
+    };
+    // a GPX file: its track becomes the path; stops at its named waypoints, or about every 5 km
+    $e("#rmGpxBtn").onclick = () => $e("#rmGpx").click();
+    $e("#rmGpx").onchange = async ev => {
+      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+      try {
+        const x = new DOMParser().parseFromString(await f.text(), "application/xml");
+        const ll = el => [+(+el.getAttribute("lat")).toFixed(5), +(+el.getAttribute("lon")).toFixed(5)];
+        let line = [...x.querySelectorAll("trkpt")].map(ll);
+        if (line.length < 2) line = [...x.querySelectorAll("rtept")].map(ll);
+        line = line.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+        if (line.length < 2) throw new Error(tr("No track found in that file"));
+        const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + dist(line[i - 1], line[i]));
+        const len = cum[cum.length - 1];
+        // where to put the stops: the waypoints (nearest track point), else evenly
+        let cuts = [...x.querySelectorAll("wpt")].map(w => {
+          const p = ll(w); let best = 0, bd = Infinity;
+          line.forEach((q, i) => { const d = dist(p, q); if (d < bd) { bd = d; best = i; } });
+          return bd < 0.5 ? { i: best, name: w.querySelector("name")?.textContent.trim() || "" } : null;
+        }).filter(Boolean);
+        if (!cuts.length) { const n = Math.max(1, Math.min(10, Math.round(len / 5))); for (let j = 1; j < n; j++) cuts.push({ i: cum.findIndex(c => c >= len * j / n), name: "" }); }
+        cuts = cuts.filter(c => c.i > 0 && c.i < line.length - 1).sort((a, b) => a.i - b.i).filter((c, j, a) => !j || c.i !== a[j - 1].i);
+        const idx = [{ i: 0, name: "" }, ...cuts, { i: line.length - 1, name: "" }];
+        st.pts = idx.map((c, j) => j ? { ll: line[c.i], name: c.name, line: thin(line.slice(idx[j - 1].i, c.i + 1)), km: cum[c.i] - cum[idx[j - 1].i] } : { ll: line[0], name: c.name, km: 0 });
+        if (!st.name) { st.name = x.querySelector("trk > name, metadata > name, rte > name")?.textContent.trim().slice(0, 60) || ""; $e("#rmName").value = st.name; }
+        map.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
+        paint();
+        for (const p of st.pts) await nameStop(p);
+      } catch (err) { toast(err.message || tr("That file couldn't be read")); }
+    };
+    $e("#rmSave").onclick = async () => {
+      let k = 0;
+      const stops = st.pts.map((p, i) => [p.name.trim() || tr(i ? "Stop " + (i + 1) : "Start"), +(k += p.km || 0).toFixed(1)]);
+      for (let i = 1; i < stops.length; i++) if (stops[i][1] <= stops[i - 1][1]) stops[i][1] = +(stops[i - 1][1] + 0.1).toFixed(1);
+      const body = { id: route?.id, name: st.name.trim() || `${stops[0][0]} → ${stops[stops.length - 1][0]}`, end: st.end, stops,
+        geo: { stops: st.pts.map(p => p.ll), legs: st.pts.slice(1).map(p => p.line) } };
+      $e("#rmSave").disabled = true;
+      try {
+        const d = await api("POST", "/api/routes", body);
+        const saved = route ? d.customRoutes.find(r => r.id === route.id) : d.customRoutes[d.customRoutes.length - 1];
+        close(); await onSave?.(d, saved);
+      } catch (err) { $e("#rmSave").disabled = false; toast(err.message); }
+    };
+    paint();
+    $e(route ? "#rmName" : "#rmQ").focus();
+  }
+  const startOf = id => load().then(() => GEO[id]?.stops[0] || null);
+  window.ROUTEMAP = { draw, load, editor, startOf, has: id => load().then(() => !!GEO[id]), cut, dist };
+})();
