@@ -28,7 +28,7 @@
       <div id="dyChart" style="position:relative"><div class="tipbox" id="dyTip"></div></div>
       <div class="legend" id="dyLegend"></div>
     </section>
-    <section class="card"><h2 id="dyTotalsTitle">Today's totals</h2><div id="dyTotals" class="goalbars"></div></section>
+    <section class="card"><h2 id="dyTotalsTitle">Today's totals</h2><div id="dyTotals" class="goalbars"></div><div id="dyClose"></div></section>
     <div class="meals" id="dyMeals"></div>
     <div id="dyFill"></div>
     <section class="card">
@@ -164,7 +164,54 @@
       return `<div class="gb"><div class="gb-top"><span>${label}</span><span><strong>${num(v || 0)}</strong>${goal ? ` / ${num(goal)}` : ""} ${unit}</span></div>
         ${goal ? `<div class="bar"><div style="width:${pct}%;background:${over ? "var(--status-serious)" : "var(--series-1)"}"></div></div><div class="muted gb-sub">${left}</div>` : ""}</div>`;
     }).join("");
+    renderClose(t, isToday);
   }
+
+  // "close the day": from 3 pm, if today's protein is short, the grams missing and 1–2 foods that make it up (favourites first)
+  function proteinPicks(gap) {
+    const kcalLeft = Math.max(150, (DATA.settings.kcalGoal || 1800) - (NUTRITION.forDay(DATA.diary, DATA.recipes, day).kcal || 0));
+    const fav = new Set(DATA.favorites || []);
+    const cand = new Map();
+    const put = f => {
+      if (!f || cand.has(f.id) || !(f.protein > 0)) return;
+      const grams = f.portion ? f.portion[1] : 100, protein = f.protein * grams / 100, kcal = (f.kcal || 0) * grams / 100;
+      if (protein < 4) return;   // a portion that barely helps
+      cand.set(f.id, { f, grams, protein, kcal, fav: fav.has(f.id), unit: f.portion ? "portion" : "g", qty: f.portion ? 1 : grams, label: f.portion ? f.portion[0] : `${grams} g` });
+    };
+    (DATA.favorites || []).forEach(id => put(NUTRITION.food(id)));
+    NUTRITION.richIn("protein", 12).forEach(x => put(x.f));
+    // protein per calorie, so the day's calories still fit
+    const list = [...cand.values()].filter(c => c.kcal <= kcalLeft).sort((a, b) => (b.fav - a.fav) || (b.protein / Math.max(b.kcal, 1) - a.protein / Math.max(a.kcal, 1)));
+    // one food or a pair: how much of the gap it closes, then favourites, then fewer calories; one food beats two if it's nearly as good
+    const top = [...list.filter(c => c.fav).slice(0, 10), ...list.filter(c => !c.fav).slice(0, 8)], score = set => {
+      const p = set.reduce((t, c) => t + c.protein, 0), k = set.reduce((t, c) => t + c.kcal, 0);
+      return Math.min(p, gap) / gap * 100 + set.filter(c => c.fav).length * 15 - k / 20 - (set.length - 1) * 8;
+    };
+    let best = null;
+    const tryIt = set => { if (set.reduce((t, c) => t + c.kcal, 0) > kcalLeft) return; const sc = score(set); if (!best || sc > best.sc) best = { sc, set }; };
+    for (let i = 0; i < top.length; i++) {
+      tryIt([top[i]]);
+      for (let j = i + 1; j < top.length; j++) if (top[i].f.short.split(",")[0] !== top[j].f.short.split(",")[0]) tryIt([top[i], top[j]]);
+    }
+    return best ? best.set : [];
+  }
+  let closeFoods = [];
+  function renderClose(t, isToday) {
+    const box = $d("#dyClose"), goal = DATA.settings.proteinGoal, have = t.protein || 0;
+    const gap = goal - have;
+    closeFoods = [];
+    if (!isToday || !goal || gap < 5 || new Date().getHours() < 15 || !(t.kcal > 0)) { box.innerHTML = ""; return; }
+    closeFoods = proteinPicks(gap);
+    if (!closeFoods.length) { box.innerHTML = ""; return; }
+    const sum = closeFoods.reduce((s, c) => s + c.protein, 0);
+    box.innerHTML = `<div class="close-day"><b>Close the day:</b> ${num(gap)} g of protein to go. ${closeFoods.length > 1 ? "These two would add" : "This would add"} about ${num(sum)} g${sum >= gap * 0.95 ? ", enough to reach your goal" : ""}:
+      <ul>${closeFoods.map((c, i) => `<li>${c.fav ? "★ " : ""}<b>${esc(c.f.short.replace(/\s*\(includes[^)]*\)/i, ""))}</b>, ${esc(c.label)}: ${num(c.protein)} g protein, ${num(c.kcal)} kcal <button class="link" data-close-add="${i}">+ Add</button></li>`).join("")}</ul></div>`;
+  }
+  $d("#dyClose").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-close-add]"); if (!b) return;
+    const c = closeFoods[+b.dataset.closeAdd];
+    if (c) openAdd({ kind: "food", ref: c.f.id, preset: { unit: c.unit, qty: c.qty } });
+  });
 
   function renderMeals() {
     const items = DATA.diary.filter(e => e.date === day);
@@ -307,7 +354,7 @@
   const macroLine = n => `<strong>${num(n.kcal || 0)} kcal</strong> · ${num(n.protein || 0)} g protein · ${num(n.carbs || 0)} g carbs · ${num(n.fat || 0)} g fat · ${num(n.fiber || 0)} g fiber`;
 
   // ---------- add / edit a diary line ----------
-  function openAdd({ meal, kind, ref, edit } = {}) {
+  function openAdd({ meal, kind, ref, edit, preset } = {}) {
     const ov = $d("#dyAdd"), sheet = ov.querySelector(".sheet");
     const defMeal = meal || edit?.meal || (() => { const h = new Date().getHours(); return h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 21 ? "dinner" : "snacks"; })();
     sheet.innerHTML = `<div class="chart-head"><h3 style="margin:0">${edit ? "Change amount" : "Add food"}</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
@@ -335,7 +382,7 @@
       choose(pick, edit.kind === "recipe" ? { servings: edit.servings } : { unit, qty: u ? +(edit.grams / u.grams).toFixed(2) : edit.grams });
     } else {
       picker(sheet.querySelector(".ad-pick"), { recipes: true, onPick: p => choose(p) });
-      if (kind === "food" && ref != null) choose({ kind: "food", f: NUTRITION.food(ref) });
+      if (kind === "food" && ref != null) choose({ kind: "food", f: NUTRITION.food(ref) }, preset);
       if (kind === "recipe" && ref != null) choose({ kind: "recipe", r: DATA.recipes.find(r => r.id === ref) });
     }
     sheet.querySelector(".ad-save").onclick = async () => {
