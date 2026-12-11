@@ -16,7 +16,11 @@
         <button id="dyNext" aria-label="Next day">▶</button>
         <button id="dyToday" class="link">Today</button>
       </div>
-      <button class="primary" id="dyAddBtn">+ Add food</button>
+      <div class="row" style="gap:8px;align-items:center">
+        <button id="dyImport" title="Import meals exported from Foodvisor as a CSV file">⇪ Import meals (CSV)…</button>
+        <input type="file" id="dyImportFile" accept=".csv,text/csv" hidden>
+        <button class="primary" id="dyAddBtn">+ Add food</button>
+      </div>
     </div>
     <section class="card"><h2 id="dyTotalsTitle">Today's totals</h2><div id="dyTotals" class="goalbars"></div></section>
     <div class="meals" id="dyMeals"></div>
@@ -34,14 +38,16 @@
       <table><thead><tr><th>Recipe</th><th class="num">Servings</th><th class="num">kcal / serving</th><th class="num">Protein</th><th class="num">Fiber</th><th></th></tr></thead><tbody id="rcRows"></tbody></table>
     </section>
     <div id="dyAdd" class="overlay"><div class="sheet" role="dialog" aria-modal="true"></div></div>
+    <div id="dyImp" class="overlay"><div class="sheet" role="dialog" aria-modal="true" style="max-width:560px"></div></div>
     <div id="rcEdit" class="overlay"><div class="sheet" role="dialog" aria-modal="true"></div></div>`;
   const $d = s => root.querySelector(s);
 
   const itemName = e => {
+    if (e.kind === "meal") return e.name || "Imported meal";
     if (e.kind === "recipe") return DATA.recipes.find(r => r.id === e.ref)?.name || e.name || "Deleted recipe";
     return NUTRITION.food(e.ref)?.short || e.name || "Unknown food";
   };
-  const amountText = e => e.kind === "recipe" ? `${num(e.servings)} serving${e.servings == 1 ? "" : "s"}` : (e.label || `${num(e.grams)} g`);
+  const amountText = e => e.kind === "meal" ? `${e.grams ? num(e.grams) + " g · " : ""}imported from ${e.source === "foodvisor" ? "Foodvisor" : "a file"}` : e.kind === "recipe" ? `${num(e.servings)} serving${e.servings == 1 ? "" : "s"}` : (e.label || `${num(e.grams)} g`);
 
   // ---------- daily view ----------
   function renderTotals() {
@@ -74,7 +80,7 @@
           const n = NUTRITION.forDiary(e, DATA.recipes);
           return `<tr data-id="${e.id}"><td><div class="fname"><b>${esc(itemName(e))}</b><span class="muted">${esc(amountText(e))}${e.kind === "recipe" ? " · recipe" : ""}</span></div></td>
             <td class="num">${num(n.kcal || 0)} kcal</td><td class="num muted">${num(n.protein || 0)} g protein</td>
-            <td style="white-space:nowrap;text-align:right"><button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del" aria-label="Remove">✕</button></td></tr>`;
+            <td style="white-space:nowrap;text-align:right">${e.kind === "meal" ? "" : `<button class="link" data-act="edit">Edit</button>`}<button class="link danger" data-act="del" aria-label="Remove">✕</button></td></tr>`;
         }).join("")}</table>
         <button class="link" data-addmeal="${key}">+ Add to ${label.toLowerCase()}</button></section>`;
     }).join("");
@@ -302,6 +308,88 @@
   $d("#dyAddBtn").onclick = () => openAdd();
   $d("#rcNew").onclick = () => openRecipe(null);
   $d("#dyMicro").addEventListener("toggle", renderMicro);
+  // ---------- import meals from a CSV (Foodvisor export: one row per meal, with nutrient totals) ----------
+  function parseCsv(t) {
+    const rows = []; let row = [], f = "", q = false;
+    t = t.replace(/^\uFEFF/, "");
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; }
+      else f += c;
+    }
+    if (f || row.length) { row.push(f.replace(/\r$/, "")); rows.push(row); }
+    return rows.filter(r => r.some(x => x.trim()));
+  }
+  // Foodvisor column -> our nutrient key. Its "Cholesterol (g)" column holds milligrams.
+  const FV = { "Calories": "kcal", "Carbohydrates": "carbs", "Fibers": "fiber", "Proteins": "protein", "Fat": "fat", "Saturated fat": "satfat", "Sugars": "sugar",
+    "Omega 3": "ala", "Omega 6": "omega6", "Cholesterol": "cholesterol", "Calcium": "calcium", "Iron": "iron", "Magnesium": "magnesium", "Potassium": "potassium",
+    "Zinc": "zinc", "Phosphorus": "phosphorus", "Selenium": "selenium", "Sodium": "sodium", "Copper": "copper", "Manganese": "manganese",
+    "Vitamin B12": "vitB12", "Vitamin D": "vitD", "Vitamin B9": "folate", "Vitamin C": "vitC", "Vitamin E": "vitE", "Vitamin K1": "vitK", "Vitamin B6": "vitB6",
+    "Vitamin B1": "thiamin", "Vitamin B2": "riboflavin", "Vitamin B3": "niacin", "Water": "water" };
+  const MEAL_OF = t => /breakfast/i.test(t) ? "breakfast" : /lunch/i.test(t) ? "lunch" : /dinner|supper/i.test(t) ? "dinner" : "snacks";
+  function mealsFromCsv(text) {
+    const rows = parseCsv(text), h = rows[0] || [];
+    const col = name => h.indexOf(name), base = s => s.replace(/\s*\(.*$/, "").trim();
+    const iDate = col("Date"), iMeal = col("Meal type"), iList = col("Food list"), iQty = h.findIndex(x => /^Quantity/.test(x));
+    if (iDate < 0 || iMeal < 0 || !h.some(x => /^Calories/.test(x))) throw new Error("This doesn't look like a Foodvisor meals export (it needs Date, Meal type and Calories columns).");
+    const iRet = h.findIndex(x => /Vitamin A Retinol/.test(x)), iBk = h.findIndex(x => /Vitamin A βk/.test(x));
+    const out = [];
+    for (const r of rows.slice(1)) {
+      const date = (r[iDate] || "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+      const nutr = {};
+      h.forEach((name, i) => {
+        const k = FV[base(name)], v = r[i] === "" || r[i] == null ? null : Number(r[i]);
+        if (!k || v == null || !isFinite(v) || v < 0) return;
+        // drop impossible values (e.g. thousands of times the daily amount in one meal)
+        if (META[k]?.dv && k !== "kcal" && v > META[k].dv * 25) return;
+        nutr[k] = v;
+      });
+      // vitamin A as retinol activity: retinol + beta-carotene / 12
+      const ret = Number(r[iRet]), bk = Number(r[iBk]);
+      if (r[iRet] !== "" && r[iRet] != null || r[iBk] !== "" && r[iBk] != null) nutr.vitA = (isFinite(ret) ? ret : 0) + (isFinite(bk) ? bk / 12 : 0);
+      if (nutr.kcal == null) continue;
+      const name = (r[iList] || "").trim() || "Imported meal", meal = MEAL_OF(r[iMeal] || "");
+      out.push({ date, meal, name, grams: iQty >= 0 && r[iQty] !== "" ? Number(r[iQty]) : null, nutr, source: "foodvisor", importKey: `foodvisor|${date}|${r[iMeal]}|${name}` });
+    }
+    return out;
+  }
+  $d("#dyImport").onclick = () => $d("#dyImportFile").click();
+  $d("#dyImportFile").addEventListener("change", async ev => {
+    const file = ev.target.files[0]; ev.target.value = "";
+    if (!file) return;
+    const dlg = $d("#dyImp"), sheet = dlg.querySelector(".sheet");
+    let meals;
+    try { meals = mealsFromCsv(await file.text()); } catch (err) { return toast(err.message, 6000); }
+    if (!meals.length) return toast("No meals found in that file.");
+    const have = new Set(DATA.diary.map(e => e.importKey).filter(Boolean));
+    const fresh = meals.filter(m => !have.has(m.importKey));
+    const dates = meals.map(m => m.date).sort(), days = new Set(fresh.map(m => m.date));
+    const clash = [...days].filter(d => DATA.diary.some(e => e.date === d && e.kind !== "meal")).length;
+    sheet.innerHTML = `<div class="chart-head"><h3 style="margin:0">Import meals</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
+      <p><b>${meals.length} meals</b> from ${fmtDate(dates[0])} to ${fmtDate(dates[dates.length - 1])}.</p>
+      <ul style="padding-left:20px;margin:0 0 10px">
+        <li>${fresh.length ? `<b>${fresh.length}</b> new meal${fresh.length > 1 ? "s" : ""} on ${days.size} day${days.size > 1 ? "s" : ""} will be added to your food diary.` : "All of them are already in your diary."}</li>
+        ${meals.length - fresh.length ? `<li>${meals.length - fresh.length} already imported before: skipped.</li>` : ""}
+        ${clash ? `<li>⚠️ On ${clash} of those days you also logged food here. If it's the same food, that day will count it twice.</li>` : ""}
+      </ul>
+      <p class="muted">Each meal comes in with its totals (calories, protein, fiber, vitamins and minerals) and the list of foods as its name. Empty values in the file stay unknown, not zero.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button data-close>Cancel</button><button class="primary" id="dyImpGo" ${fresh.length ? "" : "disabled"}>Import ${fresh.length || ""} meals</button></div>`;
+    dlg.classList.add("show");
+    sheet.querySelector("#dyImpGo").onclick = async () => {
+      try {
+        await refresh(await api("POST", "/api/diary/import", { meals: fresh }));
+        dlg.classList.remove("show");
+        day = [...days].sort().pop(); render();
+        toast(`${fresh.length} meals imported`);
+      } catch (err) { toast(err.message, 6000); }
+    };
+  });
+  $d("#dyImp").addEventListener("click", ev => { if (ev.target.id === "dyImp" || ev.target.closest("[data-close]")) $d("#dyImp").classList.remove("show"); });
+
   $d("#dyMeals").addEventListener("click", async ev => {
     const m = ev.target.dataset.addmeal; if (m) return openAdd({ meal: m });
     const act = ev.target.dataset.act; if (!act) return;

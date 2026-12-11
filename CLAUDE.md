@@ -20,7 +20,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 | Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
 | Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
 | Activity: steps, walking, water | `activity.js` |
-| Food diary: meals, goals, weekly vegetarian check, recipes | `diary.js` |
+| Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them) | `diary.js` |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
 | Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, Excel export | `index.html`, `main.js`, `xlsx.js` |
 | Read weight from a scale photo (Claude) | `scale-reader.js` |
