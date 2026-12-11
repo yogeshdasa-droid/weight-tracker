@@ -20,6 +20,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 | Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
 | Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice; speaks sentence by sentence while the answer streams | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
 | Activity: steps, walking, water; import steps from a Samsung Health export folder (`pedometer_day_summary` CSV, highest count per day, also height) | `activity.js`, `main.js` (`/api/activity/import`) |
+| Activity → Treadmill: sessions (`treadmill` list), log by hand or from a display photo (`readTreadmill`, Claude), live mode with an animated walker, timer and goal ring, virtual route along the Caminos de Santiago (`ROUTES`), streak, weekly km; treadmill steps are not added to daily steps (the phone may count them). Goals `treadmillGoalMin`, `treadmillWeekKm` | `treadmill.js`, `main.js` (`/api/treadmill`), `scale-reader.js` |
 | Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
 | Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
 | Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, automatic weekly backup to a chosen folder (keeps the newest 6; `autoBackup()` checks 60 s after start and every 6 h), Excel export | `index.html`, `main.js`, `xlsx.js` |
@@ -74,6 +75,9 @@ GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its
 Plan (estimated 2026-12-11, about 4–5 h in total): session 1 does items 3–5 (~30 min, ~45 min, ~1 h) and publishes a release; session 2 does items 6 (~1 h) and 7 (1–2 h, the trickiest: split sentences while streaming, keep order, make Stop work, for both the local AI and Claude).
 
 ## Other ideas
+
+- The user is buying a **MERACH T12** walking treadmill (Bluetooth, MERACH app). If it speaks FTMS (Bluetooth Fitness Machine Service, Treadmill Data 0x2ACD), live mode could read speed and distance from it with Web Bluetooth; not confirmed yet, test when the user has it.
+- The user's Windows has animation effects off (prefers-reduced-motion). Animations follow it unless Settings → Animations (`animationsOn`) is ticked.
 
 - Read scale photos with a local vision model (free), as an option next to Claude.
 - The coach chat has only been tested with a fake Claude server and with Ollama (`qwen3.5:4b`), not with the real Claude API.

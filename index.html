@@ -143,6 +143,59 @@
   .nlegend { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12.5px; }
   .dvbar { display: inline-block; width: 60px; height: 6px; background: var(--grid); border-radius: 3px; vertical-align: middle; margin-left: 6px; overflow: hidden; }
   .dvbar > i { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
+  /* treadmill (Activity tab) */
+  .tm-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0 6px; }
+  .tm-tile { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .tm-tile .k { color: var(--text-secondary); font-size: 13px; } .tm-tile .s { color: var(--text-secondary); font-size: 12.5px; }
+  .tm-tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; } .tm-tile .v small { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+  .tm-big { font-size: 34px; width: 64px; text-align: center; }
+  .tm-flame { animation: tmFlame 1.4s ease-in-out infinite; display: inline-block; transform-origin: 50% 90%; }
+  @keyframes tmFlame { 0%,100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.12) rotate(3deg); } }
+  .tm-ring-fill { transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1), stroke .4s; }
+  .tm-route { margin-top: 10px; border-radius: 12px; padding: 10px 12px 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--goal) 7%, transparent), transparent); border: 1px solid var(--border); }
+  .tm-route-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+  .tm-pulse { animation: tmPulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes tmPulse { 0% { transform: scale(.8); opacity: .5; } 100% { transform: scale(2.1); opacity: 0; } }
+  .tm-done { stroke-dasharray: 4000; stroke-dashoffset: 4000; animation: tmDraw 1.6s ease-out forwards; }
+  @keyframes tmDraw { to { stroke-dashoffset: 0; } }
+  .tm-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .tm-badge { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--status-warning) 22%, transparent); }
+  .tm-bar { transform-box: fill-box; transform-origin: bottom; animation: tmGrow .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes tmGrow { from { transform: scaleY(0); } }
+  .tm-live { max-width: 900px; }
+  .tm-live-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: center; margin-top: 8px; }
+  @media (max-width: 760px) { .tm-live-grid { grid-template-columns: 1fr; } }
+  .tm-stage { border-radius: 14px; padding: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--series-1) 10%, transparent), transparent 70%); }
+  .tm-scene { width: 100%; height: auto; display: block; }
+  .tm-scene { --belt: 1s; --stride: 1.1s; --lean: 2deg; }
+  .tm-person { transform: rotate(var(--lean)); transition: transform .6s; }
+  .tm-scene.go .tm-person { animation: tmBob calc(var(--stride) / 2) ease-in-out infinite; }
+  @keyframes tmBob { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+  .tm-limb { transform-origin: 0 0; }
+  .tm-scene.go .tm-leg.tm-front, .tm-scene.go .tm-arm.tm-back { animation: tmSwingA var(--stride) ease-in-out infinite; }
+  .tm-scene.go .tm-leg.tm-back, .tm-scene.go .tm-arm.tm-front { animation: tmSwingB var(--stride) ease-in-out infinite; }
+  @keyframes tmSwingA { 0%,100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+  @keyframes tmSwingB { 0%,100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+  .tm-scene.go .tm-belt { animation: tmBelt var(--belt) linear infinite; }
+  @keyframes tmBelt { to { stroke-dashoffset: 24; } }
+  .tm-scene.go .tm-screen { animation: tmBlink 1.2s steps(2) infinite; }
+  @keyframes tmBlink { 50% { opacity: .55; } }
+  .tm-ctrls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  .tm-ctrl { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 99px; padding: 4px 6px 4px 14px; background: var(--surface-1); }
+  .tm-ctrl .k { color: var(--text-secondary); font-size: 12.5px; } .tm-ctrl b { font-size: 22px; min-width: 2.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  .tm-ctrl button { width: 34px; height: 34px; border-radius: 50%; font-size: 18px; padding: 0; }
+  .tm-panel { text-align: center; }
+  .tm-ringbox { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+  .tm-ringtxt { position: absolute; inset: 0; display: grid; place-content: center; }
+  .tm-ringtxt > div:first-child { font-size: 42px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .tm-nums { display: flex; justify-content: center; gap: 28px; margin-top: 10px; }
+  .tm-nums b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; } .tm-nums span { color: var(--text-secondary); font-size: 12.5px; }
+  .tm-next { margin-top: 8px; font-size: 13px; min-height: 1.2em; }
+  .tm-go { min-width: 120px; font-size: 16px; padding: 10px 18px; }
+  .tm-motion { display: flex; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; background: color-mix(in srgb, var(--status-warning) 14%, transparent); border-left: 3px solid var(--status-warning); }
+  .tm-motion > span { font-size: 20px; }
+  .tm-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+  @media (prefers-reduced-motion: reduce) { :root:not(.motion-on) :is(.tm-scene *, .tm-flame, .tm-pulse, .tm-done, .tm-bar) { animation: none !important; } :root:not(.motion-on) .tm-done { stroke-dashoffset: 0; } }
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; z-index: 20; overflow: auto; padding: 30px 12px; }
   .overlay.show { display: flex; }
   .sheet { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; max-width: 760px; width: 100%; padding: 20px; }
@@ -365,6 +418,8 @@
         <div class="row">
           <label>Steps <input type="number" name="stepGoal" step="500"></label>
           <label>Water (glasses) <input type="number" name="waterGoal" step="1"></label>
+          <label>Treadmill session (min) <input type="number" name="treadmillGoalMin" step="5" min="5"></label>
+          <label>Treadmill per week (km) <input type="number" name="treadmillWeekKm" step="1" min="1"></label>
           <label>Calories (kcal) <input type="number" name="kcalGoal" step="50"></label>
           <label>Protein (g) <input type="number" name="proteinGoal" step="5"></label>
           <label>Fiber (g) <input type="number" name="fiberGoal" step="1"></label>
@@ -375,6 +430,11 @@
         <h2>Scale photos folder</h2>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
         <p class="hint">"Check folder for new photos" on the Weight tab looks here.</p>
+      </section>
+      <section class="card">
+        <h2>Animations</h2>
+        <label class="check"><input type="checkbox" name="animationsOn"> Show animations even if Windows has animation effects turned off</label>
+        <p class="hint">The treadmill walker, confetti and moving charts. Windows' own switch is in Settings → Accessibility → Visual effects → Animation effects.</p>
       </section>
       <section class="card">
         <h2>Reminders</h2>
@@ -512,6 +572,7 @@ async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
   window.NUTRITION?.setMyFoods(DATA.myFoods);
   window.NUTRITION?.setMatches(DATA.foodMatches);
+  document.documentElement.classList.toggle("motion-on", !!DATA.settings.animationsOn);
   renderStats(); renderChart(); renderTable(); renderMeasures(); renderProgress(); renderSettings();
   window.renderActivity?.();
   window.renderDiary?.();
@@ -1132,6 +1193,7 @@ async function excelSheets() {
   return [
     { name: "Weigh-ins", rows: [["Date", "Time", "Weight (kg)", "Note", "Photo"], ...D.entries.map(e => [e.date, e.time || "", e.weight, e.note || "", e.photo ? "yes" : ""])] },
     { name: "Activity", rows: [["Date", "Steps", "Walking (min)", "Water (glasses)", "Note"], ...D.activity.map(a => [a.date, a.steps, a.walkMin, a.water, a.note || ""])] },
+    { name: "Treadmill", rows: [["Date", "Start", "Minutes", "Distance (km)", "Avg speed (km/h)", "Incline", "kcal", "Steps", "Heart rate", "How", "Note"], ...(D.treadmill || []).map(t => [t.date, t.time || "", t.minutes, t.km, t.speed, t.incline, t.kcal, t.steps, t.hr, t.source || "", t.note || ""])] },
     { name: "Measurements", rows: [["Date", "Waist (cm)", "Hips (cm)", "Chest (cm)", "Note"], ...D.measures.map(m => [m.date, m.waist, m.hips, m.chest, m.note || ""])] },
     { name: "Food diary", rows: [["Date", "Meal", "Food", "Amount", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"], ...diaryRows] },
     { name: "Daily nutrition", rows: [["Date", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", ...micro.map(k => `${NUTRITION.META[k].label} (${NUTRITION.META[k].unit})`)], ...dayRows] },
@@ -1403,6 +1465,7 @@ window.addEventListener("DOMContentLoaded", () => showTab(localStorage.getItem("
 </script>
 <script src="nutrition.js"></script>
 <script src="activity.js" defer></script>
+<script src="treadmill.js" defer></script>
 <script src="foods.js" defer></script>
 <script src="diary.js" defer></script>
 <script src="coach-ui.js" defer></script>

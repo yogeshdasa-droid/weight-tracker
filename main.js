@@ -41,6 +41,8 @@ const DEFAULT = {
     weeklyReminder: true,
     mealReminder: true,
     mealReminderTime: "20:00",
+    treadmillGoalMin: 30,
+    treadmillWeekKm: 15,
     autoBackup: false,
     backupFolder: "",
     lastAutoBackup: "",
@@ -54,13 +56,14 @@ const DEFAULT = {
   myFoods: [],
   ignored: [],
   progress: [], // body progress photos: { id, date, pose, photo }
+  treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
-const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal"];
+const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder"];
+const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "activity.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
+const APP_FILES = new Set(["index.html", "activity.js", "treadmill.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js"]);
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
@@ -87,6 +90,7 @@ function sortAll(d) {
   d.activity.sort((a, b) => (a.date < b.date ? -1 : 1));
   d.measures.sort((a, b) => (a.date < b.date ? -1 : 1));
   d.diary.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  d.treadmill.sort((a, b) => ((a.date + (a.time || "")) < (b.date + (b.time || "")) ? -1 : 1));
   d.progress.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
@@ -159,6 +163,24 @@ function cleanMeal(b) {
     importKey: String(b.importKey || "").slice(0, 600),
     nutr,
   };
+}
+// a treadmill session; minutes and km are needed, the rest is what the display showed
+function cleanTreadmill(b, old = {}) {
+  const t = { ...old };
+  if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); t.date = b.date; }
+  if ("time" in b) t.time = /^\d\d:\d\d$/.test(b.time || "") ? b.time : "";
+  if ("minutes" in b) t.minutes = num(b.minutes, 0.5, 600, "minutes", 1);
+  if ("km" in b) t.km = num(b.km, 0.01, 100, "distance", 2);
+  if ("speed" in b) t.speed = num(b.speed, 0.5, 25, "speed", 1);
+  if ("incline" in b) t.incline = num(b.incline, 0, 20, "incline", 1);
+  if ("kcal" in b) t.kcal = num(b.kcal, 0, 5000, "calories", 0);
+  if ("steps" in b) t.steps = num(b.steps, 0, 100000, "steps", 0);
+  if ("hr" in b) t.hr = num(b.hr, 30, 230, "heart rate", 0);
+  if ("note" in b) t.note = String(b.note || "").slice(0, 300);
+  if ("source" in b) t.source = ["live", "photo", "manual"].includes(b.source) ? b.source : "manual";
+  if (!t.minutes || !t.km) throw new Error("enter the minutes and the distance");
+  if (t.speed == null) t.speed = Math.round(t.km / (t.minutes / 60) * 10) / 10;
+  return t;
 }
 function cleanRecipe(b, old = {}) {
   const r = { ...old };
@@ -296,6 +318,19 @@ async function handle(req) {
     } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
       d.activity = d.activity.filter((x) => x.date !== last);
 
+    // treadmill sessions
+    } else if (m === "POST" && p === "/api/treadmill") {
+      const t = cleanTreadmill(b);
+      t.id = id();
+      if (b.photoData) t.photo = savePhoto(b.photoData, t.date, "tm_");
+      d.treadmill.push(t);
+    } else if (m === "PUT" && p.startsWith("/api/treadmill/")) {
+      const t = find(d.treadmill);
+      Object.assign(t, cleanTreadmill(b, t));
+    } else if (m === "DELETE" && p.startsWith("/api/treadmill/")) {
+      for (const t of d.treadmill.filter((x) => x.id === last)) if (t.photo) fs.rmSync(path.join(PHOTO_DIR, path.basename(t.photo)), { force: true });
+      d.treadmill = d.treadmill.filter((x) => x.id !== last);
+
     // body measurements: one record per day
     } else if (m === "PUT" && p.startsWith("/api/measures/")) {
       if (!isDate(last)) throw new Error("date is not valid");
@@ -432,9 +467,12 @@ ipcMain.handle("check-updates", async () => {
 });
 ipcMain.handle("install-update", () => { quitting = true; autoUpdater.quitAndInstall(); });
 ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
+// Windows' own "Animation effects" switch (Settings → Accessibility → Visual effects)
+ipcMain.handle("open-motion-settings", () => shell.openExternal("ms-settings:easeofaccess-visualeffects"));
 
 // ---------- scale photo reading (Claude) ----------
 ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
+ipcMain.handle("read-treadmill", (_e, dataUrl) => scale.readTreadmill(dataUrl));
 ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req, load().settings));
 ipcMain.handle("local-models", (_e, url) => coach.localModels(url));
 ipcMain.handle("off-search", (_e, q) => off.search(q));
