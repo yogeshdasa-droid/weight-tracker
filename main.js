@@ -528,6 +528,18 @@ ipcMain.handle("check-updates", async () => {
 });
 ipcMain.handle("install-update", () => { quitting = true; autoUpdater.quitAndInstall(); });
 ipcMain.handle("open-data-folder", () => shell.openPath(DATA_DIR));
+// share a route: save it as a GPX file where the user picks, then show it in its folder (to drag into WhatsApp or an email)
+ipcMain.handle("save-gpx", async (_e, req) => {
+  const name = String(req.name || "route").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) || "route";
+  const r = await dialog.showSaveDialog(win, {
+    title: req.title || "Share the route", defaultPath: path.join(app.getPath("downloads"), name + ".gpx"),
+    filters: [{ name: "GPX", extensions: ["gpx"] }],
+  });
+  if (r.canceled || !r.filePath) return { ok: false };
+  fs.writeFileSync(r.filePath, String(req.gpx || "").slice(0, 20e6), "utf8");
+  shell.showItemInFolder(r.filePath);
+  return { ok: true, file: r.filePath };
+});
 // Windows' own "Animation effects" switch (Settings → Accessibility → Visual effects)
 ipcMain.handle("open-motion-settings", () => shell.openExternal("ms-settings:easeofaccess-visualeffects"));
 

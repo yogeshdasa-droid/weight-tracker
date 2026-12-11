@@ -333,10 +333,14 @@
           line.forEach((q, i) => { const d = dist(p, q); if (d < bd) { bd = d; best = i; } });
           return bd < 0.5 ? { i: best, name: w.querySelector("name")?.textContent.trim() || "" } : null;
         }).filter(Boolean);
+        const named = i => cuts.find(c => c.i === i)?.name || "";
+        const startName = named(0), endName = named(line.length - 1);
+        const type = x.querySelector("trk > type")?.textContent.trim();
+        if (type && type.length <= 8 && !/[a-z]/i.test(type)) st.end = type;
         const loop = dist(line[0], line[line.length - 1]) < 0.3;   // a circular walk: stops on the way, or start and end are the same place
         if (!cuts.length) { const n = Math.max(len > 2 && loop ? 3 : 1, Math.min(10, Math.round(len / 5))); for (let j = 1; j < n; j++) cuts.push({ i: cum.findIndex(c => c >= len * j / n), name: "" }); }
         cuts = cuts.filter(c => c.i > 0 && c.i < line.length - 1).sort((a, b) => a.i - b.i).filter((c, j, a) => !j || c.i !== a[j - 1].i);
-        const idx = [{ i: 0, name: "" }, ...cuts, { i: line.length - 1, name: "" }];
+        const idx = [{ i: 0, name: startName }, ...cuts, { i: line.length - 1, name: endName }];
         st.pts = idx.map((c, j) => j ? { ll: line[c.i], name: c.name, line: thin(line.slice(idx[j - 1].i, c.i + 1)), km: cum[c.i] - cum[idx[j - 1].i], gpx: true } : { ll: line[0], name: c.name, km: 0, gpx: true });
         if (!st.name) { st.name = gpxName(x); $e("#rmName").value = st.name; }
         map.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
@@ -360,6 +364,20 @@
     paint();
     $e(route ? "#rmName" : "#rmQ").focus();
   }
+  // a route as a GPX file: the track, a waypoint for each stop (so the stops come back when it's imported), the finish icon as its type
+  function toGpx(route) {
+    const x = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const geo = route.geo || GEO[route.id], { P } = pathOf(route, geo);
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Weight Tracker" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>${x(route.name)}</name></metadata>
+${route.stops.map(([n], i) => `  <wpt lat="${geo.stops[i][0]}" lon="${geo.stops[i][1]}"><name>${x(n)}</name></wpt>`).join("\n")}
+  <trk><name>${x(route.name)}</name><type>${x(route.end || "")}</type><trkseg>
+${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
+  </trkseg></trk>
+</gpx>
+`;
+  }
   const startOf = id => load().then(() => GEO[id]?.stops[0] || null);
-  window.ROUTEMAP = { draw, load, editor, startOf, has: id => load().then(() => !!GEO[id]), cut, dist };
+  window.ROUTEMAP = { draw, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
 })();
