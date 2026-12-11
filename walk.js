@@ -24,5 +24,7 @@ window.FOOD_ON = false;
     return [...by.values()].sort((x, y) => (x.date < y.date ? -1 : 1));
   }
   const stepsToKm = (steps, D) => steps * strideM(D) / 1000;
-  window.WALK = { strideM, sessionSteps, activity, stepsToKm };
+  // steps in some minutes of ordinary walking (about 4.8 km/h)
+  const minutesToSteps = (min, D) => Math.round(min * 4800 / 60 / strideM(D));
+  window.WALK = { strideM, sessionSteps, activity, stepsToKm, minutesToSteps };
 })();

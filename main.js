@@ -537,8 +537,12 @@ ipcMain.handle("save-gpx", async (_e, req) => {
   });
   if (r.canceled || !r.filePath) return { ok: false };
   fs.writeFileSync(r.filePath, String(req.gpx || "").slice(0, 20e6), "utf8");
-  shell.showItemInFolder(r.filePath);
-  return { ok: true, file: r.filePath };
+  // also put the file itself on the clipboard (as Explorer's Copy does), so Ctrl+V pastes it into WhatsApp or an email
+  const copied = await new Promise((res) => require("child_process").execFile("powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -LiteralPath $env:WT_GPX"],
+    { env: { ...process.env, WT_GPX: r.filePath }, windowsHide: true, timeout: 15000 }, (err) => res(!err)));
+  if (!copied) shell.showItemInFolder(r.filePath);
+  return { ok: true, file: r.filePath, copied };
 });
 // Windows' own "Animation effects" switch (Settings → Accessibility → Visual effects)
 ipcMain.handle("open-motion-settings", () => shell.openExternal("ms-settings:easeofaccess-visualeffects"));
