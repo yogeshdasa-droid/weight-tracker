@@ -73,6 +73,19 @@
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .seg button { border: none; border-radius: 0; padding: 5px 12px; }
   .seg button.on { background: var(--accent); color: #fff; }
+  .qa { position: relative; }
+  .qa-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; min-width: 230px; display: grid; }
+  .qa-menu[hidden] { display: none; }
+  .qa-menu button { border: none; background: none; text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
+  .qa-menu button:hover, .qa-menu button:focus-visible { background: var(--bg); }
+  .subtabs { display: flex; width: max-content; margin: 0 0 14px; }
+  .subtabs button { padding: 7px 16px; }
+  details.fold > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary h2 { margin: 0; }
+  details.fold > summary::before { content: "▸"; color: var(--text-secondary); transition: transform .15s; display: inline-block; }
+  details.fold[open] > summary::before { transform: rotate(90deg); }
+  details.fold > summary:hover h2 { color: var(--accent); }
   .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   #chart, #wsChart { position: relative; }
   #chart svg { display: block; width: 100%; height: 320px; }
@@ -228,6 +241,7 @@
   .ach-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; } .ach-txt > span:not(.bar) { color: var(--text-secondary); }
   .ach-txt .bar { display: block; height: 6px; margin-top: 4px; } .ach-txt .bar > span { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }
   .ach-date { font-size: 11.5px; }
+  .ach-go { font-weight: 600; white-space: nowrap; color: var(--accent); }
   .ach-ladders .lad { padding: 10px 0; border-top: 1px solid var(--border); } .ach-ladders .lad:first-of-type { border-top: none; }
   .lad-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; } .lad-ico { font-size: 20px; }
   .lad-row { display: flex; align-items: center; overflow-x: auto; padding: 4px 2px; }
@@ -283,6 +297,10 @@
   .ncols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 24px; }
   .goalbars { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
   .gb-top { display: flex; justify-content: space-between; font-size: 14px; gap: 8px; }
+  .stat-link { cursor: pointer; transition: border-color .15s, transform .15s; } .stat-link:hover { border-color: var(--series-1); transform: translateY(-1px); }
+  .link-like { color: var(--accent); font-weight: 600; }
+  .card.flash { animation: cardFlash 1.4s ease-out; } @keyframes cardFlash { 0%, 40% { box-shadow: 0 0 0 3px var(--series-1); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  body.panning, body.panning * { cursor: grabbing !important; user-select: none; }
   .gb-sub { margin-top: 4px; font-size: 12px; }
   .close-day { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--series-1) 10%, transparent); border-left: 3px solid var(--series-1); font-size: 13.5px; }
   .close-day ul { margin: 6px 0 0; padding-left: 18px; } .close-day li { margin: 2px 0; }
@@ -326,16 +344,27 @@
     <div class="top-row">
       <h1>Weight Tracker</h1>
       <div class="top-actions">
+        <div class="qa">
+          <button class="primary" id="qaBtn" aria-haspopup="true" aria-expanded="false">＋ Add</button>
+          <div class="qa-menu" id="qaMenu" role="menu" hidden>
+            <button role="menuitem" data-add="weight">⚖️ Weigh-in</button>
+            <button role="menuitem" data-add="meal">🥗 Food</button>
+            <button role="menuitem" data-add="steps">👟 Steps, walking or water</button>
+            <button role="menuitem" data-add="treadmill">🏃 Treadmill session</button>
+            <button role="menuitem" data-add="measure">📏 Body measurement</button>
+            <button role="menuitem" data-add="photo">🪞 Progress photo</button>
+          </div>
+        </div>
         <button id="reportBtn" title="Make a PDF progress report for your coach">📄 Coach report</button>
         <button id="updBtn" title="Check for a new version">Check for updates</button>
       </div>
     </div>
     <nav class="tabs" id="tabs">
       <button data-tab="weight" class="on">Weight</button>
-      <button data-tab="coach">Coach</button>
+      <button data-tab="body">Body</button>
       <button data-tab="activity">Activity</button>
-      <button data-tab="diary">Food diary</button>
-      <button data-tab="foods">Foods</button>
+      <button data-tab="diary">Food</button>
+      <button data-tab="coach">Coach</button>
       <button data-tab="achievements">🏆 Achievements</button>
       <button data-tab="settings">Settings</button>
     </nav>
@@ -363,7 +392,7 @@
     </div>
     <div id="chart"><div id="tip"></div></div>
     <div class="legend" id="legend"></div>
-    <p class="muted" style="margin:6px 0 0"><strong>Zoom:</strong> drag across the chart or scroll the mouse wheel. Double-click to zoom out. Click a dot with a photo to open it.</p>
+    <p class="muted" style="margin:6px 0 0"><strong>Zoom:</strong> drag across the chart or scroll the mouse wheel; once zoomed in, drag to move left and right (Shift+drag zooms again). Double-click to zoom out. Click a dot with a photo to open it.</p>
   </section>
 
   <section class="card">
@@ -398,14 +427,20 @@
   </section>
 
   <section class="card">
-    <h2>History</h2>
-    <table>
+    <details id="histBox" class="fold">
+    <summary><h2>History</h2><span class="muted" id="histCount"></span></summary>
+    <table style="margin-top:10px">
       <thead><tr><th>Date</th><th>Time</th><th class="num">Weight</th><th class="num">Change</th><th>Photo</th><th>Note</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <div style="text-align:center;margin-top:8px"><button id="moreRows" hidden>Show all</button></div>
+    </details>
   </section>
 
+  </div>
+
+  <!-- ================= BODY ================= -->
+  <div id="tab-body" class="tab" hidden>
   <section class="card">
     <div class="chart-head"><h2 style="margin:0">Body measurements</h2></div>
     <p class="muted" style="margin:0 0 8px">Near your goal, the scale moves slowly but your waist keeps shrinking. Measure every week or two, the same way each time.</p>
@@ -471,6 +506,7 @@
 
   <div id="tab-coach" class="tab" hidden></div>
   <div id="tab-activity" class="tab" hidden></div>
+  <nav class="seg subtabs" id="foodNav" hidden><button data-tab="diary">📒 Diary</button><button data-tab="foods">🥦 Browse foods</button></nav>
   <div id="tab-diary" class="tab" hidden></div>
   <div id="tab-foods" class="tab" hidden></div>
   <div id="tab-achievements" class="tab" hidden></div>
@@ -631,6 +667,17 @@
 let DATA = { settings: {}, entries: [], activity: [], measures: [], diary: [], recipes: [], favorites: [], progress: [] };
 let RANGE = 0;
 let VIEW = null;   // [from, to] in ms while the weight chart is zoomed
+let PAN = null;    // while dragging a zoomed chart sideways: { x, view, msPerPx, full }
+window.addEventListener("mousemove", ev => {
+  if (!PAN) return;
+  const dt = (ev.clientX - PAN.x) * PAN.msPerPx, span = PAN.view[1] - PAN.view[0];
+  let a = PAN.view[0] - dt;
+  a = Math.max(PAN.full[0], Math.min(PAN.full[1] - span, a));
+  PAN.moved = PAN.moved || Math.abs(ev.clientX - PAN.x) > 3;
+  VIEW = [a, a + span];
+  if (!PAN.raf) PAN.raf = requestAnimationFrame(() => { if (PAN) PAN.raf = 0; renderChart(); });
+});
+window.addEventListener("mouseup", () => { if (!PAN) return; const p = PAN; PAN = null; document.body.classList.remove("panning"); if (p.moved) renderChart(); else p.click?.(); });
 let pendingPhoto = null;   // data URL for the add form
 let editId = null;
 let showAllRows = false;
@@ -736,9 +783,20 @@ function renderStats() {
       <div class="bar" title="${fmt(pct, 0)}% of the way"><div style="width:${pct}%"></div></div><div class="s">${fmt(pct, 0)}% of the way there</div></div>
     <div class="stat"><div class="k">Goal forecast</div>${fcHtml}</div>
     <div class="stat"><div class="k">BMI</div>${bmi ? `<div class="v">${fmt(bmi)}</div><div class="s">${bmiCat}</div>` : `<div class="v">–</div><div class="s"><a href="#" data-goto="settings">add your height</a> to see it</div>`}</div>
-    <div class="stat"><div class="k">Waist</div>${lastM ? `<div class="v">${fmt(lastM.waist)} cm</div><div class="s">${M.length > 1 ? `${lastM.waist <= firstM.waist ? "−" : "+"}${fmt(Math.abs(lastM.waist - firstM.waist))} cm since ${fmtDate(firstM.date)}` : "first measurement"}${h ? ` · waist/height ${fmt(lastM.waist / s.heightCm, 2)}` : ""}</div>` : `<div class="v">–</div><div class="s">add a measurement below</div>`}</div>`;
+    <div class="stat stat-link" data-jump="measures" title="Go to body measurements" tabindex="0" role="button"><div class="k">Waist</div>${lastM ? `<div class="v">${fmt(lastM.waist)} cm</div><div class="s">${M.length > 1 ? `${lastM.waist <= firstM.waist ? "−" : "+"}${fmt(Math.abs(lastM.waist - firstM.waist))} cm since ${fmtDate(firstM.date)}` : "first measurement"}${h ? ` · waist/height ${fmt(lastM.waist / s.heightCm, 2)}` : ""}</div>` : `<div class="v">–</div><div class="s"><span class="link-like">+ add a measurement</span></div>`}</div>`;
 }
 document.addEventListener("click", ev => { const g = ev.target.closest("[data-goto]"); if (g) { ev.preventDefault(); showTab(g.dataset.goto); } });
+
+// the Waist tile: open the Body tab at the measurement form
+function gotoMeasures() {
+  const f = $("#msForm");
+  showTab("body");
+  f.scrollIntoView({ block: "center" });
+  setTimeout(() => f.waist.focus({ preventScroll: true }), 400);
+  f.closest(".card").classList.add("flash"); setTimeout(() => f.closest(".card").classList.remove("flash"), 1400);
+}
+document.addEventListener("click", ev => { if (ev.target.closest("[data-jump=measures]")) gotoMeasures(); });
+document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest?.("[data-jump=measures]")) { ev.preventDefault(); gotoMeasures(); } });
 
 /* ---------- weight chart (zoomable SVG) ---------- */
 function renderChart() {
@@ -856,8 +914,23 @@ function renderChart() {
     if (b > full[1]) { a -= b - full[1]; b = full[1]; }
     VIEW = [a, b]; renderChart();
   };
-  hit.addEventListener("mousedown", ev => { if (ev.button === 0) { dragX = toX(ev); ev.preventDefault(); } });
+  hit.style.cursor = VIEW ? "grab" : "crosshair";
+  hit.addEventListener("mousedown", ev => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    // zoomed in: drag moves the chart sideways (Shift+drag still zooms into an area)
+    if (VIEW && !ev.shiftKey) {
+      const r = svg.getBoundingClientRect(), plotPx = (W - m.l - m.r) * r.width / W;
+      const i = nearest(ev), e = E[i];
+      PAN = { x: ev.clientX, view: [t0, t1], msPerPx: (t1 - t0) / plotPx, full: [base[0] - pad, base[1] + pad],
+        click: e?.photo ? () => openPhoto("/photos/" + encodeURIComponent(e.photo), `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`) : null };
+      document.body.classList.add("panning"); hideHover();
+      return;
+    }
+    dragX = toX(ev);
+  });
   hit.addEventListener("mousemove", ev => {
+    if (PAN) return;
     if (dragX != null && Math.abs(toX(ev) - dragX) > 4) {
       hideHover();
       const a = Math.max(m.l, Math.min(dragX, toX(ev))), b = Math.min(W - m.r, Math.max(dragX, toX(ev)));
@@ -934,6 +1007,8 @@ function renderTable() {
   $("#rows").innerHTML = (showAllRows ? rows : rows.slice(0, 15)).join("") || `<tr><td colspan="7" class="muted">No weigh-ins yet.</td></tr>`;
   $("#moreRows").hidden = showAllRows || rows.length <= 15;
   $("#moreRows").textContent = `Show all ${rows.length}`;
+  const last = E[E.length - 1];
+  $("#histCount").textContent = E.length ? `${E.length} weigh-in${E.length === 1 ? "" : "s"} · last ${fmt(last.weight)} kg on ${fmtDate(last.date)}` : "no weigh-ins yet";
 }
 $("#moreRows").addEventListener("click", () => { showAllRows = true; renderTable(); });
 $("#rows").addEventListener("click", async ev => {
@@ -1518,9 +1593,13 @@ window.addEventListener("resize", () => { renderChart(); renderMeasures(); windo
 /* ---------- tabs ---------- */
 function showTab(name) {
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  const top = name === "foods" ? "diary" : name;   // Browse foods lives under the Food tab
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === top));
+  const fn = $("#foodNav"); fn.style.display = top === "diary" ? "" : "none";
+  fn.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   localStorage.setItem("tab", name);
-  if (name === "weight") { renderChart(); renderMeasures(); }
+  if (name === "weight") renderChart();
+  if (name === "body") { renderMeasures(); renderProgress(); }
   if (name === "activity") window.renderActivity?.();
   if (name === "foods") window.initFoods?.();
   if (name === "diary") window.renderDiary?.();
@@ -1529,6 +1608,44 @@ function showTab(name) {
   window.scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
+/* ---------- ＋ Add: one menu for everything you can log ---------- */
+function quickMenu(open) {
+  const m = $("#qaMenu");
+  m.hidden = !open; $("#qaBtn").setAttribute("aria-expanded", open);
+  if (open) {
+    m.querySelector("[data-add=treadmill]").hidden = DATA.settings.treadmillOn === false;
+    m.querySelector("button:not([hidden])").focus();
+  }
+}
+function focusField(el) {
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.focus({ preventScroll: true });
+  const card = el.closest(".card");
+  if (card) { card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); }
+}
+function quickAdd(what) {
+  quickMenu(false);
+  if (what === "weight") { showTab("weight"); focusField($("#addForm").weight); }
+  if (what === "steps") { showTab("activity"); focusField(document.querySelector("#actForm [name=steps]")); }
+  if (what === "measure") gotoMeasures();
+  if (what === "photo") { showTab("body"); $("#ppCard").scrollIntoView({ block: "center" }); $("#ppPick").click(); }
+  if (what === "meal") { showTab("diary"); $("#dyAddBtn")?.click(); }
+  if (what === "treadmill") { showTab("activity"); $("#tmAdd")?.click(); }
+}
+$("#qaBtn").addEventListener("click", ev => { ev.stopPropagation(); quickMenu($("#qaMenu").hidden); });
+$("#qaMenu").addEventListener("click", ev => { const b = ev.target.closest("[data-add]"); if (b) quickAdd(b.dataset.add); });
+document.addEventListener("click", ev => { if (!ev.target.closest(".qa")) quickMenu(false); });
+document.addEventListener("keydown", ev => {
+  if ($("#qaMenu").hidden) return;
+  if (ev.key === "Escape") { quickMenu(false); $("#qaBtn").focus(); }
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    const items = [...$("#qaMenu").querySelectorAll("button:not([hidden])")], i = items.indexOf(document.activeElement);
+    items[(i + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+  }
+});
+$("#foodNav").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
 
 /* ---------- photos: shrink to 1600px JPEG before saving or sending ---------- */
 function shrink(src, max = 1600) {

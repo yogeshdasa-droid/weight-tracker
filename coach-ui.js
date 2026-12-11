@@ -300,7 +300,7 @@
     const M = D.measures.filter(m => m.waist != null);
     if (M.length > 1) { const d = M[M.length - 1].waist - M[0].waist; if (d < 0) add(62, `📏 Your waist is ${f1(-d)} cm smaller than on ${short(M[0].date)}.${S.heightCm && M[M.length - 1].waist / S.heightCm < 0.5 ? " Your waist is now under half your height, a healthy sign ✓" : ""}`); }
     const lastM = D.measures[D.measures.length - 1];
-    if (!lastM || lastM.date < iso(new Date(now - 14 * DAYMS))) add(42, lastM ? `It's been a while since you measured your waist (${short(lastM.date)}). Measure this week to see progress the scale might hide.` : "Measure your waist once (Weight tab, bottom). It shows fat loss even when the scale is stuck.");
+    if (!lastM || lastM.date < iso(new Date(now - 14 * DAYMS))) add(42, lastM ? `It's been a while since you measured your waist (${short(lastM.date)}). Measure this week to see progress the scale might hide.` : "Measure your waist once (Body tab). It shows fat loss even when the scale is stuck.");
     if (!S.heightCm) add(30, `Add your height in Settings to see your BMI.`);
 
     const daily1 = DAILY[Math.floor(now / DAYMS) % DAILY.length];
