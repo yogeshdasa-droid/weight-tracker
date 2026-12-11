@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.12.0** (2026-12-11)
+**Current version: 1.12.1** (2026-12-11)
 
 ## Rules
 
@@ -15,16 +15,17 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 
 | Tab / part | Files |
 |---|---|
-| Top bar: update button, 📄 Coach report (PDF, with the food chart and nutrients to work on) | `index.html`, `main.js`, `report.html`, `report.js` |
-| Weight: chart with zoom, 7-day average (orange), goal forecast, BMI, waist, measurements, scale photos, body progress photos (compare two dates) | `index.html` |
+| Top bar: ＋ Add menu (`quickAdd`: weigh-in, food, steps, treadmill, measurement, photo; jumps to the form), update button, 📄 Coach report (PDF, with the food chart and nutrients to work on) | `index.html`, `main.js`, `report.html`, `report.js` |
+| Weight: chart with zoom (drag or wheel; once zoomed, drag pans: `PAN`, Shift+drag zooms again), 7-day average (orange), goal forecast, BMI, waist tile (jumps to the Body tab's measurement form: `data-jump`, not `data-goto`, which only switches tabs), scale photos; History is a `details.fold`, closed by default | `index.html` |
+| Body tab: measurements and progress photos (compare two dates) | `index.html` |
 | Coach: animated face, free "Today" tips, weekly summary (Mon–Sun), chat (local AI by default, or Claude) | `coach-ui.js`, `coach.js` |
 | Coach voice: Kokoro (kokoro-js, fp16, in a utility process; model downloads once to `voice-model/`) or the Windows voice; speaks sentence by sentence while the answer streams | `voice-worker.js`, `main.js`, `index.html` (`VOICE`) |
 | Activity: steps, walking, water; import steps from a Samsung Health export folder (`pedometer_day_summary` CSV, highest count per day, also height) | `activity.js`, `main.js` (`/api/activity/import`) |
 | Activity → Treadmill: sessions (`treadmill` list), log by hand or from a display photo (`readTreadmill`, Claude), live mode with an animated walker, timer and goal ring, virtual routes (`ROUTES`: near Lanjarón, where the user lives, and the Caminos de Santiago); each session stores its `route`, so every route keeps its own progress; the route chosen now is `settings.tmRoute`, picked by clicking the route name; streak, weekly km; treadmill steps are not added to daily steps (the phone may count them). Goals `treadmillGoalMin`, `treadmillWeekKm` | `treadmill.js`, `main.js` (`/api/treadmill`), `scale-reader.js` |
 | Activity → 🗺️ Your route (own card): moves with treadmill km or with all daily steps (`settings.routeSource`; steps × stride from height, `walk.js`); with steps, each day counts on the route chosen then (`routeLog`, `POST /api/route`). Settings → Walking: `treadmillOn` (hide the Treadmill card) and `treadmillSteps` (add treadmill steps to daily steps, for someone with no phone step counter; `WALK.activity(D)` merges them everywhere steps are shown: Activity, coach, report, achievements; stored activity is untouched) | `treadmill.js`, `walk.js`, `activity.js` |
-| 🏆 Achievements tab: badges (weight, body, activity, treadmill, food, habits, one per route) plus secret ones (`cat: "Secret"`, shown as 🔒 ??? until earned: two treadmill walks in a day, after midnight, before 7, exactly 7,777 steps, palindrome steps, whole-kilo weigh-in, Christmas walk, 1 January weigh-in, comeback after 2+ weeks) and milestone ladders (`LADDERS`: total steps 10K→5M, km walked, treadmill km and sessions, weigh-ins, food days) with tiers and points/levels; the page works out what's earned (`DEFS` in `achievements.js`, checked after every `refresh`), the server stores `achievements: [{ id, date }]`; a game-style pop-up with a chime (`achievementSound`). On the first check with existing data it shows one summary pop-up instead of dozens | `achievements.js`, `main.js` (`/api/achievements`) |
-| Food diary: meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
-| Foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
+| 🏆 Achievements tab: badges (weight, body, activity, treadmill, food, habits, one per route) plus secret ones (`cat: "Secret"`, shown as 🔒 ??? until earned: two treadmill walks in a day, after midnight, before 7, exactly 7,777 steps, palindrome steps, whole-kilo weigh-in, Christmas walk, 1 January weigh-in, comeback after 2+ weeks) and milestone ladders (`LADDERS`: total steps 10K→5M, km walked, treadmill km and sessions, weigh-ins, food days) with tiers and points/levels; the page works out what's earned (`DEFS` in `achievements.js`, checked after every `refresh`), the server stores `achievements: [{ id, date }]`; locked ones get "Go there →" (`goTo`/`WHERE`); a game-style pop-up with a chime (`achievementSound`). On the first check with existing data it shows one summary pop-up instead of dozens | `achievements.js`, `main.js` (`/api/achievements`) |
+| Food tab → Diary (`#foodNav` sub-tabs; `showTab("foods")` keeps the Food tab lit): meals, goals, weekly vegetarian check, recipes, import meals from a Foodvisor CSV (`kind: "meal"` entries carry their own `nutr` totals and an `importKey` so re-imports skip them); "How you've eaten" chart; match imported foods to USDA foods (`foodMatches`) to estimate missing nutrients (≈); "?" next to low nutrients lists foods rich in them | `diary.js`, `nutrition.js` (`suggest`, `estimate`, `richIn`, `fullDays`) |
+| Food tab → Browse foods: 4,125 USDA foods, 36 nutrients, own foods, Open Food Facts search | `foods.js`, `foods.json`, `nutrition.js`, `off.js` |
 | Settings: goals, reminders and tray, Coach AI, Claude key, backup and restore, automatic weekly backup to a chosen folder (keeps the newest 6; `autoBackup()` checks 60 s after start and every 6 h), Excel export | `index.html`, `main.js`, `xlsx.js` |
 | First-time setup wizard (name, height, weight today = first weigh-in and start, goal with healthy range, treadmill/phone → `treadmillOn`, `treadmillSteps`, `routeSource`, step/kcal/protein/water goals, morning reminder; or restore a backup). Shown only on a new install with no data and `setupDone` false; anyone with data gets `setupDone` set silently, so updates never show it. Settings has "Run the first-time setup again". If skipped, the first weigh-in becomes the start weight | `setup.js`, `main.js` |
 | Read weight from a scale photo (Claude) | `scale-reader.js` |
@@ -65,17 +66,20 @@ git push origin main --follow-tags
 
 GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its `.blockmap` to a GitHub Release (about 2 minutes). Check with `gh run list` and `gh release view vX.Y.Z`.
 
-## Next: agreed with the user on 2026-12-11, to do in this order
+## Where we stopped (2026-12-11, end of day)
 
-1. ~~**Automatic backup** once a week, with no clicks, to a folder the user picks (another drive or a cloud-synced folder). Keep the last few copies. Today all data is on one PC only.~~ Done in v1.7.0.
-2. ~~**Import steps from Samsung Health** (its CSV export), like the Foodvisor meals import: steps per day into Activity, skip days already there.~~ Done in v1.7.0.
-3. ~~**Warn on near-duplicate weigh-ins** when importing scale photos: a reading within a few minutes of another one (it happened on 2026-12-10, two photos 7 s apart).~~ Done (`markDuplicates`, `okToAdd` in `index.html`, 10 min window).
-4. ~~**Half-logged days**: an evening reminder when a day has only one meal logged, so the nutrient averages are real.~~ Done (`checkMealReminder` in `main.js`, settings `mealReminder`/`mealReminderTime`, 20:00; days with nothing logged are left alone because meals may be imported later).
-5. ~~**"Close the day" for protein**: in the afternoon or evening, say how many grams are missing and suggest 1–2 foods (favourites first) that close the gap.~~ Done (`proteinPicks`, `renderClose` in `diary.js`, from 15:00, today only).
-6. ~~**Food in the coach PDF report**: the "How you've eaten" chart and the nutrients to work on.~~ Done (`report.js`: chart of the last 31 days, averages only over fully logged days, "Nutrients to work on" under 70% with `TIPS` and `richIn`).
-7. ~~**Voice starts while the answer is still streaming** (now it waits for the full answer, then about 3–5 s).~~ Done: `speaker()` in `coach-ui.js` sends each finished sentence to `VOICE.stream()` (`add`/`end`); Kokoro gets `say` with `more: true`, then `voice-add`/`voice-end`, and the worker speaks the queue in order. First audio about 1.5 s after asking (fake server, 120 ms per word).
+All 7 items of the 2026-12-11 list are done and released (v1.7.0 to v1.9.0). The same day added: Treadmill (v1.10.0), routes near Lanjarón with a picker, achievements with milestones and secret ones, routes by steps (v1.11.0), the first-time setup wizard (v1.12.0), route achievement wording (v1.12.1).
 
-Plan (estimated 2026-12-11, about 4–5 h in total): session 1 does items 3–5 (~30 min, ~45 min, ~1 h) and publishes a release; session 2 does items 6 (~1 h) and 7 (1–2 h, the trickiest: split sentences while streaming, keep order, make Stop work, for both the local AI and Claude).
+Built after v1.12.1, tested, **not committed or released yet** (ask the user first): drag to pan the zoomed weight chart, the Waist tile jumping to the measurement form, and the reorganisation (tabs Weight · Body · Activity · Food · Coach · 🏆 Achievements · Settings, History folded, ＋ Add menu, "Go there →" on achievements).
+
+The user's own setup: Samsung Health, no treadmill (Treadmill card hidden, route moves with steps, current route Camino Finisterre since 2026-12-11). Their brother installs the app from GitHub and uses a treadmill without a phone step counter.
+
+## Ideas for next time
+
+- A weekly reminder to import the Samsung Health export (offered, not asked for yet).
+- Bluetooth (FTMS) reading of the MERACH T12 once the user's brother has it, to test.
+- More achievements whenever the user thinks of some; the user likes playful, game-like touches.
+- Check the route distances near Lanjarón with the user (they were estimated).
 
 ## Other ideas
 

@@ -151,6 +151,10 @@
     [id, "Milestones", tier, l.icon, l.unit === "km" ? l.label(target) : `${l.label(target)} ${target === 1 ? l.unit.replace(/s$/, "") : l.unit}`, `${l.title}: reach ${l.fmt(target)}`, f => L(l.val(f), target), l.key]));
 
   // one achievement per virtual route finished
+  // where in the app each achievement is earned
+  const WHERE = { Weight: "weight", Body: "body", Activity: "activity", Treadmill: "activity", Routes: "activity", Food: "diary", Milestones: "activity" };
+  const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach" })[a.id] || WHERE[a.cat];
+
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
     return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
@@ -253,7 +257,7 @@
         return `<div class="ach ${on ? "on" : ""} tier-${a.tier}" title="${esc(a.how)}">
           <div class="ach-ico" aria-hidden="true">${a.icon}</div>
           <div class="ach-txt"><b>${esc(a.title)}</b><span>${esc(a.how)}</span>
-            ${on ? `<span class="ach-date">✓ ${fmtDate(got.get(a.id))} · ${TIER[a.tier].label}</span>` : `<span class="bar"><span style="width:${p * 100}%"></span></span><span class="ach-date">${t > 1 ? `${show(v)} / ${show(t)}` : "Not yet"} · ${TIER[a.tier].label}</span>`}
+            ${on ? `<span class="ach-date">✓ ${fmtDate(got.get(a.id))} · ${TIER[a.tier].label}</span>` : `<span class="bar"><span style="width:${p * 100}%"></span></span><span class="ach-date">${t > 1 ? `${show(v)} / ${show(t)}` : "Not yet"} · ${TIER[a.tier].label}${goTo(a) ? ` · <a href="#" class="ach-go" data-goto="${goTo(a)}">Go there →</a>` : ""}</span>`}
           </div></div>`;
       }).join("") || `<p class="muted">Nothing here yet.</p>`}</div>`;
   }
