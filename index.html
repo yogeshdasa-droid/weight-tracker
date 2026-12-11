@@ -278,14 +278,20 @@
   .rm-seg button { padding: 3px 10px; font-size: 13px; }
   .rm-note { font-size: 12.5px; margin: -2px 0 6px; }
   .rm-tip { font-size: 12px; padding: 2px 7px; }
-  .rm-tip.on { border-color: #2f9e44; }
-  .rm-arrow span { display: block; width: 16px; height: 16px; line-height: 15px; text-align: center; font-size: 10px; color: #1b5e20; background: #fff; border: 1.5px solid #1b5e20; border-radius: 50%; }
+  .rm-tip.on { border-color: var(--rm-walked, #ff6a00); }
+  .rm-arrow span { display: block; width: 16px; height: 16px; line-height: 15px; text-align: center; font-size: 10px; color: #222; background: #fff; border: 1.5px solid #222; border-radius: 50%; }
+  .rm-colors { background: #fff; }
+  .rm-colors .rm-cbtn { width: 34px; height: 34px; border: none; border-radius: 4px; background: #fff; font-size: 17px; padding: 0; cursor: pointer; }
+  .rm-cpick { display: flex; flex-direction: column; gap: 4px; padding: 5px; border-top: 1px solid #ccc; }
+  .rm-cpick button { display: flex; padding: 3px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; }
+  .rm-cpick i { display: block; width: 11px; height: 16px; }
+  .rm-cpick i:first-child { border-radius: 4px 0 0 4px; } .rm-cpick i:last-child { border-radius: 0 4px 4px 0; }
   .rm-pin span { display: block; margin: 4px; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
-  .rm-start { background: linear-gradient(90deg, #1b5e20 50%, #2f9e44 50%); border: 2.5px solid #fff; }
+  .rm-start { background: linear-gradient(90deg, #222 50%, var(--rm-walked, #ff6a00) 50%); border: 2.5px solid #fff; }
   .rm-stop { background: #fff; border: 3px solid #7d8b7f; }
-  .rm-stop.on { border-color: #1b5e20; background: #2f9e44; }
+  .rm-stop.on { border-color: #222; background: var(--rm-walked, #ff6a00); }
   .rm-pin .rm-end { width: auto; height: auto; margin: -2px; box-shadow: none; font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-  .rm-walker { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 3px solid #f47230; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .rm-walker { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 3px solid #222; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .rm-walker i { font-style: normal; font-size: 22px; display: block; transform: scaleX(var(--flip, 1)); }
   .walking .rm-walker i { animation: rm-step .36s ease-in-out infinite alternate; }
   @keyframes rm-step { from { transform: scaleX(var(--flip, 1)) translateY(0) rotate(-6deg); } to { transform: scaleX(var(--flip, 1)) translateY(-3px) rotate(6deg); } }
@@ -312,7 +318,7 @@
   .rm-hint { font-size: 12.5px; }
   .rm-ed-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 10px; }
   .rm-ed-foot #rmTotal { margin-right: auto; }
-  .rm-num span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #2f9e44; color: #fff; font: 600 12px system-ui; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  .rm-num span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ff6a00; color: #fff; font: 600 12px system-ui; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
   @media (max-width: 760px) { .rm-ed-body { flex-direction: column; } .rm-ed-side { width: auto; } }
   .su-lang { display: flex; justify-content: flex-end; gap: 4px; margin: -6px 0 4px; }
   .su-lang button { padding: 3px 10px; font-size: 13px; border-radius: 999px; }

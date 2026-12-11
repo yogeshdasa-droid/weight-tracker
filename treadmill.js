@@ -32,6 +32,9 @@
   ];
   // with the routes made in the app (Your routes), which carry their own map shape
   const allRoutes = () => [...BUILT_IN, ...(DATA.customRoutes || []).map(r => ({ ...r, group: "Your routes", custom: true }))];
+  // built-in routes taken off the list (settings.hiddenRoutes, ids with commas); they keep their km and come back with "Show"
+  const hiddenIds = () => new Set(String(S().hiddenRoutes || "").split(",").filter(Boolean));
+  const shownRoutes = () => { const h = hiddenIds(), cur = currentId(); return allRoutes().filter(r => !h.has(r.id) || r.id === cur); };
   const routeLen = r => r.stops[r.stops.length - 1][1];
   const routeById = id => allRoutes().find(r => r.id === id);
   const routeOf = t => routeById(t.route) ? t.route : "frances";   // sessions from before routes could be chosen
@@ -188,7 +191,7 @@
     if (!tab.hidden) localStorage.setItem(key, total);
   }
   function pickerHtml(cur) {
-    const R = allRoutes(), groups = [...new Set(R.map(r => r.group))];
+    const R = shownRoutes(), groups = [...new Set(R.map(r => r.group))];
     return groups.map(g => `<div class="tm-pick-g">${esc(g)}</div><div class="tm-pick-list">${R.filter(r => r.group === g).map(r => {
       const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
       const item = `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
@@ -196,8 +199,10 @@
         <span class="tm-pick-txt"><b>${esc(r.name)}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Finished ✓" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
-      return r.custom ? `<div class="tm-pick-c">${item}<span class="tm-pick-acts"><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button></span></div>` : item;
-    }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>
+      return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${r.custom
+        ? `<button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
+        : r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}</span></div>`;
+    }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
       <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
       <p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
   }
@@ -217,6 +222,16 @@
         await refresh(await api("POST", "/api/route", { route: r.id }));
         toast(`New route: ${r.name}. Buen camino! 🚶`);
       } }).catch(err => toast(err.message));
+      return;
+    }
+    const hide = ev.target.closest("[data-hide-route], [data-unhide]");
+    if (hide) {
+      const h = hiddenIds();
+      if (hide.dataset.hideRoute) h.add(hide.dataset.hideRoute); else h.clear();
+      try {
+        await refresh(await api("PUT", "/api/settings", { hiddenRoutes: [...h].join(",") }));
+        if (hide.dataset.hideRoute) toast(`${routeById(hide.dataset.hideRoute).name} is off the list. "Show the hidden routes" brings it back.`, 5000);
+      } catch (err) { toast(err.message); }
       return;
     }
     const del = ev.target.closest("[data-del-route]");
@@ -545,5 +560,6 @@
     renderTiles(); renderChart(); renderRows(); }
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden && DATA.settings) render(); };
-  window.TREADMILL = { get ROUTES() { return allRoutes(); }, routeLen, kmOn, routeOf, source, currentId, where };
+  // ROUTES leaves out hidden routes, except the current one and finished ones (so their badge stays)
+  window.TREADMILL = { get ROUTES() { const h = hiddenIds(), cur = currentId(); return allRoutes().filter(r => !h.has(r.id) || r.id === cur || kmOn(r.id) >= routeLen(r)); }, routeLen, kmOn, routeOf, source, currentId, where };
 })();
