@@ -241,10 +241,10 @@
     const pals = window.COOP?.onRoute(w.r) || [];
     pals.forEach((p, i) => {
       const [x, y] = at(Math.min(p.km, len) / len);
-      h += `<g transform="translate(${x},${y})"><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10">🚶</text>
+      h += `<g transform="translate(${x},${y})"><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>
         <text y="${i % 2 ? 24 : -15}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.color}" data-notr>${esc(p.name)}</text></g>`;
     });
-    h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : "🚶"}</text></g>`;
+    h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : esc(S().walkerIcon || "🚶")}</text></g>`;
     const first = w.r.stops[0][0], last = w.r.stops[w.r.stops.length - 1][0];
     box.innerHTML = `<div class="tm-route-head">
         <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
@@ -282,7 +282,7 @@
       mapEl.removeEventListener("walkdone", onWalkDone);
       onWalkDone = () => startTalk(w, t => window.ROUTEMAP?.say(mapEl, t));
       mapEl.addEventListener("walkdone", onWalkDone, { once: true });
-      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from, pals, force: again }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
+      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from, pals, force: again, icon: S().walkerIcon || "🚶" }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
     }
     const me = box.querySelector(".tm-me"), bubble = box.querySelector(".tm-say");
     // the bubble sits over the walker (kept inside the card near the ends)

@@ -321,7 +321,10 @@
   .co-head + .co-f { border-top: none; }
   .co-txt { flex: 1; min-width: 0; font-size: 13.5px; }
   .co-txt .bar { display: block; height: 6px; margin: 4px 0 2px; max-width: 360px; } .co-txt .bar > span { display: block; height: 100%; border-radius: 3px; }
-  .co-ava { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 14px; }
+  .co-ava { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--series-2); background: var(--surface-1); font-size: 17px; }
+  .co-icons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .co-icons button { width: 40px; height: 40px; font-size: 21px; padding: 0; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-1); cursor: pointer; }
+  .co-icons button.on { border: 3px solid var(--series-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-2) 25%, transparent); }
   .rm-friend { width: 32px; height: 32px; border-width: 3px; }
   .rm-friend i { font-size: 17px; }
   .tm-pick-c { display: flex; align-items: stretch; gap: 4px; }

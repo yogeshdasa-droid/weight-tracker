@@ -116,7 +116,7 @@
       const id = R.currentId(), w = R.where(id, R.kmOn(id));
       routeHtml = `<section class="card" data-go="activity" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)}</h2>
         <div class="td-row"><div class="bar"><div style="width:${w.km / w.len * 100}%"></div></div><span class="muted">${fmt(w.km)} of ${fmt(w.len)} km</span></div>
-        <p class="muted" style="margin:8px 0 0">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Choose your next route on the Activity tab.` : `Next stop: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${fmt(w.toNext)} km${R.source() === "steps" ? `, about ${n0(w.toNext * 1000 / WALK.strideM(D))} steps` : " on the treadmill"}.`}</p></section>`;
+        <p class="muted" style="margin:8px 0 0">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Choose your next route on the Activity tab.` : `Next stop: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${fmt(w.toNext)} km${R.source() === "steps" ? `, about ${n0(w.toNext * 1000 / WALK.strideM(D))} steps` : " on the treadmill"}.`}</p>${window.COOP?.todayHtml() || ""}</section>`;
     }
     const nx = window.ACH_NEXT?.();
     const show = x => x >= 1000 ? Math.round(x).toLocaleString() : +(+x).toFixed(1);

@@ -26,7 +26,7 @@
   function card() {
     const S = DATA.settings, R = window.TREADMILL, A = WALK.activity(DATA), now = new Date(), today = iso(now);
     const monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
-    const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
+    const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     if (R) {
@@ -83,6 +83,8 @@
       if (f.badges > (o.badges || 0) && f.lastBadge) msgs.push(`🏆 ${n} earned a badge: ${f.lastBadge.icon} ${f.lastBadge.title}`);
     }
     msgs.forEach((m, i) => setTimeout(() => toast(m, 6000), i * 3500));
+    // the window minimised or in the tray: a Windows notification too
+    if (msgs.length && document.hidden && "Notification" in window) try { new Notification("Weight Tracker", { body: msgs.map(tr).join("\n"), silent: false }); } catch {}
   }
   const cheered = new Map();   // friend id -> when their last cheer arrived (for the walker's speech bubble)
 
@@ -92,7 +94,7 @@
     return friends().map(f => {
       let km = f.routes?.[r.id];
       if (km == null && r.custom && f.route?.custom && f.route.name === r.name && Math.abs(f.route.len - TREADMILL.routeLen(r)) < 0.3) km = f.route.km;
-      return km > 0 ? { id: f.id, name: nameOf(f), km, color: colorOf(f.id) } : null;
+      return km > 0 ? { id: f.id, name: nameOf(f), km, color: colorOf(f.id), icon: f.icon || "🚶" } : null;
     }).filter(Boolean);
   }
   function stripHtml(w) {
@@ -102,13 +104,23 @@
     return `<div class="co-strip"><div class="co-head"><b>👫 Walking together</b><span class="muted">🤝 <span>Together: ${n1(team)} km on routes</span></span></div>
       ${F.map(f => {
         const r = f.route || {}, p = r.len ? Math.min(1, r.km / r.len) : 0, same = r.id === w.r.id;
-        return `<div class="co-f"><span class="co-ava" style="background:${colorOf(f.id)}" aria-hidden="true">${esc((nameOf(f)[0] || "?").toUpperCase())}</span>
+        return `<div class="co-f"><span class="co-ava" style="border-color:${colorOf(f.id)}" aria-hidden="true">${esc(f.icon || "🚶")}</span>
           <div class="co-txt"><div><b data-notr>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
             <div class="muted">${esc(r.end || "🗺️")} <span data-notr>${esc(r.name || "")}</span> · <span>${n1(r.km)} of ${n1(r.len)} km</span>${same ? ` · <span>the same route as you</span>` : ""}</div>
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
             <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div></div>
-          <button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button></div>`;
+          ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
       }).join("")}</div>`;
+  }
+  // a cheer to the same person at most every 10 minutes
+  const cheerWait = id => (C().cheers || []).some(x => x.to === id && Date.now() - Date.parse(x.at) < 10 * 60e3);
+  // on the Today tab, under the route: one line per person
+  function todayHtml() {
+    const F = friends(); if (!F.length) return "";
+    const today = iso(new Date());
+    return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">${F.map(f => `<div class="muted" style="display:flex;gap:8px;align-items:center;margin:3px 0">
+      <span class="co-ava" style="border-color:${colorOf(f.id)};width:26px;height:26px;font-size:14px;border-width:2px" aria-hidden="true">${esc(f.icon || "🚶")}</span>
+      <span><b data-notr style="color:var(--text-primary)">${esc(nameOf(f))}</b>: <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span> · <span>${n1(f.route?.km)} of ${n1(f.route?.len)} km</span> <span data-notr>${esc(f.route?.name || "")}</span></span></div>`).join("")}</div>`;
   }
   // a few lines for the walker's speech bubble
   function talkLines(w) {
@@ -124,15 +136,20 @@
   }
 
   /* ---------- Settings → Walk together ---------- */
+  const ICONS = ["🚶", "🚶‍♀️", "🏃", "🏃‍♀️", "🚴", "🦘", "🐢", "🐕", "🐈", "🦊", "🐻", "🐧", "🦄", "🦸", "🧙", "🤖"];
   const H3 = t => `<h3 style="margin:16px 0 6px;font-size:14.5px">${t}</h3>`;
   const statusLine = s => !s ? "" : s.ok ? `<p class="hint">✓ <span>Shared ${ago(s.at)}</span></p>` : `<p class="hint" style="color:var(--danger, #c0392b)">⚠ ${esc(s.message)}</p>`;
   function renderCard() {
     const box = document.getElementById("coopCard"); if (!box || !DATA?.settings) return;
     const S = DATA.settings, st = C().status || {}, F = friends();
     const VIA = { online: "online", folder: "shared folder", file: "file" };
-    box.innerHTML = `<h2>👫 Walk together</h2>
+    const mine = S.walkerIcon || "🚶";
+    box.innerHTML = `<div class="chart-head"><h2 style="margin:0">👫 Walk together</h2><button type="button" class="link" data-co="help">❓ How does it work?</button></div>
       <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.</p>
       ${S.name ? "" : `<p class="hint" style="color:var(--series-2)">Put your name in “You” above first, so the others know who you are.</p>`}
+      ${H3("Your walker")}
+      <div class="co-icons" role="radiogroup" aria-label="Your walker">${ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === mine}" class="${i === mine ? "on" : ""}" data-co="icon" data-icon="${i}">${i}</button>`).join("")}</div>
+      <p class="hint">How you look on your route, and on the routes of the people you walk with.</p>
       ${H3("🌐 Online (automatic)")}
       ${S.coopCode ? `<div class="row" style="align-items:center"><span>Family code:</span> <code data-notr style="font-size:15px;user-select:all">${esc(info.invite || S.coopCode)}</code><button type="button" data-co="copy">📋 Copy</button></div>
           <p class="hint">Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.</p>${statusLine(st.online)}
@@ -149,7 +166,7 @@
       <div class="row"><button type="button" data-co="send">📤 Send my progress</button><button type="button" data-co="open">📥 Open a progress file…</button></div>
       <p class="hint">“Send my progress” saves a small file and copies it: paste it into a WhatsApp chat with Ctrl+V. When you get one, save it and open it here, or drag it onto this window.</p>
       ${F.length ? H3("People you walk with") + F.map(f => `<div class="row" style="align-items:center;gap:8px;margin:4px 0">
-          <span class="co-ava" style="background:${colorOf(f.id)}" aria-hidden="true">${esc((nameOf(f)[0] || "?").toUpperCase())}</span>
+          <span class="co-ava" style="border-color:${colorOf(f.id)}" aria-hidden="true">${esc(f.icon || "🚶")}</span>
           <b data-notr>${esc(nameOf(f))}</b><span class="muted">· <span>${VIA[C().via?.[f.id]] || "file"}</span> · <span>updated ${ago(f.updated)}</span></span>
           <button type="button" class="link danger" data-co="forget" data-id="${esc(f.id)}" style="margin-left:auto">Remove</button></div>`).join("") : ""}`;
   }
@@ -157,6 +174,8 @@
   async function act(what, el) {
     const S = DATA.settings;
     try {
+      if (what === "help") return window.HELP?.open(5);
+      if (what === "icon") { await refresh(await api("PUT", "/api/settings", { walkerIcon: el.dataset.icon })); sync({ force: true }); return; }
       if (what === "start") { const r = await desktop.coopStart({ card: card() }); await refresh(); take(r); toast("Family started! Copy the code and send it to the others."); }
       else if (what === "join") {
         const code = document.getElementById("coJoin").value.trim(); if (!code) return toast("Paste the family code first");
@@ -185,7 +204,7 @@
       ch.disabled = true;
       try {
         const f = C().friends?.[ch.dataset.cheer], r = await desktop.coopCheer(ch.dataset.cheer);
-        DATA.coop = r.coop; window.checkAchievements?.();
+        DATA.coop = r.coop; window.checkAchievements?.(); window.renderActivity?.();
         toast(on() ? `👏 Cheer sent to ${nameOf(f)}!` : `👏 Cheer saved: it goes with your next progress file to ${nameOf(f)}`, 4000);
         sync({ force: true });
       } catch (e) { toast(e.message); ch.disabled = false; }
@@ -212,5 +231,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { friends, onRoute, stripHtml, talkLines, sync, card };
+  window.COOP = { friends, onRoute, stripHtml, talkLines, todayHtml, sync, card };
 })();
