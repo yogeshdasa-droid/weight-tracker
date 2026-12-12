@@ -133,6 +133,8 @@
     // the walker: walks from where it was last time to where you are now, turned the way it's going
     const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker"><i>${km >= len ? "🏅" : "🚶"}</i></span>`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
       .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [18, -10] }).addTo(m.layer);
+    m.me = me; m.kmTip = tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`);
+    me.on("click", () => el.dispatchEvent(new CustomEvent("walkerclick")));
     const put = k => {
       const a = at(path, k);
       me.setLatLng(a.p); edge.setLatLngs(a.walked); walked.setLatLngs(a.walked);
@@ -144,13 +146,15 @@
       m.map.fitBounds(L.latLngBounds(path.P), { padding: [36, 36] });
     }
     const k0 = from == null ? km : Math.max(0, Math.min(from, km));
-    if (calm() || k0 >= km) { put(km); el.classList.remove("walking"); return m.map; }
+    const arrived = () => { el.classList.remove("walking"); el.dispatchEvent(new CustomEvent("walkdone")); };
+    if (calm() || k0 >= km) { put(km); arrived(); return m.map; }
     put(k0); el.classList.add("walking");
-    const t0 = performance.now(), dur = Math.min(6000, 1500 + (km - k0) / len * 8000);
+    // a slow, steady walk: 5 s at least, longer for a longer stretch, up to 20 s; a gentle start and stop
+    const t0 = performance.now(), dur = Math.min(20000, 5000 + (km - k0) / len * 40000);
     const step = now => {
-      const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const t = Math.min(1, (now - t0) / dur), e = (1 - Math.cos(Math.PI * t)) / 2;
       put(k0 + (km - k0) * e);
-      if (t < 1) m.raf = requestAnimationFrame(step); else el.classList.remove("walking");
+      if (t < 1) m.raf = requestAnimationFrame(step); else arrived();
     };
     m.raf = requestAnimationFrame(step);
     return m.map;
@@ -379,5 +383,13 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
 `;
   }
   const startOf = id => load().then(() => GEO[id]?.stops[0] || null);
-  window.ROUTEMAP = { draw, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
+  // the walker says something: a speech bubble over it (empty text takes it away and puts back the km tooltip)
+  function say(el, text) {
+    const m = maps.get(el); if (!m?.me) return;
+    const me = m.me;
+    me.unbindTooltip();
+    if (!text) { if (m.kmTip) me.bindTooltip(m.kmTip, { direction: "right", offset: [18, -10] }); return; }
+    me.bindTooltip(`<span title="${esc(tr("Click me for another one"))}">${esc(text)}</span>`, { permanent: true, direction: "top", offset: [0, -32], className: "rm-tip rm-say" }).openTooltip();
+  }
+  window.ROUTEMAP = { draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
 })();

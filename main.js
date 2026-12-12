@@ -380,7 +380,10 @@ async function handle(req) {
       const r = String(b.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
       if (!r) throw new Error("no route");
       const today = new Date().toLocaleDateString("en-CA");
-      d.routeLog = d.routeLog.filter((x) => x.date !== today).concat({ date: today, route: r });
+      // with the day's steps so far: steps before the switch stay on the route walked before it
+      const st = Math.max(0, Math.round(Number(b.steps) || 0)), last = d.routeLog[d.routeLog.length - 1];
+      if (last && last.date === today && (last.steps || 0) === st) d.routeLog.pop();   // switched again without walking: the last choice counts
+      d.routeLog.push(st ? { date: today, route: r, steps: st } : { date: today, route: r });
       d.settings.tmRoute = r;
       if (b.source === "steps" || b.source === "treadmill") d.settings.routeSource = b.source;
 
