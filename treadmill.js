@@ -55,19 +55,35 @@
       const take = k => { const room = Math.max(0, L - (got[id] || 0)), t = Math.min(k, room); got[id] = (got[id] || 0) + t; return k - t; };
       bank = take(bank); bank += take(km);
     };
+    // a route started again (routeResets: { route, date, time, steps }): from that moment its km count from 0
+    const resets = DATA.routeResets || [];
     if (source() === "steps") {
       const log = DATA.routeLog || [];
-      if (log.length) for (const a of WALK.activity(DATA).filter(a => a.steps && a.date >= log[0].date).sort((x, y) => x.date < y.date ? -1 : 1)) {
-        let cur = null; for (const x of log) if (x.date < a.date) cur = x.route;
+      const days = new Map(WALK.activity(DATA).filter(a => a.steps).map(a => [a.date, a.steps]));
+      for (const x of resets) if (!days.has(x.date)) days.set(x.date, 0);   // a reset on a day with no steps still counts
+      if (log.length) for (const [date, steps] of [...days].filter(([d]) => d >= log[0].date).sort((x, y) => x[0] < y[0] ? -1 : 1)) {
+        let cur = null; for (const x of log) if (x.date < date) cur = x.route;
         let pos = 0;
-        for (const e of log.filter(x => x.date === a.date)) {
-          const at = Math.min(a.steps, Math.max(pos, +e.steps || 0));
+        // the day's route switches and resets, in the order of the steps they came at
+        const ev = [...log.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0 })), ...resets.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0, reset: true }))]
+          .sort((p, q) => p.s - q.s);
+        for (const { e, s, reset } of ev) {
+          const at = Math.min(steps, Math.max(pos, s));
+          if (reset) { if (cur) { give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; } got[e.route] = 0; continue; }
           if (!cur) cur = e.route;   // the very first choice: the whole day counts on it
           give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; cur = e.route;
         }
-        give(cur, WALK.stepsToKm(a.steps - pos, DATA));
+        if (cur) give(cur, WALK.stepsToKm(steps - pos, DATA));
       }
-    } else for (const t of sessions()) give(routeOf(t), t.km);
+    } else {
+      const when = x => x.date + "T" + (x.time || "00:00"), RS = [...resets].sort((a, b) => when(a) < when(b) ? -1 : 1);
+      let ri = 0;
+      for (const t of [...sessions()].sort((a, b) => when(a) < when(b) ? -1 : 1)) {
+        while (ri < RS.length && when(RS[ri]) <= when(t)) got[RS[ri++].route] = 0;
+        give(routeOf(t), t.km);
+      }
+      while (ri < RS.length) got[RS[ri++].route] = 0;
+    }
     give(currentId(), 0);   // anything in the backpack goes to the route walked now
     return (memo = { D: DATA, src: source(), cur: currentId(), got, bank });
   }
@@ -150,7 +166,7 @@
   }
 
   /* ---------- the virtual route ---------- */
-  let picking = false;
+  let picking = false, replayWalk = false;
   // Simple (the drawn road) or Map (OpenStreetMap); the map box is made once and moved into the card on each draw
   let view = localStorage.getItem("routeView") === "map" ? "map" : "simple", replay = view === "map";
   const mapEl = document.createElement("div"); mapEl.className = "rm-map";
@@ -179,7 +195,7 @@
     }
     const nx = window.ACH_NEXT?.();
     if (nx) L.push(nx.t > 1 ? `Next badge: ${nx.title} (${big(nx.v)} / ${big(nx.t)}).` : `Next badge: ${nx.title}.`);
-    return L;
+    return [...L, ...(window.COOP?.talkLines(w) || [])];   // and the people you walk with
   }
   function stopTalk() { clearTimeout(talkT); talkT = null; talkShow = null; }
   // one line at a time, a challenge then a cheer, a new one every 10 s; clicking the walker or the bubble says the next one
@@ -221,38 +237,52 @@
         <text x="${x}" y="${up ? y - 30 : y + 39}" text-anchor="middle" font-size="10" fill="var(--text-secondary)">${km ? n1(km) + " km" : "start"}</text>`;
     });
     const [px, py] = at(f);
+    // the people you walk with, on this route too: their walkers, under yours
+    const pals = window.COOP?.onRoute(w.r) || [];
+    pals.forEach((p, i) => {
+      const [x, y] = at(Math.min(p.km, len) / len);
+      h += `<g transform="translate(${x},${y})"><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10">🚶</text>
+        <text y="${i % 2 ? 24 : -15}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.color}" data-notr>${esc(p.name)}</text></g>`;
+    });
     h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : "🚶"}</text></g>`;
     const first = w.r.stops[0][0], last = w.r.stops[w.r.stops.length - 1][0];
     box.innerHTML = `<div class="tm-route-head">
         <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
           <b>${esc(w.r.name)}</b>${w.done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""} <span class="muted">from ${esc(first)} to ${esc(last)} · ${n1(w.km)} of ${n1(len)} km</span> <span class="tm-caret">▾</span></button>
         <div class="seg rm-seg" role="group" aria-label="How to show the route"><button type="button" data-view="simple" class="${view === "simple" ? "on" : ""}">〰 Simple</button><button type="button" data-view="map" class="${view === "map" ? "on" : ""}">🗺️ Map</button></div>
+        ${total > 0.05 ? `<button type="button" class="link" data-replay title="See the walker walk again">🔁 Watch again</button>` : ""}
         <span class="muted" style="margin-left:auto">${w.done ? "" : w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
       ${w.done ? `<div class="tm-done-bar"><span class="tm-tick big" aria-hidden="true">✓</span><div><b>Route complete!</b> <span class="muted">${esc(w.r.name)} · ${n1(len)} km</span>
         <div class="muted">${banked() >= 0.05 ? `🎒 ${n1(banked())} km extra saved: they go to the next route you choose.` : "Choose your next route: every route keeps its own progress."}</div></div>
-        ${picking ? "" : `<button type="button" class="primary" data-open-pick>Choose the next route</button>`}</div>` : ""}
+        <span style="display:flex;gap:6px;flex-wrap:wrap">${picking ? "" : `<button type="button" class="primary" data-open-pick>Choose the next route</button>`}<button type="button" data-reset-route="${id}">↺ Walk it again</button></span></div>` : ""}
       <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
       ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet, so the map itself can't load. The Simple view works offline.</div>`
         : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div></div>`}
+      ${window.COOP?.stripHtml(w) || ""}
       <div class="muted" style="font-size:12.5px">${source() === "steps"
         ? `Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day.`
         : "Every km on the treadmill moves you along."} Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.</div>`;
     // walk the marker from where it was last time to where it is now
     const key = `tmShown:${source()}:${id}`, shown = localStorage.getItem(key) == null ? null : +localStorage.getItem(key);
+    // 🔁 Watch again: the last walk once more, from where it started (or from the start of the route)
+    const prevKey = `tmPrev:${source()}:${id}`, again = replayWalk; replayWalk = false;
+    if (!again && !tab.hidden && shown != null && total > shown) localStorage.setItem(prevKey, shown);
+    let startAt = shown;
+    if (again) { const p = localStorage.getItem(prevKey); startAt = p != null && +p < Math.min(total, len) ? +p : 0; }
     // new stops reached since last time: say so (only when the tab is in view, and not the first time a route is shown)
-    if (!tab.hidden && shown != null && total > shown) {
+    if (!again && !tab.hidden && shown != null && total > shown) {
       if (total >= len && shown < len) { const msg = `✅ Route complete: ${w.r.name}!${banked() >= 0.05 ? ` ${n1(banked())} km extra saved for the next one 🎒` : ""} Choose your next route.`; setTimeout(() => toast(msg, 8000), 1800); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
       else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); } }
     }
     if (view === "map") {
       box.querySelector("#tmViz").append(mapEl);
       // the walker walks from where it was last shown; just after switching to the map, from the start
-      const from = replay ? 0 : shown == null ? null : Math.min(shown, len);
+      const from = replay ? 0 : again ? startAt : shown == null ? null : Math.min(shown, len);
       replay = false;
       mapEl.removeEventListener("walkdone", onWalkDone);
       onWalkDone = () => startTalk(w, t => window.ROUTEMAP?.say(mapEl, t));
       mapEl.addEventListener("walkdone", onWalkDone, { once: true });
-      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
+      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from, pals, force: again }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
     }
     const me = box.querySelector(".tm-me"), bubble = box.querySelector(".tm-say");
     // the bubble sits over the walker (kept inside the card near the ends)
@@ -263,9 +293,9 @@
       startTalk(w, t => { bubble.hidden = false; bubble.textContent = t; bubble.style.animation = "none"; bubble.offsetWidth; bubble.style.animation = ""; });
     };
     if (bubble) { bubble.onclick = talkNext; me.addEventListener("click", talkNext); }
-    if (me && !reduce() && shown != null && shown < total && shown < len) {
+    if (me && (!reduce() || again) && startAt != null && startAt < total && startAt < len) {
       // a slow, steady walk: 4 s at least, longer for a longer stretch, up to 15 s; a gentle start and stop
-      const f0 = Math.min(shown, len) / len, t0 = performance.now(), dur = Math.min(15000, 4000 + (f - f0) * 30000);
+      const f0 = Math.min(startAt, len) / len, t0 = performance.now(), dur = Math.min(15000, 4000 + (f - f0) * 30000);
       me.setAttribute("transform", `translate(${at(f0).join(",")})`);
       const step = now => {
         if (!me.isConnected) return;
@@ -286,7 +316,8 @@
         <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Route complete" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
-      return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${r.custom
+      const again = km > 0.05 ? `<button type="button" class="link" data-reset-route="${r.id}" title="Start this route again from 0" aria-label="Start this route again from 0">↺</button>` : "";
+      return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${again}${r.custom
         ? `<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
         : r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}</span></div>`;
     }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
@@ -295,6 +326,19 @@
   }
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
+    if (ev.target.closest("[data-replay]")) { replayWalk = true; renderRoute(); return; }
+    const rs = ev.target.closest("[data-reset-route]");
+    if (rs) {
+      const r = routeById(rs.dataset.resetRoute); if (!r) return;
+      if (!confirm((window.tr || (s => s))(`Start ${r.name} again from the beginning? Its km go back to 0; the badges you've earned stay.`))) return;
+      try {
+        await refresh(await api("POST", "/api/route/reset", { route: r.id, steps: stepsToday() }));
+        for (const s of ["steps", "treadmill"]) { localStorage.removeItem(`tmShown:${s}:${r.id}`); localStorage.removeItem(`tmPrev:${s}:${r.id}`); }
+        if (r.id === currentId()) picking = false;
+        renderRoute(); toast(`↺ ${r.name} starts again from 0. Off you go!`, 5000);
+      } catch (err) { toast(err.message); }
+      return;
+    }
     if (ev.target.closest("[data-open-pick]")) { picking = true; renderRoute(); return; }
     const vb = ev.target.closest("[data-view]");
     if (vb) { view = vb.dataset.view; replay = view === "map"; localStorage.setItem("routeView", view); renderRoute(); return; }

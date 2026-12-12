@@ -12,6 +12,7 @@ const { writeXlsx } = require("./xlsx");
 const scale = require("./scale-reader");
 const coach = require("./coach");
 const off = require("./off");
+const coop = require("./coop");
 
 const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp"];
 let DATA_DIR, PHOTO_DIR, DATA_FILE, win, tray, quitting = false;
@@ -67,6 +68,7 @@ const DEFAULT = {
   ignored: [],
   progress: [], // body progress photos: { id, date, pose, photo }
   treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
+  routeResets: [], // a route started again from 0: { route, date, time, steps } (steps: the day's steps at that moment)
   routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
   achievements: [], // unlocked achievements: { id, date }
   customRoutes: [], // routes made in the app: { id: "c-…", name, end (emoji), stops: [[name, km]], geo: { stops: [[lat, lon]], legs: [[[lat, lon]…]] } }
@@ -76,7 +78,7 @@ const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm"
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -387,6 +389,13 @@ async function handle(req) {
       d.settings.tmRoute = r;
       if (b.source === "steps" || b.source === "treadmill") d.settings.routeSource = b.source;
 
+    // start a route again from 0: from this moment on, its km count afresh (see ledger() in treadmill.js)
+    } else if (m === "POST" && p === "/api/route/reset") {
+      const r = String(b.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
+      if (!r) throw new Error("no route");
+      const now = new Date();
+      d.routeResets.push({ route: r, date: now.toLocaleDateString("en-CA"), time: now.toTimeString().slice(0, 5), steps: Math.max(0, Math.round(Number(b.steps) || 0)) });
+
     // achievements: the page works out which are earned; this keeps the date each was first unlocked
     } else if (m === "POST" && p === "/api/achievements") {
       const have = new Set(d.achievements.map((a) => a.id)), today = new Date().toLocaleDateString("en-CA");
@@ -541,12 +550,86 @@ ipcMain.handle("save-gpx", async (_e, req) => {
   if (r.canceled || !r.filePath) return { ok: false };
   fs.writeFileSync(r.filePath, String(req.gpx || "").slice(0, 20e6), "utf8");
   // also put the file itself on the clipboard (as Explorer's Copy does), so Ctrl+V pastes it into WhatsApp or an email
-  const copied = await new Promise((res) => require("child_process").execFile("powershell.exe",
-    ["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -LiteralPath $env:WT_GPX"],
-    { env: { ...process.env, WT_GPX: r.filePath }, windowsHide: true, timeout: 15000 }, (err) => res(!err)));
+  const copied = await copyFile(r.filePath);
   if (!copied) shell.showItemInFolder(r.filePath);
   return { ok: true, file: r.filePath, copied };
 });
+// put a file itself on the clipboard (as Explorer's Copy does): Ctrl+V pastes it into WhatsApp or an email
+const copyFile = (file) => new Promise((res) => require("child_process").execFile("powershell.exe",
+  ["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -LiteralPath $env:WT_FILE"],
+  { env: { ...process.env, WT_FILE: file }, windowsHide: true, timeout: 15000 }, (err) => res(!err)));
+
+// ---------- walk together (co-op): see coop.js ----------
+// data is loaded again after anything slow (network, dialogs), so a save made meanwhile isn't lost
+function coopSave(fn) { const d = load(); coop.state(d); const out = fn(d); save(d); return { ...out, coop: d.coop, invite: coopInvite(d) }; }
+const coopInvite = (d) => { const c = coop.parseCode(d.settings.coopCode); return c ? coop.inviteOf(c.code, c.server) : ""; };
+ipcMain.handle("coop-info", () => ({ ...coopSave(() => ({})), online: !!coop.DEFAULT_SERVER }));
+ipcMain.handle("coop-sync", async (_e, req) => {
+  const d0 = load(); coop.state(d0); save(d0);   // makes our id the first time
+  const mine = coop.ownCard(d0, req.card || {});
+  const { got, status } = await coop.exchange(d0.settings, mine, { push: req.push !== false });
+  return coopSave((d) => { let changed = false; for (const [via, cards] of got) changed = coop.merge(d, cards, via) || changed; d.coop.status = { ...d.coop.status, ...status }; return { changed, status }; });
+});
+ipcMain.handle("coop-start", async (_e, req) => {
+  if (!coop.DEFAULT_SERVER) throw new Error("The online service isn't set up yet.");
+  const code = coop.newCode(), cc = coop.parseCode(code);
+  const d0 = load(); coop.state(d0); save(d0);
+  await coop.cloud("PUT", cc, d0.coop.me, coop.ownCard(d0, req.card || {}));
+  return coopSave((d) => { d.settings.coopCode = code; return {}; });
+});
+ipcMain.handle("coop-join", async (_e, req) => {
+  const text = String(req.code || "").trim().replace(/\s+/g, ""), cc = coop.parseCode(text);
+  if (!cc) throw new Error(coop.DEFAULT_SERVER || /@/.test(text) ? "That family code doesn't look right." : "The online service isn't set up yet.");
+  const d0 = load(); coop.state(d0); save(d0);
+  const cards = await coop.cloud("PUT", cc, d0.coop.me, coop.ownCard(d0, req.card || {}));
+  return coopSave((d) => { d.settings.coopCode = text; coop.merge(d, cards, "online"); return { found: cards.filter((c) => c.id !== d.coop.me).length }; });
+});
+ipcMain.handle("coop-leave", async () => {
+  const d0 = load(), cc = coop.parseCode(d0.settings.coopCode);
+  if (cc) await coop.cloud("DELETE", cc, coop.state(d0).me).catch(() => {});
+  return coopSave((d) => { d.settings.coopCode = ""; for (const [id, via] of Object.entries(d.coop.via)) if (via === "online") { delete d.coop.friends[id]; delete d.coop.via[id]; } delete d.coop.status?.online; return {}; });
+});
+ipcMain.handle("coop-folder", async (_e, on) => {
+  let folder = "";
+  if (on) {
+    const r = await dialog.showOpenDialog(win, { title: "Choose the shared folder", properties: ["openDirectory", "createDirectory"] });
+    if (r.canceled) return { canceled: true };
+    folder = r.filePaths[0];
+  }
+  return coopSave((d) => { d.settings.coopFolder = folder; if (!folder) delete d.coop.status?.folder; return {}; });
+});
+ipcMain.handle("coop-send-file", async (_e, req) => {
+  const d0 = load(); coop.state(d0); save(d0);
+  const mine = coop.ownCard(d0, req.card || {});
+  const r = await dialog.showSaveDialog(win, {
+    title: req.title || "Send my progress", defaultPath: path.join(app.getPath("downloads"), coop.fileName(mine)),
+    filters: [{ name: "Weight Tracker progress", extensions: ["wtcoop"] }],
+  });
+  if (r.canceled || !r.filePath) return { ok: false };
+  fs.writeFileSync(r.filePath, JSON.stringify(mine));
+  const copied = await copyFile(r.filePath);
+  if (!copied) shell.showItemInFolder(r.filePath);
+  return { ok: true, file: r.filePath, copied };
+});
+// someone's progress file: from the Open dialog, or dropped on the window (then the page sends its text)
+function coopTake(texts) {
+  const cards = []; for (const t of texts) { try { cards.push(JSON.parse(t)); } catch {} }
+  const ok = cards.map(coop.cleanCard).filter(Boolean);
+  if (!ok.length) throw new Error("That isn't a Weight Tracker progress file.");
+  return coopSave((d) => { const fresh = ok.filter((c) => c.id !== d.coop.me && !(d.coop.friends[c.id]?.updated >= c.updated)); coop.merge(d, ok, "file"); return { names: ok.map((c) => c.name), fresh: fresh.length }; });
+}
+ipcMain.handle("coop-open-file", async (_e, title) => {
+  const r = await dialog.showOpenDialog(win, { title: title || "Open a progress file", properties: ["openFile", "multiSelections"], filters: [{ name: "Weight Tracker progress", extensions: ["wtcoop", "json"] }] });
+  if (r.canceled) return { canceled: true };
+  return coopTake(r.filePaths.filter((f) => fs.statSync(f).size < 400000).map((f) => fs.readFileSync(f, "utf8")));
+});
+ipcMain.handle("coop-import-text", (_e, text) => coopTake([String(text || "").slice(0, 400000)]));
+ipcMain.handle("coop-cheer", (_e, to) => coopSave((d) => {
+  if (!d.coop.friends[to]) throw new Error("not found");
+  d.coop.cheers = [...d.coop.cheers, { to, at: new Date().toISOString() }].slice(-20); d.coop.sentCheers++;
+  return {};
+}));
+ipcMain.handle("coop-forget", (_e, id) => coopSave((d) => { delete d.coop.friends[id]; delete d.coop.via[id]; return {}; }));
 // Windows' own "Animation effects" switch (Settings → Accessibility → Visual effects)
 ipcMain.handle("open-motion-settings", () => shell.openExternal("ms-settings:easeofaccess-visualeffects"));
 

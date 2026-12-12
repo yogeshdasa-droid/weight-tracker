@@ -1,0 +1,86 @@
+# Cómo usar Weight Tracker
+
+English version: [GUIDE.md](GUIDE.md)
+
+Elige un tema. Cada uno son unos pocos pasos cortos.
+
+- [🚀 Primeros pasos](#primeros-pasos)
+- [⚖️ Pesarte](#pesarte)
+- [👟 Pasos y Apuntar un día](#pasos-y-apuntar-un-día)
+- [🗺️ Tu ruta](#tu-ruta)
+- [🚶 Cinta](#cinta)
+- [👫 Caminar juntos](#caminar-juntos)
+- [🏆 Logros](#logros)
+- [💬 Coach](#coach)
+- [💾 Copias de seguridad y actualizaciones](#copias-de-seguridad-y-actualizaciones)
+
+<a id="primeros-pasos"></a>
+## 🚀 Primeros pasos
+
+1. Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice "Windows protegió su PC", pulsa **Más información** y luego **Ejecutar de todas formas**.
+2. La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.
+3. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
+4. La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.
+
+<a id="pesarte"></a>
+## ⚖️ Pesarte
+
+1. Pésate por la mañana, después de ir al baño y antes de desayunar.
+2. **＋ Añadir → ⚖️ Pesada**, escribe el peso y **Guardar**. Puedes añadir una foto de la báscula (pulsa el recuadro de la foto, arrastra una foto o pégala con Ctrl+V).
+3. La pestaña **Peso** muestra el gráfico: la línea naranja es tu media de 7 días, que importa más que un día suelto. Arrastra sobre el gráfico para hacer zoom.
+
+<a id="pasos-y-apuntar-un-día"></a>
+## 👟 Pasos y Apuntar un día
+
+1. **Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.
+2. Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).
+3. Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.
+
+<a id="tu-ruta"></a>
+## 🗺️ Tu ruta
+
+1. Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.
+2. Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.
+3. **〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real (el mapa necesita internet). 🎨 en el mapa cambia los colores del camino.
+4. Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora y luego habla: cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro y unas palabras de ánimo. Púlsalo para la siguiente frase.
+5. ¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.
+6. ¿Quieres repetir una ruta? En la lista de rutas, **↺** la empieza otra vez desde 0 (en una ruta terminada: **↺ Hacerla otra vez**). Los logros que ganaste se quedan.
+7. **＋ Crear una ruta** (en la lista de rutas): pulsa lugares en un mapa, o importa un archivo GPX de Wikiloc o AllTrails. 📤 comparte tu ruta como archivo GPX, copiado para pegarlo en WhatsApp.
+
+<a id="cinta"></a>
+## 🚶 Cinta
+
+1. Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.
+2. **Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.
+3. ¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.
+4. Para que tu ruta avance con la cinta, elige **🚶 Km de cinta** arriba en **Tu ruta**.
+
+<a id="caminar-juntos"></a>
+## 👫 Caminar juntos
+
+1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.
+2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**.
+3. Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.
+4. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
+5. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.
+6. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar**. En la misma ruta, su caminante aparece en la tuya.
+
+<a id="logros"></a>
+## 🏆 Logros
+
+1. Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…
+2. Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.
+
+<a id="coach"></a>
+## 💬 Coach
+
+1. La pestaña **Coach** te da consejos gratis para hoy y un resumen cada semana. Pregúntale lo que quieras en el chat: conoce tus pesadas, pasos y medidas.
+2. El chat necesita un programa de IA gratuito en tu PC: si no está, la pestaña Coach te explica cómo instalarlo (Ollama) y descarga el modelo con un clic.
+3. 🔊 lee las respuestas en voz alta. Elige la voz en **Ajustes → Voz del coach (🔊 Hablar)**.
+
+<a id="copias-de-seguridad-y-actualizaciones"></a>
+## 💾 Copias de seguridad y actualizaciones
+
+1. **Ajustes → Tus datos → 💾 Copia de seguridad de todo** guarda un archivo con todos tus datos y fotos. **Copia de seguridad automática una vez por semana** lo hace solo en la carpeta que elijas (mejor una de Google Drive o OneDrive).
+2. Para pasar a un PC nuevo: instala la app y restaura la copia (te lo ofrece la configuración inicial, o **Ajustes → Restaurar una copia…**).
+3. Las actualizaciones se descargan solas. Cuando el botón de arriba se ponga verde, pulsa **⟳ Reiniciar para actualizar**.

@@ -8,3 +8,6 @@ photos/
 *.pdf
 weights.json
 tools/route-cache.json
+
+# local state of the co-op service (wrangler dev)
+server/.wrangler/

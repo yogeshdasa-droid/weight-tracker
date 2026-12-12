@@ -93,7 +93,7 @@
 
   // el: the box for the map; route: { id, stops: [[name, km]], end, geo? }; km: how far along it you are;
   // from: where the walker was last time it was shown (it walks from there to km)
-  async function draw(el, route, km, { from = null } = {}) {
+  async function draw(el, route, km, { from = null, pals = [], force = false } = {}) {
     await load();
     const geo = route.geo || GEO[route.id];
     if (!geo) throw new Error("no map for this route");
@@ -103,14 +103,14 @@
       baseLayers(map).forEach(t => t.on("tileerror", () => { if (m.warned) return; m.warned = true; el.dispatchEvent(new CustomEvent("maperror", { bubbles: true })); }));
       m = { map, layer: L.layerGroup().addTo(map), id: null };
       maps.set(el, m);
-      colorControl(map, () => draw(el, m.route, m.km));
+      colorControl(map, () => draw(el, m.route, m.km, { pals: m.pals }));
     }
     cancelAnimationFrame(m.raf);
     m.map.invalidateSize();
     m.layer.clearLayers();
     const S = route.stops, len = S[S.length - 1][1], path = pathOf(route, geo), C = colors();
     km = Math.max(0, Math.min(km, len));
-    m.route = route; m.km = km;
+    m.route = route; m.km = km; m.pals = pals;
     el.style.setProperty("--rm-walked", C.walked);
     // the trail: still to walk and walked, each with a dark edge so it stands out on the map; arrows show the way
     L.polyline(path.P, { color: EDGE, weight: 10, opacity: .75 }).addTo(m.layer);
@@ -130,6 +130,11 @@
         .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: first || last || i === next, className: "rm-tip" + (reached ? " on" : "") })
         .addTo(m.layer);
     });
+    // the people you walk with, on this route too: their walkers, with their names
+    for (const p of pals) {
+      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}"><i>🚶</i></span>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
+        .bindTooltip(`<b style="color:${p.color}">${esc(p.name)}</b> · ${tr(`${(+p.km).toFixed(1)} km`)}`, { direction: "bottom", offset: [0, 8], permanent: true, className: "rm-tip" }).addTo(m.layer);
+    }
     // the walker: walks from where it was last time to where you are now, turned the way it's going
     const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker"><i>${km >= len ? "🏅" : "🚶"}</i></span>`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
       .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [18, -10] }).addTo(m.layer);
@@ -147,7 +152,7 @@
     }
     const k0 = from == null ? km : Math.max(0, Math.min(from, km));
     const arrived = () => { el.classList.remove("walking"); el.dispatchEvent(new CustomEvent("walkdone")); };
-    if (calm() || k0 >= km) { put(km); arrived(); return m.map; }
+    if ((calm() && !force) || k0 >= km) { put(km); arrived(); return m.map; }   // force: asked for with 🔁 Watch again
     put(k0); el.classList.add("walking");
     // a slow, steady walk: 5 s at least, longer for a longer stretch, up to 20 s; a gentle start and stop
     const t0 = performance.now(), dur = Math.min(20000, 5000 + (km - k0) / len * 40000);
