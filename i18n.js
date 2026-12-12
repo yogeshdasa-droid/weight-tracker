@@ -126,6 +126,55 @@
     "No Samsung Health step file in that folder. Choose the folder named samsunghealth_… that the export made.": "No hay archivo de pasos de Samsung Health en esa carpeta. Elige la carpeta samsunghealth_… que creó la exportación.",
     "No steps found in that export.": "No hay pasos en esa exportación.", "{} days imported": "{} días importados", "{} days imported, height set": "{} días importados, altura guardada",
 
+    // ---------- start a route again, watch the walk again ----------
+    "🔁 Watch again": "🔁 Verlo otra vez", "See the walker walk again": "Ver otra vez cómo camina", "↺ Walk it again": "↺ Hacerla otra vez",
+    "Start this route again from 0": "Empezar esta ruta otra vez desde 0",
+    "Start {} again from the beginning? Its km go back to 0; the badges you've earned stay.": "¿Empezar {} otra vez desde el principio? Sus km vuelven a 0; los logros que has ganado se quedan.",
+    "↺ {} starts again from 0. Off you go!": "↺ {} empieza otra vez desde 0. ¡A caminar!",
+    "❓ Help": "❓ Ayuda", "How to use the app": "Cómo usar la app",
+    // ---------- walk together (co-op) ----------
+    "Your friend": "Tu compañero", "just now": "ahora mismo", "{} min ago": "hace {} min", "{} h ago": "hace {} h", "{} days ago": "hace {} días",
+    "👫 {} is walking with you now!": "👫 ¡{} ya camina contigo!", "👏 {} cheered for you!": "👏 ¡{} te ha animado!", "🏅 {} finished {}!": "🏅 ¡{} ha terminado {}!",
+    "📍 {} reached {}!": "📍 ¡{} ha llegado a {}!", "🏆 {} earned a badge: {}": "🏆 {} ha ganado un logro: {}",
+    "👫 Walking together": "👫 Caminando juntos", "Together: {} km on routes": "Juntos: {} km en rutas", "the same route as you": "la misma ruta que tú",
+    "{} steps today": "{} pasos hoy", "No steps logged today yet": "Hoy aún no hay pasos", "{} this week": "{} esta semana", "👏 Cheer": "👏 Animar", "Send a cheer": "Enviar ánimos",
+    "{} is right next to you!": "¡{} está justo a tu lado!", "{} is {} km ahead. Catch up!": "{} va {} km por delante. ¡Alcánzale!",
+    "You're {} km ahead of {}.": "Vas {} km por delante de {}.", "{} is on {}: {} of {} km.": "{} está en {}: {} de {} km.",
+    "👫 Walk together": "👫 Caminar juntos",
+    "Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.":
+      "Comparte tus paseos con familia o amigos: su caminante aparece en tu ruta y el tuyo en la suya, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.",
+    "Put your name in “You” above first, so the others know who you are.": "Primero pon tu nombre en “Tú”, arriba, para que los demás sepan quién eres.",
+    "🌐 Online (automatic)": "🌐 Por internet (automático)", "Family code:": "Código de familia:", "📋 Copy": "📋 Copiar",
+    "Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.":
+      "Envía este código a los demás (por WhatsApp, por ejemplo): lo pegan aquí, en Unirme. Mientras la app esté abierta, tu progreso se comparte solo.",
+    "Shared {}": "Compartido {}", "Leave the family": "Salir de la familia", "Start a family": "Crear una familia", "or": "o", "Paste a family code": "Pega un código de familia", "Join": "Unirme",
+    "One of you starts a family and sends the code; the others join with it.": "Uno de vosotros crea una familia y envía el código; los demás se unen con él.",
+    "Paste the family code someone sent you.": "Pega el código de familia que te han enviado.",
+    "📁 Shared folder (Google Drive, OneDrive…)": "📁 Carpeta compartida (Google Drive, OneDrive…)", "Change folder…": "Cambiar carpeta…", "Stop using the folder": "Dejar de usar la carpeta",
+    "Choose the shared folder…": "Elegir la carpeta compartida…",
+    "In Google Drive, make a folder and share it with the other person; each of you picks it here (with Google Drive for desktop it's on drive G:, under My Drive; a folder shared with you needs “Add shortcut to Drive” first).":
+      "En Google Drive, crea una carpeta y compártela con la otra persona; cada uno la elige aquí (con Google Drive para ordenador está en la unidad G:, en Mi unidad; a una carpeta que te han compartido primero hay que darle “Añadir acceso directo a Drive”).",
+    "💬 By WhatsApp": "💬 Por WhatsApp", "📤 Send my progress": "📤 Enviar mi progreso", "📥 Open a progress file…": "📥 Abrir un archivo de progreso…",
+    "“Send my progress” saves a small file and copies it: paste it into a WhatsApp chat with Ctrl+V. When you get one, save it and open it here, or drag it onto this window.":
+      "“Enviar mi progreso” guarda un archivo pequeño y lo copia: pégalo en un chat de WhatsApp con Ctrl+V. Cuando recibas uno, guárdalo y ábrelo aquí, o arrástralo a esta ventana.",
+    "People you walk with": "Con quién caminas", "online": "por internet", "shared folder": "carpeta compartida", "file": "archivo", "updated {}": "actualizado {}", "Remove": "Quitar",
+    "Family started! Copy the code and send it to the others.": "¡Familia creada! Copia el código y envíalo a los demás.", "Paste the family code first": "Primero pega el código de familia",
+    "Joined! {} more in the family.": "¡Te has unido! Hay {} más en la familia.", "Joined! Nobody else has shared yet.": "¡Te has unido! Nadie más ha compartido todavía.",
+    "Code copied: paste it into WhatsApp": "Código copiado: pégalo en WhatsApp",
+    "Leave the family? The others won't see your progress any more.": "¿Salir de la familia? Los demás ya no verán tu progreso.",
+    "Remove this person? They come back if they share again.": "¿Quitar a esta persona? Volverá si comparte de nuevo.",
+    "Progress file copied: paste it into a WhatsApp chat with Ctrl+V": "Archivo de progreso copiado: pégalo en un chat de WhatsApp con Ctrl+V",
+    "Progress file saved: its folder is open": "Archivo de progreso guardado: su carpeta está abierta", "Progress of {} added": "Añadido el progreso de {}",
+    "You already had that progress (or a newer one)": "Ya tenías ese progreso (o uno más nuevo)", "👏 Cheer sent to {}!": "👏 ¡Ánimos enviados a {}!",
+    "👏 Cheer saved: it goes with your next progress file to {}": "👏 Ánimos guardados: van con tu próximo archivo de progreso para {}",
+    "Send my progress": "Enviar mi progreso", "Open a progress file": "Abrir un archivo de progreso",
+    "The online service isn't set up yet.": "El servicio por internet aún no está preparado.", "That family code doesn't look right.": "Ese código de familia no parece correcto.",
+    "That isn't a Weight Tracker progress file.": "Eso no es un archivo de progreso de Weight Tracker.",
+    "Together": "Juntos", "Walking buddies": "Compañeros de camino", "Walk together with someone: Settings → Walk together": "Camina junto a alguien: Ajustes → Caminar juntos",
+    "Cheerleader": "Animador", "Cheer for someone you walk with": "Anima a alguien con quien caminas", "Fan club": "Club de fans", "Get a cheer from someone you walk with": "Recibe ánimos de alguien con quien caminas",
+    "Number one fan": "Fan número uno", "Send 25 cheers": "Envía ánimos 25 veces", "Team 100": "Equipo 100", "Walk 100 km on routes, all of you together": "Caminad 100 km en rutas, entre todos",
+    "Team 500": "Equipo 500", "Walk 500 km on routes, all of you together": "Caminad 500 km en rutas, entre todos",
+
     // ---------- route and treadmill ----------
     // the walker's speech bubble
     "Every step counts. Keep going!": "Cada paso cuenta. ¡Sigue así!", "Slow and steady wins the race.": "Paso a paso se llega lejos.",

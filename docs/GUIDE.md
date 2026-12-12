@@ -1,0 +1,86 @@
+# How to use Weight Tracker
+
+Versión en español: [GUIA.md](GUIA.md)
+
+Pick a topic. Each one is a few short steps.
+
+- [🚀 Getting started](#getting-started)
+- [⚖️ Weigh in](#weigh-in)
+- [👟 Steps and Log a day](#steps-and-log-a-day)
+- [🗺️ Your route](#your-route)
+- [🚶 Treadmill](#treadmill)
+- [👫 Walk together](#walk-together)
+- [🏆 Achievements](#achievements)
+- [💬 Coach](#coach)
+- [💾 Backups and updates](#backups-and-updates)
+
+<a id="getting-started"></a>
+## 🚀 Getting started
+
+1. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
+2. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
+3. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
+4. The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.
+
+<a id="weigh-in"></a>
+## ⚖️ Weigh in
+
+1. Weigh yourself in the morning, after the bathroom and before breakfast.
+2. **＋ Add → ⚖️ Weigh-in**, type the weight and **Save**. You can add a photo of the scale (click the photo box, drag a photo onto it or paste it with Ctrl+V).
+3. The **Weight** tab shows the chart: the orange line is your 7-day average, which matters more than any single day. Drag across the chart to zoom.
+
+<a id="steps-and-log-a-day"></a>
+## 👟 Steps and Log a day
+
+1. **Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.
+2. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
+3. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
+
+<a id="your-route"></a>
+## 🗺️ Your route
+
+1. Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.
+2. Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.
+3. **〰 Simple | 🗺️ Map** switches between the drawn road and a real map (the map needs internet). 🎨 on the map changes the trail colours.
+4. After you log steps, the walker walks slowly to where you are now, then talks: how far to the next stop, steps left today, your next badge, and a few words of encouragement. Click it for the next line.
+5. Missed the walk? **🔁 Watch again** plays it once more.
+6. Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.
+7. **＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.
+
+<a id="treadmill"></a>
+## 🚶 Treadmill
+
+1. Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.
+2. **Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.
+3. Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.
+4. To move your route with the treadmill, choose **🚶 Treadmill km** at the top of **Your route**.
+
+<a id="walk-together"></a>
+## 👫 Walk together
+
+1. See each other's walkers and progress with family or friends, and cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.
+2. Put your name first: **Settings → You → Your name (for reports)**.
+3. Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.
+4. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
+5. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
+6. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer**. On the same route, their walker shows on yours.
+
+<a id="achievements"></a>
+## 🏆 Achievements
+
+1. Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…
+2. A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.
+
+<a id="coach"></a>
+## 💬 Coach
+
+1. The **Coach** tab gives free tips for today and a summary every week. Ask anything in the chat: it knows your weigh-ins, steps and measurements.
+2. The chat needs a free AI program on your PC: if it isn't there, the Coach tab shows how to install it (Ollama) and downloads the model with one click.
+3. 🔊 reads answers aloud. Choose the voice in **Settings → Coach voice (🔊 Speak)**.
+
+<a id="backups-and-updates"></a>
+## 💾 Backups and updates
+
+1. **Settings → Your data → 💾 Back up everything** saves one file with all your data and photos. **Back up automatically once a week** does it for you into a folder you choose (best: one in Google Drive or OneDrive).
+2. To move to a new PC: install the app and restore the backup (the first-time setup offers it, or **Settings → Restore a backup…**).
+3. Updates download by themselves. When the button at the top turns green, click **⟳ Restart to update**.

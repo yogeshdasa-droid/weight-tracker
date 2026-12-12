@@ -1,0 +1,216 @@
+// Walk together (co-op), the page side: builds this person's progress card, shares it every few minutes
+// (online and/or a shared folder; by WhatsApp file when asked), and shows the others: a "Walking together"
+// strip on the route card, their walkers on the same route, cheers, and a pop-up when they reach a stop.
+// The card holds only first name, route, km, steps and badges (see coop.js, which sends it).
+// Uses helpers from index.html: DATA, esc, toast, refresh, showTab; and WALK, TREADMILL, ACH_INFO when loaded.
+(() => {
+  if (!window.desktop?.coopSync) return;
+  const iso = d => d.toLocaleDateString("en-CA");
+  const tr = s => window.tr ? window.tr(s) : s;
+  const n1 = v => (+v || 0).toFixed(1);
+  const COLORS = ["#2a9d8f", "#8e5cc4", "#e05a8a", "#3a86ff", "#c27c0e", "#5a8f29"];
+  const PUSH_EVERY = 6 * 3600e3, PULL_EVERY = 10 * 60e3;
+  let info = { invite: "", online: false }, lastPush = "", lastPushAt = 0, lastPull = 0, busy = false;
+
+  const C = () => (typeof DATA !== "undefined" && DATA?.coop) || {};
+  const friends = () => Object.values(C().friends || {}).sort((a, b) => a.id.localeCompare(b.id));
+  const colorOf = id => COLORS[Math.max(0, friends().findIndex(f => f.id === id)) % COLORS.length];
+  const nameOf = f => f.name || "Your friend";
+  const on = () => !!(DATA?.settings?.coopCode || DATA?.settings?.coopFolder);
+  const ago = t => {
+    const m = Math.round((Date.now() - Date.parse(t)) / 60e3);
+    return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
+  };
+
+  /* ---------- this person's card ---------- */
+  function card() {
+    const S = DATA.settings, R = window.TREADMILL, A = WALK.activity(DATA), now = new Date(), today = iso(now);
+    const monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
+    const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
+      todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
+      badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
+    if (R) {
+      for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
+      c.totalKm = +c.totalKm.toFixed(2);
+      const w = R.where(R.currentId(), R.kmOn(R.currentId()));
+      c.route = { id: w.r.id, name: w.r.name, end: w.r.end, km: +w.km.toFixed(2), len: w.len, custom: !!w.r.custom, stops: w.r.stops };
+    }
+    const last = [...(DATA.achievements || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
+    const a = last && window.ACH_INFO?.(last.id);
+    if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
+    return c;
+  }
+
+  /* ---------- sharing ---------- */
+  // pushes when the card changed (or every 6 h), otherwise just looks for news (at most once a minute)
+  async function sync({ force = false } = {}) {
+    if (busy || !DATA?.settings || !on()) return;
+    const c = card(), key = JSON.stringify(c), push = force || key !== lastPush || Date.now() - lastPushAt > PUSH_EVERY;
+    if (!push && Date.now() - lastPull < 60e3) return;
+    busy = true;
+    try {
+      const before = C().friends || {};
+      const r = await desktop.coopSync({ card: c, push });
+      if (push) { lastPush = key; lastPushAt = Date.now(); }
+      lastPull = Date.now();
+      take(r, before);
+    } catch (e) { console.warn("co-op:", e); }
+    finally { busy = false; }
+  }
+  // what came back from the main process: the co-op data, and news to tell
+  function take(r, before = C().friends || {}) {
+    if (!r?.coop) return;
+    DATA.coop = r.coop;
+    if (r.invite != null) info.invite = r.invite;
+    announce(before);
+    window.renderActivity?.();
+    window.checkAchievements?.();
+    renderCard();
+  }
+  // pop-ups for what the others did since we last looked
+  function announce(old) {
+    const me = C().me, msgs = [];
+    for (const f of friends()) {
+      const o = old[f.id], n = nameOf(f);
+      if (!o) { msgs.push(`👫 ${n} is walking with you now!`); continue; }
+      if (o.updated >= f.updated) continue;
+      const lastCheer = (o.cheers || []).filter(x => x.to === me).map(x => x.at).sort().pop() || "";
+      if ((f.cheers || []).some(x => x.to === me && x.at > lastCheer)) { msgs.push(`👏 ${n} cheered for you!`); cheered.set(f.id, Date.now()); }
+      if (o.route?.id === f.route?.id && f.route.km > o.route.km) {
+        if (f.route.km >= f.route.len && o.route.km < f.route.len) msgs.push(`🏅 ${n} finished ${f.route.name}!`);
+        else { const s = (f.route.stops || []).filter(s => s[1] > o.route.km && s[1] <= f.route.km && s[1] > 0).pop(); if (s) msgs.push(`📍 ${n} reached ${s[0]}!`); }
+      }
+      if (f.badges > (o.badges || 0) && f.lastBadge) msgs.push(`🏆 ${n} earned a badge: ${f.lastBadge.icon} ${f.lastBadge.title}`);
+    }
+    msgs.forEach((m, i) => setTimeout(() => toast(m, 6000), i * 3500));
+  }
+  const cheered = new Map();   // friend id -> when their last cheer arrived (for the walker's speech bubble)
+
+  /* ---------- shown on the route card ---------- */
+  // the others on this route: where their walker goes
+  function onRoute(r) {
+    return friends().map(f => {
+      let km = f.routes?.[r.id];
+      if (km == null && r.custom && f.route?.custom && f.route.name === r.name && Math.abs(f.route.len - TREADMILL.routeLen(r)) < 0.3) km = f.route.km;
+      return km > 0 ? { id: f.id, name: nameOf(f), km, color: colorOf(f.id) } : null;
+    }).filter(Boolean);
+  }
+  function stripHtml(w) {
+    const F = friends(); if (!F.length) return "";
+    const today = iso(new Date());
+    const myKm = Object.values(card().routes).reduce((t, k) => t + k, 0), team = myKm + F.reduce((t, f) => t + (f.totalKm || 0), 0);
+    return `<div class="co-strip"><div class="co-head"><b>👫 Walking together</b><span class="muted">🤝 <span>Together: ${n1(team)} km on routes</span></span></div>
+      ${F.map(f => {
+        const r = f.route || {}, p = r.len ? Math.min(1, r.km / r.len) : 0, same = r.id === w.r.id;
+        return `<div class="co-f"><span class="co-ava" style="background:${colorOf(f.id)}" aria-hidden="true">${esc((nameOf(f)[0] || "?").toUpperCase())}</span>
+          <div class="co-txt"><div><b data-notr>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
+            <div class="muted">${esc(r.end || "🗺️")} <span data-notr>${esc(r.name || "")}</span> · <span>${n1(r.km)} of ${n1(r.len)} km</span>${same ? ` · <span>the same route as you</span>` : ""}</div>
+            <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
+            <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div></div>
+          <button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button></div>`;
+      }).join("")}</div>`;
+  }
+  // a few lines for the walker's speech bubble
+  function talkLines(w) {
+    const L = [];
+    for (const f of friends()) {
+      const n = nameOf(f), r = f.route || {};
+      if (cheered.get(f.id) > Date.now() - 864e5) L.push(`👏 ${n} cheered for you!`);
+      const theirs = onRoute(w.r).find(x => x.id === f.id);
+      if (theirs) { const d = theirs.km - w.km; L.push(Math.abs(d) < 0.1 ? `${n} is right next to you!` : d > 0 ? `${n} is ${n1(d)} km ahead. Catch up!` : `You're ${n1(-d)} km ahead of ${n}.`); }
+      else if (r.name) L.push(`${n} is on ${r.name}: ${n1(r.km)} of ${n1(r.len)} km.`);
+    }
+    return L;
+  }
+
+  /* ---------- Settings → Walk together ---------- */
+  const H3 = t => `<h3 style="margin:16px 0 6px;font-size:14.5px">${t}</h3>`;
+  const statusLine = s => !s ? "" : s.ok ? `<p class="hint">✓ <span>Shared ${ago(s.at)}</span></p>` : `<p class="hint" style="color:var(--danger, #c0392b)">⚠ ${esc(s.message)}</p>`;
+  function renderCard() {
+    const box = document.getElementById("coopCard"); if (!box || !DATA?.settings) return;
+    const S = DATA.settings, st = C().status || {}, F = friends();
+    const VIA = { online: "online", folder: "shared folder", file: "file" };
+    box.innerHTML = `<h2>👫 Walk together</h2>
+      <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.</p>
+      ${S.name ? "" : `<p class="hint" style="color:var(--series-2)">Put your name in “You” above first, so the others know who you are.</p>`}
+      ${H3("🌐 Online (automatic)")}
+      ${S.coopCode ? `<div class="row" style="align-items:center"><span>Family code:</span> <code data-notr style="font-size:15px;user-select:all">${esc(info.invite || S.coopCode)}</code><button type="button" data-co="copy">📋 Copy</button></div>
+          <p class="hint">Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.</p>${statusLine(st.online)}
+          <button type="button" class="link danger" data-co="leave">Leave the family</button>`
+        : `<div class="row" style="align-items:center">${info.online ? `<button type="button" class="primary" data-co="start">Start a family</button><span class="muted">or</span>` : ""}
+          <input type="text" id="coJoin" placeholder="Paste a family code" style="flex:1;min-width:180px" autocomplete="off"><button type="button" data-co="join">Join</button></div>
+          <p class="hint">${info.online ? "One of you starts a family and sends the code; the others join with it." : "Paste the family code someone sent you."}</p>`}
+      ${H3("📁 Shared folder (Google Drive, OneDrive…)")}
+      ${S.coopFolder ? `<p style="margin:0 0 6px;word-break:break-all" data-notr>${esc(S.coopFolder)}</p>${statusLine(st.folder)}
+          <div class="row"><button type="button" data-co="folder">Change folder…</button><button type="button" class="link danger" data-co="nofolder">Stop using the folder</button></div>`
+        : `<button type="button" data-co="folder">Choose the shared folder…</button>`}
+      <p class="hint">In Google Drive, make a folder and share it with the other person; each of you picks it here (with Google Drive for desktop it's on drive G:, under My Drive; a folder shared with you needs “Add shortcut to Drive” first).</p>
+      ${H3("💬 By WhatsApp")}
+      <div class="row"><button type="button" data-co="send">📤 Send my progress</button><button type="button" data-co="open">📥 Open a progress file…</button></div>
+      <p class="hint">“Send my progress” saves a small file and copies it: paste it into a WhatsApp chat with Ctrl+V. When you get one, save it and open it here, or drag it onto this window.</p>
+      ${F.length ? H3("People you walk with") + F.map(f => `<div class="row" style="align-items:center;gap:8px;margin:4px 0">
+          <span class="co-ava" style="background:${colorOf(f.id)}" aria-hidden="true">${esc((nameOf(f)[0] || "?").toUpperCase())}</span>
+          <b data-notr>${esc(nameOf(f))}</b><span class="muted">· <span>${VIA[C().via?.[f.id]] || "file"}</span> · <span>updated ${ago(f.updated)}</span></span>
+          <button type="button" class="link danger" data-co="forget" data-id="${esc(f.id)}" style="margin-left:auto">Remove</button></div>`).join("") : ""}`;
+  }
+
+  async function act(what, el) {
+    const S = DATA.settings;
+    try {
+      if (what === "start") { const r = await desktop.coopStart({ card: card() }); await refresh(); take(r); toast("Family started! Copy the code and send it to the others."); }
+      else if (what === "join") {
+        const code = document.getElementById("coJoin").value.trim(); if (!code) return toast("Paste the family code first");
+        const r = await desktop.coopJoin({ code, card: card() }); await refresh(); take(r);
+        toast(r.found ? `Joined! ${r.found} more in the family.` : "Joined! Nobody else has shared yet.", 5000);
+      }
+      else if (what === "copy") { await navigator.clipboard.writeText(info.invite || S.coopCode); toast("Code copied: paste it into WhatsApp"); }
+      else if (what === "leave") { if (!confirm(tr("Leave the family? The others won't see your progress any more."))) return; take(await desktop.coopLeave()); await refresh(); }
+      else if (what === "folder" || what === "nofolder") { const r = await desktop.coopFolder(what === "folder"); if (r.canceled) return; await refresh(); take(r); if (what === "folder") sync({ force: true }); }
+      else if (what === "send") {
+        const r = await desktop.coopSendFile({ card: card(), title: tr("Send my progress") });
+        if (r.ok) toast(r.copied ? "Progress file copied: paste it into a WhatsApp chat with Ctrl+V" : "Progress file saved: its folder is open", 6000);
+      }
+      else if (what === "open") {
+        const r = await desktop.coopOpenFile(tr("Open a progress file")); if (r.canceled) return;
+        take(r); toast(r.fresh ? `Progress of ${r.names.join(", ")} added` : "You already had that progress (or a newer one)", 5000);
+      }
+      else if (what === "forget") { if (!confirm(tr("Remove this person? They come back if they share again."))) return; take(await desktop.coopForget(el.dataset.id)); }
+    } catch (e) { toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); }
+  }
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-co]");
+    if (b && b.closest("#coopCard")) { b.disabled = true; try { await act(b.dataset.co, b); } finally { b.disabled = false; } return; }
+    const ch = ev.target.closest("[data-cheer]");
+    if (ch) {
+      ch.disabled = true;
+      try {
+        const f = C().friends?.[ch.dataset.cheer], r = await desktop.coopCheer(ch.dataset.cheer);
+        DATA.coop = r.coop; window.checkAchievements?.();
+        toast(on() ? `👏 Cheer sent to ${nameOf(f)}!` : `👏 Cheer saved: it goes with your next progress file to ${nameOf(f)}`, 4000);
+        sync({ force: true });
+      } catch (e) { toast(e.message); ch.disabled = false; }
+    }
+  });
+  // a progress file dragged onto the window (from WhatsApp Desktop or a folder)
+  const isCoop = ev => [...(ev.dataTransfer?.items || [])].some(i => i.kind === "file");
+  document.addEventListener("dragover", ev => { if (isCoop(ev)) ev.preventDefault(); });
+  document.addEventListener("drop", async ev => {
+    const files = [...(ev.dataTransfer?.files || [])].filter(f => /\.wtcoop$/i.test(f.name));
+    if (!files.length) return;
+    ev.preventDefault();
+    for (const f of files) {
+      try { const r = await desktop.coopImportText(await f.text()); take(r); toast(r.fresh ? `Progress of ${r.names.join(", ")} added` : "You already had that progress (or a newer one)", 5000); }
+      catch (e) { toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); }
+    }
+  });
+
+  // after every change of data: share if something changed (a little later, so a burst of saves goes as one)
+  let soon = null;
+  const prev = window.renderBackup;
+  window.renderBackup = () => { prev?.(); renderCard(); clearTimeout(soon); soon = setTimeout(() => sync(), 15000); };
+  setInterval(() => sync(), PULL_EVERY);
+  window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
+  desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
+
+  window.COOP = { friends, onRoute, stripHtml, talkLines, sync, card };
+})();

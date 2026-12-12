@@ -1,0 +1,146 @@
+// Help: a step-by-step guide to the app, in English and Spanish, opened with ❓ Help at the top.
+// The same text makes docs/GUIDE.md and docs/GUIA.md for GitHub (node tools/make_guide.js).
+// **bold** marks a button or a place in the app. The guide is skipped by i18n.js (data-notr): each language has its own text.
+(() => {
+  const HELP = {
+    en: {
+      title: "How to use Weight Tracker", close: "Close", intro: "Pick a topic. Each one is a few short steps.",
+      topics: [
+        ["🚀", "Getting started", [
+          "Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says \"Windows protected your PC\", click **More info**, then **Run anyway**.",
+          "The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.",
+          "To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.",
+          "The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.",
+        ]],
+        ["⚖️", "Weigh in", [
+          "Weigh yourself in the morning, after the bathroom and before breakfast.",
+          "**＋ Add → ⚖️ Weigh-in**, type the weight and **Save**. You can add a photo of the scale (click the photo box, drag a photo onto it or paste it with Ctrl+V).",
+          "The **Weight** tab shows the chart: the orange line is your 7-day average, which matters more than any single day. Drag across the chart to zoom.",
+        ]],
+        ["👟", "Steps and Log a day", [
+          "**Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.",
+          "If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).",
+          "With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.",
+        ]],
+        ["🗺️", "Your route", [
+          "Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.",
+          "Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.",
+          "**〰 Simple | 🗺️ Map** switches between the drawn road and a real map (the map needs internet). 🎨 on the map changes the trail colours.",
+          "After you log steps, the walker walks slowly to where you are now, then talks: how far to the next stop, steps left today, your next badge, and a few words of encouragement. Click it for the next line.",
+          "Missed the walk? **🔁 Watch again** plays it once more.",
+          "Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.",
+          "**＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.",
+        ]],
+        ["🚶", "Treadmill", [
+          "Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.",
+          "**Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.",
+          "Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.",
+          "To move your route with the treadmill, choose **🚶 Treadmill km** at the top of **Your route**.",
+        ]],
+        ["👫", "Walk together", [
+          "See each other's walkers and progress with family or friends, and cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.",
+          "Put your name first: **Settings → You → Your name (for reports)**.",
+          "Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.",
+          "Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).",
+          "Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.",
+          "On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer**. On the same route, their walker shows on yours.",
+        ]],
+        ["🏆", "Achievements", [
+          "Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
+          "A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.",
+        ]],
+        ["💬", "Coach", [
+          "The **Coach** tab gives free tips for today and a summary every week. Ask anything in the chat: it knows your weigh-ins, steps and measurements.",
+          "The chat needs a free AI program on your PC: if it isn't there, the Coach tab shows how to install it (Ollama) and downloads the model with one click.",
+          "🔊 reads answers aloud. Choose the voice in **Settings → Coach voice (🔊 Speak)**.",
+        ]],
+        ["💾", "Backups and updates", [
+          "**Settings → Your data → 💾 Back up everything** saves one file with all your data and photos. **Back up automatically once a week** does it for you into a folder you choose (best: one in Google Drive or OneDrive).",
+          "To move to a new PC: install the app and restore the backup (the first-time setup offers it, or **Settings → Restore a backup…**).",
+          "Updates download by themselves. When the button at the top turns green, click **⟳ Restart to update**.",
+        ]],
+      ],
+    },
+    es: {
+      title: "Cómo usar Weight Tracker", close: "Cerrar", intro: "Elige un tema. Cada uno son unos pocos pasos cortos.",
+      topics: [
+        ["🚀", "Primeros pasos", [
+          "Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice \"Windows protegió su PC\", pulsa **Más información** y luego **Ejecutar de todas formas**.",
+          "La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.",
+          "Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.",
+          "La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.",
+        ]],
+        ["⚖️", "Pesarte", [
+          "Pésate por la mañana, después de ir al baño y antes de desayunar.",
+          "**＋ Añadir → ⚖️ Pesada**, escribe el peso y **Guardar**. Puedes añadir una foto de la báscula (pulsa el recuadro de la foto, arrastra una foto o pégala con Ctrl+V).",
+          "La pestaña **Peso** muestra el gráfico: la línea naranja es tu media de 7 días, que importa más que un día suelto. Arrastra sobre el gráfico para hacer zoom.",
+        ]],
+        ["👟", "Pasos y Apuntar un día", [
+          "**Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.",
+          "Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).",
+          "Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.",
+        ]],
+        ["🗺️", "Tu ruta", [
+          "Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.",
+          "Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.",
+          "**〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real (el mapa necesita internet). 🎨 en el mapa cambia los colores del camino.",
+          "Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora y luego habla: cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro y unas palabras de ánimo. Púlsalo para la siguiente frase.",
+          "¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.",
+          "¿Quieres repetir una ruta? En la lista de rutas, **↺** la empieza otra vez desde 0 (en una ruta terminada: **↺ Hacerla otra vez**). Los logros que ganaste se quedan.",
+          "**＋ Crear una ruta** (en la lista de rutas): pulsa lugares en un mapa, o importa un archivo GPX de Wikiloc o AllTrails. 📤 comparte tu ruta como archivo GPX, copiado para pegarlo en WhatsApp.",
+        ]],
+        ["🚶", "Cinta", [
+          "Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.",
+          "**Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.",
+          "¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.",
+          "Para que tu ruta avance con la cinta, elige **🚶 Km de cinta** arriba en **Tu ruta**.",
+        ]],
+        ["👫", "Caminar juntos", [
+          "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.",
+          "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**.",
+          "Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.",
+          "O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).",
+          "O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.",
+          "En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar**. En la misma ruta, su caminante aparece en la tuya.",
+        ]],
+        ["🏆", "Logros", [
+          "Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…",
+          "Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.",
+        ]],
+        ["💬", "Coach", [
+          "La pestaña **Coach** te da consejos gratis para hoy y un resumen cada semana. Pregúntale lo que quieras en el chat: conoce tus pesadas, pasos y medidas.",
+          "El chat necesita un programa de IA gratuito en tu PC: si no está, la pestaña Coach te explica cómo instalarlo (Ollama) y descarga el modelo con un clic.",
+          "🔊 lee las respuestas en voz alta. Elige la voz en **Ajustes → Voz del coach (🔊 Hablar)**.",
+        ]],
+        ["💾", "Copias de seguridad y actualizaciones", [
+          "**Ajustes → Tus datos → 💾 Copia de seguridad de todo** guarda un archivo con todos tus datos y fotos. **Copia de seguridad automática una vez por semana** lo hace solo en la carpeta que elijas (mejor una de Google Drive o OneDrive).",
+          "Para pasar a un PC nuevo: instala la app y restaura la copia (te lo ofrece la configuración inicial, o **Ajustes → Restaurar una copia…**).",
+          "Las actualizaciones se descargan solas. Cuando el botón de arriba se ponga verde, pulsa **⟳ Reiniciar para actualizar**.",
+        ]],
+      ],
+    },
+  };
+  if (typeof module !== "undefined") { module.exports = HELP; return; }   // tools/make_guide.js
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  const H = () => HELP[window.LANG === "es" ? "es" : "en"];
+  const dlg = document.createElement("div");
+  dlg.className = "overlay"; dlg.id = "helpDlg"; dlg.setAttribute("data-notr", "");
+  document.body.append(dlg);
+  function open(topic = 0) {
+    const h = H();
+    dlg.innerHTML = `<div class="sheet help-box" role="dialog" aria-modal="true"><div class="chart-head"><h3 style="margin:0">❓ ${esc(h.title)}</h3><button class="link" data-close style="font-size:20px" aria-label="${esc(h.close)}">×</button></div>
+      <div class="help-body"><nav class="help-nav">${h.topics.map(([ic, t], i) => `<button type="button" data-help="${i}" class="${i === topic ? "on" : ""}"><span aria-hidden="true">${ic}</span> ${esc(t)}</button>`).join("")}</nav>
+      <div class="help-page"><h2>${h.topics[topic][0]} ${esc(h.topics[topic][1])}</h2><ol>${h.topics[topic][2].map(s => `<li>${md(s)}</li>`).join("")}</ol></div></div></div>`;
+    dlg.classList.add("show");
+    dlg.querySelector(`[data-help="${topic}"]`)?.focus();
+  }
+  dlg.addEventListener("click", ev => {
+    const b = ev.target.closest("[data-help]"); if (b) return open(+b.dataset.help);
+    if (ev.target === dlg || ev.target.closest("[data-close]")) dlg.classList.remove("show");
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && dlg.classList.contains("show")) dlg.classList.remove("show"); });
+  document.getElementById("helpBtn")?.addEventListener("click", () => open(0));
+  window.HELP = { open };
+})();

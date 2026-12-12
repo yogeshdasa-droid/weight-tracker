@@ -1,0 +1,8 @@
+# Weight Tracker co-op service (see README.md in this folder)
+name = "weight-tracker-coop"
+main = "coop-worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "COOP"
+id = "5ae3149d00f14540a2050ef4e3199a4b"

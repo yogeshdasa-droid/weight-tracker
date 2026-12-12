@@ -72,6 +72,12 @@
     const wd = [...f.weighDays].sort();
     f.comeback = wd.some((d, i) => i && (new Date(d + "T12:00") - new Date(wd[i - 1] + "T12:00")) / DAY >= 14);
     f.allTabs = !!S.autoBackup;
+    // walk together (co-op)
+    const co = D.coop || {}, pals = Object.values(co.friends || {});
+    f.pals = pals.length;
+    f.cheersSent = co.sentCheers || 0;
+    f.cheersGot = co.gotCheers || 0;
+    f.teamKm = (R ? R.ROUTES.reduce((t, r) => t + Math.min(R.kmOn(r.id), R.routeLen(r)), 0) : 0) + pals.reduce((t, p) => t + (p.totalKm || 0), 0);
     return f;
   }
 
@@ -119,6 +125,12 @@
     ["my-food", "Food", "bronze", "🏷️", "Label reader", "Add your own food from a label", f => L(f.myFoods, 1)],
     ["coach-1", "Habits", "bronze", "💬", "Hello, coach", "Ask the coach a question", f => L(f.chat, 1)],
     ["coach-10", "Habits", "silver", "🧠", "Good student", "Ask the coach 10 questions", f => L(f.chat, 10)],
+    ["pal-1", "Together", "bronze", "👫", "Walking buddies", "Walk together with someone: Settings → Walk together", f => L(f.pals, 1)],
+    ["cheer-1", "Together", "bronze", "👏", "Cheerleader", "Cheer for someone you walk with", f => L(f.cheersSent, 1)],
+    ["cheer-got-1", "Together", "bronze", "📣", "Fan club", "Get a cheer from someone you walk with", f => L(f.cheersGot, 1)],
+    ["cheer-25", "Together", "silver", "🎉", "Number one fan", "Send 25 cheers", f => L(f.cheersSent, 25)],
+    ["team-100", "Together", "silver", "🤝", "Team 100", "Walk 100 km on routes, all of you together", f => L(f.teamKm, 100)],
+    ["team-500", "Together", "gold", "🌍", "Team 500", "Walk 500 km on routes, all of you together", f => L(f.teamKm, 500)],
     // secret: hidden until earned
     ["secret-double", "Secret", "gold", "✌️", "Double shift", "Two treadmill sessions on the same day", f => [f.tmTwice ? 1 : 0, 1]],
     ["secret-night", "Secret", "gold", "🦉", "Night owl", "A treadmill walk after midnight", f => [f.tmNight ? 1 : 0, 1]],
@@ -152,8 +164,8 @@
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
-  const WHERE = { Weight: "weight", Body: "body", Activity: "activity", Treadmill: "activity", Routes: "activity", Food: "diary", Milestones: "activity" };
-  const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach" })[a.id] || WHERE[a.cat];
+  const WHERE = { Weight: "weight", Body: "body", Activity: "activity", Treadmill: "activity", Routes: "activity", Food: "diary", Milestones: "activity", Together: "activity" };
+  const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
 
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
@@ -287,6 +299,8 @@
     }
     return best;
   };
+  // one badge's icon and title (the co-op card shows the latest one to the others)
+  window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title }; };
   // check after every change of data (refresh calls this), once the foods are loaded for the food ones
   window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
   window.checkAchievements();
