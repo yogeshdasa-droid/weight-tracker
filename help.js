@@ -39,11 +39,11 @@
         ]],
         ["👫", "Walk together", [
           "See each other's walkers and progress with family or friends, and cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.",
-          "Put your name first: **Settings → You → Your name (for reports)**.",
+          "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same.",
           "Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.",
           "Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).",
           "Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.",
-          "On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer**. On the same route, their walker shows on yours.",
+          "On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.",
         ]],
         ["🏆", "Achievements", [
           "Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
@@ -97,11 +97,11 @@
         ]],
         ["👫", "Caminar juntos", [
           "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.",
-          "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**.",
+          "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales.",
           "Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.",
           "O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).",
           "O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.",
-          "En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar**. En la misma ruta, su caminante aparece en la tuya.",
+          "En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.",
         ]],
         ["🏆", "Logros", [
           "Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…",

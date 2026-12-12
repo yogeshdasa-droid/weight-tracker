@@ -133,6 +133,8 @@
     "↺ {} starts again from 0. Off you go!": "↺ {} empieza otra vez desde 0. ¡A caminar!",
     "❓ Help": "❓ Ayuda", "How to use the app": "Cómo usar la app",
     // ---------- walk together (co-op) ----------
+    "❓ How does it work?": "❓ ¿Cómo funciona?", "Your walker": "Tu caminante", "How you look on your route, and on the routes of the people you walk with.": "Cómo te ves en tu ruta, y en las rutas de quienes caminan contigo.",
+    "You can cheer again in a few minutes": "Podrás animar otra vez en unos minutos",
     "Your friend": "Tu compañero", "just now": "ahora mismo", "{} min ago": "hace {} min", "{} h ago": "hace {} h", "{} days ago": "hace {} días",
     "👫 {} is walking with you now!": "👫 ¡{} ya camina contigo!", "👏 {} cheered for you!": "👏 ¡{} te ha animado!", "🏅 {} finished {}!": "🏅 ¡{} ha terminado {}!",
     "📍 {} reached {}!": "📍 ¡{} ha llegado a {}!", "🏆 {} earned a badge: {}": "🏆 {} ha ganado un logro: {}",

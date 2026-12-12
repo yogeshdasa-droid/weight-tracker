@@ -22,7 +22,7 @@ function cleanCard(c) {
   const routes = {};
   for (const [k, v] of Object.entries(c.routes || {}).slice(0, 200)) routes[str(k, 40)] = num(v, 1e5);
   return {
-    app: APP, v: 1, id: c.id, name: str(c.name, 40), lang: c.lang === "es" ? "es" : "en",
+    app: APP, v: 1, id: c.id, name: str(c.name, 40), icon: str(c.icon, 16), lang: c.lang === "es" ? "es" : "en",
     updated: isNaN(Date.parse(c.updated)) ? new Date(0).toISOString() : new Date(c.updated).toISOString(),
     route: { id: str(r.id, 40), name: str(r.name, 120), end: str(r.end, 8), km: num(r.km, 1e5), len: num(r.len, 1e5),
       custom: !!r.custom, stops: Array.isArray(r.stops) ? r.stops.slice(0, 30).map((s) => [str(s?.[0], 60), num(s?.[1], 1e5)]) : [] },
