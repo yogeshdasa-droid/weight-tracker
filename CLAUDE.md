@@ -72,24 +72,24 @@ git push origin main --follow-tags
 
 GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its `.blockmap` to a GitHub Release (about 2 minutes). Check with `gh run list` and `gh release view vX.Y.Z`.
 
-## Where we stopped (2026-12-11, end of day)
+## Where we stopped (2026-12-12, end of day)
 
-Released the same day: v1.7.0 to v1.12.1 (treadmill, routes, achievements, setup wizard), v1.13.0 (tidier layout), v1.14.0 (Today tab, measuring guide picture, Samsung import reminder, folded Activity tables, review fixes), v1.15.0 (Food hidden, whole-app Spanish, coach on a treadmill with a setup card, Spanish voices, route Map view, real "Near you" distances, Create a route, GPX import), v1.15.1 (yellow/orange trail + 🎨 colours, GPX tidy-ups, hide built-in routes), v1.15.2 (📤 share a route as GPX), v1.15.3 (Log a day above the map, steps from minutes, shared GPX copied to the clipboard).
+Released 2026-12-11: v1.7.0 to v1.15.3 (treadmill, routes, achievements, setup wizard, Today tab, Food hidden, whole-app Spanish, route Map view, Create a route, GPX import and share).
 
-**Released v1.15.4 (2026-12-12):**
-- Log a day ➕ adds to / ✏️ replaces a day that already has data (default add), with a live sum.
-- Route progress by `ledger()`: a finished route stops at its length, the extra km go in the backpack to the next route chosen; mid-day route switches keep the earlier steps on the route before (`routeLog` entries carry `steps`).
-- "Route complete!" bar with ✓ on the card and in the picker; the completion toast comes after the save toast.
-- (2026-12-12) The route walker walks slowly and talks: speech bubble with challenges and cheers (from the user's patch `walker-slow-and-talking.patch`, adapted).
-Files: activity.js, treadmill.js, routemap.js, main.js, index.html, i18n.js, CLAUDE.md.
+Released 2026-12-12:
+- **v1.15.4:** Log a day ➕ adds to / ✏️ replaces a day that already has data; route progress by `ledger()` (a finished route stops at its length, extra km in the backpack go to the next route; mid-day switches keep earlier steps on the route before); "Route complete!" bar; the walker walks slowly and talks in a speech bubble (from the user's own patch `walker-slow-and-talking.patch`, adapted).
+- **v1.16.0:** 👫 Walk together (online family code, shared Google Drive folder, WhatsApp file), 🔁 Watch again, ↺ Reset a route, ❓ Help guide (in the app and in `docs/` on GitHub, linked from the README).
+- **v1.16.1:** choose your walker icon, "❓ How does it work?" link, 👏 once every 10 min per person, friends' steps on Today, Windows notifications for co-op news.
 
-**The user's own data:** today (2026-12-11) has 1,000 steps because the old Log a day replaced their ~6,000 (their custom route "Route to Lanjarón Castle through El Salao Park", 4.2 km, went back to 0.7 km). Not touched: now that v1.15.4 is out, they can re-enter that day's real total with ✏️ replaces.
+All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also with a local `wrangler dev` and against the live service with a test family, left empty), never the user's real data.
 
-**Released v1.16.0 (2026-12-12):** Walk together (co-op) with all three ways, 🔁 Watch again, ↺ Reset a route, ❓ Help guide (also docs/ on GitHub). **v1.16.1:** choose your walker icon, "❓ How does it work?" link, cheer wait, friends on Today, notifications.
+**Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
+
+**The user's own data:** 2026-12-11 has 1,000 steps because the old Log a day replaced their ~6,000 (their custom route went back to 0.7 km). They can re-enter that day's real total with ✏️ replaces (v1.15.4+). Not touched by us.
 
 **Co-op service:** deployed on the user's own Cloudflare account (free plan), Worker `weight-tracker-coop`, address `https://weight-tracker-coop.trotamundos-paseos.workers.dev` (subdomain `trotamundos-paseos`; plain `trotamundos` was taken), KV namespace `COOP` (id in `server/wrangler.toml`). Wrangler is logged in on this PC (its OAuth token is in `%APPDATA%\xdg.config\.wrangler\config\default.toml`); redeploy with `cd server && npx wrangler@4 deploy`.
 
-**Next: "postcards" at route stops (photo + two lines from Wikipedia when a stop is reached), an elevation profile (Wikiloc GPX has `<ele>`; climb achievements), a progress card image to send to the brother, and the MERACH T12 over Bluetooth when the brother has it.
+**Next (ask the user tomorrow what to fix or improve first):** how the co-op went; "postcards" at route stops (photo + two lines from Wikipedia when a stop is reached), an elevation profile (Wikiloc GPX has `<ele>`; climb achievements), a progress card image to send to the brother, and the MERACH T12 over Bluetooth when the brother has it.
 
 The user lives in the UK, their brother in Spain (said 2026-12-12). The user's own setup: Samsung Health, no treadmill (Treadmill card hidden, route moves with steps, current route their own "Route to Lanjarón Castle…"), English. Their brother installs the app from GitHub, uses a treadmill without a phone step counter, and uses Spanish. The user likes Wikiloc for GPX files.
 
