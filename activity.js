@@ -22,10 +22,11 @@
         <label>Water (glasses) <input type="number" name="water" min="0" step="1" placeholder="8"></label>
         <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
         <input type="hidden" name="oldDate">
+        <div class="act-has" id="actHas" hidden></div>
         <button class="primary" type="submit" id="actSave">Save day</button>
         <button type="button" class="link" id="actCancel" hidden>Cancel edit</button>
       </form>
-      <p class="muted" style="margin:8px 0 0">For a day that's already logged, what you type replaces it and empty boxes keep what it had. Only minutes? The steps are worked out from them.</p>
+      <p class="muted" style="margin:8px 0 0">Only minutes? The steps are worked out from them. For a day that already has data, you choose whether what you type adds to it or replaces it.</p>
     </section>
     <section class="card">
       <div class="chart-head">
@@ -174,20 +175,28 @@
   function resetForm() {
     form.reset(); form.date.value = iso(new Date()); form.oldDate.value = "";
     root.querySelector("#actSave").textContent = "Save day";
-    root.querySelector("#actCancel").hidden = true; root.querySelector("#actEst").textContent = "";
+    root.querySelector("#actCancel").hidden = true; hint();
   }
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
-    const b = Object.fromEntries(new FormData(form).entries());
-    // a new log for a day that has something already (water from Today's +1 glass…): empty fields keep what it had
-    const had = !b.oldDate && DATA.activity.find(a => a.date === b.date);
-    if (had) for (const k of ["steps", "walkMin", "water", "note"]) if (b[k] === "" && had[k] != null && had[k] !== "") b[k] = String(had[k]);
-    // only minutes walked: count the steps from them
+    const b = Object.fromEntries(new FormData(form).entries()), add = b.mode !== "replace";
+    delete b.mode;
+    // only minutes typed: count the steps from them
     const est = b.steps === "" && +b.walkMin > 0 ? WALK.minutesToSteps(+b.walkMin, DATA) : null;
     if (est) b.steps = String(est);
+    // a day that has something already (water from Today's +1 glass, steps from earlier…):
+    // add what's typed to it (the default), or replace; boxes left empty keep what it had
+    const had = !b.oldDate && DATA.activity.find(a => a.date === b.date);
+    let msg = est ? `Day saved: about ${est.toLocaleString()} steps from ${b.walkMin} min walking` : "Day saved";
+    if (had) for (const k of ["steps", "walkMin", "water", "note"]) {
+      const old = had[k] == null || had[k] === "" ? null : had[k];
+      if (b[k] === "") { if (old != null) b[k] = String(old); }
+      else if (add && k !== "note" && old != null) b[k] = String(+old + +b[k]);
+    }
+    if (had && add && had.steps != null && b.steps !== "") msg = `Added: the day now has ${(+b.steps).toLocaleString()} steps`;
     try {
       await refresh(await api("PUT", "/api/activity/" + b.date, b)); resetForm();
-      toast(est ? `Day saved: about ${est.toLocaleString()} steps from ${b.walkMin} min walking` : "Day saved");
+      toast(msg);
       // the route card is just below: bring it into view so the walker can be seen moving on
       document.getElementById("routeCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -195,10 +204,23 @@
   });
   root.querySelector("#actCancel").addEventListener("click", resetForm);
   // show the steps that minutes alone would give
-  form.addEventListener("input", () => {
+  form.addEventListener("input", hint);
+  form.addEventListener("change", hint);
+  // what the chosen day has already, and add or replace (shown only for a day with data, when not editing a row)
+  function hint() {
     const m = +form.walkMin.value, est = !form.steps.value && m > 0 ? WALK.minutesToSteps(m, DATA) : null;
     root.querySelector("#actEst").textContent = est ? `≈ ${est.toLocaleString()} steps` : "";
-  });
+    const box = root.querySelector("#actHas"), had = !form.oldDate.value && (DATA?.activity || []).find(a => a.date === form.date.value);
+    const parts = had ? [had.steps != null && `${(+had.steps).toLocaleString()} steps`, had.walkMin && `${had.walkMin} min walking`, had.water && `${had.water} glasses of water`].filter(Boolean) : [];
+    box.hidden = !parts.length;
+    if (!parts.length) return;
+    const mode = form.querySelector("[name=mode]:checked")?.value || "add";
+    const typed = form.steps.value !== "" ? +form.steps.value : est;
+    box.innerHTML = `<span>This day already has <b>${parts.join(" · ")}</b>. What you type:</span>
+      <label><input type="radio" name="mode" value="add" ${mode === "add" ? "checked" : ""}> ➕ adds to it</label>
+      <label><input type="radio" name="mode" value="replace" ${mode === "replace" ? "checked" : ""}> ✏️ replaces it</label>
+      ${mode === "add" && typed && had.steps != null ? `<span class="muted">→ ${(+had.steps).toLocaleString()} + ${typed.toLocaleString()} = <b>${(+had.steps + typed).toLocaleString()}</b> steps</span>` : ""}`;
+  }
   root.querySelector("#actMore").addEventListener("click", () => { showAll = true; renderRows(); });
   root.querySelector("#actRows").addEventListener("click", async ev => {
     const act = ev.target.dataset.act; if (!act) return;
@@ -208,7 +230,7 @@
       form.date.value = a.date; form.oldDate.value = a.date;
       form.steps.value = a.steps ?? ""; form.walkMin.value = a.walkMin ?? ""; form.water.value = a.water ?? ""; form.note.value = a.note || "";
       root.querySelector("#actSave").textContent = "Update day";
-      root.querySelector("#actCancel").hidden = false;
+      root.querySelector("#actCancel").hidden = false; hint();
       form.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     if (act === "del" && confirm(`Delete the activity logged for ${fmtDate(date)}?`)) {
@@ -268,6 +290,7 @@
   });
 
   window.renderActivity = () => {
+    hint();
     if (root.hidden) { renderStats(); return; }
     renderStats(); renderChart(); renderWeeks(); renderRows();
   };
