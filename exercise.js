@@ -132,7 +132,7 @@
   // on the Today tab: what's done today, and a button to log
   function todayTile() {
     const today = iso(new Date()), T = W().filter(w => w.date === today);
-    return `<div class="td-tile ${T.length ? "done" : ""}" data-go="activity"><div class="td-big">💪</div><div><div class="k">Exercise today</div>
+    return `<div class="td-tile ${T.length ? "done" : ""}" data-go="activity:exercise"><div class="td-big">💪</div><div><div class="k">Exercise today</div>
       <div class="v">${T.length ? `${T.length} <small>${T.length === 1 ? "session" : "sessions"}</small>` : "Not yet"}</div>
       <div class="s">${T.length ? T.map(w => `${exOf(w.ex).icon} ${esc(amount(w))}`).join(" · ") : "Squats, push-ups, abs, rowing…"}</div>
       <div class="act"><button data-add="exercise">+ Log</button></div></div></div>`;
@@ -146,7 +146,7 @@
     return { name: "Exercise", rows: [["Date", "Time", "Exercise", "Sets", "Reps each", "Seconds each", "Minutes", "Distance (km)", "Note"],
       ...W().map(w => [w.date, w.time || "", label(w), w.sets ?? null, w.reps ?? null, w.sec ?? null, w.minutes ?? null, w.km ?? null, w.note || ""])] };
   }
-  function open() { showTab("activity"); picked = picked || null; render(); card.scrollIntoView({ block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); card.querySelector("[data-ex]")?.focus(); }
+  function open() { showTab("activity:exercise"); picked = picked || null; render(); card.scrollIntoView({ block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); card.querySelector("[data-ex]")?.focus(); }
 
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden) render(); };

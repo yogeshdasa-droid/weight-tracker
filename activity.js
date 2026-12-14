@@ -9,6 +9,7 @@
   const mondayOf = ds => { const d = new Date(ds + "T00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
 
   root.innerHTML = `
+    <nav class="seg subtabs" id="actNav" aria-label="Activity"><button data-sub="steps">👟 Steps and route</button><button data-sub="treadmill">🏃 Treadmill</button><button data-sub="exercise">💪 Exercise</button></nav>
     <div class="stats" id="actStats"></div>
     <section class="card" id="actLog">
       <div class="chart-head"><h2 style="margin:0">Log a day</h2>
@@ -51,6 +52,23 @@
       <div style="text-align:center;margin-top:8px"><button id="actMore" hidden>Show all</button></div>
       </details>
     </section>`;
+
+  // Activity's own tabs: each card belongs to one (cards made by treadmill.js and exercise.js by their id)
+  const SUBS = { tmCard: "treadmill", exCard: "exercise" };
+  let sub = localStorage.getItem("actSub") || "steps";
+  function showSub(name) {
+    const tmOn = DATA?.settings?.treadmillOn !== false;
+    if (name) sub = name;
+    if (sub === "treadmill" && !tmOn) sub = "steps";
+    localStorage.setItem("actSub", sub);
+    const nav = root.querySelector("#actNav");
+    nav.querySelector("[data-sub=treadmill]").hidden = !tmOn;
+    nav.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.sub === sub); b.setAttribute("aria-pressed", b.dataset.sub === sub); });
+    // the cards: the treadmill and exercise ones by id, everything else is Steps and route; pop-ups (.overlay) always stay
+    root.querySelectorAll("section.card, .stats").forEach(el => el.classList.toggle("sub-off", (SUBS[el.id] || "steps") !== sub));
+  }
+  window.ACTIVITY_TAB = showSub;
+  root.querySelector("#actNav").addEventListener("click", ev => { const b = ev.target.closest("[data-sub]"); if (b) { showSub(b.dataset.sub); window.scrollTo(0, 0); } });
 
   const form = root.querySelector("#actForm");
   form.date.value = iso(new Date());
@@ -290,6 +308,7 @@
   });
 
   window.renderActivity = () => {
+    showSub();
     hint();
     if (root.hidden) { renderStats(); return; }
     renderStats(); renderChart(); renderWeeks(); renderRows();

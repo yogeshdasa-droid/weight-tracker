@@ -273,6 +273,7 @@
     "Saved {}.gpx. Send it by WhatsApp or email; it opens with 📂 Import GPX in Create a route.": "Guardada {}.gpx. Mándala por WhatsApp o correo; se abre con 📂 Importar GPX en Crear una ruta.",
     "For a day that's already logged, what you type replaces it and empty boxes keep what it had. Only minutes? The steps are worked out from them.": "Si el día ya tiene datos, lo que escribas los sustituye y las casillas vacías conservan lo que tenía. ¿Solo minutos? Los pasos se calculan con ellos.",
     "Day saved: about {} steps from {} min walking": "Día guardado: unos {} pasos por {} min andando", "≈ {} steps": "≈ {} pasos",
+    "👟 Steps and route": "👟 Pasos y ruta", "🏃 Treadmill": "🏃 Cinta", "💪 Exercise": "💪 Ejercicio",
     "This day already has {}. What you type:": "Este día ya tiene {}. Lo que escribas:", "➕ adds to it": "➕ se suma", "✏️ replaces it": "✏️ lo sustituye",
     "→ {} + {} = {} steps": "→ {} + {} = {} pasos", "Added: the day now has {} steps": "Sumado: el día tiene ahora {} pasos", "{} steps · {} min walking": "{} pasos · {} min andando", "{} steps · {} glasses of water": "{} pasos · {} vasos de agua", "{} min walking · {} glasses of water": "{} min andando · {} vasos de agua",
     "{} glasses of water": "{} vasos de agua", "{} steps · {} min walking · {} glasses of water": "{} pasos · {} min andando · {} vasos de agua",
