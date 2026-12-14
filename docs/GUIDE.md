@@ -57,7 +57,7 @@ Pick a topic. Each one is a few short steps.
 1. Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.
 2. **Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.
 3. Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.
-4. To move your route with the treadmill, choose **🚶 Treadmill km** at the top of **Your route**.
+4. To move your route with the treadmill, choose **🚶 Only the treadmill** at the top of **Your route** (with **👟 All my steps**, every step counts: Log a day, the phone and, if you add them, the treadmill).
 
 <a id="other-exercise"></a>
 ## 💪 Other exercise
