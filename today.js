@@ -85,9 +85,9 @@
     const A = WALK.activity(D), todayA = A.find(a => a.date === today), lastA = A.filter(a => a.steps != null).pop();
     const goal = S.stepGoal || 10000;
     const stepsTile = todayA?.steps != null
-      ? `<div class="td-tile ${todayA.steps >= goal ? "done" : ""}" data-go="activity">${ring(todayA.steps / goal, todayA.steps >= goal ? "✓" : Math.round(todayA.steps / goal * 100) + "%")}<div><div class="k">Steps today</div><div class="v">${n0(todayA.steps)} <small>/ ${n0(goal)}</small></div>
+      ? `<div class="td-tile ${todayA.steps >= goal ? "done" : ""}" data-go="activity:steps">${ring(todayA.steps / goal, todayA.steps >= goal ? "✓" : Math.round(todayA.steps / goal * 100) + "%")}<div><div class="k">Steps today</div><div class="v">${n0(todayA.steps)} <small>/ ${n0(goal)}</small></div>
           <div class="s">${todayA.steps >= goal ? "goal reached 🎉" : `${n0(goal - todayA.steps)} to go: about ${Math.max(5, Math.round((goal - todayA.steps) / 100))} min walking`}</div></div></div>`
-      : `<div class="td-tile" data-go="activity">${ring(0, "👟")}<div><div class="k">Steps today</div><div class="v">–</div>
+      : `<div class="td-tile" data-go="activity:steps">${ring(0, "👟")}<div><div class="k">Steps today</div><div class="v">–</div>
           <div class="s">${lastA ? `last logged: ${n0(lastA.steps)} on ${short(lastA.date)}` : "nothing logged yet"}</div>
           <div class="act">${age != null ? `<button data-do="import">⇪ Import</button>` : ""}<button data-add="steps">Log steps</button></div></div></div>`;
 
@@ -105,7 +105,7 @@
     }
 
     const raw = (D.activity || []).find(a => a.date === today), water = raw?.water || 0, wg = S.waterGoal || 8;
-    const waterTile = `<div class="td-tile ${water >= wg ? "done" : ""}" data-go="activity">${ring(water / wg, water >= wg ? "✓" : String(water), "var(--series-1)")}<div><div class="k">Water today</div><div class="v">${water} <small>/ ${wg} glasses</small></div>
+    const waterTile = `<div class="td-tile ${water >= wg ? "done" : ""}" data-go="activity:steps">${ring(water / wg, water >= wg ? "✓" : String(water), "var(--series-1)")}<div><div class="k">Water today</div><div class="v">${water} <small>/ ${wg} glasses</small></div>
         <div class="s">${water >= wg ? "well done 💧" : `${wg - water} more to go`}</div>
         <div class="act"><button class="primary" data-water="1" title="I drank a glass">+1 glass</button>${water ? `<button data-water="-1" title="Take one off">−1</button>` : ""}</div></div></div>`;
 
@@ -114,7 +114,7 @@
     const R = window.TREADMILL;
     if (R) {
       const id = R.currentId(), w = R.where(id, R.kmOn(id));
-      routeHtml = `<section class="card" data-go="activity" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)}</h2>
+      routeHtml = `<section class="card" data-go="activity:steps" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)}</h2>
         <div class="td-row"><div class="bar"><div style="width:${w.km / w.len * 100}%"></div></div><span class="muted">${fmt(w.km)} of ${fmt(w.len)} km</span></div>
         <p class="muted" style="margin:8px 0 0">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Choose your next route on the Activity tab.` : `Next stop: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${fmt(w.toNext)} km${R.source() === "steps" ? `, about ${n0(w.toNext * 1000 / WALK.strideM(D))} steps` : " on the treadmill"}.`}</p>${window.COOP?.todayHtml() || ""}</section>`;
     }

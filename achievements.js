@@ -189,7 +189,7 @@
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
-  const WHERE = { Weight: "weight", Body: "body", Activity: "activity", Treadmill: "activity", Routes: "activity", Food: "diary", Milestones: "activity", Together: "activity", Exercise: "activity" };
+  const WHERE = { Weight: "weight", Body: "body", Activity: "activity:steps", Treadmill: "activity:treadmill", Routes: "activity:steps", Food: "diary", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise" };
   const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
 
   function routeDefs() {

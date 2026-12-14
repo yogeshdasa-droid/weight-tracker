@@ -81,6 +81,7 @@
   .qa-menu button:hover, .qa-menu button:focus-visible { background: var(--bg); }
   .subtabs { display: flex; width: max-content; margin: 0 0 14px; }
   .subtabs button { padding: 7px 16px; }
+  #tab-activity .sub-off { display: none !important; }
   details.fold > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
   details.fold > summary::-webkit-details-marker { display: none; }
   details.fold > summary h2 { margin: 0; }
@@ -1732,6 +1733,7 @@ window.addEventListener("resize", () => { renderChart(); renderMeasures(); windo
 
 /* ---------- tabs ---------- */
 function showTab(name) {
+  let sub; [name, sub] = String(name).split(":");   // "activity:exercise": a tab and one of its own tabs
   if (!window.FOOD_ON && (name === "diary" || name === "foods")) name = "today";   // the Food section is switched off
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
   const top = name === "foods" ? "diary" : name;   // Browse foods lives under the Food tab
@@ -1741,7 +1743,7 @@ function showTab(name) {
   localStorage.setItem("tab", name);
   if (name === "weight") renderChart();
   if (name === "body") { renderMeasures(); renderProgress(); }
-  if (name === "activity") window.renderActivity?.();
+  if (name === "activity") { window.ACTIVITY_TAB?.(sub); window.renderActivity?.(); }
   if (name === "foods") window.initFoods?.();
   if (name === "diary") window.renderDiary?.();
   if (name === "coach") window.renderCoach?.();
@@ -1769,11 +1771,11 @@ function focusField(el) {
 function quickAdd(what) {
   quickMenu(false);
   if (what === "weight") { showTab("weight"); focusField($("#addForm").weight); }
-  if (what === "steps") { showTab("activity"); focusField(document.querySelector("#actForm [name=steps]")); }
+  if (what === "steps") { showTab("activity:steps"); focusField(document.querySelector("#actForm [name=steps]")); }
   if (what === "measure") gotoMeasures();
   if (what === "photo") { showTab("body"); $("#ppCard").scrollIntoView({ block: "center" }); $("#ppPick").click(); }
   if (what === "meal") { showTab("diary"); $("#dyAddBtn")?.click(); }
-  if (what === "treadmill") { showTab("activity"); $("#tmAdd")?.click(); }
+  if (what === "treadmill") { showTab("activity:treadmill"); $("#tmAdd")?.click(); }
   if (what === "exercise") window.EXERCISE?.open();
 }
 $("#qaBtn").addEventListener("click", ev => { ev.stopPropagation(); quickMenu($("#qaMenu").hidden); });

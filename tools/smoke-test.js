@@ -65,10 +65,10 @@ function cdp(url, onEvent) {
 // every tab, every fold opened, plus the Help guide; then (in Spanish) the visible texts left in English
 const VISIT = `(async () => {
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  const tabs = ["today", "weight", "body", "activity", "coach", "achievements", "settings"];
+  const tabs = ["today", "weight", "body", "activity:steps", "activity:treadmill", "activity:exercise", "coach", "achievements", "settings"];
   for (const t of tabs) {
     showTab(t); await pause(700);
-    document.querySelectorAll("#tab-" + t + " details").forEach(d => d.open = true);
+    document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
     await pause(300);
   }
   if (window.HELP) { HELP.open(0); await pause(500); }
@@ -92,11 +92,11 @@ const LEFTOVERS = words => `(() => {
       else if (!skip(n)) for (const a of ["placeholder", "title", "aria-label", "alt"]) if (n.getAttribute(a)) check(n.getAttribute(a), (n.closest("[id]")?.id || "") + " @" + a);
     }
   };
-  const tabs = ["today", "weight", "body", "activity", "coach", "achievements", "settings"];
+  const tabs = ["today", "weight", "body", "activity:steps", "activity:treadmill", "activity:exercise", "coach", "achievements", "settings"];
   return (async () => {
     for (const t of tabs) {
       showTab(t); await new Promise(r => setTimeout(r, 500));
-      document.querySelectorAll("#tab-" + t + " details").forEach(d => d.open = true);
+      document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
       await new Promise(r => setTimeout(r, 200));
       scan(document.body);
     }
