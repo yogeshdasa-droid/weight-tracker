@@ -45,7 +45,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 3. **〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real (el mapa necesita internet). 🎨 en el mapa cambia los colores del camino.
 4. Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora y luego habla: cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro y unas palabras de ánimo. Púlsalo para la siguiente frase.
 5. ¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.
-6. Cada parada a la que llegas te manda una **postal**: una foto y unas líneas sobre el lugar, de Wikipedia. **📮 Postales** muestra las que tienes; pulsa una parada por la que ya pasaste para ver la suya.
+6. Cada parada a la que llegas, y más o menos cada 10 km de camino (📮 en la ruta), te manda una **postal**: una foto y unas líneas de Wikipedia sobre el lugar, o sobre algo interesante que hay cerca. **📮 Postales** muestra las que tienes; pulsa una parada por la que ya pasaste para ver la suya.
 7. Debajo de la ruta, **⛰️ Desnivel** muestra las subidas y bajadas, cuántos metros has subido y el punto más alto. Subir también da logros (¡hasta la altura del Mulhacén, y el Everest!).
 8. **📸 Compartir** crea una imagen de tu progreso (tu ruta, los pasos de la semana, los logros). **📋 Copiar para WhatsApp** y pégala en el chat con Ctrl+V. Los kilos perdidos solo salen si los marcas.
 9. ¿Quieres repetir una ruta? En la lista de rutas, **↺** la empieza otra vez desde 0 (en una ruta terminada: **↺ Hacerla otra vez**). Los logros que ganaste se quedan.
