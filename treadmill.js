@@ -104,7 +104,7 @@
       <div class="chart-head">
         <h2 style="margin:0">🗺️ Your route</h2>
         <div class="seg" id="routeSrc" role="group" aria-label="What moves you along the route">
-          <button data-src="steps">👟 All my steps</button><button data-src="treadmill">🚶 Treadmill km</button>
+          <button data-src="steps" title="Every step counts: Log a day, the phone import (and the treadmill, if its steps are added)">👟 All my steps</button><button data-src="treadmill" title="Only treadmill sessions move you; steps from Log a day don't count here">🚶 Only the treadmill</button>
         </div>
       </div>
       <div id="tmMotion"></div>

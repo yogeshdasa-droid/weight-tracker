@@ -57,7 +57,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 1. Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.
 2. **Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.
 3. ¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.
-4. Para que tu ruta avance con la cinta, elige **🚶 Km de cinta** arriba en **Tu ruta**.
+4. Para que tu ruta avance con la cinta, elige **🚶 Solo la cinta** arriba en **Tu ruta** (con **👟 Todos mis pasos** cuentan todos: Apuntar un día, el móvil y, si los sumas, la cinta).
 
 <a id="otro-ejercicio"></a>
 ## 💪 Otro ejercicio

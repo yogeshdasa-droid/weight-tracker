@@ -46,6 +46,7 @@
       "help.js",
       "route-extras.js",
       "exercise.js",
+      "weight-insights.js",
       "build/icon.png",
       "assets/how-to-measure.webp",
       "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",

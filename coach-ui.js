@@ -209,6 +209,7 @@
     const TM = (DATA.treadmill || []).filter(t => t.date >= iso(new Date(Date.now() - 28 * DAYMS)));
     if (TM.length) lines.push(`Treadmill walks at home, last 28 days (goal ${S.treadmillGoalMin || 30} min a session, ${S.treadmillWeekKm || 15} km a week): ` + TM.map(t => `${t.date} ${t.minutes} min ${t.km} km at ${t.speed} km/h${t.incline ? " incline " + t.incline : ""}`).join("; "));
     const EXL = window.EXERCISE?.coachLine(); if (EXL) lines.push(EXL);
+    const WIL = window.INSIGHTS?.coachLine(); if (WIL) lines.push(WIL);
     if (FOOD_ON && window.NUTRITION && NUTRITION.foods().length) {
       const days = [...new Set(D.diary.map(e => e.date))].sort().filter(d => d >= iso(new Date(Date.now() - 7 * DAYMS)));
       if (days.length) {

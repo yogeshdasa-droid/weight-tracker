@@ -82,6 +82,14 @@
   .subtabs { display: flex; width: max-content; margin: 0 0 14px; }
   .subtabs button { padding: 7px 16px; }
   #tab-activity .sub-off { display: none !important; }
+  .wi-card h2 { margin: 0 0 10px; }
+  .wi-item { display: flex; gap: 12px; padding: 10px 12px; border-left: 3px solid var(--series-1); background: var(--surface-2, rgba(255,255,255,.03)); border-radius: 8px; }
+  .wi-item + .wi-item { margin-top: 10px; }
+  .wi-item.wi-good { border-left-color: var(--goal); }
+  .wi-item.wi-warn { border-left-color: var(--series-2); }
+  .wi-icon { font-size: 22px; line-height: 1.2; }
+  .wi-title { font-weight: 650; margin-bottom: 2px; }
+  .wi-item p { margin: 3px 0 0; color: var(--text-secondary); font-size: 14px; }
   details.fold > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
   details.fold > summary::-webkit-details-marker { display: none; }
   details.fold > summary h2 { margin: 0; }
@@ -920,6 +928,7 @@ function renderStats() {
     <div class="stat"><div class="k">Goal forecast</div>${fcHtml}</div>
     <div class="stat"><div class="k">BMI</div>${bmi ? `<div class="v">${fmt(bmi)}</div><div class="s">${bmiCat}</div>` : `<div class="v">–</div><div class="s"><a href="#" data-goto="settings">add your height</a> to see it</div>`}</div>
     <div class="stat stat-link" data-jump="measures" title="Go to body measurements" tabindex="0" role="button"><div class="k">Waist</div>${lastM ? `<div class="v">${fmt(lastM.waist)} cm</div><div class="s">${M.length > 1 ? `${lastM.waist <= firstM.waist ? "−" : "+"}${fmt(Math.abs(lastM.waist - firstM.waist))} cm since ${fmtDate(firstM.date)}` : "first measurement"}${h ? ` · waist/height ${fmt(lastM.waist / s.heightCm, 2)}` : ""}</div>` : `<div class="v">–</div><div class="s"><span class="link-like">+ add a measurement</span></div>`}</div>`;
+  window.renderInsights?.();
 }
 document.addEventListener("click", ev => { const g = ev.target.closest("[data-goto]"); if (g) { ev.preventDefault(); showTab(g.dataset.goto); } });
 
@@ -1824,6 +1833,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="route-extras.js" defer></script>
 <script src="treadmill.js" defer></script>
 <script src="exercise.js" defer></script>
+<script src="weight-insights.js" defer></script>
 <script src="routemap.js" defer></script>
 <script>if (window.FOOD_ON) document.write('<script src="foods.js"><\/script><script src="diary.js"><\/script>'); else document.documentElement.classList.add("no-food");</script>
 <script src="coach-ui.js" defer></script>

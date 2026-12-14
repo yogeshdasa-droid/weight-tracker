@@ -38,7 +38,7 @@
           "Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.",
           "**Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.",
           "Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.",
-          "To move your route with the treadmill, choose **🚶 Treadmill km** at the top of **Your route**.",
+          "To move your route with the treadmill, choose **🚶 Only the treadmill** at the top of **Your route** (with **👟 All my steps**, every step counts: Log a day, the phone and, if you add them, the treadmill).",
         ]],
         ["💪", "Other exercise", [
           "**Activity → 💪 Other exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).",
@@ -105,7 +105,7 @@
           "Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.",
           "**Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.",
           "¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.",
-          "Para que tu ruta avance con la cinta, elige **🚶 Km de cinta** arriba en **Tu ruta**.",
+          "Para que tu ruta avance con la cinta, elige **🚶 Solo la cinta** arriba en **Tu ruta** (con **👟 Todos mis pasos** cuentan todos: Apuntar un día, el móvil y, si los sumas, la cinta).",
         ]],
         ["💪", "Otro ejercicio", [
           "**Actividad → 💪 Otro ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).",
