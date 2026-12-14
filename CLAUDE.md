@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.18.1** (2026-12-14)
+**Current version: 1.18.2** (2026-12-14)
 
 ## Rules
 
@@ -90,6 +90,8 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 **Released v1.18.0 (2026-12-14):** 💪 Other exercise (tested in the test copy).
 
 **Released v1.18.1 (2026-12-14):** postcard points about every 10 km between stops on every route, built-in, created and imported (Camino Finisterre: 4 → 9 postcards). Help has a new topic 4 "Other exercise", so Walk together is topic 6 (`HELP.open(6)`).
+
+**Released v1.18.2 (2026-12-14):** postcards on one route never repeat a Wikipedia page or photo (the user's Lanjarón route showed Lanjarón 3 times).
 
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
