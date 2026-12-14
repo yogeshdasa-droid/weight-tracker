@@ -40,6 +40,12 @@
           "Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.",
           "To move your route with the treadmill, choose **🚶 Treadmill km** at the top of **Your route**.",
         ]],
+        ["💪", "Other exercise", [
+          "**Activity → 💪 Other exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).",
+          "Pick the exercise and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.",
+          "You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.",
+          "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
+        ]],
         ["👫", "Walk together", [
           "See each other's walkers and progress with family or friends, and cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.",
           "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same.",
@@ -100,6 +106,12 @@
           "**Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.",
           "¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.",
           "Para que tu ruta avance con la cinta, elige **🚶 Km de cinta** arriba en **Tu ruta**.",
+        ]],
+        ["💪", "Otro ejercicio", [
+          "**Actividad → 💪 Otro ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).",
+          "Elige el ejercicio y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.",
+          "Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.",
+          "Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…",
         ]],
         ["👫", "Caminar juntos", [
           "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.",

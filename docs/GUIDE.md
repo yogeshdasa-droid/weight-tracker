@@ -9,6 +9,7 @@ Pick a topic. Each one is a few short steps.
 - [👟 Steps and Log a day](#steps-and-log-a-day)
 - [🗺️ Your route](#your-route)
 - [🚶 Treadmill](#treadmill)
+- [💪 Other exercise](#other-exercise)
 - [👫 Walk together](#walk-together)
 - [🏆 Achievements](#achievements)
 - [💬 Coach](#coach)
@@ -57,6 +58,14 @@ Pick a topic. Each one is a few short steps.
 2. **Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.
 3. Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.
 4. To move your route with the treadmill, choose **🚶 Treadmill km** at the top of **Your route**.
+
+<a id="other-exercise"></a>
+## 💪 Other exercise
+
+1. **Activity → 💪 Other exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
+2. Pick the exercise and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
+3. You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.
+4. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
 
 <a id="walk-together"></a>
 ## 👫 Walk together

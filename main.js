@@ -67,6 +67,7 @@ const DEFAULT = {
   myFoods: [],
   ignored: [],
   progress: [], // body progress photos: { id, date, pose, photo }
+  workouts: [], // other exercise (exercise.js): { id, date, time, ex, name, sets, reps, sec, minutes, km, note }
   treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
   routeResets: [], // a route started again from 0: { route, date, time, steps } (steps: the day's steps at that moment)
   routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
@@ -78,7 +79,7 @@ const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm"
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -196,6 +197,20 @@ function cleanMeal(b) {
   };
 }
 // a treadmill session; minutes and km are needed, the rest is what the display showed
+// one session of other exercise, checked: a known kind, numbers in range, something done
+const EX_IDS = ["squats", "pushups", "abs", "lunges", "plank", "rowing", "bike", "other"];
+function cleanWorkout(b) {
+  if (!EX_IDS.includes(b.ex)) throw new Error("unknown exercise");
+  if (!isDate(b.date)) throw new Error("date is not valid");
+  const n = (v, max, dec = 0) => { if (v === "" || v == null) return null; const x = Number(v); if (!Number.isFinite(x) || x < 0 || x > max) throw new Error("a number is out of range"); return dec ? +x.toFixed(dec) : Math.round(x); };
+  const now = new Date();
+  const w = { date: b.date, time: b.date === now.toLocaleDateString("en-CA") ? now.toTimeString().slice(0, 5) : "", ex: b.ex,
+    sets: n(b.sets, 20), reps: n(b.reps, 5000), sec: n(b.sec, 1800), minutes: n(b.minutes, 600), km: n(b.km, 500, 3), note: String(b.note || "").slice(0, 200) };
+  if (b.ex === "other") { w.name = String(b.name || "").trim().slice(0, 40); if (!w.name) throw new Error("give the exercise a name"); }
+  for (const k of Object.keys(w)) if (w[k] == null) delete w[k];
+  if (!w.reps && !w.sec && !w.minutes && !w.km) throw new Error("enter what you did");
+  return w;
+}
 function cleanTreadmill(b, old = {}) {
   const t = { ...old };
   if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); t.date = b.date; }
@@ -364,6 +379,10 @@ async function handle(req) {
     } else if (m === "PUT" && p.startsWith("/api/treadmill/")) {
       const t = find(d.treadmill);
       Object.assign(t, cleanTreadmill(b, t));
+    } else if (m === "POST" && p === "/api/workouts") {
+      d.workouts.push({ id: id(), ...cleanWorkout(b) });
+    } else if (m === "DELETE" && p.startsWith("/api/workouts/")) {
+      d.workouts = d.workouts.filter((x) => x.id !== last);
     } else if (m === "DELETE" && p.startsWith("/api/treadmill/")) {
       for (const t of d.treadmill.filter((x) => x.id === last)) if (t.photo) fs.rmSync(path.join(PHOTO_DIR, path.basename(t.photo)), { force: true });
       d.treadmill = d.treadmill.filter((x) => x.id !== last);

@@ -174,7 +174,7 @@
   async function act(what, el) {
     const S = DATA.settings;
     try {
-      if (what === "help") return window.HELP?.open(5);
+      if (what === "help") return window.HELP?.open(6);
       if (what === "icon") { await refresh(await api("PUT", "/api/settings", { walkerIcon: el.dataset.icon })); sync({ force: true }); return; }
       if (what === "start") { const r = await desktop.coopStart({ card: card() }); await refresh(); take(r); toast("Family started! Copy the code and send it to the others."); }
       else if (what === "join") {
