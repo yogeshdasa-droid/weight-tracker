@@ -79,7 +79,7 @@ git push origin main --follow-tags
 
 GitHub Actions builds the installer and uploads `latest.yml`, the `.exe` and its `.blockmap` to a GitHub Release (about 2 minutes). Check with `gh run list` and `gh release view vX.Y.Z`.
 
-## Where we stopped (2026-12-12, end of day)
+## Where we stopped (2026-12-14, end of session)
 
 Released 2026-12-11: v1.7.0 to v1.15.3 (treadmill, routes, achievements, setup wizard, Today tab, Food hidden, whole-app Spanish, route Map view, Create a route, GPX import and share).
 
@@ -106,7 +106,9 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 
 **Co-op service:** deployed on the user's own Cloudflare account (free plan), Worker `weight-tracker-coop`, address `https://weight-tracker-coop.trotamundos-paseos.workers.dev` (subdomain `trotamundos-paseos`; plain `trotamundos` was taken), KV namespace `COOP` (id in `server/wrangler.toml`). Wrangler is logged in on this PC (its OAuth token is in `%APPDATA%\xdg.config\.wrangler\config\default.toml`); redeploy with `cd server && npx wrangler@4 deploy`.
 
-**Next:** ask how the co-op went (still not tried by the two of them); the MERACH T12 over Bluetooth when the brother has it.
+**Next:** ask how the co-op went (still not tried by the two of them), and whether the duel, the family road and the weekly challenges work for them in real life; check that the brother's treadmill sessions count on his route (his "Add treadmill steps to my daily steps" should be on). The MERACH T12 over Bluetooth when the brother has it.
+
+**Still open from the 2026-12-14 review (the user chose 3, 4 and 5.1–5.3 and they're done):** 1. a phone page (PWA) to log weight, steps and exercise from the phone through the co-op Worker, which the PC picks up (the user's biggest daily friction: weighing happens in the bathroom, steps are on the phone); 2. try it with the brother; 6. a coach option with no AI (fixed tips) so the brother doesn't need Ollama; the food app talking to this one later.
 
 The user lives in the UK, their brother in Spain (said 2026-12-12). The user's own setup: Samsung Health, no treadmill (Treadmill card hidden, route moves with steps, current route their own "Route to Lanjarón Castle…"), English. Their brother installs the app from GitHub, uses a treadmill without a phone step counter, and uses Spanish. The user likes Wikiloc for GPX files.
 
