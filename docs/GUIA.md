@@ -29,13 +29,15 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 1. Pésate por la mañana, después de ir al baño y antes de desayunar.
 2. **＋ Añadir → ⚖️ Pesada**, escribe el peso y **Guardar**. Puedes añadir una foto de la báscula (pulsa el recuadro de la foto, arrastra una foto o pégala con Ctrl+V).
 3. La pestaña **Peso** muestra el gráfico: la línea naranja es tu media de 7 días, que importa más que un día suelto. Arrastra sobre el gráfico para hacer zoom.
+4. Debajo de los números, **💡 Lo que te dice tu peso** te explica lo que ves: una subida que solo es agua, un estancamiento (y qué ayuda), o si tu ritmo es bueno o demasiado rápido. El más útil sale también en **Hoy**.
 
 <a id="pasos-y-apuntar-un-día"></a>
 ## 👟 Pasos y Apuntar un día
 
-1. **Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.
-2. Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).
-3. Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.
+1. La pestaña **Actividad** tiene tres pestañas propias: **👟 Pasos y ruta**, **🏃 Cinta** y **💪 Ejercicio**.
+2. **Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.
+3. Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).
+4. Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.
 
 <a id="tu-ruta"></a>
 ## 🗺️ Tu ruta
@@ -55,14 +57,14 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 ## 🚶 Cinta
 
 1. Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.
-2. **Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.
+2. **Actividad → 🏃 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.
 3. ¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.
 4. Para que tu ruta avance con la cinta, elige **🚶 Solo la cinta** arriba en **Tu ruta** (con **👟 Todos mis pasos** cuentan todos: Apuntar un día, el móvil y, si los sumas, la cinta).
 
 <a id="otro-ejercicio"></a>
 ## 💪 Otro ejercicio
 
-1. **Actividad → 💪 Otro ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).
+1. **Actividad → 💪 Ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).
 2. Elige el ejercicio y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.
 3. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
 4. Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…
@@ -76,12 +78,15 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 4. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
 5. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.
 6. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.
+7. **🥊 Duelo de esta semana**: quién camina más pasos de lunes a domingo. El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.
+8. **🏡 Camino en familia**: los km de todos desde que caminan juntos mueven a un solo caminante de Londres a Lanjarón (unos 2.400 km), con un aviso en cada ciudad a la que llegáis juntos.
 
 <a id="logros"></a>
 ## 🏆 Logros
 
 1. Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…
 2. Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.
+3. **🎯 Retos de esta semana** (en **Hoy** y aquí): tres nuevos cada lunes, elegidos según lo que hiciste las semanas anteriores: algunos pasos más de lo normal, pesarte, agua, otro ejercicio… Complétalos para ganar logros; los tres son una **Semana perfecta**.
 
 <a id="coach"></a>
 ## 💬 Coach

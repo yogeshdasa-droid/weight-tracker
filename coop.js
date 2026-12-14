@@ -14,6 +14,7 @@ const APP = "weight-tracker-coop";
 const isId = (s) => /^[a-f0-9]{8,32}$/.test(String(s));
 
 // a card from someone else, cut down to what the page uses (numbers checked, text cut short)
+const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s));
 function cleanCard(c) {
   if (!c || c.app !== APP || !isId(c.id)) return null;
   const str = (v, n = 80) => String(v ?? "").slice(0, n);
@@ -28,6 +29,9 @@ function cleanCard(c) {
       custom: !!r.custom, stops: Array.isArray(r.stops) ? r.stops.slice(0, 30).map((s) => [str(s?.[0], 60), num(s?.[1], 1e5)]) : [] },
     routes, totalKm: num(c.totalKm, 1e7), todayDate: /^\d{4}-\d{2}-\d{2}$/.test(c.todayDate) ? c.todayDate : "",
     todaySteps: num(c.todaySteps, 2e5), stepGoal: num(c.stepGoal, 2e5), weekSteps: num(c.weekSteps, 2e6),
+    // the week's duel (Monday dates) and the family road (km walked since walking together)
+    week: isDay(c.week) ? c.week : "", lastWeek: isDay(c.lastWeek) ? c.lastWeek : "", lastWeekSteps: num(c.lastWeekSteps, 2e6),
+    famKm: num(c.famKm, 1e5),
     badges: num(c.badges, 1e4), lastBadge: c.lastBadge ? { icon: str(c.lastBadge.icon, 8), title: str(c.lastBadge.title, 80), date: str(c.lastBadge.date, 10) } : null,
     cheers: Array.isArray(c.cheers) ? c.cheers.slice(-20).filter((x) => isId(x?.to) && !isNaN(Date.parse(x?.at))).map((x) => ({ to: x.to, at: new Date(x.at).toISOString() })) : [],
   };
@@ -55,6 +59,8 @@ function merge(d, cards, via) {
     if (mine.length) { c.gotCheers += mine.length; c.seen[card.id] = mine[mine.length - 1].at; }
     c.friends[card.id] = card; c.via[card.id] = via; changed = true;
   }
+  // the day you first walked with someone: the family road counts your km from then
+  if (!isDay(c.since) && Object.keys(c.friends).length) { c.since = new Date().toLocaleDateString("en-CA"); changed = true; }
   return changed;
 }
 

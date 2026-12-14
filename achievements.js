@@ -77,9 +77,12 @@
     f.climbM = window.EXTRAS?.climbed() || 0;
     // other exercise
     f.ex = window.EXERCISE?.totals() || { sessions: 0, squats: 0, pushups: 0, abs: 0, lunges: 0, plankMax: 0, rowKm: 0, bikeKm: 0, best: 0, days: 0 };
+    // weekly challenges and the duel
+    f.ch = window.CHALLENGES?.totals() || { done: 0, perfect: 0, duelWins: 0 };
     // walk together (co-op)
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
+    f.famKm = window.COOP?.famTotal() || 0;
     f.cheersSent = co.sentCheers || 0;
     f.cheersGot = co.gotCheers || 0;
     f.teamKm = (R ? R.ROUTES.reduce((t, r) => t + Math.min(R.kmOn(r.id), R.routeLen(r)), 0) : 0) + pals.reduce((t, p) => t + (p.totalKm || 0), 0);
@@ -150,6 +153,18 @@
     ["climb-1000", "Routes", "silver", "🐐", "Mountain goat", "Climb 1,000 m on your routes", f => L(f.climbM, 1000)],
     ["climb-3479", "Routes", "gold", "🏔️", "As high as the Mulhacén", "Climb 3,479 m on your routes, the height of the Mulhacén", f => L(f.climbM, 3479)],
     ["climb-8849", "Routes", "legend", "🗻", "Everest", "Climb 8,849 m on your routes, the height of Everest", f => L(f.climbM, 8849)],
+    ["ch-1", "Challenges", "bronze", "🎯", "Challenge accepted", "Finish a weekly challenge", f => L(f.ch.done, 1)],
+    ["ch-10", "Challenges", "silver", "🎖️", "Up for anything", "Finish 10 weekly challenges", f => L(f.ch.done, 10)],
+    ["ch-50", "Challenges", "gold", "🥇", "Challenge machine", "Finish 50 weekly challenges", f => L(f.ch.done, 50)],
+    ["perfect-1", "Challenges", "silver", "🌟", "Perfect week", "Finish all three challenges of a week", f => L(f.ch.perfect, 1)],
+    ["perfect-4", "Challenges", "gold", "💫", "Four perfect weeks", "Finish all three challenges in 4 different weeks", f => L(f.ch.perfect, 4)],
+    ["perfect-12", "Challenges", "legend", "👑", "Unstoppable", "12 perfect weeks", f => L(f.ch.perfect, 12)],
+    ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most steps of everyone you walk with in a week (Monday to Sunday)", f => L(f.ch.duelWins, 1)],
+    ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.ch.duelWins, 5)],
+    ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover together (125 km)", f => L(f.famKm, 125)],
+    ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris together (455 km)", f => L(f.famKm, 455)],
+    ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid together (1,765 km)", f => L(f.famKm, 1765)],
+    ["fam-home", "Together", "legend", "🏡", "London to Lanjarón", "Walk the whole family road together (2,415 km)", f => L(f.famKm, 2415)],
     ["pal-1", "Together", "bronze", "👫", "Walking buddies", "Walk together with someone: Settings → Walk together", f => L(f.pals, 1)],
     ["cheer-1", "Together", "bronze", "👏", "Cheerleader", "Cheer for someone you walk with", f => L(f.cheersSent, 1)],
     ["cheer-got-1", "Together", "bronze", "📣", "Fan club", "Get a cheer from someone you walk with", f => L(f.cheersGot, 1)],
@@ -189,7 +204,7 @@
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
-  const WHERE = { Weight: "weight", Body: "body", Activity: "activity:steps", Treadmill: "activity:treadmill", Routes: "activity:steps", Food: "diary", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise" };
+  const WHERE = { Weight: "weight", Body: "body", Activity: "activity:steps", Treadmill: "activity:treadmill", Routes: "activity:steps", Food: "diary", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise", Challenges: "today" };
   const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
 
   function routeDefs() {
@@ -278,6 +293,7 @@
         </div>
         <label class="check" style="align-self:flex-start"><input type="checkbox" id="achSound" ${DATA.settings.achievementSound === false ? "" : "checked"}> Sound</label>
       </section>
+      ${window.CHALLENGES?.cardHtml() || ""}
       <div class="seg ach-filter" id="achFilter">${[["all", "All"], ["got", "Unlocked"], ["todo", "Still to do"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
       ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.filter(l => (!l.need || l.need(f)) && (FOOD_ON || l.key !== "food")).map(l => {
         const v = l.val(f), nextStep = l.steps.find(([, t]) => v < t), prevT = [...l.steps].reverse().find(([, t]) => v >= t)?.[1] || 0;
