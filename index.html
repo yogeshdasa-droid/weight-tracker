@@ -85,6 +85,29 @@
   .route-tm-hint { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; background: var(--surface-2, rgba(127,127,127,.12)); }
   .route-tm-hint span { flex: 1; min-width: 220px; }
   .wi-card h2 { margin: 0 0 10px; }
+  .ch-row { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
+  .ch-row + .ch-row { border-top: 1px solid var(--border); }
+  .ch-icon { font-size: 22px; width: 30px; text-align: center; }
+  .ch-body { flex: 1; min-width: 0; }
+  .ch-body .bar { display: block; height: 6px; margin-top: 5px; }
+  .ch-body .bar > span { display: block; height: 100%; background: var(--series-1); border-radius: inherit; }
+  .ch-done .ch-body .bar > span { background: var(--goal); }
+  .ch-done .ch-body > div { color: var(--text-secondary); }
+  .ch-val { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 13.5px; white-space: nowrap; }
+  .ch-card .chart-head { margin-bottom: 4px; }
+  .duel, .fam { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .duel-row { display: flex; gap: 8px; align-items: center; margin: 5px 0; }
+  .duel-pos { width: 22px; text-align: center; font-weight: 650; }
+  .duel-bar { flex: 1; height: 8px; border-radius: 4px; background: rgba(127,127,127,.18); overflow: hidden; }
+  .duel-bar > span { display: block; height: 100%; }
+  .duel-n { font-variant-numeric: tabular-nums; min-width: 70px; text-align: right; }
+  .fam-road { position: relative; height: 44px; margin: 6px 14px 0; }
+  .fam-line { position: absolute; left: 0; right: 0; top: 30px; height: 6px; border-radius: 3px; background: rgba(127,127,127,.25); overflow: hidden; }
+  .fam-line > span { display: block; height: 100%; background: linear-gradient(90deg, var(--series-1), var(--series-2)); }
+  .fam-stop { position: absolute; top: 28px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--surface-1); border: 2px solid rgba(127,127,127,.6); }
+  .fam-stop.on { border-color: var(--series-2); background: var(--series-2); }
+  .fam-walker { position: absolute; top: 0; transform: translateX(-50%); font-size: 20px; white-space: nowrap; transition: left 1.5s ease; }
+  .fam-ends { display: flex; justify-content: space-between; font-size: 12.5px; margin: 2px 0 6px; }
   .wi-item { display: flex; gap: 12px; padding: 10px 12px; border-left: 3px solid var(--series-1); background: var(--surface-2, rgba(255,255,255,.03)); border-radius: 8px; }
   .wi-item + .wi-item { margin-top: 10px; }
   .wi-item.wi-good { border-left-color: var(--goal); }
@@ -862,6 +885,7 @@ async function refresh(d) {
   window.renderAchievements?.();
   window.checkAchievements?.();
   window.renderToday?.();
+  window.CHALLENGES?.check();
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -1836,6 +1860,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="treadmill.js" defer></script>
 <script src="exercise.js" defer></script>
 <script src="weight-insights.js" defer></script>
+<script src="challenges.js" defer></script>
 <script src="routemap.js" defer></script>
 <script>if (window.FOOD_ON) document.write('<script src="foods.js"><\/script><script src="diary.js"><\/script>'); else document.documentElement.classList.add("no-food");</script>
 <script src="coach-ui.js" defer></script>

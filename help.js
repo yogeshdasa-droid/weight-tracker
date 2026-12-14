@@ -16,8 +16,10 @@
           "Weigh yourself in the morning, after the bathroom and before breakfast.",
           "**＋ Add → ⚖️ Weigh-in**, type the weight and **Save**. You can add a photo of the scale (click the photo box, drag a photo onto it or paste it with Ctrl+V).",
           "The **Weight** tab shows the chart: the orange line is your 7-day average, which matters more than any single day. Drag across the chart to zoom.",
+          "Under the numbers, **💡 What your weight is telling you** explains what you see: a jump that is only water, a plateau (and what helps), or whether your pace is good or too fast. The most useful one shows on **Today** too.",
         ]],
         ["👟", "Steps and Log a day", [
+          "The **Activity** tab has three tabs of its own: **👟 Steps and route**, **🏃 Treadmill** and **💪 Exercise**.",
           "**Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.",
           "If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).",
           "With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.",
@@ -36,12 +38,12 @@
         ]],
         ["🚶", "Treadmill", [
           "Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.",
-          "**Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.",
+          "**Activity → 🏃 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.",
           "Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.",
           "To move your route with the treadmill, choose **🚶 Only the treadmill** at the top of **Your route** (with **👟 All my steps**, every step counts: Log a day, the phone and, if you add them, the treadmill).",
         ]],
         ["💪", "Other exercise", [
-          "**Activity → 💪 Other exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).",
+          "**Activity → 💪 Exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).",
           "Pick the exercise and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.",
           "You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.",
           "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
@@ -53,10 +55,13 @@
           "Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).",
           "Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.",
           "On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.",
+          "**🥊 This week's duel**: who walks the most steps from Monday to Sunday. Last week's winner gets the 🏆 next to their name, and a badge.",
+          "**🏡 Family road**: everyone's km since you started walking together move one walker from London to Lanjarón (about 2,400 km), with a pop-up at each town you reach together.",
         ]],
         ["🏆", "Achievements", [
           "Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
           "A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.",
+          "**🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, water, other exercise… Finish them for badges; all three is a **Perfect week**.",
         ]],
         ["💬", "Coach", [
           "The **Coach** tab gives free tips for today and a summary every week. Ask anything in the chat: it knows your weigh-ins, steps and measurements.",
@@ -83,8 +88,10 @@
           "Pésate por la mañana, después de ir al baño y antes de desayunar.",
           "**＋ Añadir → ⚖️ Pesada**, escribe el peso y **Guardar**. Puedes añadir una foto de la báscula (pulsa el recuadro de la foto, arrastra una foto o pégala con Ctrl+V).",
           "La pestaña **Peso** muestra el gráfico: la línea naranja es tu media de 7 días, que importa más que un día suelto. Arrastra sobre el gráfico para hacer zoom.",
+          "Debajo de los números, **💡 Lo que te dice tu peso** te explica lo que ves: una subida que solo es agua, un estancamiento (y qué ayuda), o si tu ritmo es bueno o demasiado rápido. El más útil sale también en **Hoy**.",
         ]],
         ["👟", "Pasos y Apuntar un día", [
+          "La pestaña **Actividad** tiene tres pestañas propias: **👟 Pasos y ruta**, **🏃 Cinta** y **💪 Ejercicio**.",
           "**Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.",
           "Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).",
           "Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.",
@@ -103,12 +110,12 @@
         ]],
         ["🚶", "Cinta", [
           "Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.",
-          "**Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.",
+          "**Actividad → 🏃 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.",
           "¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.",
           "Para que tu ruta avance con la cinta, elige **🚶 Solo la cinta** arriba en **Tu ruta** (con **👟 Todos mis pasos** cuentan todos: Apuntar un día, el móvil y, si los sumas, la cinta).",
         ]],
         ["💪", "Otro ejercicio", [
-          "**Actividad → 💪 Otro ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).",
+          "**Actividad → 💪 Ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).",
           "Elige el ejercicio y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.",
           "Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.",
           "Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…",
@@ -120,10 +127,13 @@
           "O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).",
           "O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.",
           "En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.",
+          "**🥊 Duelo de esta semana**: quién camina más pasos de lunes a domingo. El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.",
+          "**🏡 Camino en familia**: los km de todos desde que caminan juntos mueven a un solo caminante de Londres a Lanjarón (unos 2.400 km), con un aviso en cada ciudad a la que llegáis juntos.",
         ]],
         ["🏆", "Logros", [
           "Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…",
           "Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.",
+          "**🎯 Retos de esta semana** (en **Hoy** y aquí): tres nuevos cada lunes, elegidos según lo que hiciste las semanas anteriores: algunos pasos más de lo normal, pesarte, agua, otro ejercicio… Complétalos para ganar logros; los tres son una **Semana perfecta**.",
         ]],
         ["💬", "Coach", [
           "La pestaña **Coach** te da consejos gratis para hoy y un resumen cada semana. Pregúntale lo que quieras en el chat: conoce tus pesadas, pasos y medidas.",

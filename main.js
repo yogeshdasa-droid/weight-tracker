@@ -72,6 +72,7 @@ const DEFAULT = {
   routeResets: [], // a route started again from 0: { route, date, time, steps } (steps: the day's steps at that moment)
   routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
   achievements: [], // unlocked achievements: { id, date }
+  challenges: [], // weekly challenges (challenges.js): { week (Monday), list: [{ id, t, g }], done: [id], duel: { won, me, best, n } }
   customRoutes: [], // routes made in the app: { id: "c-…", name, end (emoji), stops: [[name, km]], geo: { stops: [[lat, lon]], legs: [[[lat, lon]…]] } }
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
@@ -79,7 +80,7 @@ const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm"
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "weight-insights.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "weight-insights.js", "challenges.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -424,6 +425,14 @@ async function handle(req) {
       }
 
     // body measurements: one record per day
+    } else if (m === "PUT" && p.startsWith("/api/challenges/")) {
+      if (!isDate(last)) throw new Error("date is not valid");
+      const n = (v) => { const x = Number(v); return Number.isFinite(x) ? Math.max(0, Math.min(x, 1e7)) : 0; };
+      const list = (Array.isArray(b.list) ? b.list : []).slice(0, 5).map((c) => ({ id: String(c?.id || "").slice(0, 20), t: n(c?.t), ...(c?.g != null ? { g: n(c.g) } : {}) })).filter((c) => c.id);
+      const done = (Array.isArray(b.done) ? b.done : []).map((x) => String(x).slice(0, 20)).filter((x) => list.some((c) => c.id === x)).slice(0, 5);
+      const r = { week: last, list, done: [...new Set(done)] };
+      if (b.duel && typeof b.duel === "object") r.duel = { won: !!b.duel.won, me: n(b.duel.me), best: n(b.duel.best), n: Math.min(20, n(b.duel.n)) };
+      d.challenges = d.challenges.filter((c) => c.week !== last).concat(r).sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-200);
     } else if (m === "PUT" && p.startsWith("/api/measures/")) {
       if (!isDate(last)) throw new Error("date is not valid");
       const r = { date: last, waist: num(b.waist, 30, 250, "waist", 1), hips: num(b.hips, 30, 250, "hips", 1), chest: num(b.chest, 30, 250, "chest", 1), note: String(b.note || "").slice(0, 300) };

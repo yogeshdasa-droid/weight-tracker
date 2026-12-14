@@ -29,13 +29,15 @@ Pick a topic. Each one is a few short steps.
 1. Weigh yourself in the morning, after the bathroom and before breakfast.
 2. **＋ Add → ⚖️ Weigh-in**, type the weight and **Save**. You can add a photo of the scale (click the photo box, drag a photo onto it or paste it with Ctrl+V).
 3. The **Weight** tab shows the chart: the orange line is your 7-day average, which matters more than any single day. Drag across the chart to zoom.
+4. Under the numbers, **💡 What your weight is telling you** explains what you see: a jump that is only water, a plateau (and what helps), or whether your pace is good or too fast. The most useful one shows on **Today** too.
 
 <a id="steps-and-log-a-day"></a>
 ## 👟 Steps and Log a day
 
-1. **Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.
-2. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
-3. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
+1. The **Activity** tab has three tabs of its own: **👟 Steps and route**, **🏃 Treadmill** and **💪 Exercise**.
+2. **Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.
+3. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
+4. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
 
 <a id="your-route"></a>
 ## 🗺️ Your route
@@ -55,14 +57,14 @@ Pick a topic. Each one is a few short steps.
 ## 🚶 Treadmill
 
 1. Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.
-2. **Activity → 🚶 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.
+2. **Activity → 🏃 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.
 3. Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.
 4. To move your route with the treadmill, choose **🚶 Only the treadmill** at the top of **Your route** (with **👟 All my steps**, every step counts: Log a day, the phone and, if you add them, the treadmill).
 
 <a id="other-exercise"></a>
 ## 💪 Other exercise
 
-1. **Activity → 💪 Other exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
+1. **Activity → 💪 Exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
 2. Pick the exercise and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
 3. You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.
 4. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
@@ -76,12 +78,15 @@ Pick a topic. Each one is a few short steps.
 4. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
 5. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
 6. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
+7. **🥊 This week's duel**: who walks the most steps from Monday to Sunday. Last week's winner gets the 🏆 next to their name, and a badge.
+8. **🏡 Family road**: everyone's km since you started walking together move one walker from London to Lanjarón (about 2,400 km), with a pop-up at each town you reach together.
 
 <a id="achievements"></a>
 ## 🏆 Achievements
 
 1. Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…
 2. A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.
+3. **🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, water, other exercise… Finish them for badges; all three is a **Perfect week**.
 
 <a id="coach"></a>
 ## 💬 Coach
