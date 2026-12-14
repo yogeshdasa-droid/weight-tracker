@@ -213,7 +213,7 @@
   }
   const tr = s => window.tr ? window.tr(s) : s;
   mapEl.addEventListener("walkerclick", talkNext);
-  mapEl.addEventListener("stopclick", ev => { const r = where(currentId(), 0).r; if (ev.detail > 0 && window.EXTRAS?.reached(r).includes(ev.detail)) EXTRAS.openPostcard(r, ev.detail); });
+  mapEl.addEventListener("stopclick", ev => { const r = where(currentId(), 0).r; if (ev.detail > 0 && r.stops[ev.detail][1] <= kmOn(r.id) + 1e-9) window.EXTRAS?.openStop(r, ev.detail); });
   let onWalkDone = null;
   function renderRoute() {
     stopTalk();
@@ -238,6 +238,12 @@
         <text x="${x}" y="${up ? y - 30 : y + 39}" text-anchor="middle" font-size="10" fill="var(--text-secondary)">${km ? n1(km) + " km" : "start"}</text>`;
     });
     const [px, py] = at(f);
+    // postcard points between stops (about every 10 km): a 📮, clickable once reached
+    (window.EXTRAS?.marks(w.r) || []).forEach((m, mi) => {
+      if (m.stop != null) return;
+      const [x, y] = at(m.km / len), got = m.km <= w.km + 1e-9;
+      h += `<text ${got ? `data-mark="${mi}" style="cursor:pointer"` : ""} x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" opacity="${got ? 1 : .45}"><title>${esc(tr(got ? "Postcard" : `Postcard at ${n1(m.km)} km`))}</title>📮</text>`;
+    });
     // the people you walk with, on this route too: their walkers, under yours
     const pals = window.COOP?.onRoute(w.r) || [];
     pals.forEach((p, i) => {
@@ -275,10 +281,11 @@
     if (again) { const p = localStorage.getItem(prevKey); startAt = p != null && +p < Math.min(total, len) ? +p : 0; }
     // new stops reached since last time: say so (only when the tab is in view, and not the first time a route is shown)
     let newStop = -1;
-    const postcard = () => { if (newStop > 0 && window.EXTRAS) { const i = newStop; newStop = -1; setTimeout(() => EXTRAS.openPostcard(w.r, i), 700); } };
+    if (!again && !tab.hidden && shown != null && total > shown && window.EXTRAS) newStop = EXTRAS.newMark(w.r, shown, total);   // a postcard earned on this walk
+    const postcard = () => { if (newStop >= 0 && window.EXTRAS) { const i = newStop; newStop = -1; setTimeout(() => EXTRAS.openPostcard(w.r, i), 700); } };
     if (!again && !tab.hidden && shown != null && total > shown) {
-      if (total >= len && shown < len) { newStop = w.r.stops.length - 1; const msg = `✅ Route complete: ${w.r.name}!${banked() >= 0.05 ? ` ${n1(banked())} km extra saved for the next one 🎒` : ""} Choose your next route.`; setTimeout(() => toast(msg, 8000), 1800); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
-      else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); newStop = w.r.stops.indexOf(passed); } }
+      if (total >= len && shown < len) { const msg = `✅ Route complete: ${w.r.name}!${banked() >= 0.05 ? ` ${n1(banked())} km extra saved for the next one 🎒` : ""} Choose your next route.`; setTimeout(() => toast(msg, 8000), 1800); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
+      else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); } }
     }
     if (view === "map") {
       box.querySelector("#tmViz").append(mapEl);
@@ -335,8 +342,12 @@
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
     if (ev.target.closest("[data-replay]")) { replayWalk = true; renderRoute(); return; }
     if (ev.target.closest("[data-card]")) { window.EXTRAS?.openCard(); return; }
-    const pc = ev.target.closest("[data-postcards], [data-stop]");
-    if (pc && window.EXTRAS) { const r = where(currentId(), 0).r, got = EXTRAS.reached(r); const i = pc.dataset.stop ? +pc.dataset.stop : got[got.length - 1]; if (i) EXTRAS.openPostcard(r, i); return; }
+    const pc = ev.target.closest("[data-postcards], [data-stop], [data-mark]");
+    if (pc && window.EXTRAS) {
+      const r = where(currentId(), 0).r, got = EXTRAS.reached(r);
+      if (pc.dataset.stop) EXTRAS.openStop(r, +pc.dataset.stop); else EXTRAS.openPostcard(r, pc.dataset.mark ? +pc.dataset.mark : got[got.length - 1] ?? -1);
+      return;
+    }
     const rs = ev.target.closest("[data-reset-route]");
     if (rs) {
       const r = routeById(rs.dataset.resetRoute); if (!r) return;

@@ -153,7 +153,7 @@
     // ---------- elevation, postcards, progress card ----------
     "Elevation": "Desnivel", "Elevation profile": "Perfil de desnivel", "{} m climbed of {} m": "{} m subidos de {} m", "{} m down in all": "{} m de bajada en total",
     "highest point {} m": "punto más alto {} m", "{} m": "{} m",
-    "Postcard": "Postal", "Previous": "Anterior", "Next": "Siguiente", "No story found for this place yet. You were here!": "Aún no hay historia para este lugar. ¡Pero has estado aquí!",
+    "Postcard": "Postal", "On the way": "De camino", "Postcard at {} km": "Postal en el km {}", "Previous": "Anterior", "Next": "Siguiente", "No story found for this place yet. You were here!": "Aún no hay historia para este lugar. ¡Pero has estado aquí!",
     "No internet: the postcard comes when you're back online.": "Sin internet: la postal llegará cuando vuelvas a estar conectado.", "Read more on Wikipedia": "Leer más en Wikipedia",
     "Text and photo: Wikipedia (CC BY-SA)": "Texto y foto: Wikipedia (CC BY-SA)",
     "A postcard from each stop you've reached": "Una postal de cada parada a la que has llegado", "Postcards ({})": "Postales ({})",

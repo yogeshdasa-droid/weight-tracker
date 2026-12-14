@@ -1,5 +1,6 @@
 // More for the route: 📮 postcards from the stops, ⛰️ the elevation profile, and 📸 a progress card to send.
-// - Postcards: when a stop is reached (or clicked), its photo and a few lines from Wikipedia (found near the stop's
+// - Postcards: at every stop and about every 10 km between stops far apart (marks), when reached (or clicked): a photo and
+//   a few lines from Wikipedia (for a stop, its page found near the stop's
 //   place on the map, in the app's language first); kept in localStorage, so each one is fetched once.
 // - Elevation: heights along the route from Open-Meteo's free elevation service (Copernicus DEM, no key), fetched once
 //   per route and kept in localStorage; climbs feed the climbing badges (EXTRAS.climbed()).
@@ -101,51 +102,88 @@
   }
   // a photo, not a drawing (Spanish village pages often lead with the flag or coat of arms, an .svg)
   const photo = s => [s.originalimage?.width <= 1280 ? s.originalimage.source : null, s.thumbnail?.source].find(u => u && !/\.svg/i.test(u)) || null;
-  async function postcardOf(r, i) {
-    const k = `pc:${window.LANG}:${keyOf(r)}:${i}`, have = get(k);
+  // where postcards come from: every stop (but the start), and between stops far apart a point about every 10 km
+  // (so a long stretch still brings news): [{ km, stop }] for stops, [{ km }] for the points between
+  function marks(r) {
+    const S = r.stops, M = [];
+    for (let i = 1; i < S.length; i++) {
+      const a = S[i - 1][1], b = S[i][1], n = Math.max(0, Math.round((b - a) / 10) - 1);
+      for (let j = 1; j <= n; j++) M.push({ km: +(a + (b - a) * j / (n + 1)).toFixed(2) });
+      M.push({ km: b, stop: i });
+    }
+    return M;
+  }
+  // a point between stops: the nearest place on Wikipedia (not one of the route's stops, which have their own postcard)
+  async function wikiNear(lang, [la, lo], skip) {
+    const base = `https://${lang}.wikipedia.org`;
+    const g = await fetch(`${base}/w/api.php?action=query&list=geosearch&gscoord=${la}|${lo}&gsradius=10000&gslimit=20&format=json&origin=*`, WH).then(r => r.json());
+    for (const p of (g?.query?.geosearch || []).filter(p => !skip.has(norm(p.title.split(/[,(]/)[0]))).slice(0, 4)) {
+      const s = await fetch(`${base}/api/rest_v1/page/summary/${encodeURIComponent(p.title.replace(/ /g, "_"))}`, WH).then(r => r.ok ? r.json() : null);
+      if (!s?.extract || s.type === "disambiguation") continue;
+      const sentences = s.extract.match(/[^.!?]+[.!?]+(\s|$)/g) || [s.extract];
+      let text = ""; for (const x of sentences) { if (text && (text + x).length > 340) break; text += x; }
+      return { title: s.title, text: text.trim(), img: photo(s), url: s.content_urls?.desktop?.page, lang, near: Math.round(p.dist) };
+    }
+    return null;
+  }
+  const markKey = (r, m) => `pc:${window.LANG}:${keyOf(r)}:${m.stop ?? "k" + m.km}`;
+  async function postcardOf(r, m) {
+    const k = markKey(r, m), have = get(k);
     if (have && !(have.retry && Date.now() - have.retry > 864e5)) return have;
-    const coords = await window.ROUTEMAP?.stopCoords(r);
-    const at = coords?.[i]; if (!at) return null;
-    const name = r.stops[i][0];
     const langs = ES() ? ["es", "en"] : ["en", "es"];
     let card = null;
-    for (const lang of langs) { try { card = await wiki(lang, name, at); } catch {} if (card) break; }
-    if (card && !card.img) { try { card.img = (await wiki(card.lang === langs[0] ? langs[1] : langs[0], name, at))?.img || null; } catch {} }
-    card = card || { title: name, text: "", img: null, url: null };
+    if (m.stop != null) {
+      const at = (await window.ROUTEMAP?.stopCoords(r))?.[m.stop]; if (!at) return null;
+      const name = r.stops[m.stop][0];
+      for (const lang of langs) { try { card = await wiki(lang, name, at); } catch {} if (card) break; }
+      if (card && !card.img) { try { card.img = (await wiki(card.lang === langs[0] ? langs[1] : langs[0], name, at))?.img || null; } catch {} }
+      card = card || { title: name, text: "", img: null, url: null };
+    } else {
+      const at = await window.ROUTEMAP?.pointAt(r, m.km); if (!at) return null;
+      const skip = new Set(r.stops.map(s => norm(s[0])));
+      for (const lang of langs) { try { card = await wikiNear(lang, at, skip); } catch {} if (card) break; }
+      card = card || { title: "", text: "", img: null, url: null };
+    }
     if (card.lang !== langs[0]) card.retry = Date.now();   // not in the app's language (or nothing): look again tomorrow
     put(k, card);
     return card;
   }
-  // the stops reached on a route (the start doesn't count)
-  const reached = r => r.stops.map((s, i) => i).filter(i => i > 0 && r.stops[i][1] <= window.TREADMILL.kmOn(r.id) + 1e-9);
+  // the postcards earned on a route: indexes into marks(r)
+  const reached = r => { const km = window.TREADMILL.kmOn(r.id) + 1e-9; return marks(r).map((m, i) => m.km <= km ? i : -1).filter(i => i >= 0); };
+  // the last postcard earned between two positions (the one to show after a walk), or -1
+  const newMark = (r, from, to) => { let n = -1; marks(r).forEach((m, i) => { if (m.km > from + 1e-9 && m.km <= to + 1e-9) n = i; }); return n; };
+  const openStop = (r, stop) => openPostcard(r, marks(r).findIndex(m => m.stop === stop));
 
   const dlg = document.createElement("div");
   dlg.className = "overlay"; dlg.id = "pcDlg";
   document.body.append(dlg);
-  let cur = null;   // { r, list: stop indexes, pos }
+  let cur = null;   // { r, list: indexes into marks(r), pos }
   async function openPostcard(r, i) {
+    if (i < 0) return;
     const list = reached(r); if (!list.includes(i)) list.push(i); list.sort((a, b) => a - b);
     cur = { r, list, pos: list.indexOf(i) };
     await show();
   }
   async function show() {
-    const { r, list, pos } = cur, i = list[pos], [name, km] = r.stops[i];
+    const { r, list, pos } = cur, i = list[pos], m = marks(r)[i], km = m.km;
+    let name = m.stop != null ? r.stops[m.stop][0] : get(markKey(r, m))?.title || "…";
     const frame = body => `<div class="sheet pc-sheet" role="dialog" aria-modal="true" aria-label="${esc(tr("Postcard"))}">
       <div class="chart-head"><h3 style="margin:0">📮 <span>Postcard</span> <span class="muted" style="font-weight:400">${pos + 1} / ${list.length}</span></h3><button class="link" data-close style="font-size:20px" aria-label="${esc(tr("Close"))}">×</button></div>${body}
       <div class="pc-nav"><button type="button" data-pc="-1" ${pos ? "" : "disabled"}>◀ <span>Previous</span></button><button type="button" data-pc="1" ${pos < list.length - 1 ? "" : "disabled"}><span>Next</span> ▶</button></div></div>`;
     dlg.innerHTML = frame(`<div class="pc-card"><div class="pc-photo pc-wait">📮</div><div class="pc-txt"><div class="pc-stamp" aria-hidden="true">${esc(r.end)}</div><h2 data-notr>${esc(name)}</h2><p class="muted">…</p></div></div>`);
     dlg.classList.add("show");
     let c = null;
-    try { c = await postcardOf(r, i); } catch {}
+    try { c = await postcardOf(r, m); } catch {}
     if (cur?.list[cur.pos] !== i) return;   // moved on meanwhile
+    if (m.stop == null) name = c?.title || tr("On the way");
     dlg.innerHTML = frame(`<div class="pc-card">
         ${c?.img ? `<img class="pc-photo" src="${esc(c.img)}" alt="${esc(name)}">` : `<div class="pc-photo pc-wait" aria-hidden="true">${esc(r.end)}</div>`}
         <div class="pc-txt"><div class="pc-stamp" aria-hidden="true">${esc(r.end)}</div>
           <div class="muted" style="font-size:12.5px"><span data-notr>${esc(r.name)}</span> · <span>${nf(km, 1)} km</span></div>
-          <h2 data-notr>📍 ${esc(name)}</h2>
+          <h2 data-notr>${m.stop != null ? "📍" : "📮"} ${esc(name)}</h2>
           ${c?.text ? `<p data-notr>${esc(c.text)}</p>` : `<p class="muted">${navigator.onLine ? "No story found for this place yet. You were here!" : "No internet: the postcard comes when you're back online."}</p>`}
           ${c?.url ? `<p class="pc-src muted"><a href="${esc(c.url)}" target="_blank">Read more on Wikipedia</a> · <span>Text and photo: Wikipedia (CC BY-SA)</span></p>` : ""}</div></div>`);
-    if (!c?.text && !navigator.onLine) localStorage.removeItem(`pc:${window.LANG}:${keyOf(r)}:${i}`);
+    if (!c?.text && !navigator.onLine) localStorage.removeItem(markKey(r, m));
   }
   dlg.addEventListener("click", ev => {
     const b = ev.target.closest("[data-pc]");
@@ -262,5 +300,5 @@
   setTimeout(warm, 20000);
   setInterval(warm, 6 * 3600e3);
 
-  window.EXTRAS = { drawElevation, elevation, stats, climbed, openPostcard, postcardOf, reached, postcards, openCard, drawCard };
+  window.EXTRAS = { drawElevation, elevation, stats, climbed, openPostcard, openStop, postcardOf, marks, reached, newMark, postcards, openCard, drawCard };
 })();
