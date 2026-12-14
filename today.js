@@ -132,7 +132,7 @@
     root.innerHTML = `
       <div class="td-hello"><h2>${hello}</h2><span class="muted">${dateStr}</span></div>
       ${todo.length ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
-      <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}</div>
+      <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}</div>
       <div class="td-grid"><div>${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
   }
 

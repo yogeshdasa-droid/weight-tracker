@@ -304,6 +304,17 @@
   .tm-me { cursor: pointer; }
   @keyframes tmSayIn { from { opacity: 0; translate: 0 6px; } }
   @keyframes rm-step { from { transform: scaleX(var(--flip, 1)) translateY(0) rotate(-6deg); } to { transform: scaleX(var(--flip, 1)) translateY(-3px) rotate(6deg); } }
+  /* 💪 other exercise (exercise.js) */
+  .ex-pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .ex-pick button { border-radius: 20px; padding: 6px 12px; }
+  .ex-pick button.on { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  .ex-form { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+  .ex-form-h { margin-bottom: 6px; }
+  .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; font-size: 13.5px; }
+  .ex-chip { padding: 3px 10px; border-radius: 14px; background: color-mix(in srgb, var(--series-1) 14%, transparent); }
+  .ex-week, .ex-list { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+  .ex-week th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12.5px; padding: 4px 6px; }
+  .ex-week td, .ex-list td { padding: 5px 6px; border-top: 1px solid var(--border); }
   /* ⛰️ elevation, 📮 postcards, 📸 progress card (route-extras.js) */
   .el-box:empty { display: none; }
   .el-box { margin: 8px 0 4px; }
@@ -463,6 +474,7 @@
             <button role="menuitem" data-add="meal" data-food>🥗 Food</button>
             <button role="menuitem" data-add="steps">👟 Steps, walking or water</button>
             <button role="menuitem" data-add="treadmill">🏃 Treadmill session</button>
+            <button role="menuitem" data-add="exercise">💪 Other exercise</button>
             <button role="menuitem" data-add="measure">📏 Body measurement</button>
             <button role="menuitem" data-add="photo">🪞 Progress photo</button>
           </div>
@@ -1484,6 +1496,7 @@ async function excelSheets() {
     { name: "Weigh-ins", rows: [["Date", "Time", "Weight (kg)", "Note", "Photo"], ...D.entries.map(e => [e.date, e.time || "", e.weight, e.note || "", e.photo ? "yes" : ""])] },
     { name: "Activity", rows: [["Date", "Steps", "Walking (min)", "Water (glasses)", "Note"], ...D.activity.map(a => [a.date, a.steps, a.walkMin, a.water, a.note || ""])] },
     { name: "Treadmill", rows: [["Date", "Start", "Minutes", "Distance (km)", "Avg speed (km/h)", "Incline", "kcal", "Steps", "Heart rate", "How", "Note"], ...(D.treadmill || []).map(t => [t.date, t.time || "", t.minutes, t.km, t.speed, t.incline, t.kcal, t.steps, t.hr, t.source || "", t.note || ""])] },
+    ...(window.EXERCISE ? [EXERCISE.sheet()] : []),
     { name: "Measurements", rows: [["Date", "Waist (cm)", "Hips (cm)", "Chest (cm)", "Note"], ...D.measures.map(m => [m.date, m.waist, m.hips, m.chest, m.note || ""])] },
     { name: "Food diary", rows: [["Date", "Meal", "Food", "Amount", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"], ...diaryRows] },
     { name: "Daily nutrition", rows: [["Date", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", ...micro.map(k => `${NUTRITION.META[k].label} (${NUTRITION.META[k].unit})`)], ...dayRows] },
@@ -1761,6 +1774,7 @@ function quickAdd(what) {
   if (what === "photo") { showTab("body"); $("#ppCard").scrollIntoView({ block: "center" }); $("#ppPick").click(); }
   if (what === "meal") { showTab("diary"); $("#dyAddBtn")?.click(); }
   if (what === "treadmill") { showTab("activity"); $("#tmAdd")?.click(); }
+  if (what === "exercise") window.EXERCISE?.open();
 }
 $("#qaBtn").addEventListener("click", ev => { ev.stopPropagation(); quickMenu($("#qaMenu").hidden); });
 $("#qaMenu").addEventListener("click", ev => { const b = ev.target.closest("[data-add]"); if (b) quickAdd(b.dataset.add); });
@@ -1807,6 +1821,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="activity.js" defer></script>
 <script src="route-extras.js" defer></script>
 <script src="treadmill.js" defer></script>
+<script src="exercise.js" defer></script>
 <script src="routemap.js" defer></script>
 <script>if (window.FOOD_ON) document.write('<script src="foods.js"><\/script><script src="diary.js"><\/script>'); else document.documentElement.classList.add("no-food");</script>
 <script src="coach-ui.js" defer></script>

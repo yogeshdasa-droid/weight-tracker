@@ -9,6 +9,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 - [👟 Pasos y Apuntar un día](#pasos-y-apuntar-un-día)
 - [🗺️ Tu ruta](#tu-ruta)
 - [🚶 Cinta](#cinta)
+- [💪 Otro ejercicio](#otro-ejercicio)
 - [👫 Caminar juntos](#caminar-juntos)
 - [🏆 Logros](#logros)
 - [💬 Coach](#coach)
@@ -57,6 +58,14 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 2. **Actividad → 🚶 Cinta → ▶ Empezar a andar** al subirte: un caminante animado, un cronómetro y un anillo hasta tu objetivo de la sesión. Al acabar, páralo y guarda la sesión.
 3. ¿Se te olvidó empezar? **+ Apuntar una sesión** y escribe los minutos y km de la pantalla de la cinta.
 4. Para que tu ruta avance con la cinta, elige **🚶 Km de cinta** arriba en **Tu ruta**.
+
+<a id="otro-ejercicio"></a>
+## 💪 Otro ejercicio
+
+1. **Actividad → 💪 Otro ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).
+2. Elige el ejercicio y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.
+3. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
+4. Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…
 
 <a id="caminar-juntos"></a>
 ## 👫 Caminar juntos

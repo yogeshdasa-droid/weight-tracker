@@ -75,6 +75,8 @@
     // postcards from the stops reached, metres climbed (from the elevation profiles known so far)
     f.postcards = window.EXTRAS?.postcards() || 0;
     f.climbM = window.EXTRAS?.climbed() || 0;
+    // other exercise
+    f.ex = window.EXERCISE?.totals() || { sessions: 0, squats: 0, pushups: 0, abs: 0, lunges: 0, plankMax: 0, rowKm: 0, bikeKm: 0, best: 0, days: 0 };
     // walk together (co-op)
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
@@ -128,6 +130,19 @@
     ["my-food", "Food", "bronze", "🏷️", "Label reader", "Add your own food from a label", f => L(f.myFoods, 1)],
     ["coach-1", "Habits", "bronze", "💬", "Hello, coach", "Ask the coach a question", f => L(f.chat, 1)],
     ["coach-10", "Habits", "silver", "🧠", "Good student", "Ask the coach 10 questions", f => L(f.chat, 10)],
+    ["ex-first", "Exercise", "bronze", "💪", "Let's move", "Log your first session of other exercise", f => L(f.ex.sessions, 1)],
+    ["squats-100", "Exercise", "bronze", "🏋️", "100 squats", "Do 100 squats in all", f => L(f.ex.squats, 100)],
+    ["squats-1000", "Exercise", "gold", "🦿", "1,000 squats", "Do 1,000 squats in all", f => L(f.ex.squats, 1000)],
+    ["pushups-100", "Exercise", "bronze", "💪", "100 push-ups", "Do 100 push-ups in all", f => L(f.ex.pushups, 100)],
+    ["pushups-1000", "Exercise", "gold", "🦾", "1,000 push-ups", "Do 1,000 push-ups in all", f => L(f.ex.pushups, 1000)],
+    ["abs-500", "Exercise", "silver", "🔥", "Iron core", "Do 500 crunches in all", f => L(f.ex.abs, 500)],
+    ["plank-60", "Exercise", "bronze", "🧘", "One-minute plank", "Hold a plank for a minute", f => L(f.ex.plankMax, 60)],
+    ["plank-180", "Exercise", "gold", "🪨", "Three-minute plank", "Hold a plank for three minutes", f => L(f.ex.plankMax, 180)],
+    ["row-5", "Exercise", "silver", "🚣", "5 km rowed", "Row 5 km in all on the rowing machine", f => L(f.ex.rowKm, 5)],
+    ["row-42", "Exercise", "gold", "🛶", "Rowed a marathon", "Row 42.2 km in all on the rowing machine", f => L(f.ex.rowKm, 42.195)],
+    ["bike-100", "Exercise", "silver", "🚴", "100 km on the bike", "Ride 100 km in all on the exercise bike", f => L(f.ex.bikeKm, 100)],
+    ["ex-run-7", "Exercise", "gold", "📅", "Workout week", "Exercise 7 days in a row", f => L(f.ex.best, 7)],
+    ["ex-days-30", "Exercise", "silver", "🗓️", "30 workout days", "Exercise on 30 different days", f => L(f.ex.days, 30)],
     ["pc-1", "Routes", "bronze", "📮", "First postcard", "Reach a stop on a route and get its postcard", f => L(f.postcards, 1)],
     ["pc-10", "Routes", "silver", "🗂️", "Postcard collector", "Collect 10 postcards from route stops", f => L(f.postcards, 10)],
     ["pc-50", "Routes", "gold", "🌍", "Globetrotter", "Collect 50 postcards from route stops", f => L(f.postcards, 50)],
@@ -174,7 +189,7 @@
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
-  const WHERE = { Weight: "weight", Body: "body", Activity: "activity", Treadmill: "activity", Routes: "activity", Food: "diary", Milestones: "activity", Together: "activity" };
+  const WHERE = { Weight: "weight", Body: "body", Activity: "activity", Treadmill: "activity", Routes: "activity", Food: "diary", Milestones: "activity", Together: "activity", Exercise: "activity" };
   const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
 
   function routeDefs() {
