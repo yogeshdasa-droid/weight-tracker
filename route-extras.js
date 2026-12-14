@@ -85,20 +85,28 @@
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   // Wikimedia asks apps to say who they are (browsers can't set User-Agent, so Api-User-Agent)
   const WH = { headers: { "Api-User-Agent": "WeightTracker/1 (https://github.com/yogeshdasa-droid/weight-tracker)" } };
-  async function wiki(lang, name, [la, lo]) {
+  // a page around [la, lo] for a postcard. With a stop's name: the page named like it first; then (or for a point between
+  // stops) the nearest places. Pages and photos already on this route's other postcards are skipped (`used`), so stops
+  // all in one town don't all bring the town: the next brings its castle, its spa, a church…
+  async function wiki(lang, name, [la, lo], used, skipNames = new Set()) {
     const base = `https://${lang}.wikipedia.org`;
-    const g = await fetch(`${base}/w/api.php?action=query&list=geosearch&gscoord=${la}|${lo}&gsradius=10000&gslimit=20&format=json&origin=*`, WH).then(r => r.json());
-    const near = g?.query?.geosearch || [], n = norm(name);
-    // the page named like the stop, else one whose name is in the stop's (or the other way), else the nearest place close by
-    const pick = near.find(p => norm(p.title) === n) || near.find(p => norm(p.title.split(",")[0]) === n)
-      || near.find(p => n && (norm(p.title).includes(n) || n.includes(norm(p.title.split(" (")[0]))) && norm(p.title).length > 3)
-      || near.find(p => p.dist < 1500);
-    if (!pick) return null;
-    const s = await fetch(`${base}/api/rest_v1/page/summary/${encodeURIComponent(pick.title.replace(/ /g, "_"))}`, WH).then(r => r.ok ? r.json() : null);
-    if (!s?.extract) return null;
-    const sentences = s.extract.match(/[^.!?]+[.!?]+(\s|$)/g) || [s.extract];
-    let text = ""; for (const x of sentences) { if (text && (text + x).length > 340) break; text += x; }
-    return { title: s.title, text: text.trim(), img: photo(s), url: s.content_urls?.desktop?.page, lang };
+    const g = await fetch(`${base}/w/api.php?action=query&list=geosearch&gscoord=${la}|${lo}&gsradius=10000&gslimit=30&format=json&origin=*`, WH).then(r => r.json());
+    const near = (g?.query?.geosearch || []).filter(p => !used.titles.has(norm(p.title))), n = name ? norm(name) : "";
+    const named = !n ? [] : [...near.filter(p => norm(p.title) === n || norm(p.title.split(",")[0]) === n),
+      ...near.filter(p => (norm(p.title).includes(n) || n.includes(norm(p.title.split(" (")[0]))) && norm(p.title).length > 3)];
+    const close = near.filter(p => (!n || p.dist < 3000) && !skipNames.has(norm(p.title.split(/[,(]/)[0])));
+    const tried = new Set();
+    for (const p of [...named, ...close]) {
+      if (tried.has(p.title) || tried.size >= 5) continue;
+      tried.add(p.title);
+      const s = await fetch(`${base}/api/rest_v1/page/summary/${encodeURIComponent(p.title.replace(/ /g, "_"))}`, WH).then(r => r.ok ? r.json() : null);
+      if (!s?.extract || s.type === "disambiguation" || used.titles.has(norm(s.title))) continue;
+      const sentences = s.extract.match(/[^.!?]+[.!?]+(\s|$)/g) || [s.extract];
+      let text = ""; for (const x of sentences) { if (text && (text + x).length > 340) break; text += x; }
+      const img = photo(s);
+      return { title: s.title, text: text.trim(), img: img && !used.imgs.has(img) ? img : null, url: s.content_urls?.desktop?.page, lang, near: Math.round(p.dist) };
+    }
+    return null;
   }
   // a photo, not a drawing (Spanish village pages often lead with the flag or coat of arms, an .svg)
   const photo = s => [s.originalimage?.width <= 1280 ? s.originalimage.source : null, s.thumbnail?.source].find(u => u && !/\.svg/i.test(u)) || null;
@@ -113,37 +121,23 @@
     }
     return M;
   }
-  // a point between stops: the nearest place on Wikipedia (not one of the route's stops, which have their own postcard)
-  async function wikiNear(lang, [la, lo], skip) {
-    const base = `https://${lang}.wikipedia.org`;
-    const g = await fetch(`${base}/w/api.php?action=query&list=geosearch&gscoord=${la}|${lo}&gsradius=10000&gslimit=20&format=json&origin=*`, WH).then(r => r.json());
-    for (const p of (g?.query?.geosearch || []).filter(p => !skip.has(norm(p.title.split(/[,(]/)[0]))).slice(0, 4)) {
-      const s = await fetch(`${base}/api/rest_v1/page/summary/${encodeURIComponent(p.title.replace(/ /g, "_"))}`, WH).then(r => r.ok ? r.json() : null);
-      if (!s?.extract || s.type === "disambiguation") continue;
-      const sentences = s.extract.match(/[^.!?]+[.!?]+(\s|$)/g) || [s.extract];
-      let text = ""; for (const x of sentences) { if (text && (text + x).length > 340) break; text += x; }
-      return { title: s.title, text: text.trim(), img: photo(s), url: s.content_urls?.desktop?.page, lang, near: Math.round(p.dist) };
-    }
-    return null;
-  }
-  const markKey = (r, m) => `pc:${window.LANG}:${keyOf(r)}:${m.stop ?? "k" + m.km}`;
+  // pc2: postcards that never repeat a page or photo on the same route (pc: was before that)
+  const markKey = (r, m) => `pc2:${window.LANG}:${keyOf(r)}:${m.stop ?? "k" + m.km}`;
   async function postcardOf(r, m) {
     const k = markKey(r, m), have = get(k);
     if (have && !(have.retry && Date.now() - have.retry > 864e5)) return have;
-    const langs = ES() ? ["es", "en"] : ["en", "es"];
+    // the earlier postcards of this route first, so this one knows which pages and photos they took
+    const M = marks(r), idx = M.findIndex(x => x.km === m.km && x.stop === m.stop), used = { titles: new Set(), imgs: new Set() };
+    for (const e of M.slice(0, Math.max(0, idx))) { const c = await postcardOf(r, e); if (c?.title) used.titles.add(norm(c.title)); if (c?.img) used.imgs.add(c.img); }
+    const langs = ES() ? ["es", "en"] : ["en", "es"], other = l => l === langs[0] ? langs[1] : langs[0];
+    const name = m.stop != null ? r.stops[m.stop][0] : null;
+    const at = m.stop != null ? (await window.ROUTEMAP?.stopCoords(r))?.[m.stop] : await window.ROUTEMAP?.pointAt(r, m.km);
+    if (!at) return null;
+    const skipNames = name ? new Set() : new Set(r.stops.map(s => norm(s[0])));   // between stops: not a stop's own page
     let card = null;
-    if (m.stop != null) {
-      const at = (await window.ROUTEMAP?.stopCoords(r))?.[m.stop]; if (!at) return null;
-      const name = r.stops[m.stop][0];
-      for (const lang of langs) { try { card = await wiki(lang, name, at); } catch {} if (card) break; }
-      if (card && !card.img) { try { card.img = (await wiki(card.lang === langs[0] ? langs[1] : langs[0], name, at))?.img || null; } catch {} }
-      card = card || { title: name, text: "", img: null, url: null };
-    } else {
-      const at = await window.ROUTEMAP?.pointAt(r, m.km); if (!at) return null;
-      const skip = new Set(r.stops.map(s => norm(s[0])));
-      for (const lang of langs) { try { card = await wikiNear(lang, at, skip); } catch {} if (card) break; }
-      card = card || { title: "", text: "", img: null, url: null };
-    }
+    for (const lang of langs) { try { card = await wiki(lang, name, at, used, skipNames); } catch {} if (card) break; }
+    if (card && !card.img) { try { const o = await wiki(other(card.lang), card.title, at, { titles: new Set(), imgs: used.imgs }); if (o?.img) card.img = o.img; } catch {} }
+    card = card || { title: name || "", text: "", img: null, url: null };
     if (card.lang !== langs[0]) card.retry = Date.now();   // not in the app's language (or nothing): look again tomorrow
     put(k, card);
     return card;
@@ -175,12 +169,15 @@
     let c = null;
     try { c = await postcardOf(r, m); } catch {}
     if (cur?.list[cur.pos] !== i) return;   // moved on meanwhile
+    // a stop whose postcard is about something there (its castle, its spa…): that, with the stop's name under it
+    const stopName = m.stop != null ? name : null;
     if (m.stop == null) name = c?.title || tr("On the way");
+    else if (c?.title && !norm(c.title).startsWith(norm(stopName))) name = c.title;
     dlg.innerHTML = frame(`<div class="pc-card">
         ${c?.img ? `<img class="pc-photo" src="${esc(c.img)}" alt="${esc(name)}">` : `<div class="pc-photo pc-wait" aria-hidden="true">${esc(r.end)}</div>`}
         <div class="pc-txt"><div class="pc-stamp" aria-hidden="true">${esc(r.end)}</div>
-          <div class="muted" style="font-size:12.5px"><span data-notr>${esc(r.name)}</span> · <span>${nf(km, 1)} km</span></div>
-          <h2 data-notr>${m.stop != null ? "📍" : "📮"} ${esc(name)}</h2>
+          <div class="muted" style="font-size:12.5px"><span data-notr>${esc(r.name)}</span> · <span>${nf(km, 1)} km</span>${stopName && name !== stopName ? ` · 📍 <span data-notr>${esc(stopName)}</span>` : ""}</div>
+          <h2 data-notr>${stopName && name === stopName ? "📍" : "📮"} ${esc(name)}</h2>
           ${c?.text ? `<p data-notr>${esc(c.text)}</p>` : `<p class="muted">${navigator.onLine ? "No story found for this place yet. You were here!" : "No internet: the postcard comes when you're back online."}</p>`}
           ${c?.url ? `<p class="pc-src muted"><a href="${esc(c.url)}" target="_blank">Read more on Wikipedia</a> · <span>Text and photo: Wikipedia (CC BY-SA)</span></p>` : ""}</div></div>`);
     if (!c?.text && !navigator.onLine) localStorage.removeItem(markKey(r, m));
