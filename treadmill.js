@@ -107,6 +107,8 @@
           <button data-src="steps" title="Every step counts: Log a day, the phone import (and the treadmill, if its steps are added)">👟 All my steps</button><button data-src="treadmill" title="Only treadmill sessions move you; steps from Log a day don't count here">🚶 Only the treadmill</button>
         </div>
       </div>
+      <div class="route-tm-hint" id="routeTmHint" hidden><span>🚶 Your treadmill sessions don't count here yet (your phone may count those steps already).</span>
+        <button type="button" id="routeTmAdd">＋ Count the treadmill too</button></div>
       <div id="tmMotion"></div>
       <div class="tm-route" id="tmRoute"></div>
     </section>
@@ -706,6 +708,10 @@
       toast(src === "steps" ? "Your steps from today on move you along the route 👟" : "Treadmill km move you along the route 🚶", 4000);
     } catch (err) { toast(err.message); }
   });
+  // all steps, but the treadmill left out: say so on the route card, with a way to add it
+  $t("#routeTmAdd").addEventListener("click", async () => {
+    try { await refresh(await api("PUT", "/api/settings", { treadmillSteps: true })); toast("Treadmill steps now count in your daily steps"); } catch (err) { toast(err.message); }
+  });
   $t("#tmStepsOpt").addEventListener("change", async ev => {
     try { await refresh(await api("PUT", "/api/settings", { treadmillSteps: ev.target.checked })); toast(ev.target.checked ? "Treadmill steps now count in your daily steps" : "Treadmill steps no longer added"); } catch (err) { toast(err.message); }
   });
@@ -719,6 +725,7 @@
     $t("#routeSrc").style.display = on ? "" : "none";   // without a treadmill, only steps can move you
     $t("#routeSrc").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.src === source()));
     $t("#tmStepsOpt").checked = !!S().treadmillSteps;
+    $t("#routeTmHint").hidden = !(on && source() === "steps" && !S().treadmillSteps && (DATA.treadmill || []).length);
     renderMotion(); renderRoute();
     // counting steps needs a start date: the first time, start today on the current route
     if (source() === "steps" && !(DATA.routeLog || []).length && !render.starting) {

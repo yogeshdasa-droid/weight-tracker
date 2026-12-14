@@ -119,6 +119,31 @@ function englishWords() {
   return [...keys].filter(w => !vals.has(w) && !both.includes(w));
 }
 
+// the pop-up messages (toast("…")) in the code: each needs a Spanish version, which the page check can't see
+function toastsWithoutSpanish() {
+  const src = fs.readFileSync(path.join(ROOT, "i18n.js"), "utf8");
+  const ES = new Function("return " + src.slice(src.indexOf("{", src.indexOf("const ES = {")), src.indexOf("// ---------- lookup")).trim().replace(/;$/, ""))();
+  const exact = new Set(Object.keys(ES).filter(k => !k.includes("{}")));
+  const pats = Object.keys(ES).filter(k => k.includes("{}")).map(k => new RegExp("^" + k.split("{}").map(x => x.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("(.+?)") + "$"));
+  const known1 = t => exact.has(t) || pats.some(re => re.test(t));
+  const known = t => known1(t) || known1(t + " x") || known1("x " + t) || known1(t + "x");   // a piece of a longer message ("Saved: " + file)
+  const missing = [];
+  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith(".js") && !["main.js", "preload.js", "i18n.js", "help.js", "coach.js", "coop.js", "voice-worker.js", "es-phonemes.js", "scale-reader.js", "xlsx.js", "diary.js", "foods.js", "off.js", "nutrition.js"].includes(f))   // food is hidden
+    .concat("index.html")) {
+    fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => {
+      if (!/\btoast\(/.test(line)) return;
+      let call = line.slice(line.search(/\btoast\(/));
+      if (call.includes("`")) call = call.slice(0, call.indexOf("`"));   // a template: checked on the page, not here
+      for (const m of call.matchAll(/"((?:[^"\\$]|\\.)*)"/g)) {
+        const t = m[1].replace(/\s+/g, " ").trim();
+        if (t.length < 4 || !/[A-Za-z]{3}/.test(t) || /^[a-z-]+$/.test(t) || /^[#.[]/.test(t) || known(t)) continue;
+        missing.push(`${t}   (${f}:${i + 1})`);
+      }
+    });
+  }
+  return missing;
+}
+
 async function run(lang) {
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, "weights.json"), JSON.stringify(fakeData(lang), null, 2));
@@ -153,6 +178,9 @@ async function run(lang) {
     if (lang === "es") console.log(left.length ? `  ✗ ${left.length} texts still in English:\n` + left.map(t => "    · " + t).join("\n") : "  ✓ everything translated");
     bad += real.length + left.length;
   }
+  const toasts = toastsWithoutSpanish();
+  console.log("\n=== Messages (toast) ===\n" + (toasts.length ? `  ✗ ${toasts.length} without Spanish:\n` + toasts.map(t => "    · " + t).join("\n") : "  ✓ all have Spanish"));
+  bad += toasts.length;
   if (!KEEP) fs.rmSync(DIR, { recursive: true, force: true }); else console.log("\nTest folder kept: " + DIR);
   console.log(bad ? `\n${bad} problems` : "\nAll good");
   process.exit(bad ? 1 : 0);
