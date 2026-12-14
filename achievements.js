@@ -72,6 +72,9 @@
     const wd = [...f.weighDays].sort();
     f.comeback = wd.some((d, i) => i && (new Date(d + "T12:00") - new Date(wd[i - 1] + "T12:00")) / DAY >= 14);
     f.allTabs = !!S.autoBackup;
+    // postcards from the stops reached, metres climbed (from the elevation profiles known so far)
+    f.postcards = window.EXTRAS?.postcards() || 0;
+    f.climbM = window.EXTRAS?.climbed() || 0;
     // walk together (co-op)
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
@@ -125,6 +128,13 @@
     ["my-food", "Food", "bronze", "🏷️", "Label reader", "Add your own food from a label", f => L(f.myFoods, 1)],
     ["coach-1", "Habits", "bronze", "💬", "Hello, coach", "Ask the coach a question", f => L(f.chat, 1)],
     ["coach-10", "Habits", "silver", "🧠", "Good student", "Ask the coach 10 questions", f => L(f.chat, 10)],
+    ["pc-1", "Routes", "bronze", "📮", "First postcard", "Reach a stop on a route and get its postcard", f => L(f.postcards, 1)],
+    ["pc-10", "Routes", "silver", "🗂️", "Postcard collector", "Collect 10 postcards from route stops", f => L(f.postcards, 10)],
+    ["pc-50", "Routes", "gold", "🌍", "Globetrotter", "Collect 50 postcards from route stops", f => L(f.postcards, 50)],
+    ["climb-100", "Routes", "bronze", "⛰️", "First hill", "Climb 100 m on your routes", f => L(f.climbM, 100)],
+    ["climb-1000", "Routes", "silver", "🐐", "Mountain goat", "Climb 1,000 m on your routes", f => L(f.climbM, 1000)],
+    ["climb-3479", "Routes", "gold", "🏔️", "As high as the Mulhacén", "Climb 3,479 m on your routes, the height of the Mulhacén", f => L(f.climbM, 3479)],
+    ["climb-8849", "Routes", "legend", "🗻", "Everest", "Climb 8,849 m on your routes, the height of Everest", f => L(f.climbM, 8849)],
     ["pal-1", "Together", "bronze", "👫", "Walking buddies", "Walk together with someone: Settings → Walk together", f => L(f.pals, 1)],
     ["cheer-1", "Together", "bronze", "👏", "Cheerleader", "Cheer for someone you walk with", f => L(f.cheersSent, 1)],
     ["cheer-got-1", "Together", "bronze", "📣", "Fan club", "Get a cheer from someone you walk with", f => L(f.cheersGot, 1)],

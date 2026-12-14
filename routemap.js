@@ -128,6 +128,7 @@
       const icon = first ? `<span class="rm-start"></span>` : last ? `<span class="rm-end">${route.end || "🏁"}</span>` : `<span class="rm-stop ${reached ? "on" : ""}"></span>`;
       L.marker(geo.stops[i], { keyboard: false, icon: L.divIcon({ className: "rm-pin", html: icon, iconSize: [24, 24], iconAnchor: [12, 12] }) })
         .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: first || last || i === next, className: "rm-tip" + (reached ? " on" : "") })
+        .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
     });
     // the people you walk with, on this route too: their walkers, with their names
@@ -396,5 +397,14 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
     if (!text) { if (m.kmTip) me.bindTooltip(m.kmTip, { direction: "right", offset: [18, -10] }); return; }
     me.bindTooltip(`<span title="${esc(tr("Click me for another one"))}">${esc(text)}</span>`, { permanent: true, direction: "top", offset: [0, -32], className: "rm-tip rm-say" }).openTooltip();
   }
-  window.ROUTEMAP = { draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
+  // n+1 points evenly along a route, each { km, p: [lat, lon] } (for the elevation profile); null without a shape
+  async function samples(route, n = 120) {
+    await load();
+    const geo = route.geo || GEO[route.id]; if (!geo) return null;
+    const path = pathOf(route, geo), len = route.stops[route.stops.length - 1][1];
+    return Array.from({ length: n + 1 }, (_, i) => ({ km: len * i / n, p: at(path, len * i / n).p }));
+  }
+  // where each stop is: [[lat, lon]…] (for its postcard); null without a shape
+  const stopCoords = route => load().then(() => (route.geo || GEO[route.id])?.stops || null);
+  window.ROUTEMAP = { samples, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
 })();

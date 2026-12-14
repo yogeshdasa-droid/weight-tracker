@@ -78,7 +78,7 @@ const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm"
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -558,6 +558,16 @@ ipcMain.handle("save-gpx", async (_e, req) => {
 const copyFile = (file) => new Promise((res) => require("child_process").execFile("powershell.exe",
   ["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -LiteralPath $env:WT_FILE"],
   { env: { ...process.env, WT_FILE: file }, windowsHide: true, timeout: 15000 }, (err) => res(!err)));
+
+// the progress card (route-extras.js): saved as a PNG where the user picks (the page copies it to the clipboard itself)
+const pngOf = (dataUrl) => { const m = String(dataUrl || "").match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/); if (!m || m[1].length > 30e6) throw new Error("not a picture"); return Buffer.from(m[1], "base64"); };
+ipcMain.handle("save-image", async (_e, req) => {
+  const buf = pngOf(req.dataUrl), name = String(req.name || "progress").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) || "progress";
+  const r = await dialog.showSaveDialog(win, { title: req.title || "Save the picture", defaultPath: path.join(app.getPath("pictures"), name + ".png"), filters: [{ name: "PNG", extensions: ["png"] }] });
+  if (r.canceled || !r.filePath) return { ok: false };
+  fs.writeFileSync(r.filePath, buf);
+  return { ok: true, file: r.filePath };
+});
 
 // ---------- walk together (co-op): see coop.js ----------
 // data is loaded again after anything slow (network, dialogs), so a save made meanwhile isn't lost

@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("desktop", {
   onAutoBackup: (cb) => ipcRenderer.on("auto-backup", (_e, s) => cb(s)),
   saveGpx: (req) => ipcRenderer.invoke("save-gpx", req),
   pickFolder: (title) => ipcRenderer.invoke("pick-folder", title),
+  saveImage: (req) => ipcRenderer.invoke("save-image", req),
   coopInfo: () => ipcRenderer.invoke("coop-info"),
   coopSync: (req) => ipcRenderer.invoke("coop-sync", req),
   coopStart: (req) => ipcRenderer.invoke("coop-start", req),

@@ -43,6 +43,7 @@
       "coop.js",
       "coop-ui.js",
       "help.js",
+      "route-extras.js",
       "build/icon.png",
       "assets/how-to-measure.webp",
       "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
