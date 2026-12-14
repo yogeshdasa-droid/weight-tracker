@@ -213,6 +213,7 @@
   }
   const tr = s => window.tr ? window.tr(s) : s;
   mapEl.addEventListener("walkerclick", talkNext);
+  mapEl.addEventListener("stopclick", ev => { const r = where(currentId(), 0).r; if (ev.detail > 0 && window.EXTRAS?.reached(r).includes(ev.detail)) EXTRAS.openPostcard(r, ev.detail); });
   let onWalkDone = null;
   function renderRoute() {
     stopTalk();
@@ -232,7 +233,7 @@
       ${w.km > 0 ? `<path d="${dDone}" fill="none" stroke="var(--series-1)" stroke-width="7" stroke-linecap="round" class="tm-done"/>` : ""}`;
     w.r.stops.forEach(([name, km], i) => {
       const [x, y] = at(km / len), reached = km <= w.km, up = i % 2 === 0;
-      h += `<circle cx="${x}" cy="${y}" r="${i === 0 || i === w.r.stops.length - 1 ? 7 : 5.5}" fill="${reached ? "var(--series-1)" : "var(--surface-1)"}" stroke="${reached ? "var(--series-1)" : "var(--text-secondary)"}" stroke-width="2"/>
+      h += `<circle ${reached && i ? `data-stop="${i}" style="cursor:pointer"` : ""} cx="${x}" cy="${y}" r="${i === 0 || i === w.r.stops.length - 1 ? 7 : 5.5}" fill="${reached ? "var(--series-1)" : "var(--surface-1)"}" stroke="${reached ? "var(--series-1)" : "var(--text-secondary)"}" stroke-width="2"/>
         <text x="${x}" y="${up ? y - 16 : y + 26}" text-anchor="middle" font-size="12" font-weight="${reached ? 600 : 400}" fill="${reached ? "var(--text-primary)" : "var(--text-secondary)"}">${esc(name)}${i === w.r.stops.length - 1 ? " " + w.r.end : ""}</text>
         <text x="${x}" y="${up ? y - 30 : y + 39}" text-anchor="middle" font-size="10" fill="var(--text-secondary)">${km ? n1(km) + " km" : "start"}</text>`;
     });
@@ -251,6 +252,8 @@
           <b>${esc(w.r.name)}</b>${w.done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""} <span class="muted">from ${esc(first)} to ${esc(last)} · ${n1(w.km)} of ${n1(len)} km</span> <span class="tm-caret">▾</span></button>
         <div class="seg rm-seg" role="group" aria-label="How to show the route"><button type="button" data-view="simple" class="${view === "simple" ? "on" : ""}">〰 Simple</button><button type="button" data-view="map" class="${view === "map" ? "on" : ""}">🗺️ Map</button></div>
         ${total > 0.05 ? `<button type="button" class="link" data-replay title="See the walker walk again">🔁 Watch again</button>` : ""}
+        ${window.EXTRAS?.reached(w.r).length ? `<button type="button" class="link" data-postcards title="A postcard from each stop you've reached">📮 <span>Postcards (${EXTRAS.reached(w.r).length})</span></button>` : ""}
+        <button type="button" class="link" data-card title="A picture of your progress to send">📸 Share</button>
         <span class="muted" style="margin-left:auto">${w.done ? "" : w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
       ${w.done ? `<div class="tm-done-bar"><span class="tm-tick big" aria-hidden="true">✓</span><div><b>Route complete!</b> <span class="muted">${esc(w.r.name)} · ${n1(len)} km</span>
         <div class="muted">${banked() >= 0.05 ? `🎒 ${n1(banked())} km extra saved: they go to the next route you choose.` : "Choose your next route: every route keeps its own progress."}</div></div>
@@ -258,6 +261,7 @@
       <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
       ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet, so the map itself can't load. The Simple view works offline.</div>`
         : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div></div>`}
+      <div class="el-box" id="tmElev"></div>
       ${window.COOP?.stripHtml(w) || ""}
       <div class="muted" style="font-size:12.5px">${source() === "steps"
         ? `Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day.`
@@ -270,9 +274,11 @@
     let startAt = shown;
     if (again) { const p = localStorage.getItem(prevKey); startAt = p != null && +p < Math.min(total, len) ? +p : 0; }
     // new stops reached since last time: say so (only when the tab is in view, and not the first time a route is shown)
+    let newStop = -1;
+    const postcard = () => { if (newStop > 0 && window.EXTRAS) { const i = newStop; newStop = -1; setTimeout(() => EXTRAS.openPostcard(w.r, i), 700); } };
     if (!again && !tab.hidden && shown != null && total > shown) {
-      if (total >= len && shown < len) { const msg = `✅ Route complete: ${w.r.name}!${banked() >= 0.05 ? ` ${n1(banked())} km extra saved for the next one 🎒` : ""} Choose your next route.`; setTimeout(() => toast(msg, 8000), 1800); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
-      else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); } }
+      if (total >= len && shown < len) { newStop = w.r.stops.length - 1; const msg = `✅ Route complete: ${w.r.name}!${banked() >= 0.05 ? ` ${n1(banked())} km extra saved for the next one 🎒` : ""} Choose your next route.`; setTimeout(() => toast(msg, 8000), 1800); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
+      else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); newStop = w.r.stops.indexOf(passed); } }
     }
     if (view === "map") {
       box.querySelector("#tmViz").append(mapEl);
@@ -280,7 +286,7 @@
       const from = replay ? 0 : again ? startAt : shown == null ? null : Math.min(shown, len);
       replay = false;
       mapEl.removeEventListener("walkdone", onWalkDone);
-      onWalkDone = () => startTalk(w, t => window.ROUTEMAP?.say(mapEl, t));
+      onWalkDone = () => { startTalk(w, t => window.ROUTEMAP?.say(mapEl, t)); postcard(); };
       mapEl.addEventListener("walkdone", onWalkDone, { once: true });
       window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from, pals, force: again, icon: S().walkerIcon || "🚶" }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
     }
@@ -301,10 +307,11 @@
         if (!me.isConnected) return;
         const k = Math.min(1, (now - t0) / dur), e = (1 - Math.cos(Math.PI * k)) / 2, [x, y] = at(f0 + (f - f0) * e);
         me.setAttribute("transform", `translate(${x},${y})`);
-        if (k < 1) requestAnimationFrame(step); else talk();
+        if (k < 1) requestAnimationFrame(step); else { talk(); postcard(); }
       };
       requestAnimationFrame(step);
-    } else if (view !== "map") talk();
+    } else if (view !== "map") { talk(); postcard(); }
+    window.EXTRAS?.drawElevation(box.querySelector("#tmElev"), w, S().walkerIcon || "🚶");
     if (!tab.hidden) localStorage.setItem(key, total);
   }
   function pickerHtml(cur) {
@@ -327,6 +334,9 @@
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
     if (ev.target.closest("[data-replay]")) { replayWalk = true; renderRoute(); return; }
+    if (ev.target.closest("[data-card]")) { window.EXTRAS?.openCard(); return; }
+    const pc = ev.target.closest("[data-postcards], [data-stop]");
+    if (pc && window.EXTRAS) { const r = where(currentId(), 0).r, got = EXTRAS.reached(r); const i = pc.dataset.stop ? +pc.dataset.stop : got[got.length - 1]; if (i) EXTRAS.openPostcard(r, i); return; }
     const rs = ev.target.closest("[data-reset-route]");
     if (rs) {
       const r = routeById(rs.dataset.resetRoute); if (!r) return;

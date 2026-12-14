@@ -44,8 +44,11 @@ Pick a topic. Each one is a few short steps.
 3. **〰 Simple | 🗺️ Map** switches between the drawn road and a real map (the map needs internet). 🎨 on the map changes the trail colours.
 4. After you log steps, the walker walks slowly to where you are now, then talks: how far to the next stop, steps left today, your next badge, and a few words of encouragement. Click it for the next line.
 5. Missed the walk? **🔁 Watch again** plays it once more.
-6. Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.
-7. **＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.
+6. Each stop you reach sends you a **postcard**: a photo and a few lines about the place, from Wikipedia. **📮 Postcards** shows the ones you have; click a stop you've passed to see its own.
+7. Under the route, **⛰️ Elevation** shows the ups and downs, how many metres you've climbed and the highest point. Climbing earns badges too (up to the height of the Mulhacén, and Everest!).
+8. **📸 Share** makes a picture of your progress (your route, steps this week, badges). **📋 Copy for WhatsApp**, then paste it into the chat with Ctrl+V. The kilos you've lost only show if you tick them.
+9. Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.
+10. **＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.
 
 <a id="treadmill"></a>
 ## 🚶 Treadmill
