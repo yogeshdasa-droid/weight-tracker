@@ -447,7 +447,7 @@
     sp.forEach(p => h += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--surface-1)" stroke="var(--series-2)" stroke-width="2"/>`);
     for (const v of [sLo, sHi]) h += `<text x="${W - m.r + 6}" y="${ys(v) + 4}" font-size="11" fill="var(--text-secondary)">${v}</text>`;
     [0, 10, 20, 29].forEach(i => h += `<text x="${x(i) + cw / 2}" y="${H - 5}" text-anchor="middle" font-size="11" fill="var(--text-secondary)">${new Date(days[i] + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}</text>`);
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Treadmill minutes per day for the last 30 days, with average speed">${h}</svg>
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="${tr("Treadmill minutes per day for the last 30 days, with average speed")}">${h}</svg>
       <div class="legend muted" style="font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap"><span><svg class="sw" width="12" height="12"><rect width="12" height="12" rx="2" fill="var(--series-1)"/></svg> Minutes walked</span><span><svg class="sw" width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--series-2)" stroke-width="2"/></svg> Average speed (right axis)</span><span><svg class="sw" width="22" height="10"><line x1="1" x2="21" y1="5" y2="5" stroke="var(--goal)" stroke-dasharray="5 4" stroke-width="1.5"/></svg> Session goal (${goal} min)</span></div>`;
   }
 
