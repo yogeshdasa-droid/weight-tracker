@@ -216,7 +216,7 @@
     if (!parts.length) return;
     const mode = form.querySelector("[name=mode]:checked")?.value || "add";
     const typed = form.steps.value !== "" ? +form.steps.value : est;
-    box.innerHTML = `<span>This day already has <b>${parts.join(" · ")}</b>. What you type:</span>
+    box.innerHTML = `<span>${tr("This day already has {}. What you type:").replace("{}", `<b>${parts.join(" · ")}</b>`)}</span>
       <label><input type="radio" name="mode" value="add" ${mode === "add" ? "checked" : ""}> ➕ adds to it</label>
       <label><input type="radio" name="mode" value="replace" ${mode === "replace" ? "checked" : ""}> ✏️ replaces it</label>
       ${mode === "add" && typed && had.steps != null ? `<span class="muted">→ ${(+had.steps).toLocaleString()} + ${typed.toLocaleString()} = <b>${(+had.steps + typed).toLocaleString()}</b> steps</span>` : ""}`;

@@ -583,7 +583,7 @@
     }
     const m = await window.desktop.localModels(S.localUrl);
     if (!m.ok) return show(`<h2>💬 Set up your free coach</h2>
-      <p style="margin:0">The coach runs on a free AI program on this PC, called Ollama. It isn't running yet (${esc(m.message)}).</p>
+      <p style="margin:0">The coach runs on a free AI program on this PC, called Ollama. It isn't running yet (${esc(tr(m.message))}).</p>
       <ol><li>Download Ollama for Windows from <a href="https://ollama.com/download" target="_blank">ollama.com/download</a> and install it. It starts by itself and sits next to the clock.</li>
         <li>Come back here and click <b>Check again</b>. I'll then download the coach's brain for you (about 3 GB, once).</li></ol>
       <button class="primary" data-cs="check">Check again</button>${toClaude}`);

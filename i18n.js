@@ -348,6 +348,8 @@
     "You chose Claude, but there's no Anthropic API key yet. Get one at": "Elegiste Claude, pero aún no hay clave de API de Anthropic. Consíguela en", "and paste it in": "y pégala en",
     ". Or switch to the free local AI there.": ". O cambia allí a la IA local gratuita.", "💬 Check the coach's model": "💬 Revisa el modelo del coach",
     "The model chosen in Settings ({}) isn't in Ollama any more. Pick another in": "El modelo elegido en Ajustes ({}) ya no está en Ollama. Elige otro en", ", or leave it empty to use the first one found.": ", o déjalo vacío para usar el primero que encuentre.",
+    "Treadmill minutes per day for the last 30 days, with average speed": "Minutos de cinta por día en los últimos 30 días, con la velocidad media",
+    "http://<address>:<port>/v1": "http://<dirección>:<puerto>/v1",
     "Nothing answered at {}. Is Ollama or llama-swap running?": "Nada respondió en {}. ¿Está Ollama en marcha?",
 
     // coach tips
