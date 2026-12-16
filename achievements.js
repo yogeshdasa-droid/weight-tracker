@@ -243,7 +243,7 @@
     ["perfect-1", "Challenges", "silver", "🌟", "Perfect week", "Finish all three challenges of a week", f => L(f.ch.perfect, 1)],
     ["perfect-4", "Challenges", "gold", "💫", "Four perfect weeks", "Finish all three challenges in 4 different weeks", f => L(f.ch.perfect, 4)],
     ["perfect-12", "Challenges", "legend", "👑", "Unstoppable", "12 perfect weeks", f => L(f.ch.perfect, 12)],
-    ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most steps of everyone you walk with in a week (Monday to Sunday)", f => L(f.ch.duelWins, 1)],
+    ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most km of everyone you walk with in a week (Monday to Sunday)", f => L(f.ch.duelWins, 1)],
     ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.ch.duelWins, 5)],
     ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover (from either end)", f => famAt(f, 125)],
     ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris (from either end)", f => famAt(f, 455)],

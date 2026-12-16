@@ -62,3 +62,7 @@ Optional, in the card (not in `share`): the routes that person made and chose to
 - At most 60 KB a route (Weight Tracker thins the points of a longer one); Weight Tracker keeps all its `myRoutes` under 200 KB so the card stays under 300 KB.
 - Received: never added by itself: a notice with Add / No. A higher `rev` of a route already added offers Update. The maker deleting it or stopping sharing doesn't take it from anyone; each can delete it and keep their km.
 - Badges: one for finishing it, and it counts for `both-route`.
+
+## The week's duel in km: `weekKm`, `lastWeekKm` (2026-12-16)
+
+Optional numbers in the card, next to `weekSteps` and `lastWeekSteps`: the km walked this week (Monday to today) and last week, two decimals. Weight Tracker: daily steps × that person's stride, plus treadmill km when they aren't in the steps already. The duel ranks by them; a card without them counts `weekSteps` at 0.75 m a step.

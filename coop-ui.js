@@ -97,37 +97,49 @@
   // for the badges: where each side got to (a town counts when either side passes it)
   function famSides() { if (!friends().length) return null; const f = fam(); return { a: f.a, b: f.B.length ? f.b : FAM_LEN, met: f.met }; }
 
-  /* ---------- 🥊 the week's duel: who walks the most steps, Monday to Sunday ---------- */
+  /* ---------- 🥊 the week's duel: who walks the most km, Monday to Sunday ---------- */
+  // In km since 2026-12-16 (the user asked: steps favoured whoever has a phone counting them). Cards say `weekKm` and
+  // `lastWeekKm` (agreed with K-Fitness); an older card without them counts its steps at 0.75 m a step.
   function weeks() {
     const now = new Date(), d = (now.getDay() + 6) % 7;
     return { monday: iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)), lastMon: iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d - 7)) };
   }
-  // everyone's steps in a week (people whose card doesn't say: left out)
+  const kmFrom = (km, steps) => km != null ? km : steps != null ? steps * 0.00075 : null;
+  // everyone's km in a week (people whose card doesn't say: left out)
   function standings(which) {
     const { monday, lastMon } = weeks(), me = card(), wk = which === "last" ? lastMon : monday;
-    const stepsOf = c => which === "last" ? (c.lastWeek === wk ? c.lastWeekSteps : c.week === wk ? c.weekSteps : null) : (c.week === wk ? c.weekSteps : null);
-    const L = [{ me: true, icon: me.icon, name: tr("You"), steps: stepsOf(me) || 0, color: "var(--series-1)" },
-      ...friends().map(f => ({ icon: f.icon || "🚶", name: nameOf(f), steps: stepsOf(f), color: colorOf(f.id), walks: f.stepsFrom === "walks" })).filter(x => x.steps != null)];
-    return L.sort((a, b) => b.steps - a.steps);
+    const kmOf = c => which === "last" ? (c.lastWeek === wk ? kmFrom(c.lastWeekKm, c.lastWeekSteps) : c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null) : (c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null);
+    const L = [{ me: true, icon: me.icon, name: tr("You"), km: kmOf(me) || 0, color: "var(--series-1)" },
+      ...friends().map(f => ({ icon: f.icon || "🚶", name: nameOf(f), km: kmOf(f), color: colorOf(f.id) })).filter(x => x.km != null)];
+    return L.sort((a, b) => b.km - a.km);
   }
+  const km1 = v => (Math.round(v * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   function duelHtml(compact) {
     if (!friends().length) return "";
-    const now = standings("now"), last = standings("last"), champ = last.length > 1 && last[0].steps > 0 ? last[0] : null;
+    const now = standings("now"), last = standings("last"), champ = last.length > 1 && last[0].km > 0 ? last[0] : null;
     const left = 7 - (new Date().getDay() + 6) % 7;
-    if (compact) return `<div class="muted" style="margin:3px 0">🥊 <span>This week's duel</span>: ${now.map(x => `${esc(x.icon)} <b data-notr style="color:${x.color}">${esc(x.name)}</b> ${Math.round(x.steps).toLocaleString()}`).join(" · ")}</div>`;
+    if (compact) return `<div class="muted" style="margin:3px 0">🥊 <span>This week's duel</span>: ${now.map(x => `${esc(x.icon)} <b data-notr style="color:${x.color}">${esc(x.name)}</b> ${km1(x.km)} km`).join(" · ")}</div>`;
     return `<div class="duel"><div class="co-head"><b>🥊 This week's duel</b><span class="muted">${left <= 1 ? "<span>Last day!</span>" : `<span>${left} days left</span>`}</span></div>
-      ${now.map((x, i) => `<div class="duel-row"><span class="duel-pos">${i === 0 && x.steps > 0 ? "👑" : i + 1}</span><span>${esc(x.icon)}</span>
-        <b data-notr style="color:${x.color}">${esc(x.name)}</b>${x.walks ? ` <span class="muted" style="font-size:12px" title="${esc(tr("Their steps come only from the walks they log (no step counter)"))}">(walks only)</span>` : ""}${champ && champ.name === x.name ? ` <span title="${esc(tr("Last week's champion"))}">🏆</span>` : ""}
-        <span class="duel-bar"><span style="width:${now[0].steps ? x.steps / now[0].steps * 100 : 0}%;background:${x.color}"></span></span>
-        <span class="duel-n">${Math.round(x.steps).toLocaleString()}</span></div>`).join("")}
-      ${champ ? `<div class="muted" style="font-size:12.5px">🏆 <span>Last week's champion</span>: <b data-notr>${esc(champ.name)}</b> (<span>${Math.round(champ.steps).toLocaleString()} steps</span>)</div>` : ""}</div>`;
+      ${now.map((x, i) => `<div class="duel-row"><span class="duel-pos">${i === 0 && x.km > 0 ? "👑" : i + 1}</span><span>${esc(x.icon)}</span>
+        <b data-notr style="color:${x.color}">${esc(x.name)}</b>${champ && champ.name === x.name ? ` <span title="${esc(tr("Last week's champion"))}">🏆</span>` : ""}
+        <span class="duel-bar"><span style="width:${now[0].km ? x.km / now[0].km * 100 : 0}%;background:${x.color}"></span></span>
+        <span class="duel-n">${km1(x.km)} km</span></div>`).join("")}
+      ${champ ? `<div class="muted" style="font-size:12.5px">🏆 <span>Last week's champion</span>: <b data-notr>${esc(champ.name)}</b> (${km1(champ.km)} km)</div>` : ""}
+      <div class="muted" style="font-size:12px">Km walked this week: steps (with each one's stride) and treadmill.</div></div>`;
   }
   // last week's result, saved for the badges (once everyone's numbers for it are known)
   function duelResult() {
     const last = standings("last"); if (last.length < 2) return;
-    const meRow = last.find(x => x.me), others = last.filter(x => !x.me), best = Math.max(...others.map(x => x.steps));
-    if (!meRow.steps && !best) return;
-    window.CHALLENGES?.saveDuel(weeks().lastMon, { won: meRow.steps > best, me: meRow.steps, best, n: last.length });
+    const meRow = last.find(x => x.me), others = last.filter(x => !x.me), best = Math.max(...others.map(x => x.km));
+    if (!meRow.km && !best) return;
+    window.CHALLENGES?.saveDuel(weeks().lastMon, { won: meRow.km > best, me: +meRow.km.toFixed(2), best: +best.toFixed(2), n: last.length, unit: "km" });
+  }
+  // km walked between two dates: daily steps with my stride, plus treadmill km when they aren't in the steps already
+  function walkedKm(from, to) {
+    const S = DATA.settings, stride = WALK.strideM(DATA) / 1000;
+    let km = WALK.activity(DATA).filter(a => a.date >= from && a.date < to).reduce((t, a) => t + (a.steps || 0) * stride, 0);
+    if (!S.treadmillSteps) km += (DATA.treadmill || []).filter(t => t.date >= from && t.date < to).reduce((t, x) => t + (x.km || 0), 0);
+    return +km.toFixed(2);
   }
 
   /* ---------- this person's card ---------- */
@@ -138,6 +150,7 @@
     const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
+      weekKm: walkedKm(monday, "9999"), lastWeekKm: walkedKm(lastMon, monday),
       famKm: myFamKm(), famFrom: mySide(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     if (R) {
       for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
@@ -456,7 +469,7 @@
     }
     if (friends().length) {
       const f = fam(); if (f.both && !f.met) L.push(`🏡 ${n1(f.gap)} km until you meet on the family road!`);
-      const now = standings("now"); if (now.length > 1 && now[0].steps) L.push(now[0].me ? `🥊 You're winning this week's duel!` : `🥊 ${now[0].name} is winning this week's duel. ${Math.round(now[0].steps - now.find(x => x.me).steps).toLocaleString()} steps to catch up!`);
+      const now = standings("now"); if (now.length > 1 && now[0].km) L.push(now[0].me ? `🥊 You're winning this week's duel!` : `🥊 ${now[0].name} is winning this week's duel. ${km1(now[0].km - now.find(x => x.me).km)} km to catch up!`);
     }
     return L;
   }
