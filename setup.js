@@ -11,7 +11,7 @@
   ov.innerHTML = `<div class="sheet su" role="dialog" aria-modal="true" aria-labelledby="suTitle"></div>`;
   document.body.appendChild(ov);
   const sheet = ov.querySelector(".sheet");
-  const v = { name: "", height: "", weight: "", goal: "", treadmill: null, phone: null, stepGoal: 8000, kcal: 1800, protein: "", water: 8, reminder: true, remindAt: "08:00" };
+  const v = { icon: "", name: "", height: "", weight: "", goal: "", treadmill: null, phone: null, stepGoal: 8000, kcal: 1800, protein: "", water: 8, reminder: true, remindAt: "08:00" };
   let step = 0;
   const STEPS = ["welcome", "you", "goal", "walking", "food", "done"];   // "food" asks the water goal and the reminder too; with FOOD_ON off it shows only those
 
@@ -25,10 +25,12 @@
     let h = "", ok = true;
     if (s === "welcome") {
       h = `<div class="su-lang" data-notr>${[["en", "English"], ["es", "Español"]].map(([l, n]) => `<button type="button" class="${window.LANG === l ? "on" : ""}" data-lang="${l}">${n}</button>`).join("")}</div>
-        <div class="su-hero" aria-hidden="true">⚖️🚶</div>
+        <div class="su-hero" aria-hidden="true">⚖️${esc(v.icon)}</div>
         <h2 id="suTitle">Welcome to Weight Tracker!</h2>
         <p class="muted">A minute of setup and you're ready: your height, weight and goal, how you walk, and your daily goals. You can change everything later in Settings.</p>
         <label class="su-f">What should I call you? <span class="muted">(optional)</span><input id="suName" type="text" value="${esc(v.name)}" placeholder="Your first name" autocomplete="given-name"></label>
+        <div class="su-f">Your walker <span class="muted">(how you look on your route, and to the people you walk with)</span>
+          <div class="co-icons" role="radiogroup" aria-label="Your walker">${(window.WALKER_ICONS || ["🚶", "🚶‍♀️", "🏃", "🏃‍♀️", "🦊", "🐧", "🦄", "🐈"]).map(i => `<button type="button" role="radio" aria-checked="${i === v.icon}" class="${i === v.icon ? "on" : ""}" data-icon="${i}">${i}</button>`).join("")}</div></div>
         <div class="su-nav"><button class="link" data-act="restore">Moving from another computer? Restore a backup</button><button class="primary" data-act="next">Let's start →</button></div>
         <p style="text-align:center;margin:10px 0 0"><button class="link muted" data-act="skip">Skip setup</button></p>`;
     }
@@ -116,15 +118,16 @@
     const lg = ev.target.closest("[data-lang]");
     if (lg) {   // switch language: save it, then reload so every screen is drawn in it (the wizard opens again)
       if (lg.dataset.lang === window.LANG) return;
-      await api("PUT", "/api/settings", { lang: lg.dataset.lang, name: $("#suName")?.value || DATA.settings.name || "" }).catch(() => {});
+      await api("PUT", "/api/settings", { lang: lg.dataset.lang, name: $("#suName")?.value || DATA.settings.name || "", walkerIcon: v.icon }).catch(() => {});
       localStorage.setItem("lang", lg.dataset.lang); location.reload(); return;
     }
+    const ic = ev.target.closest("[data-icon]"); if (ic) { v.name = $("#suName")?.value ?? v.name; v.icon = ic.dataset.icon; view(); return; }
     const c = ev.target.closest("[data-k]"); if (c) { v[c.dataset.k] = c.dataset.v; view(); return; }
     const st = ev.target.closest("[data-steps]"); if (st) { v.stepGoal = +st.dataset.steps; view(); return; }
     const act = ev.target.closest("[data-act]")?.dataset.act; if (!act) return;
     if (act === "next") { step++; view(); }
     if (act === "back") { step--; view(); }
-    if (act === "skip") { await api("PUT", "/api/settings", { setupDone: true, startWeight: "", startDate: iso(new Date()) }).then(refresh).catch(() => {}); close(); toast("You can set your goals any time in Settings"); }
+    if (act === "skip") { await api("PUT", "/api/settings", { setupDone: true, startWeight: "", startDate: iso(new Date()), walkerIcon: v.icon, ...(v.name.trim() ? { name: v.name.trim() } : {}) }).then(refresh).catch(() => {}); close(); toast("You can set your goals any time in Settings"); }
     if (act === "restore") {
       try { const r = await window.desktop?.restore(); if (r?.ok) { await api("PUT", "/api/settings", { setupDone: true }); await refresh(); close(); toast("Backup restored. Welcome back!"); } }
       catch (e) { toast(String(e.message).replace(/^.*Error: /, "")); }
@@ -138,7 +141,7 @@
     const today = iso(new Date()), W = num(v.weight, 20, 400);
     try {
       await api("PUT", "/api/settings", {
-        name: v.name.trim(), heightCm: num(v.height, 100, 250), startWeight: W, startDate: today, goal: num(v.goal, 20, 400),
+        name: v.name.trim(), walkerIcon: v.icon, heightCm: num(v.height, 100, 250), startWeight: W, startDate: today, goal: num(v.goal, 20, 400),
         stepGoal: v.stepGoal, ...(FOOD_ON ? { kcalGoal: num(v.kcal, 800, 6000), proteinGoal: num(v.protein, 10, 400) } : {}), waterGoal: num(v.water, 1, 30) || 8,
         treadmillOn: v.treadmill === "yes", treadmillSteps: v.treadmill === "yes" && v.phone === "no",
         routeSource: v.treadmill === "yes" && v.phone === "no" ? "treadmill" : "steps",
@@ -150,7 +153,7 @@
   }
 
   function close() { ov.classList.remove("show"); }
-  function open() { step = 0; v.name = v.name || DATA.settings.name || ""; view(); ov.classList.add("show"); }
+  function open() { step = 0; v.name = v.name || DATA.settings.name || ""; v.icon = v.icon || DATA.settings.walkerIcon || "🚶"; view(); ov.classList.add("show"); }
   window.SETUP = { open };
 
   // wait for the data, then show it once if this is a brand-new install
