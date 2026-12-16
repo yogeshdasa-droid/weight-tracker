@@ -596,7 +596,7 @@
     "Walk all of {} ({} → {}, {} km), with your steps or on the treadmill": "Recorre toda la ruta {} ({} → {}, {} km), con tus pasos o en la cinta",
 
     // ---------- Settings ----------
-    "You": "Tú", "At {}": "En {}", "Between {} and {}": "Entre {} y {}", "At the finish": "En la meta", "Level with you.": "Vais a la par.", "{} km ahead of you.": "Te lleva {} km.", "{} km behind you.": "Va {} km detrás de ti.", "Km {} · {} m high": "Kilómetro {} · {} m de altura", "Km {}": "Kilómetro {}", "Your name (for reports)": "Tu nombre (para los informes)", "✨ Run the first-time setup again": "✨ Repetir la configuración inicial", "Height (cm)": "Altura (cm)",
+    "You": "Tú", "👥 Zoom to us": "👥 Acercar a nosotros", "Zoom in on where you all are": "Acercar el mapa a donde estáis todos", "The whole route": "La ruta entera", "At {}": "En {}", "Between {} and {}": "Entre {} y {}", "At the finish": "En la meta", "Level with you.": "Vais a la par.", "{} km ahead of you.": "Te lleva {} km.", "{} km behind you.": "Va {} km detrás de ti.", "Km {} · {} m high": "Kilómetro {} · {} m de altura", "Km {}": "Kilómetro {}", "Your name (for reports)": "Tu nombre (para los informes)", "✨ Run the first-time setup again": "✨ Repetir la configuración inicial", "Height (cm)": "Altura (cm)",
     "Height is used for your BMI and waist-to-height ratio.": "La altura se usa para tu IMC y la relación cintura/altura.", "Language": "Idioma",
     "The app's language, and the coach's answers and voice.": "El idioma de la app, y de las respuestas y la voz del coach.",
     "Weight goal": "Objetivo de peso", "Starting weight (kg)": "Peso inicial (kg)", "Start date": "Fecha de inicio", "Goal (kg)": "Objetivo (kg)", "Daily goals": "Objetivos diarios",

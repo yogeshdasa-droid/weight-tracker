@@ -272,6 +272,7 @@
         <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
           <b>${esc(w.r.name)}</b>${w.done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""} <span class="muted">from ${esc(first)} to ${esc(last)} · ${n1(w.km)} of ${n1(len)} km</span> <span class="tm-caret">▾</span></button>
         <div class="seg rm-seg" role="group" aria-label="How to show the route"><button type="button" data-view="simple" class="${view === "simple" ? "on" : ""}">〰 Simple</button><button type="button" data-view="map" class="${view === "map" ? "on" : ""}">🗺️ Map</button></div>
+        ${pals.length ? `<button type="button" class="link" data-us title="Zoom in on where you all are">👥 Zoom to us</button>` : ""}
         ${total > 0.05 ? `<button type="button" class="link" data-replay title="See the walker walk again">🔁 Watch again</button>` : ""}
         ${window.EXTRAS?.reached(w.r).length ? `<button type="button" class="link" data-postcards title="A postcard from each stop you've reached">📮 <span>Postcards (${EXTRAS.reached(w.r).length})</span></button>` : ""}
         <button type="button" class="link" data-card title="A picture of your progress to send">📸 Share</button>
@@ -383,6 +384,12 @@
       return;
     }
     if (ev.target.closest("[data-open-pick]")) { picking = true; renderRoute(); return; }
+    // 👥 the map, close in on you and the others (Simple shows the whole road, so it goes to the map)
+    if (ev.target.closest("[data-us]")) {
+      if (view !== "map") { view = "map"; localStorage.setItem("routeView", "map"); localStorage.setItem("mapFocus", "us"); renderRoute(); }
+      else window.ROUTEMAP?.focus(mapEl, "us");
+      return;
+    }
     const vb = ev.target.closest("[data-view]");
     if (vb) { view = vb.dataset.view; replay = view === "map"; localStorage.setItem("routeView", view); renderRoute(); return; }
     const nb = ev.target.closest("[data-new-route], [data-edit-route]");
