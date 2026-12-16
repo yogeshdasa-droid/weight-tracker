@@ -361,8 +361,65 @@
 
   /* ---------- the tab ---------- */
   let filter = "all";
+  // 👥 like Steam: see the badges of the people you walk with: Mine | each person | All of us.
+  // Online friends: the badges they share (📋 share, "achievements"); people on this PC: straight from their data (only here).
+  let whose = "me", home = null, homeAt = 0;
+  async function loadHome() {
+    if (!desktop?.personData || Date.now() - homeAt < 30e3) return;
+    homeAt = Date.now();
+    const list = [];
+    for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
+      try { const d = await desktop.personData(p.id); if (d?.settings?.setupDone) list.push({ key: "p:" + p.id, name: (d.settings.name || p.name || "").trim().split(/\s+/)[0], icon: d.settings.walkerIcon || p.icon || "🚶", got: (d.achievements || []).map(a => ({ id: a.id, date: a.date })) }); } catch {}
+    }
+    home = list; render();
+  }
+  function others() {
+    const via = DATA.coop?.via || {};
+    const online = (window.COOP?.friends() || []).filter(f => via[f.id] !== "home" && f.share?.achievements?.length)
+      .map(f => ({ key: "f:" + f.id, name: f.name || "Your friend", icon: f.icon || "🚶", got: f.share.achievements }));
+    return [...online, ...(home || [])];
+  }
+  function whoBar(P) {
+    if (!P.length) return "";
+    const b = (k, l, notr) => `<button data-who="${esc(k)}" class="${whose === k ? "on" : ""}" ${notr ? "data-notr" : ""}>${l}</button>`;
+    return `<div class="seg ach-who" id="achWho">${b("me", esc(tr("Mine")))}${P.map(p => b(p.key, `${esc(p.icon)} ${esc(p.name)}`, true)).join("")}${b("all", esc(tr("All of us")))}</div>`;
+  }
+  const tr = s => window.tr ? window.tr(s) : s;
+  function renderOthers(P) {
+    const A = all(), def = new Map(A.map(a => [a.id, a])), mine = new Map((DATA.achievements || []).map(a => [a.id, a.date]));
+    const me = { key: "me", name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", got: (DATA.achievements || []) };
+    const info = g => { const a = def.get(g.id); return a ? { icon: a.icon, title: a.title, how: a.how, tier: a.tier, ours: true } : { icon: g.icon || "🏅", title: g.title || g.id, how: "", tier: "", ours: false }; };
+    if (whose !== "all") {
+      const p = P.find(x => x.key === whose); if (!p) { whose = "me"; return render(); }
+      const list = [...p.got].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const both = list.filter(g => mine.has(g.id)).length;
+      root.innerHTML = `${whoBar(P)}
+        <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${esc(p.icon)}</div></div>
+          <div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px" data-notr>${esc(p.name)}</h2>
+          <div>${esc(tr("{} badges").replace("{}", list.length))} · ${esc(tr("{} you have too").replace("{}", both))}</div>
+          ${p.key.startsWith("p:") ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${esc(tr("On this PC: only you see this."))}</div>` : ""}</div></section>
+        <div class="ach-grid">${list.map(g => {
+          const a = info(g);
+          return `<div class="ach on ${a.tier ? "tier-" + a.tier : ""}" title="${esc(a.how)}"><div class="ach-ico" aria-hidden="true">${esc(a.icon)}</div>
+            <div class="ach-txt"><b ${a.ours ? "" : "data-notr"}>${esc(a.title)}</b>${a.how ? `<span>${esc(a.how)}</span>` : `<span class="muted">${esc(tr("A badge from their app"))}</span>`}
+            <span class="ach-date">✓ ${g.date ? fmtDate(g.date) : ""}${a.ours ? ` · ${mine.has(g.id) ? esc(tr("You too ✓")) : esc(tr("You: not yet"))}` : ""}</span></div></div>`;
+        }).join("") || `<p class="muted">${esc(tr("No badges shared yet."))}</p>`}</div>`;
+      return;
+    }
+    // All of us: a row per badge anyone has, a column per person
+    const ppl = [me, ...P], rows = new Map();
+    for (const [i, p] of ppl.entries()) for (const g of p.got) { const r = rows.get(g.id) || { g, has: [] }; r.has[i] = g.date || "✓"; rows.set(g.id, r); }
+    const R = [...rows.values()].sort((a, b) => b.has.filter(Boolean).length - a.has.filter(Boolean).length || String(b.has.find(Boolean)).localeCompare(String(a.has.find(Boolean))));
+    root.innerHTML = `${whoBar(P)}
+      <section class="card"><table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th data-notr>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${p.got.length}</span></th>`).join("")}</tr></thead>
+      <tbody>${R.map(r => { const a = info(r.g); return `<tr title="${esc(a.how)}"><td><span aria-hidden="true">${esc(a.icon)}</span> <span ${a.ours ? "" : "data-notr"}>${esc(a.title)}</span></td>${ppl.map((p, i) => `<td class="${r.has[i] ? "on" : ""}">${r.has[i] ? `✓<br><span class="muted">${r.has[i] === "✓" ? "" : fmtDate(r.has[i])}</span>` : "·"}</td>`).join("")}</tr>`; }).join("")}</tbody></table></section>`;
+  }
   function render() {
     if (!root || root.hidden || !DATA?.settings) return;
+    loadHome();
+    const P = others();
+    if (whose !== "me" && P.length) return renderOthers(P);
+    whose = "me";
     const f = facts(DATA), got = new Map((DATA.achievements || []).map(a => [a.id, a.date])), A = all();
     const pts = A.filter(a => got.has(a.id)).reduce((t, a) => t + TIER[a.tier].pts, 0);
     const secrets = A.filter(a => a.cat === "Secret"), found = secrets.filter(a => got.has(a.id)).length, open = A.filter(a => a.cat !== "Secret");
@@ -374,7 +431,7 @@
     const pct = a => { const [v, t] = a.prog(f); return t ? v / t : 0; };
     const lockedSecret = a => a.cat === "Secret" && !got.has(a.id);
     shown.sort((a, b) => (lockedSecret(a) - lockedSecret(b)) || (got.has(b.id) - got.has(a.id)) || (got.has(a.id) ? (got.get(b.id) || "").localeCompare(got.get(a.id) || "") : pct(b) - pct(a)));
-    root.innerHTML = `
+    root.innerHTML = `${whoBar(P)}
       <section class="card ach-head">
         <div class="ach-level"><div class="ach-lv">${level}</div><div class="muted" style="font-size:12px">level</div></div>
         <div style="flex:1;min-width:220px">
@@ -408,6 +465,7 @@
       }).join("") || `<p class="muted">Nothing here yet.</p>`}</div>`;
   }
   root?.addEventListener("click", ev => {
+    const w = ev.target.closest("[data-who]"); if (w) { whose = w.dataset.who; render(); return; }
     const b = ev.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); }
   });
   root?.addEventListener("change", async ev => {

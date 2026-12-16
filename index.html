@@ -271,6 +271,13 @@
   .ach-level { width: 74px; height: 74px; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(circle at 35% 30%, #ffe28a, #f5a623 60%, #c77d00); color: #3b2500; box-shadow: 0 4px 14px rgba(245,166,35,.35); }
   .ach-lv { font-size: 28px; font-weight: 800; line-height: 1; } .ach-level .muted { color: #5a3b00 !important; }
   .ach-filter { margin-bottom: 14px; flex-wrap: wrap; }
+  .ach-who { margin-bottom: 12px; flex-wrap: wrap; }
+  .ach-cmp { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .ach-cmp th { font-weight: 600; padding: 6px 8px; text-align: center; font-size: 13px; line-height: 1.3; }
+  .ach-cmp td { padding: 6px 8px; border-top: 1px solid var(--border); text-align: center; color: var(--text-secondary); }
+  .ach-cmp td:first-child { text-align: left; color: var(--text-primary); }
+  .ach-cmp td.on { color: var(--series-1); font-weight: 600; }
+  .ach-cmp td .muted { font-weight: 400; font-size: 11.5px; }
   .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .ach { display: flex; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-1); opacity: .78; }
   .ach .ach-ico { font-size: 30px; width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--grid); filter: grayscale(1); opacity: .55; }

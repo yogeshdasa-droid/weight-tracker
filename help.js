@@ -68,6 +68,7 @@
           "Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
           "A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.",
           "**🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, water, other exercise… Finish them for badges; all three is a **Perfect week**.",
+          "When you walk with others, the buttons at the top show **Mine**, each person's badges (online friends: the ones they share; people on this PC: only you see theirs) or **All of us**: a table with a column per person, like on Steam.",
         ]],
         ["💬", "Coach", [
           "The **Coach** tab gives free tips for today and a summary every week. Ask anything in the chat: it knows your weigh-ins, steps and measurements.",
@@ -146,6 +147,7 @@
           "Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…",
           "Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.",
           "**🎯 Retos de esta semana** (en **Hoy** y aquí): tres nuevos cada lunes, elegidos según lo que hiciste las semanas anteriores: algunos pasos más de lo normal, pesarte, agua, otro ejercicio… Complétalos para ganar logros; los tres son una **Semana perfecta**.",
+          "Si caminas con otros, los botones de arriba enseñan **Míos**, los logros de cada persona (amigos por internet: los que comparten; personas de este PC: solo los ves tú) o **Todos**: una tabla con una columna por persona, como en Steam.",
         ]],
         ["💬", "Coach", [
           "La pestaña **Coach** te da consejos gratis para hoy y un resumen cada semana. Pregúntale lo que quieras en el chat: conoce tus pesadas, pasos y medidas.",

@@ -93,6 +93,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 1. Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…
 2. Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.
 3. **🎯 Retos de esta semana** (en **Hoy** y aquí): tres nuevos cada lunes, elegidos según lo que hiciste las semanas anteriores: algunos pasos más de lo normal, pesarte, agua, otro ejercicio… Complétalos para ganar logros; los tres son una **Semana perfecta**.
+4. Si caminas con otros, los botones de arriba enseñan **Míos**, los logros de cada persona (amigos por internet: los que comparten; personas de este PC: solo los ves tú) o **Todos**: una tabla con una columna por persona, como en Steam.
 
 <a id="coach"></a>
 ## 💬 Coach
