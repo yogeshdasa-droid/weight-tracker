@@ -133,6 +133,8 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 
 **Released v1.27.0 (2026-12-16):** everything since v1.26.0: 👥 At a glance, IGN and world maps kept offline, 👫 shared routes, 📱 phone page, duel in km, 🔥 kind streak, 📅 Your day with reminders, the routine's voice (it had never spoken: `window.VOICE` was unset).
 
+**End of 2026-12-16:** v1.27.0 installed on the user's PC (backups `weights.backup-2026-12-16-before-1.27.0.json` for each person); the user said "all good". Tomorrow ask: did a 📅 Your day reminder come and work (it was only tested in a test copy), does the routine's voice sound right, how the 🔥 streak feels. Buzón: last message 47 (ours, telling K-Fitness we used its three ideas), 9 of 20 in a row.
+
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
 **The user's own data:** 2026-12-11 has 1,000 steps because the old Log a day replaced their ~6,000 (their custom route went back to 0.7 km). They can re-enter that day's real total with ✏️ replaces (v1.15.4+). Not touched by us.
