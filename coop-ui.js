@@ -138,7 +138,7 @@
     const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
-      famKm: myFamKm(), famFrom: mySide(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
+      famKm: myFamKm(), famFrom: mySide(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     if (R) {
       for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
       c.totalKm = +c.totalKm.toFixed(2);
@@ -150,6 +150,14 @@
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
     const sh = shareOf(today, monday); if (sh) c.share = sh;
     return c;
+  }
+
+  // the last 14 days with steps or exercise (for "both walked 7 days in a row", agreed with K-Fitness)
+  function activeDays() {
+    const from = new Date(); from.setDate(from.getDate() - 13); const cut = iso(from), s = new Set();
+    for (const a of WALK.activity(DATA)) if (a.date >= cut && a.steps > 0) s.add(a.date);
+    for (const x of [...(DATA.workouts || []), ...(DATA.treadmill || [])]) if (x.date >= cut) s.add(x.date);
+    return [...s].sort();
   }
 
   /* ---------- 📋 share: what this person chose to show of their day (Settings → Walk together, each off by default) ---------- */
@@ -184,7 +192,7 @@
         const to = new Date(from); to.setDate(to.getDate() + 7);
         const a = iso(from), b = iso(to), inW = x => x.date >= a && x.date < b;
         const steps = A.filter(inW).reduce((t, x) => t + (x.steps || 0), 0), ws = W.filter(inW), ts = T.filter(inW);
-        const minutes = A.filter(inW).reduce((t, x) => t + (x.minutes || 0), 0) + ws.reduce((t, x) => t + (x.minutes || 0), 0) + ts.reduce((t, x) => t + (x.minutes || 0), 0);
+        const minutes = A.filter(inW).reduce((t, x) => t + (x.walkMin || 0), 0) + ws.reduce((t, x) => t + (x.minutes || 0), 0) + ts.reduce((t, x) => t + (x.minutes || 0), 0);
         weeks.push({ from: a, steps, km: +WALK.stepsToKm(steps, DATA).toFixed(1), minutes: Math.round(minutes), sessions: ws.length + ts.length });
       }
       s.stats = { weeks, streak: E?.streak().cur || 0 };
@@ -250,7 +258,22 @@
 
   /* ---------- sharing ---------- */
   // pushes when the card changed (or every 6 h), otherwise just looks for news (at most once a minute)
+  // 🗺️ walk the route another person on this PC chose (Settings → Walk together): checked with every sync
+  async function followRoute() {
+    const pid = DATA?.settings?.routeWith, who = (window.PEOPLE || []).find(p => p.id === pid);
+    if (!who || !window.TREADMILL || !DATA.settings.setupDone) return;
+    let r; try { r = await desktop.personRoute(pid); } catch { return; }
+    const id = r?.route || "frances";
+    if (id === TREADMILL.currentId()) return;
+    try {
+      if (r.custom && !(DATA.customRoutes || []).some(x => x.id === r.custom.id)) await api("POST", "/api/routes", r.custom);
+      const steps = WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps || 0;
+      await refresh(await api("POST", "/api/route", { route: id, steps }));
+      toast(`🗺️ ${tr("Your route follows {}'s: now {}").replace("{}", (who.name || "").trim().split(/\s+/)[0]).replace("{}", TREADMILL.where(id, 0).r.name)}`, 6000);
+    } catch (e) { console.warn("follow route:", e); }
+  }
   async function sync({ force = false } = {}) {
+    followRoute();
     if (busy || !DATA?.settings || !on() || !DATA.settings.setupDone) return;   // a new person shows up once their setup is done
     const c = card(), key = JSON.stringify(c), push = force || key !== lastPush || Date.now() - lastPushAt > PUSH_EVERY;
     if (!push && Date.now() - lastPull < 60e3) return;
@@ -303,7 +326,8 @@
     return friends().map(f => {
       let km = f.routes?.[r.id];
       if (km == null && r.custom && f.route?.custom && f.route.name === r.name && Math.abs(f.route.len - TREADMILL.routeLen(r)) < 0.3) km = f.route.km;
-      return km > 0 ? { id: f.id, name: nameOf(f), km, color: colorOf(f.id), icon: f.icon || "🚶" } : null;
+      // also someone who has just picked this route (still at the start)
+      return km > 0 || f.route?.id === r.id ? { id: f.id, name: nameOf(f), km: km || 0, color: colorOf(f.id), icon: f.icon || "🚶" } : null;
     }).filter(Boolean);
   }
   function stripHtml(w) {
@@ -363,6 +387,8 @@
       ${H3("Your walker")}
       <div class="co-icons" role="radiogroup" aria-label="Your walker">${ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === mine}" class="${i === mine ? "on" : ""}" data-co="icon" data-icon="${i}">${i}</button>`).join("")}</div>
       <p class="hint">How you look on your route, and on the routes of the people you walk with.</p>
+      ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">${esc(tr("Me (I choose it)"))}</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
+        <p class="hint">Whenever they change route, yours changes too, so you walk it together.</p>` : ""}
       <label>🏡 On the family road you start from <select data-co-fam><option value="london" ${mySide() === "london" ? "selected" : ""}>London</option><option value="lanjaron" ${mySide() === "lanjaron" ? "selected" : ""}>Lanjarón</option></select></label>
       ${H3("📋 What else you share")}
       <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareWeight", "⚖️ My weight (last 90 days)"]]
@@ -431,6 +457,8 @@
     }
   });
   document.addEventListener("change", async ev => {
+    const fo = ev.target.closest("[data-co-follow]");
+    if (fo) { try { await refresh(await api("PUT", "/api/settings", { routeWith: fo.value })); followRoute(); } catch (e) { toast(e.message); } return; }
     const fs = ev.target.closest("[data-co-fam]");
     if (fs) { try { await refresh(await api("PUT", "/api/settings", { famFrom: fs.value })); sync({ force: true }); } catch (e) { toast(e.message); } return; }
     const b = ev.target.closest("[data-co-share]"); if (!b) return;
@@ -457,5 +485,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, FAM_LEN };
+  window.COOP = { friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
 })();

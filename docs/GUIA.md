@@ -85,6 +85,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 8. **🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.
 9. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
 10. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
+11. Con más personas en este PC: **🗺️ Camina la ruta que elija** (Ajustes → 👫 Caminar juntos) hace que tu ruta siga la suya cada vez que la cambie. Y en **Actividad → Apuntar un día**, **Quién** te deja apuntar el día de otra persona.
 
 <a id="logros"></a>
 ## 🏆 Logros

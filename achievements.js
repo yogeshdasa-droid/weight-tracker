@@ -15,6 +15,56 @@
     return best;
   }
 
+  // the Monday of a date, "YYYY-MM-DD"
+  const mondayOf = d => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
+  // a day is active with other exercise, a treadmill walk, or the step goal reached
+  function activeFacts(D, A, TM) {
+    const S = D.settings || {}, W = D.workouts || [], goal = S.stepGoal || 10000, days = new Set(), mins = {};
+    const add = (d, m) => { mins[d] = (mins[d] || 0) + (m || 0); };
+    for (const w of W) {
+      days.add(w.date);
+      // minutes: as logged; reps at about 3 s each; plank as held
+      add(w.date, w.minutes || (w.ex === "plank" ? (w.sets || 1) * (w.sec || 0) / 60 : (w.sets || 1) * (w.reps || 0) * 3 / 60));
+    }
+    for (const t of TM) { days.add(t.date); add(t.date, t.minutes); }
+    // walking: minutes typed in, else the steps above an ordinary day's 4,000 at a brisk 100 a minute
+    for (const a of A) { if (a.steps >= goal) days.add(a.date); add(a.date, a.walkMin || Math.max(0, (a.steps || 0) - 4000) / 100); }
+    const weekDays = {}; for (const d of days) { const m = mondayOf(d); weekDays[m] = (weekDays[m] || 0) + 1; }
+    const weekMins = {}; for (const [d, m] of Object.entries(mins)) { const k = mondayOf(d); weekMins[k] = (weekMins[k] || 0) + m; }
+    // weeks in a row with 3+ active days; one short week is let off (it doesn't count, it doesn't break the run), two in a row break it
+    let run = 0, best = 0, missed = 0;
+    const firstWeek = Object.keys(weekDays).sort()[0];
+    if (firstWeek) for (let m = new Date(firstWeek + "T12:00"); iso(m) <= mondayOf(iso(new Date())); m.setDate(m.getDate() + 7)) {
+      if ((weekDays[iso(m)] || 0) >= 3) { run++; missed = 0; best = Math.max(best, run); }
+      else if (iso(m) !== mondayOf(iso(new Date())) && ++missed > 1) { run = 0; missed = 0; }
+    }
+    // personal records: a session that beats every earlier one of the same exercise (the first doesn't count)
+    let records = 0; const top = {};
+    const score = w => w.ex === "plank" ? w.sec : ["rowing", "bike"].includes(w.ex) ? w.km : w.ex === "other" ? 0 : w.reps;
+    for (const w of [...W].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+      const v = score(w) || 0; if (!v) continue;
+      if (w.ex in top && v > top[w.ex]) records++;
+      top[w.ex] = Math.max(top[w.ex] || 0, v);
+    }
+    for (const t of [...TM].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))) {
+      if ("tm" in top && t.km > top.tm) records++;
+      top.tm = Math.max(top.tm || 0, t.km || 0);
+    }
+    // the whole body in one week: legs, upper body and core
+    const GROUP = { squats: "legs", lunges: "legs", bike: "legs", pushups: "upper", rowing: "upper", abs: "core", plank: "core" };
+    const wk = {}; for (const w of W) if (GROUP[w.ex]) (wk[mondayOf(w.date)] ||= new Set()).add(GROUP[w.ex]);
+    return {
+      activeDays: days.size, activeWeeks: best,
+      whoWeeks: Object.values(weekMins).filter(m => m >= 150).length,
+      longestWalk: Math.max(0, ...TM.map(t => t.km || 0)),
+      exSessions: W.length, reps: W.reduce((t, w) => t + (w.reps ? (w.sets || 1) * w.reps : 0), 0),
+      kinds: new Set(W.map(w => w.ex === "other" ? "other:" + (w.name || "").toLowerCase() : w.ex)).size,
+      allKinds: ["squats", "pushups", "abs", "lunges", "plank", "rowing", "bike"].every(k => W.some(w => w.ex === k)),
+      wholeBody: Object.values(wk).filter(s => s.size === 3).length, records,
+      weighWeeks: new Set(D.entries.map(e => mondayOf(e.date))).size,
+    };
+  }
+
   // facts worked out once per check
   function facts(D) {
     const S = D.settings || {}, f = { S };
@@ -85,6 +135,12 @@
     f.famKm = window.COOP?.famTotal() || 0; f.fam = window.COOP?.famSides?.() || null;
     f.cheersSent = co.sentCheers || 0;
     f.cheersGot = co.gotCheers || 0;
+    // shared with K-Fitness (2026-12-16): active days and weeks, the WHO's 150 minutes, single walks, reps, records, whole body
+    Object.assign(f, activeFacts(D, A, TM));
+    // both of you: the same route finished, 7 days in a row walked on the same days (cards' activeDays)
+    f.bothRoute = pals.some(p => f.routesDone.some(id => { const r = R?.ROUTES.find(x => x.id === id); return r && (p.routes?.[id] || 0) >= R.routeLen(r) - 0.05; }));
+    const mine = new Set(window.COOP?.activeDays?.() || []);
+    f.bothDays = Math.max(0, ...pals.map(p => longestRun((p.activeDays || []).filter(d => mine.has(d)))));
     f.teamKm = (R ? R.ROUTES.reduce((t, r) => t + Math.min(R.kmOn(r.id), R.routeLen(r)), 0) : 0) + pals.reduce((t, p) => t + (p.totalKm || 0), 0);
     return f;
   }
@@ -146,6 +202,32 @@
     ["row-5", "Exercise", "silver", "🚣", "5 km rowed", "Row 5 km in all on the rowing machine", f => L(f.ex.rowKm, 5)],
     ["row-42", "Exercise", "gold", "🛶", "Rowed a marathon", "Row 42.2 km in all on the rowing machine", f => L(f.ex.rowKm, 42.195)],
     ["bike-100", "Exercise", "silver", "🚴", "100 km on the bike", "Ride 100 km in all on the exercise bike", f => L(f.ex.bikeKm, 100)],
+    ["plank-30", "Exercise", "bronze", "⏱️", "Half-minute plank", "Hold a plank for 30 seconds", f => L(f.ex.plankMax, 30)],
+    ["plank-120", "Exercise", "silver", "🧱", "Two-minute plank", "Hold a plank for two minutes", f => L(f.ex.plankMax, 120)],
+    ["kinds-5", "Exercise", "bronze", "🧩", "Trying things", "Try 5 different exercises", f => L(f.kinds, 5)],
+    ["kinds-all", "Exercise", "gold", "🎨", "Tried them all", "Do every exercise at least once: squats, push-ups, abs, lunges, plank, rowing and the bike", f => [f.allKinds ? 1 : 0, 1]],
+    ["body-1", "Exercise", "bronze", "🧍", "Whole body", "In one week, work legs, upper body and core (squats or lunges or bike; push-ups or rowing; abs or plank)", f => L(f.wholeBody, 1)],
+    ["body-4", "Exercise", "silver", "🏋️", "Whole body, 4 weeks", "Work the whole body in 4 different weeks", f => L(f.wholeBody, 4)],
+    ["body-12", "Exercise", "gold", "🦸", "Whole body, 12 weeks", "Work the whole body in 12 different weeks", f => L(f.wholeBody, 12)],
+    ["record-1", "Exercise", "bronze", "📈", "New record", "Beat your own best at an exercise (more reps in a set, a longer plank, more km)", f => L(f.records, 1)],
+    ["record-10", "Exercise", "silver", "🚀", "Ten records", "Beat your own best 10 times", f => L(f.records, 10)],
+    ["record-30", "Exercise", "gold", "🌠", "Record breaker", "Beat your own best 30 times", f => L(f.records, 30)],
+    ["aweek-2", "Activity", "bronze", "🔗", "Two good weeks", "2 weeks in a row with 3 active days or more (one short week is let off)", f => L(f.activeWeeks, 2)],
+    ["aweek-4", "Activity", "silver", "⛓️", "A good month", "4 weeks in a row with 3 active days or more", f => L(f.activeWeeks, 4)],
+    ["aweek-8", "Activity", "silver", "📿", "Eight good weeks", "8 weeks in a row with 3 active days or more", f => L(f.activeWeeks, 8)],
+    ["aweek-12", "Activity", "gold", "🏅", "A good quarter", "12 weeks in a row with 3 active days or more", f => L(f.activeWeeks, 12)],
+    ["aweek-26", "Activity", "gold", "🌗", "Half a good year", "26 weeks in a row with 3 active days or more", f => L(f.activeWeeks, 26)],
+    ["aweek-52", "Activity", "legend", "🌕", "A good year", "52 weeks in a row with 3 active days or more", f => L(f.activeWeeks, 52)],
+    ["who-1", "Activity", "bronze", "💚", "150 minutes", "A week with 150 minutes of exercise, the least the WHO recommends (brisk walking counts)", f => L(f.whoWeeks, 1)],
+    ["who-4", "Activity", "silver", "🫀", "150 × 4", "4 weeks with 150 minutes of exercise", f => L(f.whoWeeks, 4)],
+    ["who-12", "Activity", "gold", "❤️‍🔥", "150 × 12", "12 weeks with 150 minutes of exercise", f => L(f.whoWeeks, 12)],
+    ["who-26", "Activity", "legend", "🩺", "150 × 26", "26 weeks with 150 minutes of exercise", f => L(f.whoWeeks, 26)],
+    ["walk-3", "Treadmill", "bronze", "🚶", "A 3 km walk", "Walk 3 km in one go on the treadmill", f => L(f.longestWalk, 3)],
+    ["walk-5", "Treadmill", "silver", "🚶‍♂️", "A 5 km walk", "Walk 5 km in one go on the treadmill", f => L(f.longestWalk, 5)],
+    ["walk-10", "Treadmill", "gold", "🏃", "A 10 km walk", "Walk 10 km in one go on the treadmill", f => L(f.longestWalk, 10)],
+    ["wweek-4", "Weight", "bronze", "📆", "Four weeks on the scale", "Weigh in at least once in 4 different weeks", f => L(f.weighWeeks, 4)],
+    ["wweek-12", "Weight", "silver", "🗓️", "Twelve weeks on the scale", "Weigh in at least once in 12 different weeks", f => L(f.weighWeeks, 12)],
+    ["wweek-26", "Weight", "gold", "📅", "Half a year on the scale", "Weigh in at least once in 26 different weeks", f => L(f.weighWeeks, 26)],
     ["ex-run-7", "Exercise", "gold", "📅", "Workout week", "Exercise 7 days in a row", f => L(f.ex.best, 7)],
     ["ex-days-30", "Exercise", "silver", "🗓️", "30 workout days", "Exercise on 30 different days", f => L(f.ex.days, 30)],
     ["pc-1", "Routes", "bronze", "📮", "First postcard", "Reach a stop on a route and get its postcard", f => L(f.postcards, 1)],
@@ -167,6 +249,8 @@
     ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris (from either end)", f => famAt(f, 455)],
     ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid (from either end)", f => famAt(f, 1765)],
     ["fam-home", "Together", "legend", "🤝", "You met!", "Meet on the family road: one side from London, the other from Lanjarón (2,415 km between you)", f => f.fam?.met ? [1, 1] : [Math.min(f.famKm / 2415, 0.99), 1]],
+    ["both-route", "Together", "gold", "🎌", "Both at the finish", "You and someone you walk with have both finished the same route", f => [f.bothRoute ? 1 : 0, 1]],
+    ["both-days-7", "Together", "silver", "👣", "Side by side", "You and someone you walk with both walk 7 days in a row, the same days", f => L(f.bothDays, 7)],
     ["pal-1", "Together", "bronze", "👫", "Walking buddies", "Walk together with someone: Settings → Walk together", f => L(f.pals, 1)],
     ["cheer-1", "Together", "bronze", "👏", "Cheerleader", "Cheer for someone you walk with", f => L(f.cheersSent, 1)],
     ["cheer-got-1", "Together", "bronze", "📣", "Fan club", "Get a cheer from someone you walk with", f => L(f.cheersGot, 1)],
@@ -196,6 +280,12 @@
       steps: [["tm-10km", 10, "bronze"], ["tm-42", 42.2, "silver"], ["tm-100", 100, "gold"], ["tm-250", 250, "gold"], ["tm-500", 500, "legend"], ["tm-1000", 1000, "legend"]], label: v => v + " km" },
     { key: "tmn", title: "Treadmill sessions", icon: "🚶", unit: "sessions", fmt: v => String(v), val: f => f.tmCount, need: f => f.S.treadmillOn !== false || f.tmCount,
       steps: [["tm-first", 1, "bronze"], ["tm-10", 10, "silver"], ["tm-50", 50, "gold"], ["tm-100s", 100, "legend"]], label: String },
+    { key: "active", title: "Active days (exercise, a treadmill walk or your step goal)", icon: "⚡", unit: "days", fmt: v => String(v), val: f => f.activeDays,
+      steps: [["active-5", 5, "bronze"], ["active-20", 20, "bronze"], ["active-50", 50, "silver"], ["active-100", 100, "gold"], ["active-250", 250, "legend"]], label: String },
+    { key: "exn", title: "Exercises done", icon: "💪", unit: "exercises", fmt: v => String(v), val: f => f.exSessions,
+      steps: [["exn-1", 1, "bronze"], ["exn-25", 25, "silver"], ["exn-100", 100, "gold"], ["exn-300", 300, "legend"]], label: String },
+    { key: "reps", title: "Repetitions", icon: "🔁", unit: "reps", fmt: v => Math.round(v).toLocaleString(), val: f => f.reps,
+      steps: [["reps-500", 500, "bronze"], ["reps-2000", 2000, "silver"], ["reps-10000", 10000, "gold"]], label: K },
     { key: "weigh", title: "Weigh-ins", icon: "⚖️", unit: "weigh-ins", fmt: v => String(v), val: f => f.weighIns,
       steps: [["weigh-10", 10, "bronze"], ["weigh-50", 50, "silver"], ["weigh-100", 100, "gold"], ["weigh-250", 250, "gold"], ["weigh-365", 365, "legend"]], label: String },
     { key: "food", title: "Days with food logged", icon: "🥗", unit: "days", fmt: v => String(v), val: f => f.foodDays,

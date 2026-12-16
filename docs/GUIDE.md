@@ -85,6 +85,7 @@ Pick a topic. Each one is a few short steps.
 8. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
 9. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
 10. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
+11. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
 
 <a id="achievements"></a>
 ## 🏆 Achievements

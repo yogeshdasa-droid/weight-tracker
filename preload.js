@@ -50,6 +50,9 @@ contextBridge.exposeInMainWorld("desktop", {
   profileSwitch: (id) => ipcRenderer.invoke("profile-switch", id),
   profileAdd: () => ipcRenderer.invoke("profile-add"),
   profileRemove: (id) => ipcRenderer.invoke("profile-remove", id),
+  personDay: (id, date) => ipcRenderer.invoke("person-day", id, date),
+  personLogDay: (id, date, body) => ipcRenderer.invoke("person-log-day", id, date, body),
+  personRoute: (id) => ipcRenderer.invoke("person-route", id),
   coopForget: (id) => ipcRenderer.invoke("coop-forget", id),
   onGoto: (cb) => ipcRenderer.on("goto", (_e, tab) => cb(tab)),
 });

@@ -14,7 +14,7 @@
 
   const first = s => (s || "").trim().split(/\s+/)[0];
   async function load() {
-    try { const r = await desktop.profilesList(); window.PEOPLE = r.people; current = r.current; } catch { return; }
+    try { const r = await desktop.profilesList(); window.PEOPLE = r.people; current = window.PROFILE_ID = r.current; } catch { return; }
     draw();
   }
   function draw() {
