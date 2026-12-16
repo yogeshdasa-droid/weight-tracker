@@ -324,6 +324,8 @@
   .su h2 { font-size: 22px; margin: 6px 0 8px; }
   .su-hero { font-size: 44px; text-align: center; letter-spacing: 6px; }
   .rm-map { height: 420px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; background: #e8e4d8; z-index: 0; }
+  /* the route map grows with the window: wider than the page column (centred on it) and taller */
+  .rm-map.rm-route { --w: max(100%, min(calc(100vw - 64px), 1800px)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); height: clamp(420px, 68vh, 1000px); }
   .rm-seg button { padding: 3px 10px; font-size: 13px; }
   .rm-note { font-size: 12.5px; margin: -2px 0 6px; }
   .rm-tip { font-size: 12px; padding: 2px 7px; }
