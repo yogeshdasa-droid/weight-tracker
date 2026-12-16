@@ -54,6 +54,28 @@
     new C().addTo(map);
   }
 
+  // 👥 close in on you and the others on this route; 🗺️ the whole route again (the choice is remembered)
+  function usControl(map, m, el) {
+    const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
+      const box = L.DomUtil.create("div", "leaflet-bar rm-colors rm-us");
+      box.innerHTML = `<button type="button" class="rm-cbtn" data-f="us" title="${tr("Zoom in on where you all are")}" aria-label="${tr("Zoom in on where you all are")}">👥</button><button type="button" class="rm-cbtn" data-f="all" title="${tr("The whole route")}" aria-label="${tr("The whole route")}">🗺️</button>`;
+      L.DomEvent.disableClickPropagation(box);
+      box.addEventListener("click", ev => { const b = ev.target.closest("[data-f]"); if (b) focus(el, b.dataset.f); });
+      m.usBtn = box; box.style.display = m.us ? "" : "none";
+      return box;
+    } });
+    new C().addTo(map);
+  }
+  function focus(el, what) {
+    const m = maps.get(el); if (!m?.all) return;
+    localStorage.setItem("mapFocus", what === "us" && m.us ? "us" : "all");
+    if (what === "us" && m.us) {
+      const b = L.latLngBounds(m.us);
+      // all in one place: not closer than a village street; far apart: enough to see each one
+      m.map.flyToBounds(b.pad(0.15), { padding: [70, 70], maxZoom: 15, duration: 0.8 });
+    } else m.map.flyToBounds(m.all, { padding: [36, 36], duration: 0.8 });
+  }
+
   // two map styles: Topo (contour lines and paths, like a hiking map) and Streets; the choice is remembered
   function baseLayers(map) {
     const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc",
@@ -104,6 +126,7 @@
       m = { map, layer: L.layerGroup().addTo(map), id: null };
       maps.set(el, m);
       colorControl(map, () => draw(el, m.route, m.km, { pals: m.pals, icon: m.icon }));
+      usControl(map, m, el);
     }
     cancelAnimationFrame(m.raf);
     m.map.invalidateSize();
@@ -150,9 +173,12 @@
       const east = Math.abs(a.dir) < 90;   // the emoji faces left: turn it round when going east
       me.getElement()?.querySelector("i")?.style.setProperty("--flip", east ? -1 : 1);
     };
-    if (m.id !== route.id) {   // a new route: show all of it
+    m.all = L.latLngBounds(path.P);
+    m.us = pals.length ? [at(path, km).p, ...pals.map(p => at(path, Math.min(p.km, len)).p)] : null;
+    if (m.usBtn) m.usBtn.style.display = m.us ? "" : "none";
+    if (m.id !== route.id) {   // a new route: show all of it (or just us, if that was the last choice)
       m.id = route.id;
-      m.map.fitBounds(L.latLngBounds(path.P), { padding: [36, 36] });
+      if (m.us && localStorage.getItem("mapFocus") === "us") focus(el, "us"); else m.map.fitBounds(m.all, { padding: [36, 36] });
     }
     const k0 = from == null ? km : Math.max(0, Math.min(from, km));
     const arrived = () => { el.classList.remove("walking"); el.dispatchEvent(new CustomEvent("walkdone")); };
@@ -411,5 +437,5 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
   // the point at route km `km`: [lat, lon] (a postcard between stops looks around it); null without a shape
   const pointAt = (route, km) => load().then(() => { const geo = route.geo || GEO[route.id]; return geo ? at(pathOf(route, geo), km).p : null; });
   const stopCoords = route => load().then(() => (route.geo || GEO[route.id])?.stops || null);
-  window.ROUTEMAP = { samples, pointAt, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
+  window.ROUTEMAP = { focus, samples, pointAt, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
 })();
