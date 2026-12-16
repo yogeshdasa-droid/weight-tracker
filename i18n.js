@@ -206,8 +206,8 @@
     "{} is right next to you!": "¡{} está justo a tu lado!", "{} is {} km ahead. Catch up!": "{} va {} km por delante. ¡Alcánzale!",
     "You're {} km ahead of {}.": "Vas {} km por delante de {}.", "{} is on {}: {} of {} km.": "{} está en {}: {} de {} km.",
     "👫 Walk together": "👫 Caminar juntos",
-    "Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.":
-      "Comparte tus paseos con familia o amigos: su caminante aparece en tu ruta y el tuyo en la suya, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.",
+    "Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never photos or measurements.":
+      "Comparte tus paseos con familia o amigos: su caminante aparece en tu ruta y el tuyo en la suya, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros, y lo que actives abajo. Nunca fotos ni medidas.",
     "Put your name in “You” above first, so the others know who you are.": "Primero pon tu nombre en “Tú”, arriba, para que los demás sepan quién eres.",
     "🌐 Online (automatic)": "🌐 Por internet (automático)", "Family code:": "Código de familia:", "📋 Copy": "📋 Copiar",
     "Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.":
@@ -339,6 +339,17 @@
     "Together in Paris": "Juntos en París", "On the family road, reach Paris together (455 km)": "En el camino en familia, llegad juntos a París (455 km)",
     "Together in Madrid": "Juntos en Madrid", "On the family road, reach Madrid together (1,765 km)": "En el camino en familia, llegad juntos a Madrid (1.765 km)",
     "London to Lanjarón": "De Londres a Lanjarón", "Walk the whole family road together (2,415 km)": "Recorred juntos todo el camino en familia (2.415 km)",
+
+    // ---------- walk together: what each person shares of their day ----------
+    "📋 What else you share": "📋 Qué más compartes", "💪 Today's exercise": "💪 El ejercicio de hoy", "📋 My routine (they can copy it)": "📋 Mi tabla (la pueden copiar)",
+    "📊 Weekly stats (12 weeks)": "📊 Estadísticas semanales (12 semanas)", "🏆 My badges": "🏆 Mis logros", "⚖️ My weight (last 90 days)": "⚖️ Mi peso (últimos 90 días)",
+    "All off at first. Whoever has your family code (or your progress file) can see what you switch on. Turn one off and it's gone from your next update.":
+      "Todo empieza apagado. Quien tenga tu código de familia (o tu archivo de progreso) puede ver lo que actives. Si apagas algo, desaparece en tu siguiente envío.",
+    "📋 What they share": "📋 Lo que comparte", "last week": "la semana pasada", "Latest badges": "Últimos logros", "Copy to my routine": "Copiar a mi tabla",
+    "🔒 Their weight is shared encrypted: this version can't read it.": "🔒 Su peso va cifrado: esta versión no puede leerlo.",
+    "Blood pressure": "Tensión", "down {} kg since {}": "{} kg menos desde el {}", "up {} kg since {}": "{} kg más desde el {}",
+    "My routine": "Mi tabla", "(walks only)": "(solo paseos)", "Their steps come only from the walks they log (no step counter)": "Sus pasos salen solo de los paseos que apunta (sin podómetro)", "None of those exercises are in this app": "Ninguno de esos ejercicios está en esta app",
+    "Replace your routine with this one?": "¿Cambiar tu tabla por esta?", "Routine copied ✓": "Tabla copiada ✓",
 
     // ---------- weight notes (weight-insights.js) ----------
     "💡 What your weight is telling you": "💡 Lo que te dice tu peso",

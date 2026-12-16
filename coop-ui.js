@@ -77,7 +77,7 @@
     const { monday, lastMon } = weeks(), me = card(), wk = which === "last" ? lastMon : monday;
     const stepsOf = c => which === "last" ? (c.lastWeek === wk ? c.lastWeekSteps : c.week === wk ? c.weekSteps : null) : (c.week === wk ? c.weekSteps : null);
     const L = [{ me: true, icon: me.icon, name: tr("You"), steps: stepsOf(me) || 0, color: "var(--series-1)" },
-      ...friends().map(f => ({ icon: f.icon || "🚶", name: nameOf(f), steps: stepsOf(f), color: colorOf(f.id) })).filter(x => x.steps != null)];
+      ...friends().map(f => ({ icon: f.icon || "🚶", name: nameOf(f), steps: stepsOf(f), color: colorOf(f.id), walks: f.stepsFrom === "walks" })).filter(x => x.steps != null)];
     return L.sort((a, b) => b.steps - a.steps);
   }
   function duelHtml(compact) {
@@ -87,7 +87,7 @@
     if (compact) return `<div class="muted" style="margin:3px 0">🥊 <span>This week's duel</span>: ${now.map(x => `${esc(x.icon)} <b data-notr style="color:${x.color}">${esc(x.name)}</b> ${Math.round(x.steps).toLocaleString()}`).join(" · ")}</div>`;
     return `<div class="duel"><div class="co-head"><b>🥊 This week's duel</b><span class="muted">${left <= 1 ? "<span>Last day!</span>" : `<span>${left} days left</span>`}</span></div>
       ${now.map((x, i) => `<div class="duel-row"><span class="duel-pos">${i === 0 && x.steps > 0 ? "👑" : i + 1}</span><span>${esc(x.icon)}</span>
-        <b data-notr style="color:${x.color}">${esc(x.name)}</b>${champ && champ.name === x.name ? ` <span title="${esc(tr("Last week's champion"))}">🏆</span>` : ""}
+        <b data-notr style="color:${x.color}">${esc(x.name)}</b>${x.walks ? ` <span class="muted" style="font-size:12px" title="${esc(tr("Their steps come only from the walks they log (no step counter)"))}">(walks only)</span>` : ""}${champ && champ.name === x.name ? ` <span title="${esc(tr("Last week's champion"))}">🏆</span>` : ""}
         <span class="duel-bar"><span style="width:${now[0].steps ? x.steps / now[0].steps * 100 : 0}%;background:${x.color}"></span></span>
         <span class="duel-n">${Math.round(x.steps).toLocaleString()}</span></div>`).join("")}
       ${champ ? `<div class="muted" style="font-size:12.5px">🏆 <span>Last week's champion</span>: <b data-notr>${esc(champ.name)}</b> (<span>${Math.round(champ.steps).toLocaleString()} steps</span>)</div>` : ""}</div>`;
@@ -108,7 +108,7 @@
     const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
-      famKm: myFamKm(), badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
+      famKm: myFamKm(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     if (R) {
       for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
       c.totalKm = +c.totalKm.toFixed(2);
@@ -118,7 +118,104 @@
     const last = [...(DATA.achievements || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const a = last && window.ACH_INFO?.(last.id);
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
+    const sh = shareOf(today, monday); if (sh) c.share = sh;
     return c;
+  }
+
+  /* ---------- 📋 share: what this person chose to show of their day (Settings → Walk together, each off by default) ---------- */
+  // Format agreed with K-Fitness: docs/SHARE-FORMAT.md. Exercise names go in this app's language.
+  const KIND = { squats: "squat", pushups: "pushup", abs: "crunch", lunges: "lunge", plank: "plank", rowing: "row", bike: "bike", other: "other" };
+  const EX_OF = Object.fromEntries(Object.entries(KIND).filter(([, k]) => k !== "other").map(([e, k]) => [k, e]));
+  const SHARES = ["shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareWeight"];
+  function shareOf(today, monday) {
+    const S = DATA.settings, E = window.EXERCISE, W = DATA.workouts || [];
+    if (!SHARES.some(k => S[k])) return null;
+    const s = { v: 1, date: today };
+    const exName = id => tr(E?.EX.find(e => e.id === id)?.name || id);
+    if (S.shareExercise) {
+      s.exercise = W.filter(w => w.date === today).map(w => {
+        const x = { kind: KIND[w.ex] || "other", name: E ? E.label(w) : w.ex };
+        if (w.ex === "plank") x.seconds = Array(w.sets || 1).fill(w.sec || 0);
+        else if (w.reps) x.sets = Array(w.sets || 1).fill(w.reps);
+        if (w.minutes) x.minutes = w.minutes;
+        if (w.km) { if (w.ex === "rowing") x.meters = Math.round(w.km * 1000); else x.km = w.km; }
+        return x;
+      });
+      for (const t of (DATA.treadmill || []).filter(t => t.date === today)) s.exercise.push({ kind: "walk", name: tr("Treadmill"), minutes: t.minutes || 0, km: t.km || 0 });
+    }
+    if (S.shareRoutine && E) {
+      const list = E.plan();
+      if (list.length) s.routines = [{ name: tr("My routine"), items: list.map(o => ({ kind: KIND[o.ex], name: exName(o.ex), sets: o.sets, ...(o.ex === "plank" ? { seconds: o.n } : { reps: o.n }) })) }];
+    }
+    if (S.shareStats) {
+      const A = WALK.activity(DATA), T = DATA.treadmill || [], weeks = [];
+      for (let i = 0; i < 12; i++) {
+        const from = new Date(monday + "T12:00"); from.setDate(from.getDate() - 7 * i);
+        const to = new Date(from); to.setDate(to.getDate() + 7);
+        const a = iso(from), b = iso(to), inW = x => x.date >= a && x.date < b;
+        const steps = A.filter(inW).reduce((t, x) => t + (x.steps || 0), 0), ws = W.filter(inW), ts = T.filter(inW);
+        const minutes = A.filter(inW).reduce((t, x) => t + (x.minutes || 0), 0) + ws.reduce((t, x) => t + (x.minutes || 0), 0) + ts.reduce((t, x) => t + (x.minutes || 0), 0);
+        weeks.push({ from: a, steps, km: +WALK.stepsToKm(steps, DATA).toFixed(1), minutes: Math.round(minutes), sessions: ws.length + ts.length });
+      }
+      s.stats = { weeks, streak: E?.streak().cur || 0 };
+    }
+    if (S.shareBadges) s.achievements = [...(DATA.achievements || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 200)
+      .map(x => { const i = window.ACH_INFO?.(x.id); return i && { id: x.id, title: tr(i.title), icon: i.icon, date: x.date }; }).filter(Boolean);
+    if (S.shareWeight) {
+      const from = new Date(); from.setDate(from.getDate() - 90); const cut = iso(from), day = new Map();
+      for (const e of [...(DATA.entries || [])].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))))
+        if (e.date >= cut && e.weight != null) day.set(e.date, +(+e.weight).toFixed(1));
+      s.health = { weight: [...day] };
+    }
+    return s;
+  }
+  // a friend's share, shown folded under their line on the route card
+  const nfmt = v => Math.round(v || 0).toLocaleString();
+  function setsTxt(x) {
+    const p = [], same = a => a.every(v => v === a[0]);
+    if (x.sets?.length) p.push(same(x.sets) ? (x.sets.length > 1 ? `${x.sets.length} × ${x.sets[0]}` : `${x.sets[0]}`) : x.sets.join(", "));
+    if (x.seconds?.length) p.push(same(x.seconds) ? `${x.seconds.length > 1 ? x.seconds.length + " × " : ""}${x.seconds[0]} s` : x.seconds.map(v => v + " s").join(", "));
+    if (x.minutes) p.push(`${nfmt(x.minutes)} min`);
+    if (x.km) p.push(`${(+x.km).toFixed(1)} km`);
+    if (x.meters) p.push(`${nfmt(x.meters)} m`);
+    return p.join(" · ");
+  }
+  function dayHtml(f) {
+    const s = f.share; if (!s) return "";
+    const today = iso(new Date()), parts = [];
+    const ex = s.date === today ? s.exercise || [] : [];
+    if (s.exercise) parts.push(`<div>💪 <b>Exercise today</b>: ${ex.length ? ex.map(x => `<span class="co-chip"><span data-notr>${esc(x.name || x.kind)}</span> ${esc(setsTxt(x))}</span>`).join(" ") : `<span class="muted">Nothing yet</span>`}</div>`);
+    if (s.stats?.weeks?.length) {
+      const [w0, w1] = s.stats.weeks;
+      parts.push(`<div>📊 <b>This week</b>: <span>${nfmt(w0.steps)} steps</span> · ${(+w0.km).toFixed(1)} km · <span>${w0.sessions} sessions</span>${w1 ? ` <span class="muted">(<span>last week</span>: ${nfmt(w1.steps)})</span>` : ""}${s.stats.streak ? ` · 🔥 <span>${s.stats.streak}-day streak</span>` : ""}</div>`);
+    }
+    if (s.achievements?.length) parts.push(`<div>🏆 <b>Latest badges</b>: ${s.achievements.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map(a => `<span class="co-chip">${esc(a.icon)} <span data-notr>${esc(a.title)}</span></span>`).join(" ")}</div>`);
+    (s.routines || []).forEach((r, i) => {
+      const can = r.items.some(x => EX_OF[x.kind] && (x.reps || x.seconds));
+      parts.push(`<div>📋 <b data-notr>${esc(r.name || "")}</b>: <span data-notr>${r.items.map(x => esc(`${x.name || x.kind} ${x.sets} × ${x.seconds ? x.seconds + " s" : x.reps}`)).join(" · ")}</span>
+        ${can ? `<button type="button" class="link" data-co-routine="${esc(f.id)}" data-i="${i}">Copy to my routine</button>` : ""}</div>`);
+    });
+    const h = s.health;
+    if (h?.encrypted) parts.push(`<div class="muted">🔒 Their weight is shared encrypted: this version can't read it.</div>`);
+    else if (h) {
+      const W = h.weight || [], P = h.pressure || [];
+      if (W.length) { const a = W[0], b = W[W.length - 1], d = b[1] - a[1];
+        parts.push(`<div>⚖️ <b>Weight</b>: ${b[1].toFixed(1)} kg <span class="muted">(${esc(fmtDate(b[0]))})</span>${W.length > 1 ? ` · <span>${d <= 0 ? "down" : "up"} ${Math.abs(d).toFixed(1)} kg since ${esc(fmtDate(a[0]))}</span>` : ""}</div>`); }
+      if (P.length) { const p = P[P.length - 1]; parts.push(`<div>❤️ <b>Blood pressure</b>: ${p[1]}/${p[2]}${p[3] ? ` · ${p[3]} bpm` : ""} <span class="muted">(${esc(fmtDate(p[0]))})</span></div>`); }
+    }
+    if (!parts.length) return "";
+    return `<details class="co-day"><summary>📋 What they share</summary>${parts.join("")}</details>`;
+  }
+  // copy a friend's routine into mine (only the exercises this app knows), after asking
+  async function copyRoutine(fid, i) {
+    const r = C().friends?.[fid]?.share?.routines?.[i]; if (!r) return;
+    const list = r.items.filter(x => EX_OF[x.kind] && (x.reps || x.seconds) && (EX_OF[x.kind] === "plank") === !!x.seconds)
+      .map(x => `${EX_OF[x.kind]}:${Math.min(10, Math.max(1, x.sets || 1))}x${Math.min(600, Math.max(1, x.seconds || x.reps))}`)
+      .filter((t, k, a) => a.findIndex(y => y.split(":")[0] === t.split(":")[0]) === k);
+    if (!list.length) return toast("None of those exercises are in this app");
+    if (!confirm(tr("Replace your routine with this one?"))) return;
+    await refresh(await api("PUT", "/api/settings", { exPlan: list.join(",") }));
+    toast("Routine copied ✓");
   }
 
   /* ---------- sharing ---------- */
@@ -190,7 +287,7 @@
           <div class="co-txt"><div><b data-notr>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
             <div class="muted">${esc(r.end || "🗺️")} <span data-notr>${esc(r.name || "")}</span> · <span>${n1(r.km)} of ${n1(r.len)} km</span>${same ? ` · <span>the same route as you</span>` : ""}</div>
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
-            <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div></div>
+            <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${dayHtml(f)}</div>
           ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
       }).join("")}${duelHtml()}${famHtml()}</div>`;
   }
@@ -231,11 +328,15 @@
     const VIA = { online: "online", folder: "shared folder", file: "file", home: "on this PC" };
     const mine = S.walkerIcon || "🚶";
     box.innerHTML = `<div class="chart-head"><h2 style="margin:0">👫 Walk together</h2><button type="button" class="link" data-co="help">❓ How does it work?</button></div>
-      <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.</p>
+      <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never photos or measurements.</p>
       ${S.name ? "" : `<p class="hint" style="color:var(--series-2)">Put your name in “You” above first, so the others know who you are.</p>`}
       ${H3("Your walker")}
       <div class="co-icons" role="radiogroup" aria-label="Your walker">${ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === mine}" class="${i === mine ? "on" : ""}" data-co="icon" data-icon="${i}">${i}</button>`).join("")}</div>
       <p class="hint">How you look on your route, and on the routes of the people you walk with.</p>
+      ${H3("📋 What else you share")}
+      <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareWeight", "⚖️ My weight (last 90 days)"]]
+        .map(([k, t]) => `<label class="check"><input type="checkbox" data-co-share="${k}" ${S[k] ? "checked" : ""}> <span>${t}</span></label>`).join("")}</div>
+      <p class="hint">All off at first. Whoever has your family code (or your progress file) can see what you switch on. Turn one off and it's gone from your next update.</p>
       ${H3("🌐 Online (automatic)")}
       ${S.coopCode ? `<div class="row" style="align-items:center"><span>Family code:</span> <code data-notr style="font-size:15px;user-select:all">${esc(info.invite || S.coopCode)}</code><button type="button" data-co="copy">📋 Copy</button></div>
           <p class="hint">Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.</p>${statusLine(st.online)}
@@ -285,6 +386,8 @@
   document.addEventListener("click", async ev => {
     const b = ev.target.closest("[data-co]");
     if (b && b.closest("#coopCard")) { b.disabled = true; try { await act(b.dataset.co, b); } finally { b.disabled = false; } return; }
+    const cr = ev.target.closest("[data-co-routine]");
+    if (cr) { try { await copyRoutine(cr.dataset.coRoutine, +cr.dataset.i); } catch (e) { toast(e.message); } return; }
     const ch = ev.target.closest("[data-cheer]");
     if (ch) {
       ch.disabled = true;
@@ -295,6 +398,10 @@
         sync({ force: true });
       } catch (e) { toast(e.message); ch.disabled = false; }
     }
+  });
+  document.addEventListener("change", async ev => {
+    const b = ev.target.closest("[data-co-share]"); if (!b) return;
+    try { await refresh(await api("PUT", "/api/settings", { [b.dataset.coShare]: b.checked })); sync({ force: true }); } catch (e) { toast(e.message); }
   });
   // a progress file dragged onto the window (from WhatsApp Desktop or a folder)
   const isCoop = ev => [...(ev.dataTransfer?.items || [])].some(i => i.kind === "file");

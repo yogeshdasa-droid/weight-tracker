@@ -75,7 +75,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 <a id="caminar-juntos"></a>
 ## 👫 Caminar juntos
 
-1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.
+1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca fotos ni medidas.
 2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales.
 3. Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.
 4. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
@@ -83,6 +83,8 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 6. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.
 7. **🥊 Duelo de esta semana**: quién camina más pasos de lunes a domingo. El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.
 8. **🏡 Camino en familia**: los km de todos desde que caminan juntos mueven a un solo caminante de Londres a Lanjarón (unos 2.400 km), con un aviso en cada ciudad a la que llegáis juntos.
+9. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
+10. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
 
 <a id="logros"></a>
 ## 🏆 Logros
