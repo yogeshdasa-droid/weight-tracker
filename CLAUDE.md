@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.26.0** (2026-12-16)
+**Current version: 1.27.0** (2026-12-16)
 
 ## Rules
 
@@ -78,6 +78,7 @@ Then drive it over the Chrome DevTools Protocol (`http://127.0.0.1:9333/json`). 
 ## Release
 
 **For now (2026-12-16, after v1.26.0): no GitHub releases (no `npm version`, no tags); commits and pushes to main are fine.** The user wants changes installed only on their own PC (`npm run dist`, then the installer with `/S`), and a release only when the work is finished.
+The user asked for v1.27.0 to go to GitHub ("esta vez", 2026-12-16): released; after it, back to no releases unless they ask.
 
 
 ```
@@ -129,6 +130,8 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 **Released v1.26.0 (2026-12-16):** the others on this PC are kept fresh by my page (`homeOthers` in `coop-ui.js`: who follows my route is kept on it via `person-follow`, everyone's card is rebuilt from their data with `DATA` swapped and saved via `person-card`; two people following each other: whoever picks leads); hover card over others' walkers and "You" label; the walker no longer talks by itself; official Camino tracks and `relieve.json` from K-Fitness (commit 5539316). The user's wife's route log was moved to start on 2026-12-14 on La Alpujarra (her 12,000 steps there) and her `routeWith` set to "main", the user asked; backup `people/e300cb7f8e/weights.backup-2026-12-16-before-route-fix.json`.
 
 **After v1.26.0 (2026-12-16), installed on the user's PC only (local build of 1.26.0, no release):** 👥 Zoom to us on the map; 🏆 Achievements Mine | each person | All of us. The user liked working without being asked ("así, sin preguntar, me gusta").
+
+**Released v1.27.0 (2026-12-16):** everything since v1.26.0: 👥 At a glance, IGN and world maps kept offline, 👫 shared routes, 📱 phone page, duel in km, 🔥 kind streak, 📅 Your day with reminders, the routine's voice (it had never spoken: `window.VOICE` was unset).
 
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
