@@ -12,6 +12,17 @@
   const DAY = 864e5;
   const iso = d => d.toLocaleDateString("en-CA");
   const n1 = v => v == null ? "–" : (+v).toFixed(1);
+  // the card shown over a friend's walker: where they are, how high, between which stops, and how far ahead or behind you
+  function palTip(r, p, myKm, len) {
+    const T = s => window.tr ? window.tr(s) : s, km = Math.min(p.km, len), d = km - Math.min(myKm, len);
+    const num = v => (+v).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const hgt = window.EXTRAS?.heightAt?.(r, km);
+    const at = r.stops.find(([, k]) => Math.abs(k - km) < 0.15);
+    const prev = [...r.stops].reverse().find(([, k]) => k <= km), next = r.stops.find(([, k]) => k > km);
+    const where = at ? T("At {}").replace("{}", at[0]) : prev && next ? T("Between {} and {}").replace("{}", prev[0]).replace("{}", next[0]) : km >= len ? T("At the finish") : "";
+    const lead = Math.abs(d) < 0.05 ? T("Level with you.") : (d > 0 ? T("{} km ahead of you.") : T("{} km behind you.")).replace("{}", num(Math.abs(d)));
+    return `<b data-notr>${esc(p.name)}</b><span>${esc((hgt != null ? T("Km {} · {} m high") : T("Km {}")).replace("{}", num(km)).replace("{}", Math.round(hgt || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB")))}</span>${where ? `<span>${esc(where)}</span>` : ""}<span>${esc(lead)}</span>`;
+  }
   const n2 = v => v == null ? "–" : (+v).toFixed(2);
   const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -200,18 +211,19 @@
     return [...L, ...(window.COOP?.talkLines(w) || [])];   // and the people you walk with
   }
   function stopTalk() { clearTimeout(talkT); talkT = null; talkShow = null; }
-  // one line at a time, a challenge then a cheer, a new one every 10 s; clicking the walker or the bubble says the next one
+  // the walker says nothing by itself (the user found the bubbles in the way): a click on your walker says one line,
+  // a challenge then a cheer, gone after 8 s
   function startTalk(w, show) {
     stopTalk();
     const C = challenges(w), P = [...CHEERS].sort(() => Math.random() - 0.5);
     talkLines = []; for (let i = 0; i < Math.max(C.length, 3); i++) { if (C[i]) talkLines.push(C[i]); talkLines.push(P[i]); }
-    talkN = 0; talkShow = show; talkNext();
+    talkN = 0; talkShow = show;
   }
   function talkNext() {
     if (!talkShow) return;
     clearTimeout(talkT);
     if (!tab.hidden) talkShow(tr(talkLines[talkN++ % talkLines.length]));
-    talkT = setTimeout(talkNext, 10000);
+    const sh = talkShow; talkT = setTimeout(() => sh(null), 8000);
   }
   const tr = s => window.tr ? window.tr(s) : s;
   mapEl.addEventListener("walkerclick", talkNext);
@@ -247,13 +259,14 @@
       h += `<text ${got ? `data-mark="${mi}" style="cursor:pointer"` : ""} x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" opacity="${got ? 1 : .45}"><title>${esc(tr(got ? "Postcard" : `Postcard at ${n1(m.km)} km`))}</title>📮</text>`;
     });
     // the people you walk with, on this route too: their walkers, under yours
-    const pals = window.COOP?.onRoute(w.r) || [];
+    const pals = (window.COOP?.onRoute(w.r) || []).map(p => ({ ...p, tip: palTip(w.r, p, w.km, len) }));
     pals.forEach((p, i) => {
       const [x, y] = at(Math.min(p.km, len) / len);
-      h += `<g transform="translate(${x},${y})"><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>
+      h += `<g transform="translate(${x},${y})" data-pal="${i}" style="cursor:help"><circle r="13" fill="transparent"/><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>
         <text y="${i % 2 ? 24 : -15}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.color}" data-notr>${esc(p.name)}</text></g>`;
     });
-    h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : esc(S().walkerIcon || "🚶")}</text></g>`;
+    h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : esc(S().walkerIcon || "🚶")}</text>
+      ${pals.length ? `<text y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--series-2)">${esc(tr("You"))}</text>` : ""}</g>`;
     const first = w.r.stops[0][0], last = w.r.stops[w.r.stops.length - 1][0];
     box.innerHTML = `<div class="tm-route-head">
         <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
@@ -268,7 +281,7 @@
         <span style="display:flex;gap:6px;flex-wrap:wrap">${picking ? "" : `<button type="button" class="primary" data-open-pick>Choose the next route</button>`}<button type="button" data-reset-route="${id}">↺ Walk it again</button></span></div>` : ""}
       <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
       ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet, so the map itself can't load. The Simple view works offline.</div>`
-        : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div></div>`}
+        : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div><div class="pal-tip" hidden></div></div>`}
       <div class="el-box" id="tmElev"></div>
       ${window.COOP?.stripHtml(w) || ""}
       <div class="muted" style="font-size:12.5px">${source() === "steps"
@@ -289,6 +302,13 @@
       if (total >= len && shown < len) { const msg = `✅ Route complete: ${w.r.name}!${banked() >= 0.05 ? ` ${n1(banked())} km extra saved for the next one 🎒` : ""} Choose your next route.`; setTimeout(() => toast(msg, 8000), 1800); confetti(document.body); picking = true; setTimeout(renderRoute, 50); }
       else { const passed = w.r.stops.filter(s => s[1] > shown && s[1] <= total && s[1] > 0).pop(); if (passed) { toast(`📍 You reached ${passed[0]} on ${w.r.name}!`, 5000); confetti(document.body); } }
     }
+    // hover (or tap) a friend's walker: their card
+    const road = box.querySelector(".tm-road"), ptip = road?.querySelector(".pal-tip");
+    road?.querySelectorAll("[data-pal]").forEach(g => {
+      const show = () => { const a = g.getBoundingClientRect(), b = road.getBoundingClientRect(); ptip.innerHTML = pals[+g.dataset.pal].tip; ptip.style.left = (a.left + a.width / 2 - b.left) + "px"; ptip.style.top = (a.top - b.top) + "px"; ptip.hidden = false;
+        const t = ptip.getBoundingClientRect(), dx = Math.max(0, b.left + 4 - t.left) - Math.max(0, t.right - b.right + 4); if (dx) ptip.style.left = (parseFloat(ptip.style.left) + dx) + "px"; };
+      g.addEventListener("mouseenter", show); g.addEventListener("click", show); g.addEventListener("mouseleave", () => { ptip.hidden = true; });
+    });
     if (view === "map") {
       box.querySelector("#tmViz").append(mapEl);
       // the walker walks from where it was last shown; just after switching to the map, from the start
@@ -305,7 +325,7 @@
       if (!bubble) return;
       const left = Math.max(125, Math.min(box.clientWidth - 125, px / W * box.clientWidth));
       bubble.style.left = left + "px"; bubble.style.top = py + "px";
-      startTalk(w, t => { bubble.hidden = false; bubble.textContent = t; bubble.style.animation = "none"; bubble.offsetWidth; bubble.style.animation = ""; });
+      startTalk(w, t => { if (!t) { bubble.hidden = true; return; } bubble.hidden = false; bubble.textContent = t; bubble.style.animation = "none"; bubble.offsetWidth; bubble.style.animation = ""; });
     };
     if (bubble) { bubble.onclick = talkNext; me.addEventListener("click", talkNext); }
     if (me && (!reduce() || again) && startAt != null && startAt < total && startAt < len) {

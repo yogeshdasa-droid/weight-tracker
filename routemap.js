@@ -134,10 +134,13 @@
     // the people you walk with, on this route too: their walkers, with their names
     for (const p of pals) {
       L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}"><i>${esc(p.icon || "🚶")}</i></span>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
-        .bindTooltip(`<b style="color:${p.color}">${esc(p.name)}</b> · ${tr(`${(+p.km).toFixed(1)} km`)}`, { direction: "bottom", offset: [0, 8], permanent: true, className: "rm-tip" }).addTo(m.layer);
+        .bindTooltip(`<b style="color:${p.color}">${esc(p.name)}</b> · ${tr(`${(+p.km).toFixed(1)} km`)}`, { direction: "bottom", offset: [0, 8], permanent: true, className: "rm-tip" })
+        .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -18], className: "rm-pal" })
+        .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
+        .addTo(m.layer);
     }
     // the walker: walks from where it was last time to where you are now, turned the way it's going
-    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker"><i>${km >= len ? "🏅" : esc(icon)}</i></span>`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
+    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker"><i>${km >= len ? "🏅" : esc(icon)}</i></span>${pals.length ? `<em class="rm-you">${esc(tr("You"))}</em>` : ""}`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
       .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [18, -10] }).addTo(m.layer);
     m.me = me; m.kmTip = tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`);
     me.on("click", () => el.dispatchEvent(new CustomEvent("walkerclick")));

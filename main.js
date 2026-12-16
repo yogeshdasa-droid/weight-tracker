@@ -80,7 +80,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareWeight"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -646,6 +646,30 @@ ipcMain.handle("person-log-day", (_e, pid, date, b) => withProfile(otherPerson(p
 ipcMain.handle("person-route", (_e, pid) => withProfile(otherPerson(pid), () => {
   const d = load(), id = d.settings.tmRoute || "";
   return { route: id, custom: d.customRoutes.find((r) => r.id === id) || null };
+}));
+// someone who walks my route (their routeWith is me): my page keeps them on it, and keeps their card fresh,
+// so they show up on the road even when nobody opened their profile for a while
+ipcMain.handle("person-data", (_e, pid) => withProfile(otherPerson(pid), () => load()));
+ipcMain.handle("person-follow", (_e, pid, b) => { const me = PROFILE; if (load().settings.routeWith === pid) return false;   // two following each other: whoever picks leads
+  return withProfile(otherPerson(pid), () => {
+  const d = load(), r = String(b?.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
+  if (d.settings.routeWith !== me || !r || d.settings.tmRoute === r) return false;
+  if (b.custom && !d.customRoutes.some((x) => x.id === b.custom.id)) d.customRoutes.push(cleanRoute(b.custom));
+  const today = new Date().toLocaleDateString("en-CA"), st = Math.max(0, Math.round(Number(b.steps) || 0)), last = d.routeLog[d.routeLog.length - 1];
+  if (last && last.date === today && (last.steps || 0) === st) d.routeLog.pop();
+  d.routeLog.push(st ? { date: today, route: r, steps: st } : { date: today, route: r });
+  d.settings.tmRoute = r; save(d); return true;
+}); });
+ipcMain.handle("person-card", (_e, pid, card) => withProfile(otherPerson(pid), () => {
+  const d = load(); if (!d.settings.setupDone || !card || typeof card !== "object") return false;
+  coop.state(d);
+  const strip = (c) => JSON.stringify({ ...c, updated: 0, cheers: 0 });
+  const next = coop.ownCard(d, card);
+  if (d.coop.card && strip(d.coop.card) === strip(next)) return false;
+  d.coop.card = next;
+  const home = readProfiles().ids.filter((x) => x !== pid).map((x) => withProfile(x, () => load().coop?.card)).filter(Boolean);
+  if (home.length) coop.merge(d, home, "home");   // sets their "since" for the family road too
+  save(d); return true;
 }));
 ipcMain.handle("profile-remove", async (_e, pid) => {
   const p = readProfiles();
