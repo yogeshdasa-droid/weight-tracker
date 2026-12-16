@@ -11,14 +11,14 @@
   const nf = (v, d = 0) => (+v || 0).toLocaleString(ES() ? "es-ES" : "en-GB", { minimumFractionDigits: 0, maximumFractionDigits: d });
   // kind: reps (sets × reps), hold (sets × seconds), cardio (minutes and a distance), free (a name, minutes and/or reps)
   const EX = [
-    { id: "squats", icon: "🏋️", name: "Squats", kind: "reps" },
-    { id: "pushups", icon: "💪", name: "Push-ups", kind: "reps" },
-    { id: "abs", icon: "🔥", name: "Abs (crunches)", kind: "reps" },
-    { id: "lunges", icon: "🦵", name: "Lunges", kind: "reps" },
-    { id: "plank", icon: "🧘", name: "Plank", kind: "hold" },
-    { id: "rowing", icon: "🚣", name: "Rowing machine", kind: "cardio", unit: "m" },
-    { id: "bike", icon: "🚴", name: "Exercise bike", kind: "cardio", unit: "km" },
-    { id: "other", icon: "✨", name: "Other", kind: "free" },
+    { id: "squats", icon: "🏋️", name: "Squats", kind: "reps", about: "Legs and bottom", color: "#5fe0d0" },
+    { id: "pushups", icon: "💪", name: "Push-ups", kind: "reps", about: "Chest and arms (on your knees is fine)", color: "#7fd3e3" },
+    { id: "abs", icon: "🔥", name: "Abs (crunches)", kind: "reps", about: "Lying down, knees bent", color: "#9fc3ff" },
+    { id: "lunges", icon: "🦵", name: "Lunges", kind: "reps", about: "One foot forward, bend both knees", color: "#ff8f7a" },
+    { id: "plank", icon: "🧘", name: "Plank", kind: "hold", about: "On your forearms, body straight", color: "#ffc66b" },
+    { id: "rowing", icon: "🚣", name: "Rowing machine", kind: "cardio", unit: "m", about: "Minutes and metres", color: "#c9b0ff" },
+    { id: "bike", icon: "🚴", name: "Exercise bike", kind: "cardio", unit: "km", about: "Minutes and km", color: "#8fe3a6" },
+    { id: "other", icon: "✨", name: "Other", kind: "free", about: "Yoga, swimming, anything", color: "#ffa8c8" },
   ];
   const exOf = id => EX.find(e => e.id === id) || EX[EX.length - 1];
   const W = () => DATA.workouts || [];
@@ -78,6 +78,49 @@
       <div class="row">${f}</div><div class="row" style="margin-top:8px"><button class="primary" type="submit">Save</button><button type="button" data-ex-cancel>Cancel</button></div></form>`;
   }
 
+  const FIG = (id, o) => window.FIGURES ? FIGURES.svg(id, o) : `<span class="ex-emoji">${exOf(id).icon}</span>`;
+  // the last time, in words: "Yesterday: 3 × 12 (36)", "12 Dec: 20 min", "Not done yet"
+  function lastLine(id) {
+    const w = [...W()].filter(x => x.ex === id).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).pop();
+    if (!w) return esc(tr("Not done yet"));
+    const ago = Math.round((new Date(iso(new Date()) + "T12:00") - new Date(w.date + "T12:00")) / DAY);
+    return `<span>${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : esc(new Date(w.date + "T12:00").toLocaleDateString(ES() ? "es-ES" : "en-GB", { day: "numeric", month: "short" }))}</span>: ${esc(amount(w))}`;
+  }
+
+  // ---------- the routine: a few exercises done one after the other, guided ----------
+  // Saved as text in settings.exPlan: "squats:3x10,pushups:3x8,plank:2x30" (for plank, seconds)
+  const DEFAULT_PLAN = "squats:3x10,pushups:3x8,abs:3x12,plank:2x30";
+  const REST = 30, GETREADY = 5;
+  function plan() {
+    const out = [];
+    for (const bit of String(DATA.settings.exPlan || DEFAULT_PLAN).split(",")) {
+      const m = bit.match(/^(\w+):(\d+)x(\d+)$/), e = m && EX.find(x => x.id === m[1] && (x.kind === "reps" || x.kind === "hold"));
+      if (e && !out.some(o => o.ex === e.id)) out.push({ ex: e.id, sets: Math.min(10, Math.max(1, +m[2])), n: Math.min(600, Math.max(1, +m[3])) });
+    }
+    return out;
+  }
+  const planText = list => list.map(o => `${o.ex}:${o.sets}x${o.n}`).join(",");
+  const each = o => exOf(o.ex).kind === "hold" ? `${o.sets} × ${o.n} s` : `${o.sets} × ${o.n}`;
+  const workSecs = o => exOf(o.ex).kind === "hold" ? o.n : Math.round(o.n * (FIGURES?.period(o.ex) || 3));
+  const minutes = list => Math.max(1, Math.round((GETREADY + list.reduce((t, o, i) => t + o.sets * workSecs(o) + (o.sets - 1) * REST + (i ? REST : 0), 0)) / 60));
+  let editing = false;
+  function routineHtml() {
+    const list = plan(), today = iso(new Date());
+    const done = list.length && list.every(o => W().some(w => w.date === today && w.ex === o.ex));
+    if (editing) return `<form class="exr exr-edit" id="exrForm"><div class="exr-k">Your routine</div><h3>Choose the exercises</h3>
+      <p>Tick the ones you want. Plank is in seconds.</p>
+      ${EX.filter(e => e.kind === "reps" || e.kind === "hold").map(e => { const o = list.find(x => x.ex === e.id) || { sets: 3, n: e.kind === "hold" ? 30 : 10 };
+        return `<div class="exr-row"><label class="check"><input type="checkbox" name="on_${e.id}" ${list.some(x => x.ex === e.id) ? "checked" : ""}> <span>${esc(e.name)}</span></label>
+          <label><span>Sets</span> <input type="number" name="sets_${e.id}" min="1" max="10" value="${o.sets}"></label>
+          <label><span>${e.kind === "hold" ? "Seconds" : "Reps"}</span> <input type="number" name="n_${e.id}" min="1" max="600" value="${o.n}"></label></div>`; }).join("")}
+      <div class="exr-btns"><button class="exr-go" type="submit">Save</button><button type="button" class="exr-alt" data-exr-cancel>Cancel</button></div></form>`;
+    return `<div class="exr"><div class="exr-k">${done ? "Routine · ✓ Done today" : "Routine"}</div>
+      <h3>${list.length ? `${list.length} exercises, about ${minutes(list)} min` : "No exercises in your routine"}</h3>
+      <p>${done ? "Well done! You can do it again, or just one exercise." : "Click one to do just that one."}</p>
+      <div class="exr-btns">${list.length ? `<button type="button" class="exr-go" data-exr-start>▶ ${done ? "Do it again" : "Start the routine"}</button>` : ""}<button type="button" class="exr-alt" data-exr-edit>✏️ Change it</button></div>
+      <div class="exr-list">${list.map(o => `<button type="button" class="exr-item" data-exr-one="${o.ex}">${FIG(o.ex)}<b>${esc(exOf(o.ex).name)}</b><span>${each(o)}</span></button>`).join("")}</div></div>`;
+  }
+
   function render() {
     if (!DATA?.settings) return;
     const today = iso(new Date()), mon = mondayOf(new Date()), lastMon = mondayOf(new Date(Date.now() - 7 * DAY));
@@ -90,8 +133,11 @@
     const all = [...W()].sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     card.innerHTML = `<div class="chart-head"><h2 style="margin:0">💪 Other exercise</h2>
         <span class="muted">${st.cur ? `🔥 <span>${st.cur}-day streak</span> · ` : ""}<span>${thisW.size ? `${[...thisW.values()].reduce((t, x) => t + x.n, 0)} sessions this week` : "Nothing this week yet"}</span></span></div>
-      <div class="ex-pick" role="group" aria-label="Choose an exercise">${EX.map(e => `<button type="button" data-ex="${e.id}" class="${picked === e.id ? "on" : ""}"><span aria-hidden="true">${e.icon}</span> ${esc(e.name)}</button>`).join("")}</div>
-      ${picked ? form(exOf(picked)) : `<p class="muted" style="margin:6px 0 0;font-size:13px">Pick one to log it: it remembers what you did last time.</p>`}
+      ${routineHtml()}
+      <h3 class="ex-h3">Log something else</h3>
+      <div class="ex-tiles" role="group" aria-label="Choose an exercise">${EX.map(e => `<button type="button" data-ex="${e.id}" class="ex-tile ${picked === e.id ? "on" : ""}" style="--c:${e.color}">
+        <b>${esc(e.name)}</b><span class="ex-about">${esc(e.about)}</span>${FIG(e.id)}<span class="ex-last">${lastLine(e.id)}</span></button>`).join("")}</div>
+      ${picked ? form(exOf(picked)) : ""}
       ${todayW.length ? `<div class="ex-chips"><b>Today:</b> ${todayW.map(w => `<span class="ex-chip">${exOf(w.ex).icon} <span data-notr>${esc(label(w))}</span> ${esc(amount(w))}</span>`).join("")}</div>` : ""}
       ${thisW.size || prevW.size ? `<table class="ex-week"><thead><tr><th></th><th>This week</th><th>Last week</th></tr></thead><tbody>
         ${[...new Set([...thisW.keys(), ...prevW.keys()])].map(k => { const a = thisW.get(k), b = prevW.get(k), w = (a || b).w;
@@ -103,6 +149,11 @@
   }
 
   card.addEventListener("click", async ev => {
+    if (ev.target.closest("[data-exr-start]")) return guide(plan());
+    const one = ev.target.closest("[data-exr-one]");
+    if (one) return guide(plan().filter(o => o.ex === one.dataset.exrOne));
+    if (ev.target.closest("[data-exr-edit]")) { editing = true; render(); return; }
+    if (ev.target.closest("[data-exr-cancel]")) { editing = false; render(); return; }
     const b = ev.target.closest("[data-ex]");
     if (b) { picked = picked === b.dataset.ex ? null : b.dataset.ex; render(); card.querySelector("#exForm input:not([type=date])")?.focus(); return; }
     if (ev.target.closest("[data-ex-cancel]")) { picked = null; render(); return; }
@@ -116,6 +167,13 @@
   card.addEventListener("toggle", ev => { if (ev.target.matches("details.fold")) showAll = ev.target.open ? (showAll || true) : false; }, true);
   card.addEventListener("submit", async ev => {
     ev.preventDefault();
+    if (ev.target.id === "exrForm") {
+      const f = ev.target, list = [];
+      for (const e of EX) if (f["on_" + e.id]?.checked) list.push({ ex: e.id, sets: +f["sets_" + e.id].value || 1, n: +f["n_" + e.id].value || 1 });
+      if (!list.length) return toast("Tick at least one exercise");
+      try { await refresh(await api("PUT", "/api/settings", { exPlan: planText(list) })); editing = false; render(); toast("Routine saved ✓"); } catch (err) { toast(err.message); }
+      return;
+    }
     const f = ev.target, e = exOf(picked), val = n => f[n]?.value ?? "";
     const body = { ex: e.id, date: val("date"), name: val("name"), sets: val("sets"), reps: val("reps"), sec: val("sec"), minutes: val("minutes"), note: val("note") };
     if (f.dist?.value) body.km = e.unit === "m" ? +f.dist.value / 1000 : +f.dist.value;
@@ -135,7 +193,7 @@
     return `<div class="td-tile ${T.length ? "done" : ""}" data-go="activity:exercise"><div class="td-big">💪</div><div><div class="k">Exercise today</div>
       <div class="v">${T.length ? `${T.length} <small>${T.length === 1 ? "session" : "sessions"}</small>` : "Not yet"}</div>
       <div class="s">${T.length ? T.map(w => `${exOf(w.ex).icon} ${esc(amount(w))}`).join(" · ") : "Squats, push-ups, abs, rowing…"}</div>
-      <div class="act"><button data-add="exercise">+ Log</button></div></div></div>`;
+      <div class="act">${plan().length ? `<button data-ex-routine>▶ Routine</button>` : ""}<button data-add="exercise">+ Log</button></div></div></div>`;
   }
   // for the coach: the last 28 days
   function coachLine() {
@@ -148,7 +206,127 @@
   }
   function open() { showTab("activity:exercise"); picked = picked || null; render(); card.scrollIntoView({ block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); card.querySelector("[data-ex]")?.focus(); }
 
+  // ---------- the guided routine: full screen, one set at a time ----------
+  // Steps: get ready, then for each exercise its sets with a rest between them, and a rest before the next exercise.
+  // Reps are counted at the figure's pace (one each time it goes down and up); a hold counts down. "✓ Done"
+  // finishes a set early with the reps planned; "✕ End" saves what's been done. Everything is saved at the end.
+  let beepCtx = null;
+  function beep(f = 880, ms = 120) {
+    if (DATA.settings.achievementSound === false) return;
+    try { beepCtx ??= new AudioContext(); const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = f; g.gain.value = .08;
+      o.connect(g).connect(beepCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, beepCtx.currentTime + ms / 1000); o.stop(beepCtx.currentTime + ms / 1000 + .02); } catch {}
+  }
+  // spoken in the app's language: each piece is translated on its own
+  const say = (...bits) => { if (localStorage.getItem("exVoice") === "1" && window.VOICE) VOICE.say(bits.map(b => tr(b)).join(". ")); };
+  function guide(list) {
+    if (!list.length) return;
+    const steps = [{ type: "ready", secs: GETREADY, o: list[0] }];
+    list.forEach((o, i) => {
+      if (i) steps.push({ type: "rest", secs: REST, o, next: true });
+      for (let k = 1; k <= o.sets; k++) { if (k > 1) steps.push({ type: "rest", secs: REST, o }); steps.push({ type: "work", o, set: k }); }
+    });
+    const doneSets = new Map();   // ex → sets done
+    let i = -1, elapsed = 0, lastT = 0, paused = false, timer = null, count = 0, closed = false;
+    const box = document.createElement("div");
+    box.className = "exg"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+    document.body.append(box);
+    const step = () => steps[i];
+    const kindOf = o => exOf(o.ex).kind;
+    const pace = o => FIGURES?.period(o.ex) || 3;
+    function next() {
+      i++;
+      if (i >= steps.length) return finish();
+      elapsed = 0; count = 0; paused = false;
+      const s = step(), e = exOf(s.o.ex);
+      if (s.type === "work") say(e.name, `Set ${s.set} of ${s.o.sets}`, kindOf(s.o) === "hold" ? `${s.o.n} seconds` : `${s.o.n} reps`);
+      else if (s.type === "rest") s.next ? say("Rest", "Next up", e.name) : say("Rest");
+      else say("Get ready", e.name);
+      draw(true);
+    }
+    function complete(sets = 1) {
+      const s = step();
+      if (s.type === "work") { doneSets.set(s.o.ex, (doneSets.get(s.o.ex) || 0) + sets); beep(1175, 180); }
+      next();
+    }
+    function tick() {
+      const now = performance.now(), dt = (now - lastT) / 1000; lastT = now;
+      if (paused || closed) return;
+      elapsed += dt;
+      const s = step();
+      if (s.type === "work" && kindOf(s.o) === "reps") {
+        const c = Math.min(s.o.n, Math.floor(elapsed / pace(s.o)));
+        if (c !== count) { count = c; if (c < s.o.n) beep(660, 60); }
+        if (count >= s.o.n) return complete();
+      } else {
+        const total = s.type === "work" ? s.o.n : s.secs, left = Math.ceil(total - elapsed);
+        if (left !== count) { count = left; if (left <= 3 && left > 0) beep(880, 90); }
+        if (elapsed >= total) return complete();
+      }
+      draw(false);
+    }
+    // full redraw when the step changes; otherwise just the numbers and the ring
+    function draw(full) {
+      const s = step(), e = exOf(s.o.ex), work = s.type === "work", hold = kindOf(s.o) === "hold";
+      const total = work ? (hold ? s.o.n : s.o.n * pace(s.o)) : s.secs, frac = Math.min(1, elapsed / total);
+      const big = work && !hold ? `${count}<small>/${s.o.n}</small>` : `${Math.max(0, Math.ceil(total - elapsed))}<small>s</small>`;
+      const pos = list.findIndex(o => o.ex === s.o.ex) + 1;
+      if (full) {
+        box.innerHTML = `<div class="exg-in" style="--c:${e.color}">
+          <div class="exg-top"><span>${list.length > 1 ? `<span>Exercise ${pos} of ${list.length}</span>` : ""}</span>
+            <label class="exg-voice" title="Say each step out loud"><input type="checkbox" id="exgVoice" ${localStorage.getItem("exVoice") === "1" ? "checked" : ""}> 🔊</label>
+            <button type="button" class="exg-x" data-g="end" title="End and save what's done" aria-label="End and save what's done">✕</button></div>
+          <div class="exg-k">${s.type === "ready" ? "Get ready" : s.type === "rest" ? (s.next ? "Rest · next up" : "Rest") : `<span>Set ${s.set} of ${s.o.sets}</span>`}</div>
+          <h2>${esc(e.name)}</h2>
+          <div class="exg-fig">${FIGURES ? FIGURES.svg(e.id, { still: !work, pace: pace(s.o) }) : ""}</div>
+          <div class="exg-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="exg-track"/><circle cx="50" cy="50" r="44" class="exg-bar" pathLength="100"/></svg><div class="exg-big"></div></div>
+          <div class="exg-sub">${work ? (hold ? "Hold it, breathe calmly" : "Follow the figure's pace") : `${each(s.o)}`}</div>
+          <div class="exg-btns">${work ? `<button type="button" data-g="done">✓ Done</button>` : `<button type="button" data-g="skip">⏭ Skip the rest</button>`}
+            <button type="button" data-g="pause">${paused ? "▶ Go on" : "⏸ Pause"}</button>${work ? `<button type="button" data-g="skipset" class="exg-alt">Skip this set</button>` : ""}</div></div>`;
+        const svg = box.querySelector("svg.fig"); if (svg) svg.dataset.t0 = performance.now() - elapsed * 1000;
+      }
+      box.querySelector(".exg-big").innerHTML = big;
+      box.querySelector(".exg-bar").style.strokeDashoffset = 100 - frac * 100;
+    }
+    async function finish(early) {
+      if (closed) return; closed = true; clearInterval(timer); window.VOICE?.stop?.();
+      const done = list.filter(o => doneSets.get(o.ex));
+      const total = list.reduce((t, o) => t + o.sets, 0), got = [...doneSets.values()].reduce((a, b) => a + b, 0);
+      box.innerHTML = `<div class="exg-in exg-end"><div class="exg-k">${done.length ? (early ? "Ended" : "Routine done!") : "Nothing saved"}</div>
+        <h2>${done.length ? (got >= total ? "🎉 Well done!" : "💪 Good effort") : "Maybe later 🙂"}</h2>
+        <p>${done.map(o => `${exOf(o.ex).icon} <span>${esc(exOf(o.ex).name)}</span>: ${kindOf(o) === "hold" ? `${doneSets.get(o.ex)} × ${o.n} s` : `${doneSets.get(o.ex)} × ${o.n}`}`).join("<br>")}</p>
+        <div class="exg-btns"><button type="button" data-g="close">Close</button></div></div>`;
+      if (!done.length) return;
+      if (!early) say("Routine done!", "🎉 Well done!");
+      try {
+        let r;
+        for (const o of done) r = await api("POST", "/api/workouts", { ex: o.ex, date: iso(new Date()), sets: doneSets.get(o.ex), ...(kindOf(o) === "hold" ? { sec: o.n } : { reps: o.n }), note: "" });
+        if (r) await refresh(r);
+        toast(done.length === 1 ? `💪 Saved: ${tr(exOf(done[0].ex).name)}` : `💪 Saved: ${done.length} exercises`, 4000);
+      } catch (err) { toast(err.message); }
+    }
+    function close() { closed = true; clearInterval(timer); document.removeEventListener("keydown", key); window.VOICE?.stop?.(); box.remove(); render(); }
+    const key = ev => { if (ev.key === "Escape") { closed ? close() : finish(true); } else if (ev.key === " " && !closed) { ev.preventDefault(); box.querySelector("[data-g=pause]")?.click(); } };
+    document.addEventListener("keydown", key);
+    box.addEventListener("change", ev => { if (ev.target.id === "exgVoice") localStorage.setItem("exVoice", ev.target.checked ? "1" : "0"); });
+    box.addEventListener("click", ev => {
+      const g = ev.target.closest("[data-g]")?.dataset.g;
+      if (!g) return;
+      if (g === "close") return close();
+      if (g === "end") return finish(true);
+      if (g === "done") return complete();
+      if (g === "skip" || g === "skipset") return complete(0);
+      if (g === "pause") { paused = !paused; lastT = performance.now(); ev.target.textContent = tr(paused ? "▶ Go on" : "⏸ Pause");
+        const svg = box.querySelector("svg.fig"); if (svg && step().type === "work") { if (paused) svg.setAttribute("data-still", ""); else { svg.removeAttribute("data-still"); svg.dataset.t0 = performance.now() - elapsed * 1000; } } }
+    });
+    lastT = performance.now(); next();
+    timer = setInterval(tick, 100);
+    box.querySelector("[data-g]")?.focus();
+  }
+
+  // "▶ Routine" on the Today tile starts the routine straight away
+  document.addEventListener("click", ev => { if (ev.target.closest("[data-ex-routine]")) { ev.stopPropagation(); guide(plan()); } }, true);
+
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden) render(); };
-  window.EXERCISE = { EX, totals, streak, todayTile, coachLine, sheet, open, amount, label };
+  window.EXERCISE = { EX, totals, streak, todayTile, coachLine, sheet, open, amount, label, plan, guide };
 })();
