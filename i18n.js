@@ -198,7 +198,7 @@
     // ---------- walk together (co-op) ----------
     "❓ How does it work?": "❓ ¿Cómo funciona?", "Your walker": "Tu caminante", "How you look on your route, and on the routes of the people you walk with.": "Cómo te ves en tu ruta, y en las rutas de quienes caminan contigo.",
     "You can cheer again in a few minutes": "Podrás animar otra vez en unos minutos",
-    "Your friend": "Tu compañero", "just now": "ahora mismo", "{} min ago": "hace {} min", "{} h ago": "hace {} h", "{} days ago": "hace {} días",
+    "Your friend": "Tu compañero", "steps": "pasos", "incl.": "incl.", "treadmill": "cinta", "Loading…": "Cargando…", "This day already has {} steps. Add another {} (OK), or keep the day as it is (Cancel)?": "Este día ya tiene {} pasos. ¿Sumar otros {} (Aceptar) o dejar el día como está (Cancelar)?", "Their app sends only today and the week, not every day yet.": "Su app solo manda hoy y la semana, aún no cada día.", "just now": "ahora mismo", "{} min ago": "hace {} min", "{} h ago": "hace {} h", "{} days ago": "hace {} días",
     "👫 {} is walking with you now!": "👫 ¡{} ya camina contigo!", "👏 {} cheered for you!": "👏 ¡{} te ha animado!", "🏅 {} finished {}!": "🏅 ¡{} ha terminado {}!",
     "📍 {} reached {}!": "📍 ¡{} ha llegado a {}!", "🏆 {} earned a badge: {}": "🏆 {} ha ganado un logro: {}",
     "👫 Walking together": "👫 Caminando juntos", "Together: {} km on routes": "Juntos: {} km en rutas", "the same route as you": "la misma ruta que tú",
@@ -626,7 +626,7 @@
     "Scale photos folder": "Carpeta de fotos de la báscula", "Folder": "Carpeta", "\"Check folder for new photos\" on the Weight tab looks here.": "\"Buscar fotos nuevas en la carpeta\" de la pestaña Peso mira aquí.",
     "Walking": "Andar", "I use a treadmill (show the Treadmill card on the Activity tab)": "Uso una cinta (mostrar la tarjeta Cinta en Actividad)",
     "Turn this on if no phone app (like Samsung Health) counts your steps. If it does, leave it off so treadmill steps aren't counted twice.": "Actívalo si ninguna app del móvil (como Samsung Health) cuenta tus pasos. Si lo hace, déjalo apagado para no contar dos veces los pasos de la cinta.",
-    "Animations": "Animaciones", "Show animations even if Windows has animation effects turned off": "Mostrar animaciones aunque Windows tenga los efectos de animación apagados",
+    "Animations": "Animaciones", "🥗 Show the Food diary (meals, foods and nutrients)": "🥗 Mostrar el diario de comidas (comidas, alimentos y nutrientes)", "Show animations even if Windows has animation effects turned off": "Mostrar animaciones aunque Windows tenga los efectos de animación apagados",
     "The treadmill walker, confetti and moving charts. Windows' own switch is in Settings → Accessibility → Visual effects → Animation effects.": "El caminante de la cinta, el confeti y los gráficos que se mueven. El interruptor de Windows está en Configuración → Accesibilidad → Efectos visuales → Efectos de animación.",
     "Reminders": "Recordatorios", "Remind me every day at": "Recuérdamelo cada día a las",
     "Shows a Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the system tray (next to the clock) when you close the window.": "Muestra un aviso de Windows si aún no te has pesado o no has apuntado tus pasos. Los recordatorios mantienen la app en la bandeja del sistema (junto al reloj) al cerrar la ventana.",

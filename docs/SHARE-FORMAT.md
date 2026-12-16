@@ -15,6 +15,11 @@ Duel and family road:
 - `famKm`: the km that move the route since `coop.since` (the local date each app first saw a friend; each side has its own).
   The family road is London → Lanjarón, 2,415 km (`FAM` in `coop-ui.js`): tell K-Fitness before changing it.
 
+Day by day (proposed by Weight Tracker 2026-12-16, optional):
+- `days`: the last 14 days with steps, oldest first: `[{ "date": "2026-12-15", "steps": 7232, "km": 4.36 }]`
+  (local dates; `km` = steps × the person's stride). Shown in Activity → Daily log as a card per day.
+  Without it, a friend's log shows only `todaySteps` and the week.
+
 ## share (optional; each part has its own switch, all off at first)
 
 ```json
