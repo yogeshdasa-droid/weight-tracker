@@ -41,6 +41,7 @@
       "en-phonemes.js",
       "i18n.js",
       "routes-geo.json",
+      "relieve.json",
       "routemap.js",
       "coop.js",
       "coop-ui.js",

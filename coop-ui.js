@@ -272,6 +272,26 @@
       toast(`🗺️ ${tr("Your route follows {}'s: now {}").replace("{}", (who.name || "").trim().split(/\s+/)[0]).replace("{}", TREADMILL.where(id, 0).r.name)}`, 6000);
     } catch (e) { console.warn("follow route:", e); }
   }
+  // the others on this PC: whoever walks my route is kept on it, and everyone's card is made fresh from their data,
+  // so they show on the road (steps logged for them with "Who", too) without opening their profile
+  async function homeOthers() {
+    if (!desktop.personData || !window.TREADMILL) return;
+    for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
+      try {
+        let d = await desktop.personData(p.id);
+        if (!d?.settings?.setupDone) continue;
+        const mine = TREADMILL.currentId();
+        if (d.settings.routeWith === window.PROFILE_ID && (d.settings.tmRoute || "frances") !== mine) {
+          const steps = WALK.activity(d).find(a => a.date === iso(new Date()))?.steps || 0;
+          if (await desktop.personFollow(p.id, { route: mine, steps, custom: (DATA.customRoutes || []).find(r => r.id === mine) || null })) d = await desktop.personData(p.id);
+        }
+        const keep = DATA; let c;
+        try { DATA = d; c = card(); } finally { DATA = keep; }
+        c.lang = d.settings.lang === "es" ? "es" : "en";
+        await desktop.personCard(p.id, c);
+      } catch (e) { console.warn("home person:", e); }
+    }
+  }
   async function sync({ force = false } = {}) {
     followRoute();
     if (busy || !DATA?.settings || !on() || !DATA.settings.setupDone) return;   // a new person shows up once their setup is done
@@ -280,6 +300,7 @@
     busy = true;
     try {
       const before = C().friends || {};
+      await homeOthers();
       const r = await desktop.coopSync({ card: c, push });
       if (push) { lastPush = key; lastPushAt = Date.now(); }
       lastPull = Date.now();
@@ -485,5 +506,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
+  window.COOP = { homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
 })();

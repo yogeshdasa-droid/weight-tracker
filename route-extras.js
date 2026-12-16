@@ -18,12 +18,19 @@
   const keyOf = r => r.id + (r.custom ? "-" + hash(JSON.stringify(r.geo?.stops || r.stops)) : "");
 
   /* ================= ⛰️ elevation ================= */
+  // the built-in routes: heights and villages from relieve.json (made by K-Fitness from the IGN's official Camino
+  // tracks and heights, CC BY 4.0, and GeoNames villages, CC BY 4.0), km as on the signs. Routes made in the app: Open-Meteo.
+  let REL = null;
+  const relief = () => REL ||= fetch("relieve.json").then(x => x.ok ? x.json() : {}).catch(() => ({}));
+  const elevKey = r => "elev:" + keyOf(r) + (r.custom ? "" : "-ign");
   const pending = new Map();
   function elevation(r) {
-    const k = "elev:" + keyOf(r), have = get(k);
+    const k = elevKey(r), have = get(k);
     if (have) return Promise.resolve(have);
     if (pending.has(k)) return pending.get(k);
     const job = (async () => {
+      const H = !r.custom && (await relief())[r.id]?.heights;
+      if (H?.length) { const prof = { km: H.map(h => h[0]), ele: H.map(h => Math.round(h[1])) }; put(k, prof); return prof; }
       const S = await window.ROUTEMAP?.samples(r, 150);
       if (!S) return null;
       const ele = [];
@@ -54,7 +61,7 @@
   // all the metres climbed so far, on every route whose profile is known (for the badges)
   function climbed() {
     const R = window.TREADMILL; if (!R) return 0;
-    return R.ROUTES.reduce((t, r) => { const p = get("elev:" + keyOf(r)); return t + (p ? stats(p, Math.min(R.kmOn(r.id), R.routeLen(r))).up : 0); }, 0);
+    return R.ROUTES.reduce((t, r) => { const p = get(elevKey(r)); return t + (p ? stats(p, Math.min(R.kmOn(r.id), R.routeLen(r))).up : 0); }, 0);
   }
   // the profile under the route: walked part coloured, you on it, the stops as ticks
   async function drawElevation(box, w, icon) {
@@ -130,8 +137,10 @@
     const M = marks(r), idx = M.findIndex(x => x.km === m.km && x.stop === m.stop), used = { titles: new Set(), imgs: new Set() };
     for (const e of M.slice(0, Math.max(0, idx))) { const c = await postcardOf(r, e); if (c?.title) used.titles.add(norm(c.title)); if (c?.img) used.imgs.add(c.img); }
     const langs = ES() ? ["es", "en"] : ["en", "es"], other = l => l === langs[0] ? langs[1] : langs[0];
-    const name = m.stop != null ? r.stops[m.stop][0] : null;
-    const at = m.stop != null ? (await window.ROUTEMAP?.stopCoords(r))?.[m.stop] : await window.ROUTEMAP?.pointAt(r, m.km);
+    // between stops: the nearest village on the way (within 3 km), else the nearest page around the point
+    const place = m.stop != null || r.custom ? null : ((await relief())[r.id]?.places || []).filter(p => Math.abs(p[1] - m.km) <= 3).sort((a, b) => Math.abs(a[1] - m.km) - Math.abs(b[1] - m.km))[0];
+    const name = m.stop != null ? r.stops[m.stop][0] : place ? place[0] : null;
+    const at = m.stop != null ? (await window.ROUTEMAP?.stopCoords(r))?.[m.stop] : await window.ROUTEMAP?.pointAt(r, place ? place[1] : m.km);
     if (!at) return null;
     const skipNames = name ? new Set() : new Set(r.stops.map(s => norm(s[0])));   // between stops: not a stop's own page
     let card = null;
@@ -291,11 +300,18 @@
   async function warm() {
     const R = window.TREADMILL; if (!R || !navigator.onLine) return;
     let got = false;
-    for (const r of R.ROUTES) if (R.kmOn(r.id) > 0 && !get("elev:" + keyOf(r))) { try { got = !!(await elevation(r)) || got; } catch { return; } }
+    for (const r of R.ROUTES) if (R.kmOn(r.id) > 0 && !get(elevKey(r))) { try { got = !!(await elevation(r)) || got; } catch { return; } }
     if (got) window.checkAchievements?.();
   }
   setTimeout(warm, 20000);
   setInterval(warm, 6 * 3600e3);
 
-  window.EXTRAS = { drawElevation, elevation, stats, climbed, openPostcard, openStop, postcardOf, marks, reached, newMark, postcards, openCard, drawCard };
+  // the height at a km of the route, from the cached profile (null until it's been fetched)
+  function heightAt(r, km) {
+    const p = get(elevKey(r)); if (!p?.km?.length) return null;
+    let i = p.km.findIndex(k => k >= km); if (i < 0) return p.ele[p.ele.length - 1]; if (i === 0) return p.ele[0];
+    const a = p.km[i - 1], b = p.km[i], t = b > a ? (km - a) / (b - a) : 0;
+    return Math.round(p.ele[i - 1] + (p.ele[i] - p.ele[i - 1]) * t);
+  }
+  window.EXTRAS = { heightAt, drawElevation, elevation, stats, climbed, openPostcard, openStop, postcardOf, marks, reached, newMark, postcards, openCard, drawCard };
 })();

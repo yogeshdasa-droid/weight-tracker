@@ -237,7 +237,7 @@
     if (had && add && had.steps != null && b.steps !== "") msg = `Added: the day now has ${(+b.steps).toLocaleString()} steps`;
     try {
       if (who) {
-        await desktop.personLogDay(who, b.date, b); resetForm();
+        await desktop.personLogDay(who, b.date, b); resetForm(); window.COOP?.sync({ force: true });   // their walker moves on the road now
         return toast(`👤 ${tr("Saved for {}").replace("{}", firstName((window.PEOPLE || []).find(p => p.id === who)?.name))} · ${tr(msg)}`);
       }
       await refresh(await api("PUT", "/api/activity/" + b.date, b)); resetForm();

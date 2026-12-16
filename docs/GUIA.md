@@ -46,7 +46,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 1. Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.
 2. Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.
 3. **〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real (el mapa necesita internet). 🎨 en el mapa cambia los colores del camino.
-4. Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora y luego habla: cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro y unas palabras de ánimo. Púlsalo para la siguiente frase.
+4. Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora. Si lo pulsas, te dice cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro o unas palabras de ánimo. Si hay otros en tu ruta, pasa el ratón por su caminante para ver su kilómetro, la altura, entre qué paradas va y cuánto te lleva o le llevas.
 5. ¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.
 6. Cada parada a la que llegas, y más o menos cada 10 km de camino (📮 en la ruta), te manda una **postal**: una foto y unas líneas de Wikipedia sobre el lugar, o sobre algo interesante que hay cerca. **📮 Postales** muestra las que tienes; pulsa una parada por la que ya pasaste para ver la suya.
 7. Debajo de la ruta, **⛰️ Desnivel** muestra las subidas y bajadas, cuántos metros has subido y el punto más alto. Subir también da logros (¡hasta la altura del Mulhacén, y el Everest!).
