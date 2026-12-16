@@ -125,6 +125,8 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 
 **Released v1.26.0 (2026-12-16):** the others on this PC are kept fresh by my page (`homeOthers` in `coop-ui.js`: who follows my route is kept on it via `person-follow`, everyone's card is rebuilt from their data with `DATA` swapped and saved via `person-card`; two people following each other: whoever picks leads); hover card over others' walkers and "You" label; the walker no longer talks by itself; official Camino tracks and `relieve.json` from K-Fitness (commit 5539316). The user's wife's route log was moved to start on 2026-12-14 on La Alpujarra (her 12,000 steps there) and her `routeWith` set to "main", the user asked; backup `people/e300cb7f8e/weights.backup-2026-12-16-before-route-fix.json`.
 
+**After v1.26.0 (2026-12-16), installed on the user's PC only (local build of 1.26.0, no release):** 👥 Zoom to us on the map; 🏆 Achievements Mine | each person | All of us. The user liked working without being asked ("así, sin preguntar, me gusta").
+
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
 **The user's own data:** 2026-12-11 has 1,000 steps because the old Log a day replaced their ~6,000 (their custom route went back to 0.7 km). They can re-enter that day's real total with ✏️ replaces (v1.15.4+). Not touched by us.
