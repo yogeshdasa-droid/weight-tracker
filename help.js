@@ -11,7 +11,7 @@
           "The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.",
           "To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.",
           "The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.",
-          "With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise, water and badges. **Open** switches to that person. Only you see it.",
+          "With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise and badges. **Open** switches to that person. Only you see it.",
           "Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.",
         ]],
         ["⚖️", "Weigh in", [
@@ -29,7 +29,7 @@
         ["🗺️", "Your route", [
           "Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.",
           "Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.",
-          "**〰 Simple | 🗺️ Map** switches between the drawn road and a real map (the map needs internet). 🎨 on the map changes the trail colours.",
+          "**〰 Simple | 🗺️ Map** switches between the drawn road and a real map. 🎨 on the map changes the trail colours. The map styles (top right) include three from Spain's IGN: satellite, map and streets. **⬇️** saves the IGN map around your route on this PC, so it shows with no internet (Spain only); the other styles need internet.",
           "After you log steps, the walker walks slowly to where you are now. Click it and it tells you how far to the next stop, steps left today, your next badge, or a few words of encouragement. With others on your route, hover over their walker to see their km, the height there, between which stops they are and how far ahead or behind you. On the map, **👥** (or **👥 Zoom to us**) brings the map close to where you all are; **🗺️** shows the whole route again.",
           "Missed the walk? **🔁 Watch again** plays it once more.",
           "Each stop you reach, and about every 10 km of road (📮 on the route), sends you a **postcard**: a photo and a few lines from Wikipedia about the place, or about something interesting nearby. **📮 Postcards** shows the ones you have; click a stop you've passed to see its own.",
@@ -92,7 +92,7 @@
           "Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.",
           "¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.",
           "La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.",
-          "Si hay más de una persona en este PC, **👥 De un vistazo** en **Hoy** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio, agua y logros. **Abrir** cambia a esa persona. Solo lo ves tú.",
+          "Si hay más de una persona en este PC, **👥 De un vistazo** en **Hoy** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros. **Abrir** cambia a esa persona. Solo lo ves tú.",
         ]],
         ["⚖️", "Pesarte", [
           "Pésate por la mañana, después de ir al baño y antes de desayunar.",
@@ -109,7 +109,7 @@
         ["🗺️", "Tu ruta", [
           "Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.",
           "Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.",
-          "**〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real (el mapa necesita internet). 🎨 en el mapa cambia los colores del camino.",
+          "**〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real. 🎨 en el mapa cambia los colores del camino. Entre los estilos del mapa (arriba a la derecha) hay tres del IGN: satélite, mapa y calles. **⬇️** guarda en este PC el mapa del IGN alrededor de tu ruta, para verlo sin internet (solo España); los otros estilos necesitan internet.",
           "Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora. Si lo pulsas, te dice cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro o unas palabras de ánimo. Si hay otros en tu ruta, pasa el ratón por su caminante para ver su kilómetro, la altura, entre qué paradas va y cuánto te lleva o le llevas. En el mapa, **👥** (o **👥 Acercar a nosotros**) acerca el mapa a donde estáis todos; **🗺️** vuelve a enseñar la ruta entera.",
           "¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.",
           "Cada parada a la que llegas, y más o menos cada 10 km de camino (📮 en la ruta), te manda una **postal**: una foto y unas líneas de Wikipedia sobre el lugar, o sobre algo interesante que hay cerca. **📮 Postales** muestra las que tienes; pulsa una parada por la que ya pasaste para ver la suya.",

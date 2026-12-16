@@ -169,10 +169,9 @@
     const A = WALK.activity(d), steps = A.find(a => a.date === today)?.steps || 0, goal = S.stepGoal || 10000;
     const now = new Date(), monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
     const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
-    const water = (d.activity || []).find(a => a.date === today)?.water || 0;
     const ex = (d.workouts || []).filter(w => w.date === today).length;
     return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal,
-      steps, stepGoal: goal, week, water, waterGoal: S.waterGoal || 8, ex, route: card?.route, badges: (d.achievements || []).length };
+      steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length };
   }
   const T = x => window.tr ? window.tr(x) : x;
   function usHtml() {
@@ -190,7 +189,6 @@
         <div class="ln"><span>📅</span><span><b>${n0(p.week)}</b> <span class="m">steps this week</span></span></div>
         ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
         <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>` : `<span class="m">No exercise today</span>`}</span></div>
-        <div class="ln"><span>💧</span><span>${p.water} <span class="m">/ ${p.waterGoal} glasses</span></span></div>
         <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span></span></div></div>`;
     };
     return `<section class="card"><h2 style="font-size:16px">👥 At a glance</h2><div class="td-us">${P.map(col).join("")}</div>

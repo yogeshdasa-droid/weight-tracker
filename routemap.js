@@ -76,17 +76,72 @@
     } else m.map.flyToBounds(m.all, { padding: [36, 36], duration: 0.8 });
   }
 
-  // two map styles: Topo (contour lines and paths, like a hiking map) and Streets; the choice is remembered
+  // map styles: Topo (contour lines and paths, like a hiking map) and Streets from OpenStreetMap, and three from Spain's
+  // IGN (CC BY 4.0): satellite, its topographic map and its streets. IGN tiles come through the app (main.js keeps each
+  // one), so what was seen or saved with ⬇️ shows with no internet. The choice is remembered.
+  const IGN_ATTR = '© <a href="https://www.ign.es">IGN</a> / <a href="https://www.scne.es">SCNE</a> (CC BY 4.0)';
+  const isIgn = k => k === "pnoa" || k === "mtn" || k === "base";
   function baseLayers(map) {
-    const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc",
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
-    const streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
-    const names = { [tr("⛰ Topo")]: topo, [tr("🛣 Streets")]: streets };
-    (localStorage.getItem("mapStyle") === "streets" ? streets : topo).addTo(map);
+    const L_ = {
+      topo: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc",
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }),
+      streets: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
+    };
+    for (const k of ["pnoa", "mtn", "base"]) L_[k] = L.tileLayer(`/tiles/${k}/{z}/{x}/{y}`, { maxZoom: 19, maxNativeZoom: 18, attribution: IGN_ATTR });
+    const names = { [tr("⛰ Topo")]: L_.topo, [tr("🛣 Streets")]: L_.streets, [tr("🛰 Satellite (IGN)")]: L_.pnoa, [tr("🗾 Map (IGN)")]: L_.mtn, [tr("🏘 Streets (IGN)")]: L_.base };
+    let k = localStorage.getItem("mapStyle") || "topo";
+    if (!L_[k]) k = "topo";
+    if (!navigator.onLine && !isIgn(k)) k = "mtn";        // no internet: only the IGN maps kept on this PC can show
+    L_[k].addTo(map);
     L.control.layers(names, null, { position: "topright" }).addTo(map);
-    map.on("baselayerchange", ev => localStorage.setItem("mapStyle", ev.layer === streets ? "streets" : "topo"));
-    return [topo, streets];
+    map.on("baselayerchange", ev => { const key = Object.keys(L_).find(x => L_[x] === ev.layer); localStorage.setItem("mapStyle", key); map.fire("stylechange", { key }); });
+    map._style = () => Object.keys(L_).find(x => map.hasLayer(L_[x]));
+    return Object.values(L_);
+  }
+
+  // ⬇️ save the IGN map around this route, to see it with no internet
+  let saving = null;
+  function offlineControl(map, m) {
+    const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
+      const box = L.DomUtil.create("div", "leaflet-bar rm-colors rm-off");
+      const t = tr("Save this route's map to see it with no internet");
+      box.innerHTML = `<button type="button" class="rm-cbtn" title="${t}" aria-label="${t}">⬇️</button>`;
+      L.DomEvent.disableClickPropagation(box);
+      const btn = box.firstChild;
+      if (!window.desktop?.mapsSave) box.style.display = "none";
+      btn.addEventListener("click", () => saveOffline(map, m, btn));
+      return box;
+    } });
+    new C().addTo(map);
+  }
+  async function saveOffline(map, m, btn) {
+    const D = window.desktop, toast_ = x => (window.toast ? toast(x) : alert(x));
+    if (saving) { if (confirm(tr("Stop saving the map?"))) D.mapsStop(); return; }
+    const route = m.route, geo = route && (route.geo || GEO[route.id]);
+    if (!geo) return;
+    let layer = map._style();
+    if (!isIgn(layer)) layer = "mtn";
+    const LN = { pnoa: tr("🛰 Satellite (IGN)"), mtn: tr("🗾 Map (IGN)"), base: tr("🏘 Streets (IGN)") };
+    const pts = pathOf(route, geo).P.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
+    let c; try { c = await D.mapsCount({ layer, pts }); } catch (e) { return toast_(e.message); }
+    const left = c.total - c.have;
+    if (!left) return toast_(tr("This map is already saved: it shows with no internet.").replace("{}", LN[layer]));
+    const mb = Math.max(1, Math.round(left * (layer === "pnoa" ? 28 : layer === "mtn" ? 22 : 14) / 1000));
+    if (!confirm(tr("Save the map {} of this route on this PC?").replace("{}", LN[layer]) + "\n\n" +
+      tr("{} pictures, about {} MB. It can take a few minutes; you can keep using the app.").replace("{}", left.toLocaleString()).replace("{}", mb) + "\n" +
+      tr("Only Spain: the IGN has no maps of other countries."))) return;
+    saving = { btn };
+    btn.textContent = "0%";
+    D.onMapsProgress?.(saving.on || (saving.on = ev => { if (saving && !ev.end) saving.btn.textContent = Math.floor(ev.done / ev.total * 100) + "%"; }));
+    try {
+      const r = await D.mapsSave({ layer, pts });
+      if (r.busy) toast_(tr("A map is already being saved."));
+      else if (r.stopped) toast_(tr("Stopped. {} of {} pictures saved; ⬇️ again carries on.").replace("{}", (r.done - r.bad).toLocaleString()).replace("{}", r.total.toLocaleString()));
+      else toast_(tr("✓ Map saved: {} shows with no internet.").replace("{}", LN[layer]) + (r.bad ? " " + tr("({} pictures failed; ⬇️ again tries them.)").replace("{}", r.bad) : ""));
+      if (!isIgn(map._style())) localStorage.setItem("mapStyle", layer);
+    } catch (e) { toast_(e.message); }
+    finally { btn.textContent = "⬇️"; saving = null; }
   }
 
   // the whole route as one line, each point with its route km (each leg stretched to the route's own km for it)
@@ -127,6 +182,7 @@
       maps.set(el, m);
       colorControl(map, () => draw(el, m.route, m.km, { pals: m.pals, icon: m.icon }));
       usControl(map, m, el);
+      offlineControl(map, m);
     }
     cancelAnimationFrame(m.raf);
     m.map.invalidateSize();
