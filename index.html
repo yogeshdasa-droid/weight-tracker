@@ -354,6 +354,60 @@
   .ex-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 4px; font-size: 13.5px; }
   .ex-chip { padding: 3px 10px; border-radius: 14px; background: color-mix(in srgb, var(--series-1) 14%, transparent); }
   .ex-week, .ex-list { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+  /* 💪 exercise: drawn figures (figures.js), the routine card, the colourful tiles, the guided routine */
+  svg.fig { display: block; width: 100%; height: auto; overflow: visible; }
+  svg.fig path { stroke-linecap: round; fill: none; }
+  .fg-mat { fill: #0f1f3d; opacity: .16; } .fg-prop { fill: #1d2b52; } .fg-prop2 { fill: #8fa3cc; } .fg-cord { stroke: #1d2b52; stroke-width: 1; }
+  .fg-frame { stroke: #1d2b52; stroke-width: 4; }
+  .fg-skin { stroke: #e9b48f; stroke-width: 4.6; } .fg-arm { stroke-width: 3.8; } .fg-short { stroke: #24407a; stroke-width: 7; }
+  .fg-shirt { stroke: #fff; stroke-width: 10; } .fg-sleeve { stroke: #fff; stroke-width: 5; } .fg-shoe { stroke: #fff; stroke-width: 3.6; }
+  .fg-shorts { fill: #24407a; } .fg-face { fill: #e9b48f; } .fg-hair { fill: #1d2333; } .fg-far { filter: brightness(.78); }
+  .exr { background: #ff7f6b; color: #0f1f3d; border-radius: 20px; padding: 18px 20px; margin: 12px 0 6px; }
+  .exr-k { font-size: 13px; opacity: .85; }
+  .exr h3 { margin: 4px 0 2px; font-size: 26px; font-weight: 800; color: #0f1f3d; }
+  .exr p { margin: 2px 0 12px; font-size: 13.5px; }
+  .exr-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .exr-go, .exr-alt { border-radius: 24px; padding: 9px 20px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .exr-go { background: #0f1f3d; color: #fff; border: 2px solid #0f1f3d; }
+  .exr-alt { background: transparent; color: #0f1f3d; border: 2px solid #0f1f3d; }
+  .exr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+  .exr-item { background: rgba(0,0,0,.07); border: 0; border-radius: 14px; padding: 8px 12px 10px; text-align: left; color: #0f1f3d; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .exr-item:hover { background: rgba(0,0,0,.12); }
+  .exr-item b { font-size: 15px; } .exr-item span { font-size: 13px; }
+  .exr-edit .exr-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid rgba(15,31,61,.15); }
+  .exr-edit .exr-row .check { min-width: 170px; font-weight: 600; color: #0f1f3d; }
+  .exr-edit .exr-row label, .exr-edit .exr-row label span { color: #0f1f3d; } .exr-edit input[type=number] { width: 70px; background: #fff; color: #0f1f3d; border-color: rgba(15,31,61,.3); }
+  .exr-edit .exr-btns { margin-top: 10px; }
+  .ex-h3 { margin: 18px 0 8px; font-size: 17px; }
+  .ex-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .ex-tile { background: var(--c); color: #0f1f3d; border: 3px solid transparent; border-radius: 18px; padding: 14px 16px 12px; text-align: left; cursor: pointer;
+    display: grid; grid-template-columns: 1fr 120px; grid-template-rows: auto auto 1fr auto; column-gap: 4px; min-height: 190px; }
+  .ex-tile:hover { filter: brightness(1.04); } .ex-tile.on { border-color: #0f1f3d; }
+  .ex-tile b { grid-column: 1 / -1; font-size: 19px; font-weight: 800; }
+  .ex-tile .ex-about { grid-column: 1 / -1; font-size: 13px; padding-top: 2px; }
+  .ex-tile svg.fig, .ex-tile .ex-emoji { grid-row: 3; grid-column: 2; align-self: end; margin: 4px 0 6px; } .ex-tile .ex-emoji { font-size: 42px; text-align: center; }
+  .ex-tile .ex-last { grid-row: 4; grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
+  .exr-item svg.fig { height: 104px; }
+  .exg { position: fixed; inset: 0; z-index: 9000; background: #0f1f3d; color: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .exg-in { width: min(560px, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .exg-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; opacity: .9; }
+  .exg-top > span { flex: 1; text-align: left; }
+  .exg-voice { cursor: pointer; font-size: 18px; } .exg-x { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; }
+  .exg-k { font-size: 15px; color: var(--c, #ff7f6b); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+  .exg h2 { margin: 0; font-size: 34px; color: #fff; }
+  .exg-fig { width: min(380px, 80vw); background: var(--c); border-radius: 24px; padding: 10px 14px 4px; }
+  .exg-ring { position: relative; width: 140px; height: 140px; margin-top: 6px; }
+  .exg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .exg-track { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 8; }
+  .exg-bar { fill: none; stroke: var(--c, #ff7f6b); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .1s linear; }
+  .exg-big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 800; }
+  .exg-big small { font-size: 20px; opacity: .7; margin-left: 2px; }
+  .exg-sub { font-size: 15px; opacity: .85; }
+  .exg-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .exg-btns button { border-radius: 24px; padding: 10px 22px; font-size: 16px; font-weight: 600; border: 2px solid #fff; background: #fff; color: #0f1f3d; cursor: pointer; }
+  .exg-btns button + button { background: transparent; color: #fff; }
+  .exg-btns .exg-alt { border-color: rgba(255,255,255,.35); font-weight: 500; }
+  .exg-end p { font-size: 16px; line-height: 1.7; }
   .ex-week th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12.5px; padding: 4px 6px; }
   .ex-week td, .ex-list td { padding: 5px 6px; border-top: 1px solid var(--border); }
   /* ⛰️ elevation, 📮 postcards, 📸 progress card (route-extras.js) */
@@ -1847,6 +1901,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="activity.js" defer></script>
 <script src="route-extras.js" defer></script>
 <script src="treadmill.js" defer></script>
+<script src="figures.js" defer></script>
 <script src="exercise.js" defer></script>
 <script src="weight-insights.js" defer></script>
 <script src="challenges.js" defer></script>

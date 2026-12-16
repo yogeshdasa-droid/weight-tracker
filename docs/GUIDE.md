@@ -66,9 +66,11 @@ Pick a topic. Each one is a few short steps.
 ## 💪 Other exercise
 
 1. **Activity → 💪 Exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
-2. Pick the exercise and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
-3. You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.
-4. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
+2. **Routine** (the big card at the top): your few exercises one after the other. Click **▶ Start the routine** and the app guides you: a drawing shows the movement and its pace, it counts the reps (or the seconds of the plank), rests 30 seconds between sets, and saves it all at the end. **✓ Done** finishes a set early, **✕** stops and keeps what you did. Click one exercise to do just that one.
+3. **✏️ Change it** picks the exercises of your routine, the sets and the reps. 🔊 in the routine says each step out loud. The **Today** tab has a **▶ Routine** button too.
+4. To log something by hand, click its card under **Log something else** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
+5. You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.
+6. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
 
 <a id="walk-together"></a>
 ## 👫 Walk together

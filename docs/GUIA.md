@@ -66,9 +66,11 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 ## 💪 Otro ejercicio
 
 1. **Actividad → 💪 Ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).
-2. Elige el ejercicio y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.
-3. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
-4. Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…
+2. **Tabla** (la tarjeta grande de arriba): tus ejercicios, uno detrás de otro. Pulsa **▶ Empezar la tabla** y la app te guía: un dibujo enseña el movimiento y su ritmo, cuenta las repeticiones (o los segundos de la plancha), descansa 30 segundos entre series y lo guarda todo al final. **✓ Hecho** termina una serie antes, **✕** para y guarda lo que hayas hecho. Pulsa un ejercicio para hacer solo ese.
+3. **✏️ Cambiarla** elige los ejercicios de tu tabla, las series y las repeticiones. 🔊 en la tabla dice cada paso en voz alta. La pestaña **Hoy** también tiene un botón **▶ Tabla**.
+4. Para apuntar algo a mano, pulsa su tarjeta en **Apuntar otra cosa** y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.
+5. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
+6. Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…
 
 <a id="caminar-juntos"></a>
 ## 👫 Caminar juntos
