@@ -40,7 +40,32 @@ function cleanCard(c) {
     badges: num(c.badges, 1e4), lastBadge: c.lastBadge ? { icon: str(c.lastBadge.icon, 8), title: str(c.lastBadge.title, 80), date: str(c.lastBadge.date, 10) } : null,
     cheers: Array.isArray(c.cheers) ? c.cheers.slice(-20).filter((x) => isId(x?.to) && !isNaN(Date.parse(x?.at))).map((x) => ({ to: x.to, at: new Date(x.at).toISOString() })) : [],
     ...(share && { share }),
+    ...(c.myRoutes && { myRoutes: cleanMyRoutes(c.myRoutes) }),
   };
+}
+
+// 🗺️ routes someone made and chose to share (agreed with K-Fitness): at most 10, each at most 60 KB.
+// legs stay as Google encoded polylines (5 decimals) until the person adds the route; then the page decodes them.
+function cleanMyRoutes(list) {
+  if (!Array.isArray(list)) return [];
+  const str = (v, n) => String(v ?? "").trim().slice(0, n);
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : NaN; };
+  const out = [];
+  for (const r of list.slice(0, 10)) {
+    try {
+      if (!/^c-[a-z0-9]{4,20}$/.test(String(r?.id)) || JSON.stringify(r).length > 61440) continue;
+      const stops = (r.stops || []).slice(0, 30).map((x) => [str(x?.[0], 60) || "Stop", +num(x?.[1]).toFixed(2)]);
+      const at = (r.at || []).slice(0, 30).map((p) => [num(p?.[0]), num(p?.[1])]);
+      const legs = (r.legs || []).slice(0, 29).map((l) => String(l));
+      if (stops.length < 2 || at.length !== stops.length || legs.length !== stops.length - 1) continue;
+      if (stops.some((x, i) => !Number.isFinite(x[1]) || (i && !(x[1] > stops[i - 1][1]))) || at.some((p) => !(Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180))) continue;
+      if (legs.some((l) => !l || /[^\x3f-\x7e]/.test(l))) continue;   // polyline characters only
+      const heights = Array.isArray(r.heights) ? r.heights.slice(0, 3000).map((h) => [num(h?.[0]), num(h?.[1])]).filter((h) => Number.isFinite(h[0]) && Number.isFinite(h[1]) && Math.abs(h[1]) < 9000) : [];
+      const places = Array.isArray(r.places) ? r.places.slice(0, 300).map((x) => [str(x?.[0], 60), num(x?.[1])]).filter((x) => x[0] && Number.isFinite(x[1])) : [];
+      out.push({ id: r.id, rev: Math.max(1, Math.min(1e6, Math.round(num(r.rev)) || 1)), name: str(r.name, 60) || "Route", end: str(r.end, 8) || "🏁", stops, at, legs, heights, places });
+    } catch { /* skip it */ }
+  }
+  return out;
 }
 
 // "share": what each person chose to show of their day (each part has its own switch, off by default).

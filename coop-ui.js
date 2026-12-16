@@ -149,7 +149,74 @@
     const a = last && window.ACH_INFO?.(last.id);
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
     const sh = shareOf(today, monday); if (sh) c.share = sh;
+    const mr = myRoutes(); if (mr.length) c.myRoutes = mr;
     return c;
+  }
+
+  /* ---------- 🗺️ routes shared (agreed with K-Fitness): my own routes with 👫 on go in the card as `myRoutes` ---------- */
+  // Google's encoded polyline, 5 decimals
+  function enc(pts) {
+    let out = "", pla = 0, plo = 0;
+    const one = v => { v = v < 0 ? ~(v << 1) : v << 1; let s = ""; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+    for (const [la, lo] of pts) { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); out += one(a - pla) + one(b - plo); pla = a; plo = b; }
+    return out;
+  }
+  function dec(str) {
+    const pts = []; let i = 0, la = 0, lo = 0;
+    const one = () => { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20 && i <= str.length); return r & 1 ? ~(r >> 1) : r >> 1; };
+    while (i < str.length) { la += one(); lo += one(); pts.push([la / 1e5, lo / 1e5]); }
+    return pts;
+  }
+  const thin = l => l.length <= 2 ? l : l.filter((p, i) => i % 2 === 0 || i === l.length - 1);
+  function myRoutes() {
+    const out = []; let total = 0;
+    for (const r of (DATA.customRoutes || []).filter(r => r.share && !r.from).slice(0, 10)) {
+      const prof = window.EXTRAS?.profile?.(r);
+      let legs = r.geo.legs, x;
+      for (let k = 0; k < 8; k++) {   // at most 60 KB a route: fewer points on long ones
+        x = { id: r.id, rev: r.rev || 1, name: r.name, end: r.end, stops: r.stops, at: r.geo.stops, legs: legs.map(enc),
+          heights: prof ? prof.km.map((km, i) => [km, prof.ele[i]]) : [], places: r.places || [] };
+        if (JSON.stringify(x).length <= 60000) break;
+        legs = legs.map(thin);
+      }
+      const n = JSON.stringify(x).length;
+      if (n > 60000 || total + n > 200000) continue;   // the whole card must stay under 300 KB
+      total += n; out.push(x);
+    }
+    return out;
+  }
+  // routes the others shared that I haven't added (or that they changed since), and haven't said no to
+  const noKey = (r) => "routeNo:" + r.id + "@" + r.rev;
+  function routeOffers() {
+    const mine = new Map((DATA.customRoutes || []).map(r => [r.id, r])), out = [];
+    for (const f of friends()) for (const r of f.myRoutes || []) {
+      const have = mine.get(r.id);
+      if (have && (!have.from || have.from.id !== f.id || (have.rev || 1) >= r.rev)) continue;
+      if (localStorage.getItem(noKey(r))) continue;
+      out.push({ f, r, update: !!have });
+    }
+    return out;
+  }
+  function offersHtml() {
+    return routeOffers().map(({ f, r, update }) => `<div class="co-offer"><span aria-hidden="true">${esc(r.end || "🗺️")}</span>
+      <span>${update ? `<b data-notr>${esc(nameOf(f))}</b> <span>changed the route</span> <b data-notr>${esc(r.name)}</b>` : `<b data-notr>${esc(nameOf(f))}</b> <span>made a route:</span> <b data-notr>${esc(r.name)}</b>`} · <span data-notr>${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])}</span> · ${n1(r.stops[r.stops.length - 1][1])} km</span>
+      <button type="button" class="primary" data-route-add="${esc(f.id)}|${esc(r.id)}">${update ? "Update" : "Add"}</button><button type="button" data-route-no="${esc(f.id)}|${esc(r.id)}">No</button></div>`).join("");
+  }
+  function offerNews() {
+    for (const { f, r, update } of routeOffers()) {
+      const k = "routeTold:" + r.id + "@" + r.rev;
+      if (localStorage.getItem(k)) continue;
+      localStorage.setItem(k, "1");
+      toast(update ? `🗺️ ${nameOf(f)} changed the route ${r.name}. It's on your route card: Update or No.` : `🗺️ ${nameOf(f)} made a route: ${r.name}. It's on your route card: Add or No.`, 7000);
+    }
+  }
+  async function addOffer(fid, rid) {
+    const f = C().friends?.[fid], r = f?.myRoutes?.find(x => x.id === rid); if (!r) return;
+    const body = { id: r.id, rev: r.rev, name: r.name, end: r.end, stops: r.stops, geo: { stops: r.at, legs: r.legs.map(dec) },
+      from: { id: f.id, name: nameOf(f) }, heights: r.heights, places: r.places };
+    const update = (DATA.customRoutes || []).some(x => x.id === r.id);
+    await refresh(await api("POST", "/api/routes", body));
+    toast(update ? `🗺️ ${r.name} is up to date.` : `🗺️ ${r.name} is in your routes now: pick it in the route list to walk it.`, 6000);
   }
 
   // the last 14 days with steps or exercise (for "both walked 7 days in a row", agreed with K-Fitness)
@@ -315,6 +382,7 @@
     if (r.invite != null) info.invite = r.invite;
     announce(before);
     famNews();
+    offerNews();
     duelResult();
     window.renderActivity?.();
     window.checkAchievements?.();
@@ -356,7 +424,7 @@
     const today = iso(new Date());
     const myKm = Object.values(card().routes).reduce((t, k) => t + k, 0), team = myKm + F.reduce((t, f) => t + (f.totalKm || 0), 0);
     return `<div class="co-strip"><div class="co-head"><b>👫 Walking together</b><span class="muted">🤝 <span>Together: ${n1(team)} km on routes</span></span></div>
-      ${F.map(f => {
+      ${offersHtml()}${F.map(f => {
         const r = f.route || {}, p = r.len ? Math.min(1, r.km / r.len) : 0, same = r.id === w.r.id;
         return `<div class="co-f"><span class="co-ava" style="border-color:${colorOf(f.id)}" aria-hidden="true">${esc(f.icon || "🚶")}</span>
           <div class="co-txt"><div><b data-notr>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
@@ -466,6 +534,14 @@
     if (b && b.closest("#coopCard")) { b.disabled = true; try { await act(b.dataset.co, b); } finally { b.disabled = false; } return; }
     const cr = ev.target.closest("[data-co-routine]");
     if (cr) { try { await copyRoutine(cr.dataset.coRoutine, +cr.dataset.i); } catch (e) { toast(e.message); } return; }
+    const ra = ev.target.closest("[data-route-add], [data-route-no]");
+    if (ra) {
+      const [fid, rid] = (ra.dataset.routeAdd || ra.dataset.routeNo).split("|");
+      if (ra.dataset.routeNo) { const r = C().friends?.[fid]?.myRoutes?.find(x => x.id === rid); if (r) localStorage.setItem(noKey(r), "1"); window.renderActivity?.(); return; }
+      ra.disabled = true;
+      try { await addOffer(fid, rid); } catch (e) { toast(e.message); ra.disabled = false; }
+      return;
+    }
     const ch = ev.target.closest("[data-cheer]");
     if (ch) {
       ch.disabled = true;
@@ -506,5 +582,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
+  window.COOP = { routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
 })();

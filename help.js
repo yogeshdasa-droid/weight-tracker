@@ -37,6 +37,7 @@
           "**📸 Share** makes a picture of your progress (your route, steps this week, badges). **📋 Copy for WhatsApp**, then paste it into the chat with Ctrl+V. The kilos you've lost only show if you tick them.",
           "Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.",
           "**＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.",
+          "**👫** next to one of your routes shares it with the people you walk with (off at first). They get a notice on their route card, **Add** or **No**; if you change the route, they can **Update** it. A route someone shared with you says **from** and their name. Deleting it keeps the km you walked.",
         ]],
         ["🚶", "Treadmill", [
           "Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.",
@@ -117,6 +118,7 @@
           "**📸 Compartir** crea una imagen de tu progreso (tu ruta, los pasos de la semana, los logros). **📋 Copiar para WhatsApp** y pégala en el chat con Ctrl+V. Los kilos perdidos solo salen si los marcas.",
           "¿Quieres repetir una ruta? En la lista de rutas, **↺** la empieza otra vez desde 0 (en una ruta terminada: **↺ Hacerla otra vez**). Los logros que ganaste se quedan.",
           "**＋ Crear una ruta** (en la lista de rutas): pulsa lugares en un mapa, o importa un archivo GPX de Wikiloc o AllTrails. 📤 comparte tu ruta como archivo GPX, copiado para pegarlo en WhatsApp.",
+          "**👫** junto a una de tus rutas la comparte con quienes caminas (al principio, apagado). Les sale un aviso en su tarjeta de la ruta, **Añadir** o **No**; si cambias la ruta, pueden **Actualizar**la. Una ruta que te han compartido dice **de** y su nombre. Si la borras, los km andados se quedan.",
         ]],
         ["🚶", "Cinta", [
           "Actívala: **Ajustes → Andar → Uso una cinta**, y **Guardar ajustes**. Si ninguna app del móvil cuenta tus pasos, marca también **Sumar los pasos de la cinta a mis pasos diarios**.",

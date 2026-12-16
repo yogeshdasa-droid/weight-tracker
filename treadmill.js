@@ -350,12 +350,12 @@
       const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
       const item = `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
         <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
-        <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km</span>
+        <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km${r.from ? ` · <span>from</span> <span data-notr>${esc(r.from.name)}</span>` : ""}</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Route complete" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
       const again = km > 0.05 ? `<button type="button" class="link" data-reset-route="${r.id}" title="Start this route again from 0" aria-label="Start this route again from 0">↺</button>` : "";
       return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${again}${r.custom
-        ? `<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
+        ? `${r.from ? "" : `<button type="button" class="link tm-coshare ${r.share ? "on" : ""}" data-coshare-route="${r.id}" title="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-label="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-pressed="${!!r.share}">👫</button>`}<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
         : r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}</span></div>`;
     }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
       <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
@@ -406,6 +406,16 @@
         const carried = bank0 - banked();
         toast(carried >= 0.05 ? `New route: ${r.name}. Your ${n1(carried)} km extra are already on it 🎒` : `New route: ${r.name}. Buen camino! 🚶`, 6000);
       } }).catch(err => toast(err.message));
+      return;
+    }
+    const cs = ev.target.closest("[data-coshare-route]");
+    if (cs) {
+      const r = routeById(cs.dataset.coshareRoute); if (!r) return;
+      try {
+        await refresh(await api("POST", "/api/routes/share", { id: r.id, on: !r.share }));
+        toast(!r.share ? `👫 ${r.name} is shared: the people you walk with can add it.` : `${r.name} is not shared any more. Whoever added it keeps it.`, 6000);
+        window.EXTRAS?.elevation(routeById(r.id)).catch(() => {}).finally(() => window.COOP?.sync({ force: true }));
+      } catch (err) { toast(err.message); }
       return;
     }
     const sh = ev.target.closest("[data-share-route]");

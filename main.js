@@ -135,7 +135,14 @@ function cleanRoute(b) {
   const gs = Array.isArray(g.stops) ? g.stops.map(pt) : [], legs = Array.isArray(g.legs) ? g.legs.map((l) => (Array.isArray(l) ? l.slice(0, 5000).map(pt) : [])) : [];
   if (gs.length !== stops.length || legs.length !== stops.length - 1 || legs.some((l) => l.length < 2)) throw new Error("bad route");
   const rid = /^c-[a-z0-9]{4,20}$/.test(String(b.id)) ? String(b.id) : "c-" + id();
-  return { id: rid, name: String(b.name || "").trim().slice(0, 60) || "My route", end: String(b.end || "🏁").slice(0, 8), stops, geo: { stops: gs, legs } };
+  const r = { id: rid, name: String(b.name || "").trim().slice(0, 60) || "My route", end: String(b.end || "🏁").slice(0, 8), stops, geo: { stops: gs, legs } };
+  // from someone you walk with (🗺️ routes shared, agreed with K-Fitness): who made it, its version, and the heights
+  // and villages its maker worked out (used as they are, so both apps show the same)
+  if (b.from && /^[a-z0-9-]{4,40}$/i.test(String(b.from.id))) r.from = { id: String(b.from.id), name: String(b.from.name || "").slice(0, 40) };
+  if (b.rev != null) r.rev = Math.max(1, Math.min(1e6, Math.round(num(b.rev))));
+  if (Array.isArray(b.heights)) r.heights = b.heights.slice(0, 3000).map((h) => [+num(h?.[0]).toFixed(3), Math.round(num(h?.[1]))]).filter((h) => h[0] >= 0 && Math.abs(h[1]) < 9000);
+  if (Array.isArray(b.places)) r.places = b.places.slice(0, 300).map((x) => [String(x?.[0] || "").trim().slice(0, 60), +num(x?.[1]).toFixed(2)]).filter((x) => x[0]);
+  return r;
 }
 function sortAll(d) {
   const k = (e) => e.date + " " + (e.time || "12:00");
@@ -418,7 +425,13 @@ async function handle(req) {
     } else if (m === "POST" && p === "/api/routes") {
       const r = cleanRoute(b);
       const old = d.customRoutes.find((x) => x.id === r.id);
+      if (old && !old.from && !r.from) { r.rev = (old.rev || 1) + 1; delete old.heights; delete old.places; }   // my own route changed: a new version for whoever has it
       if (old) Object.assign(old, r); else d.customRoutes.push(r);
+    } else if (m === "POST" && p === "/api/routes/share") {
+      // 👫 share one of my routes with the people I walk with (off at first, one switch per route)
+      const r = d.customRoutes.find((x) => x.id === String(b.id));
+      if (!r || r.from) throw new Error("not found");
+      if (b.on) { r.share = true; r.rev ||= 1; } else delete r.share;
     } else if (m === "DELETE" && p.startsWith("/api/routes/")) {
       d.customRoutes = d.customRoutes.filter((x) => x.id !== last);
       if (d.settings.tmRoute === last) d.settings.tmRoute = "";

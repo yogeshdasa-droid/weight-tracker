@@ -463,6 +463,9 @@
   .co-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
   .co-f { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
   .co-head + .co-f { border-top: none; }
+  .co-offer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0; padding: 8px 12px; border-radius: 10px; background: var(--bg); border-left: 4px solid var(--series-1); }
+  .co-offer > span:nth-child(2) { flex: 1; min-width: 200px; }
+  .co-offer button { padding: 3px 12px; }
   .co-day { margin-top: 4px; font-size: 12.5px; }
   .co-day summary { cursor: pointer; color: var(--text-secondary, inherit); }
   .co-day > div { margin: 4px 0; }
@@ -480,6 +483,7 @@
   .tm-pick-c .tm-pick-item { flex: 1; }
   .tm-pick-acts { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
   .tm-pick-acts button { font-size: 15px; padding: 2px 4px; text-decoration: none; }
+  .tm-coshare { filter: grayscale(1); opacity: .45; } .tm-coshare.on { filter: none; opacity: 1; }
   .tm-pick-new { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
   .rm-ed { max-width: 1100px; }
   .rm-ed-top { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin: 10px 0 8px; }
