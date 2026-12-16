@@ -35,6 +35,7 @@ function cleanCard(c) {
     week: isDay(c.week) ? c.week : "", lastWeek: isDay(c.lastWeek) ? c.lastWeek : "", lastWeekSteps: num(c.lastWeekSteps, 2e6),
     ...(c.weekKm != null && { weekKm: num(c.weekKm, 2000) }), ...(c.lastWeekKm != null && { lastWeekKm: num(c.lastWeekKm, 2000) }),   // the duel, in km
     famKm: num(c.famKm, 1e5),
+    days: Array.isArray(c.days) ? c.days.filter((x) => isDay(x?.date)).slice(-14).map((x) => ({ date: x.date, steps: Math.round(num(x.steps, 2e5)), km: +num(x.km, 300).toFixed(2) })) : [],   // the last 14 days
     activeDays: Array.isArray(c.activeDays) ? c.activeDays.filter(isDay).slice(-31) : [],   // days with steps or exercise, the last 14
     famFrom: c.famFrom === "lanjaron" ? "lanjaron" : c.famFrom === "london" ? "london" : "",   // the end of the family road they start from
     stepsFrom: ["walks", "phone"].includes(c.stepsFrom) ? c.stepsFrom : "",   // walks: only logged walks (no step counter)

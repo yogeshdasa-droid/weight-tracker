@@ -28,6 +28,8 @@
           "**Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.",
           "If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).",
           "With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.",
+          "**Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.",
+          "The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.",
         ]],
         ["🗺️", "Your route", [
           "Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.",
@@ -112,6 +114,8 @@
           "**Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.",
           "Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).",
           "Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.",
+          "**Registro diario** (debajo del gráfico) muestra una tarjeta de color por día: pasos y distancia. Los botones de arriba enseñan los días de los demás de este PC y de quienes caminan contigo.",
+          "La pestaña **Comida** está apagada al principio: enciéndela en **Ajustes → 🥗 Mostrar el diario de comidas**.",
         ]],
         ["🗺️", "Tu ruta", [
           "Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.",

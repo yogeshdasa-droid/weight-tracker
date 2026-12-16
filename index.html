@@ -128,6 +128,21 @@
   details.fold > summary h2 { margin: 0; }
   details.fold > summary::before { content: "▸"; color: var(--text-secondary); transition: transform .15s; display: inline-block; }
   details.fold[open] > summary::before { transform: rotate(90deg); }
+  /* Activity → Daily log: a coloured card per day */
+  .dl-who { margin-top: 12px; flex-wrap: wrap; }
+  .dl-week { margin: 10px 2px 0; font-size: 14px; }
+  .dl-list { display: grid; gap: 10px; margin-top: 10px; max-width: 560px; }
+  .dl-day { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 16px;
+    background: color-mix(in srgb, var(--c) 13%, var(--surface-1)); border: 1px solid color-mix(in srgb, var(--c) 32%, transparent); }
+  .dl-date { display: grid; justify-items: center; min-width: 54px; padding-right: 16px; border-right: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+  .dl-date b { font-size: 30px; line-height: 1.05; color: var(--c); font-weight: 650; }
+  .dl-date span { font-size: 12.5px; letter-spacing: .06em; color: var(--text-secondary); }
+  .dl-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .dl-when { color: var(--text-secondary); font-size: 13.5px; text-transform: capitalize; }
+  .dl-line { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 500; }
+  .dl-ic { width: 20px; text-align: center; font-size: 15px; }
+  .dl-more { font-size: 12.5px; margin-top: 2px; }
+  .dl-act { display: grid; gap: 2px; justify-items: end; }
   details.fold > summary:hover h2 { color: var(--accent); }
   .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   #chart, #wsChart { position: relative; }
@@ -778,6 +793,7 @@
         </div>
         <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
         <p class="hint">The app's language, and the coach's answers and voice.</p>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="foodOn"> 🥗 Show the Food diary (meals, foods and nutrients)</label>
       </section>
       <section class="card">
         <h2>Weight goal</h2>
@@ -964,6 +980,7 @@ async function api(method, url, body) {
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
   if ((DATA.settings.lang || "en") !== window.LANG) { localStorage.setItem("lang", DATA.settings.lang || "en"); location.reload(); return; }
+  if (!!DATA.settings.foodOn !== !!window.FOOD_ON) { localStorage.setItem("foodOn", DATA.settings.foodOn ? "1" : "0"); location.reload(); return; }   // 🥗 Food diary on or off
   window.NUTRITION?.setMyFoods(DATA.myFoods);
   window.NUTRITION?.setMatches(DATA.foodMatches);
   document.documentElement.classList.toggle("motion-on", !!DATA.settings.animationsOn);

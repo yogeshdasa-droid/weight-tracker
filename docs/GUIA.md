@@ -43,6 +43,8 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 2. **Actividad → Apuntar un día**: escribe tus pasos, o solo los minutos que caminaste (los pasos se calculan solos), y los vasos de agua.
 3. Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).
 4. Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.
+5. **Registro diario** (debajo del gráfico) muestra una tarjeta de color por día: pasos y distancia. Los botones de arriba enseñan los días de los demás de este PC y de quienes caminan contigo.
+6. La pestaña **Comida** está apagada al principio: enciéndela en **Ajustes → 🥗 Mostrar el diario de comidas**.
 
 <a id="tu-ruta"></a>
 ## 🗺️ Tu ruta

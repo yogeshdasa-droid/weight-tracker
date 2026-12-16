@@ -46,10 +46,11 @@
       </details>
     </section>
     <section class="card">
-      <details class="fold" id="actRowsBox">
+      <details class="fold" id="actRowsBox" open>
       <summary><h2>Daily log</h2><span class="muted" id="actRowsSum"></span></summary>
-      <table style="margin-top:10px"><thead><tr><th>Date</th><th class="num">Steps</th><th class="num">Walking (min)</th><th class="num">Water</th><th>Note</th><th></th></tr></thead>
-      <tbody id="actRows"></tbody></table>
+      <nav class="seg dl-who" id="actWho" hidden></nav>
+      <div class="dl-week muted" id="actWhoWeek"></div>
+      <div class="dl-list" id="actRows"></div>
       <div style="text-align:center;margin-top:8px"><button id="actMore" hidden>Show all</button></div>
       </details>
     </section>`;
@@ -176,19 +177,76 @@
     root.querySelector("#actWeeksSum").textContent = rows.length ? `${rows.length} week${rows.length === 1 ? "" : "s"} · this week ${n0(wk.reduce((t, a) => t + a.steps, 0))} steps` : "nothing logged yet";
   }
 
-  let showAll = false;
+  // Daily log: a coloured card per day (day number, Today / Yesterday / weekday, steps, distance), like a phone's step history.
+  // Whose: me, each person on this PC (their own data) or a friend walking together online (the days in their card).
+  let showAll = false, WHO = localStorage.getItem("actWho") || "";
+  const DL_COLORS = ["#4a8fe0", "#e8618c", "#f08c4a", "#d9a521", "#3fae6a", "#2bb3b1", "#9a6ee0"];   // Sun … Sat
+  const others = {};   // person id -> { d, at }
+  const homeVia = () => DATA.coop?.via || {};
+  const onlineFriends = () => Object.values(DATA.coop?.friends || {}).filter(f => homeVia()[f.id] !== "home");
+  function whoList() {
+    const P = (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID).map(p => ({ key: "p:" + p.id, id: p.id, icon: p.icon || "🚶", name: firstName(p.name) || tr("No name yet") }));
+    const F = onlineFriends().map(f => ({ key: "f:" + f.id, icon: f.icon || "🚶", name: f.name || tr("Your friend") }));
+    return [{ key: "", icon: DATA.settings.walkerIcon || "🚶", name: tr("Me") }, ...P, ...F];
+  }
+  const dist = km => km < 1 ? `${Math.round(km * 1000).toLocaleString()} m` : `${fmt(km, 2)} km`;
+  function dayLabel(ds) {
+    const t = new Date(), y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
+    if (ds === iso(t)) return tr("Today");
+    if (ds === iso(y)) return tr("Yesterday");
+    const d = new Date(ds + "T00:00");
+    return d.toLocaleDateString(window.LANG === "es" ? "es-ES" : "en-GB", { weekday: "long", ...(d.getFullYear() !== t.getFullYear() ? { year: "numeric" } : {}) });
+  }
+  function dayCard(a, { goal, mine }) {
+    const d = new Date(a.date + "T00:00"), c = DL_COLORS[d.getDay()], es = window.LANG === "es";
+    const extra = [a.walkMin ? `⏱ ${a.walkMin} min` : "", a.water ? `💧 ${a.water}` : "", a.tmSteps ? `${tr("incl.")} ${n0(a.tmSteps)} ${tr("treadmill")}` : ""].filter(Boolean).join(" · ");
+    return `<div class="dl-day" data-date="${a.date}" style="--c:${c}">
+      <div class="dl-date"><b>${d.getDate()}</b><span>${d.toLocaleDateString(es ? "es-ES" : "en-GB", { month: "short" }).replace(".", "").toUpperCase()}</span></div>
+      <div class="dl-body"><div class="dl-when">${esc(dayLabel(a.date))}</div>
+        <div class="dl-line"><span class="dl-ic">🚶</span><span>${a.steps != null ? `${n0(a.steps)} <span>steps</span>` : "–"}</span>${goal && a.steps >= goal ? ' <span class="down" title="Goal reached">✓</span>' : ""}</div>
+        ${a.km != null ? `<div class="dl-line"><span class="dl-ic">📍</span><span>${dist(a.km)}</span></div>` : ""}
+        ${extra || a.note ? `<div class="dl-more muted">${extra}${extra && a.note ? " · " : ""}${esc(a.note || "")}</div>` : ""}</div>
+      ${mine ? `<div class="dl-act">${a.onlyTreadmill ? `<span class="muted" style="font-size:12px">from the treadmill</span>` : `<button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button>`}</div>` : ""}</div>`;
+  }
+  async function loadPerson(id) {
+    const o = others[id];
+    if (o && Date.now() - o.at < 30e3) return;
+    others[id] = { d: o?.d || null, at: Date.now() };
+    try { others[id].d = await desktop.personData(id); } catch {}
+    renderRows();
+  }
   function renderRows() {
-    const A = WALK.activity(DATA), goal = DATA.settings.stepGoal;
-    const all = A.slice().reverse();
-    root.querySelector("#actRowsSum").textContent = A.length ? `${A.length} day${A.length === 1 ? "" : "s"} · last ${fmtDate(A[A.length - 1].date)}` : "nothing logged yet";
+    const L = whoList();
+    if (!L.some(w => w.key === WHO)) WHO = "";
+    const nav = root.querySelector("#actWho");
+    nav.hidden = L.length < 2;
+    nav.innerHTML = L.map(w => `<button data-who="${esc(w.key)}" class="${w.key === WHO ? "on" : ""}">${esc(w.icon)} <span data-notr>${esc(w.name)}</span></button>`).join("");
+    let days = [], goal = DATA.settings.stepGoal, mine = !WHO, note = "", weekLine = "";
+    const monday = mondayOf(iso(new Date()));
+    if (!WHO) days = WALK.activity(DATA).map(a => ({ ...a, km: a.steps != null ? WALK.stepsToKm(a.steps, DATA) : null }));
+    else if (WHO.startsWith("p:")) {
+      const id = WHO.slice(2), d = others[id]?.d;
+      loadPerson(id);
+      if (d) { goal = d.settings?.stepGoal; days = WALK.activity(d).map(a => ({ ...a, km: a.steps != null ? WALK.stepsToKm(a.steps, d) : null })); }
+      else note = tr("Loading…");
+    } else {
+      const f = (DATA.coop?.friends || {})[WHO.slice(2)];
+      goal = f?.stepGoal;
+      if (Array.isArray(f?.days) && f.days.length) days = f.days.map(x => ({ date: x.date, steps: x.steps, km: x.km ?? (x.steps != null ? x.steps * 0.75 / 1000 : null) }));
+      else if (f?.todayDate) { days = [{ date: f.todayDate, steps: f.todaySteps, km: f.todaySteps * 0.75 / 1000 }]; note = tr("Their app sends only today and the week, not every day yet."); }
+      if (f) weekLine = `${tr("This week")}: <b>${n0(f.week === monday ? f.weekSteps : 0)}</b> ${tr("steps")}${f.weekKm != null && f.week === monday ? ` · ${fmt(f.weekKm, 1)} km` : ""} · ${tr("last week")}: ${n0(f.week === monday ? f.lastWeekSteps : f.weekSteps)}`;
+    }
+    if (!weekLine && days.length) {
+      const wk = days.filter(a => a.date >= monday);
+      weekLine = `${tr("This week")}: <b>${n0(wk.reduce((t, a) => t + (a.steps || 0), 0))}</b> ${tr("steps")} · ${dist(wk.reduce((t, a) => t + (a.km || 0), 0))}`;
+    }
+    const all = days.slice().reverse();
+    root.querySelector("#actWhoWeek").innerHTML = weekLine + (note ? `<div>${esc(note)}</div>` : "");
+    root.querySelector("#actRowsSum").textContent = all.length ? `${all.length} day${all.length === 1 ? "" : "s"} · last ${fmtDate(all[0].date)}` : "nothing logged yet";
     root.querySelector("#actMore").hidden = showAll || all.length <= 15;
     root.querySelector("#actMore").textContent = `Show all ${all.length}`;
-    root.querySelector("#actRows").innerHTML = (showAll ? all : all.slice(0, 15)).map(a => `
-      <tr data-date="${a.date}"><td>${fmtDate(a.date)}</td>
-      <td class="num">${a.steps != null ? `<strong>${n0(a.steps)}</strong>${a.steps >= goal ? ' <span class="down" title="Goal reached">✓</span>' : ""}${a.tmSteps ? ` <span class="muted" style="font-size:12px">incl. ${n0(a.tmSteps)} treadmill</span>` : ""}` : "–"}</td>
-      <td class="num">${a.walkMin ?? "–"}</td><td class="num">${a.water ?? "–"}</td><td class="muted">${esc(a.note)}</td>
-      <td style="white-space:nowrap">${a.onlyTreadmill ? `<span class="muted" style="font-size:12px">from the treadmill</span>` : `<button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button>`}</td></tr>`).join("")
-      || `<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>`;
+    root.querySelector("#actRows").innerHTML = (showAll ? all : all.slice(0, 15)).map(a => dayCard(a, { goal, mine })).join("")
+      || `<p class="muted">Nothing logged yet.</p>`;
   }
 
   // 👤 with more people on this PC, a day can be logged for one of them too (their own data; main.js person-log-day)
@@ -228,6 +286,8 @@
     // the other person's day read again now, so the sum is never made on old numbers
     if (who) try { otherHad = await desktop.personDay(who, b.date); otherKey = who + "|" + b.date; } catch (err) { return toast(err.message); }
     const had = !b.oldDate && (who ? otherHad : DATA.activity.find(a => a.date === b.date));
+    // the same steps typed again for a day that has them: most likely the same walk twice, not a second walk
+    if (had && add && b.steps !== "" && +b.steps === +had.steps && !confirm(tr(`This day already has ${(+had.steps).toLocaleString()} steps. Add another ${(+b.steps).toLocaleString()} (OK), or keep the day as it is (Cancel)?`))) return;
     let msg = est ? `Day saved: about ${est.toLocaleString()} steps from ${b.walkMin} min walking` : "Day saved";
     if (had) for (const k of ["steps", "walkMin", "water", "note"]) {
       const old = had[k] == null || had[k] === "" ? null : had[k];
@@ -270,9 +330,13 @@
       ${mode === "add" && typed && had.steps != null ? `<span class="muted">→ ${(+had.steps).toLocaleString()} + ${typed.toLocaleString()} = <b>${(+had.steps + typed).toLocaleString()}</b> steps</span>` : ""}`;
   }
   root.querySelector("#actMore").addEventListener("click", () => { showAll = true; renderRows(); });
+  root.querySelector("#actWho").addEventListener("click", ev => {
+    const b = ev.target.closest("[data-who]"); if (!b) return;
+    WHO = b.dataset.who; localStorage.setItem("actWho", WHO); showAll = false; renderRows();
+  });
   root.querySelector("#actRows").addEventListener("click", async ev => {
-    const act = ev.target.dataset.act; if (!act) return;
-    const date = ev.target.closest("tr").dataset.date;
+    const act = ev.target.dataset.act; if (!act || WHO) return;
+    const date = ev.target.closest("[data-date]").dataset.date;
     const a = DATA.activity.find(x => x.date === date) || { date };   // a day with only treadmill steps has no record yet
     if (act === "edit") {
       form.date.value = a.date; form.oldDate.value = a.date; form.who.value = "";

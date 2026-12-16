@@ -152,6 +152,9 @@
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
       weekKm: walkedKm(monday, "9999"), lastWeekKm: walkedKm(lastMon, monday),
       famKm: myFamKm(), famFrom: mySide(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
+    // the last 14 days' steps and km, newest last (Activity → Daily log shows them as day cards)
+    const from14 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
+    c.days = A.filter(a => a.date >= from14 && a.steps != null).map(a => ({ date: a.date, steps: a.steps, km: +WALK.stepsToKm(a.steps, DATA).toFixed(2) }));
     if (R) {
       for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
       c.totalKm = +c.totalKm.toFixed(2);
