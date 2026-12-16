@@ -76,7 +76,7 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareWeight"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load

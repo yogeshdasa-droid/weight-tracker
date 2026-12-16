@@ -82,7 +82,7 @@
     // walk together (co-op)
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
-    f.famKm = window.COOP?.famTotal() || 0;
+    f.famKm = window.COOP?.famTotal() || 0; f.fam = window.COOP?.famSides?.() || null;
     f.cheersSent = co.sentCheers || 0;
     f.cheersGot = co.gotCheers || 0;
     f.teamKm = (R ? R.ROUTES.reduce((t, r) => t + Math.min(R.kmOn(r.id), R.routeLen(r)), 0) : 0) + pals.reduce((t, p) => t + (p.totalKm || 0), 0);
@@ -91,6 +91,8 @@
 
   // [id, category, tier, icon, title, how to earn it, progress(f) -> [value, target]]
   const L = (v, t) => [Math.min(v, t), t];
+  // a town of the family road (km from London), reached from either end: the London side at a, the Lanjarón side at b
+  const famAt = (f, km) => !f.fam ? [0, km] : L(Math.max(f.fam.a, (2415 - f.fam.b) * km / (2415 - km)), km);
   const DEFS = [
     ["first-weigh", "Weight", "bronze", "⚖️", "First step", "Log your first weigh-in", f => L(f.weighIns, 1)],
     ["weigh-run-7", "Weight", "silver", "📆", "A week on the scale", "Weigh in 7 days in a row", f => L(f.weighRun, 7)],
@@ -161,10 +163,10 @@
     ["perfect-12", "Challenges", "legend", "👑", "Unstoppable", "12 perfect weeks", f => L(f.ch.perfect, 12)],
     ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most steps of everyone you walk with in a week (Monday to Sunday)", f => L(f.ch.duelWins, 1)],
     ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.ch.duelWins, 5)],
-    ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover together (125 km)", f => L(f.famKm, 125)],
-    ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris together (455 km)", f => L(f.famKm, 455)],
-    ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid together (1,765 km)", f => L(f.famKm, 1765)],
-    ["fam-home", "Together", "legend", "🏡", "London to Lanjarón", "Walk the whole family road together (2,415 km)", f => L(f.famKm, 2415)],
+    ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover (from either end)", f => famAt(f, 125)],
+    ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris (from either end)", f => famAt(f, 455)],
+    ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid (from either end)", f => famAt(f, 1765)],
+    ["fam-home", "Together", "legend", "🤝", "You met!", "Meet on the family road: one side from London, the other from Lanjarón (2,415 km between you)", f => f.fam?.met ? [1, 1] : [Math.min(f.famKm / 2415, 0.99), 1]],
     ["pal-1", "Together", "bronze", "👫", "Walking buddies", "Walk together with someone: Settings → Walk together", f => L(f.pals, 1)],
     ["cheer-1", "Together", "bronze", "👏", "Cheerleader", "Cheer for someone you walk with", f => L(f.cheersSent, 1)],
     ["cheer-got-1", "Together", "bronze", "📣", "Fan club", "Get a cheer from someone you walk with", f => L(f.cheersGot, 1)],

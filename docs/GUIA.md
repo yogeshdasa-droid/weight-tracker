@@ -82,7 +82,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 5. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.
 6. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.
 7. **🥊 Duelo de esta semana**: quién camina más pasos de lunes a domingo. El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.
-8. **🏡 Camino en familia**: los km de todos desde que caminan juntos mueven a un solo caminante de Londres a Lanjarón (unos 2.400 km), con un aviso en cada ciudad a la que llegáis juntos.
+8. **🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.
 9. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
 10. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
 

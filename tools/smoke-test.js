@@ -229,7 +229,8 @@ async function forms(lang) {
     await ev(`showTab("weight"); 1`); await wait(300);
     await type("#addForm [name=weight]", dec("71.8"));
     await ev(`document.querySelector("#addForm").requestSubmit(); 1`); await wait(1500);
-    await expect("weigh-in saved", "DATA.entries[DATA.entries.length - 1]?.weight", 71.8);
+    // any entry, not the last: the form's time is filled in when it's drawn, so across a minute it can sort before the setup's weigh-in
+    await expect("weigh-in saved", "DATA.entries.some(e => e.weight === 71.8) ? 71.8 : DATA.entries.map(e => e.weight).join(' / ')", 71.8);
 
     // Log a day
     await ev(`showTab("activity:steps"); 1`); await wait(300);
