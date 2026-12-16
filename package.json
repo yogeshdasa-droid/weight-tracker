@@ -38,6 +38,7 @@
       "off.js",
       "voice-worker.js",
       "es-phonemes.js",
+      "en-phonemes.js",
       "i18n.js",
       "routes-geo.json",
       "routemap.js",
@@ -54,12 +55,6 @@
       "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
       "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
       "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**",
-      "!node_modules/onnxruntime-web/dist/*.{wasm,map}",
-      "!node_modules/onnxruntime-web/dist/ort.{all,webgl,webgpu,bundle,wasm,min,training}*",
-      "!node_modules/@huggingface/transformers/dist/*.{wasm,map}",
-      "!node_modules/@huggingface/transformers/dist/transformers.{web,min}*",
-      "!node_modules/@huggingface/transformers/dist/transformers.js",
-      "!node_modules/kokoro-js/voices/{f,h,i,j,p,z}*",
       "!node_modules/**/*.map",
       "!node_modules/leaflet/dist/leaflet-src*",
       "!node_modules/leaflet/src/**"
@@ -86,16 +81,15 @@
       }
     ],
     "asarUnpack": [
-      "node_modules/onnxruntime-node/**",
-      "node_modules/sharp/**",
-      "node_modules/@img/**"
+      "node_modules/onnxruntime-node/**"
     ]
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
     "electron-updater": "^6.8.11",
-    "kokoro-js": "^1.2.1",
     "leaflet": "1.9",
+    "onnxruntime-node": "^1.21.0",
+    "phonemizer": "^1.2.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

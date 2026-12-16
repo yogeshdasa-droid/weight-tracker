@@ -37,7 +37,6 @@ const DEFAULT = {
     coachEngine: "local",
     localUrl: "http://localhost:11434/v1",
     localModel: "",
-    voiceEngine: "kokoro",
     voiceName: "af_heart",
     lang: "en",
     hiddenRoutes: "", // built-in routes taken off the route list, ids with commas
@@ -745,7 +744,7 @@ ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
 
-// ---------- natural voice (Kokoro, in its own process) ----------
+// ---------- the coach's voice (Paradee, in its own process) ----------
 let voiceProc = null, voiceState = { state: "idle" };
 function voice() {
   if (voiceProc) return voiceProc;
@@ -768,7 +767,7 @@ ipcMain.handle("voice-add", (_e, req) => { voiceProc?.postMessage({ type: "add",
 ipcMain.handle("voice-end", (_e, req) => { voiceProc?.postMessage({ type: "end", id: req.id }); });
 ipcMain.handle("voice-stop", () => { voiceProc?.postMessage({ type: "stop" }); });
 ipcMain.handle("voice-load", () => { voice().postMessage({ type: "load", cacheDir: voiceDir() }); return voiceState; });
-ipcMain.handle("voice-status", () => ({ ...voiceState, downloaded: fs.existsSync(path.join(voiceDir(), "onnx-community")) }));
+ipcMain.handle("voice-status", () => ({ ...voiceState, downloaded: fs.existsSync(path.join(voiceDir(), "paradee-1.3", "onnx", "paradee_int8.onnx")) }));
 app.on("will-quit", () => voiceProc?.kill());
 
 // ---------- backup, restore, Excel export ----------
