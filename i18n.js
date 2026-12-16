@@ -288,6 +288,7 @@
     "For a day that's already logged, what you type replaces it and empty boxes keep what it had. Only minutes? The steps are worked out from them.": "Si el día ya tiene datos, lo que escribas los sustituye y las casillas vacías conservan lo que tenía. ¿Solo minutos? Los pasos se calculan con ellos.",
     "Day saved: about {} steps from {} min walking": "Día guardado: unos {} pasos por {} min andando", "≈ {} steps": "≈ {} pasos",
     // ---------- people on this PC (people.js) ----------
+    "(how you look on your route, and to the people you walk with)": "(cómo se te ve en tu ruta, y cómo te ven los que caminan contigo)",
     "Who's using the app": "Quién usa la app", "Me": "Yo", "No name yet": "Aún sin nombre", "＋ Add a person": "＋ Añadir una persona",
     "Each person has their own weight, steps, route and badges. Two or more walk together by themselves.": "Cada persona tiene su propio peso, pasos, ruta y logros. Dos o más caminan juntos solos.",
     "Take this person off this PC": "Quitar a esta persona de este PC", "Taken off this PC. Their data is kept in the people-removed folder.": "Quitada de este PC. Sus datos se guardan en la carpeta people-removed.",

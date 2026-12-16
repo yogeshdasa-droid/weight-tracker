@@ -222,7 +222,7 @@
   }
 
   /* ---------- Settings → Walk together ---------- */
-  const ICONS = ["🚶", "🚶‍♀️", "🏃", "🏃‍♀️", "🚴", "🦘", "🐢", "🐕", "🐈", "🦊", "🐻", "🐧", "🦄", "🦸", "🧙", "🤖"];
+  const ICONS = window.WALKER_ICONS = ["🚶", "🚶‍♀️", "🏃", "🏃‍♀️", "🚴", "🦘", "🐢", "🐕", "🐈", "🦊", "🐻", "🐧", "🦄", "🦸", "🧙", "🤖"];
   const H3 = t => `<h3 style="margin:16px 0 6px;font-size:14.5px">${t}</h3>`;
   const statusLine = s => !s ? "" : s.ok ? `<p class="hint">✓ <span>Shared ${ago(s.at)}</span></p>` : `<p class="hint" style="color:var(--danger, #c0392b)">⚠ ${esc(s.message)}</p>`;
   function renderCard() {
