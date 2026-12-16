@@ -396,7 +396,7 @@
       root.innerHTML = `${whoBar(P)}
         <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${esc(p.icon)}</div></div>
           <div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px" data-notr>${esc(p.name)}</h2>
-          <div>${esc(tr("{} badges").replace("{}", list.length))} · ${esc(tr("{} you have too").replace("{}", both))}</div>
+          <div>${esc(tr("{} badges").replace("{}", new Set(list.map(g => g.kf || g.id)).size))} · ${esc(tr("{} you have too").replace("{}", both))}</div>
           ${p.key.startsWith("p:") ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${esc(tr("On this PC: only you see this."))}</div>` : ""}</div></section>
         <div class="ach-grid">${list.map(g => {
           const a = info(g);
@@ -411,7 +411,7 @@
     for (const [i, p] of ppl.entries()) for (const g of p.got) { const r = rows.get(g.id) || { g, has: [] }; r.has[i] = g.date || "✓"; rows.set(g.id, r); }
     const R = [...rows.values()].sort((a, b) => b.has.filter(Boolean).length - a.has.filter(Boolean).length || String(b.has.find(Boolean)).localeCompare(String(a.has.find(Boolean))));
     root.innerHTML = `${whoBar(P)}
-      <section class="card"><table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th data-notr>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${p.got.length}</span></th>`).join("")}</tr></thead>
+      <section class="card"><table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th data-notr>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${new Set(p.got.map(g => g.kf || g.id)).size}</span></th>`).join("")}</tr></thead>
       <tbody>${R.map(r => { const a = info(r.g); return `<tr title="${esc(a.how)}"><td><span aria-hidden="true">${esc(a.icon)}</span> <span ${a.ours ? "" : "data-notr"}>${esc(a.title)}</span></td>${ppl.map((p, i) => `<td class="${r.has[i] ? "on" : ""}">${r.has[i] ? `✓<br><span class="muted">${r.has[i] === "✓" ? "" : fmtDate(r.has[i])}</span>` : "·"}</td>`).join("")}</tr>`; }).join("")}</tbody></table></section>`;
   }
   function render() {

@@ -73,7 +73,7 @@ function cleanShare(s) {
     weeks: arr(s.stats.weeks, 12).filter((w) => isDay(w?.from)).map((w) => ({ from: w.from, steps: num(w.steps, 2e6), km: num(w.km, 2000), minutes: num(w.minutes, 1e4), sessions: num(w.sessions, 500) })),
     streak: Math.round(num(s.stats.streak, 1e4)),
   };
-  if (Array.isArray(s.achievements)) out.achievements = arr(s.achievements, 200).map((a) => ({ id: str(a?.id, 40), title: str(a?.title, 80), icon: str(a?.icon, 8), date: isDay(a?.date) ? a.date : "" }));
+  if (Array.isArray(s.achievements)) out.achievements = arr(s.achievements, 200).map((a) => ({ id: str(a?.id, 40), title: str(a?.title, 80), icon: str(a?.icon, 8), date: isDay(a?.date) ? a.date : "", ...(a?.kf ? { kf: str(a.kf, 40) } : {}) }));   // kf: K-Fitness's own id (one of its badges can be two of ours)
   // weight (and blood pressure from K-Fitness): plain, only when that person switched it on. An encrypted one is noted, not read.
   const h = s.health;
   if (h && typeof h === "object") out.health = h.alg ? { encrypted: true } : {

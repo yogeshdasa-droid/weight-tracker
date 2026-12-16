@@ -34,7 +34,7 @@ Duel and family road:
 - An exercise has `sets` (reps per set) or `seconds` (seconds per set), and `minutes`, `km`, `meters` when they apply (`null` or missing: none).
 - A routine item has `reps` or `seconds`. Copying someone's routine is always a button, never automatic.
 - `exercise` belongs to `date`: shown only on that day. The rest always.
-- `stats.weeks`: newest first, at most 12. `streak`: days in a row with exercise. `achievements`: earned ones, newest first, at most 200.
+- `stats.weeks`: newest first, at most 12. `streak`: days in a row with exercise. `achievements`: earned ones, newest first, at most 200. A badge both apps have goes with Weight Tracker's `id` (routes: `route-<id>`); K-Fitness adds its own id as `kf` (one of its badges can be two of ours, sent twice with the same `kf`: count people's badges by `kf || id`). Badges only one app has keep that app's id.
 - `health`: plain, the last 90 days, only when that person switched it on (decided 2026-12-16: no encryption). Shown, never used for advice or badges.
   An encrypted one (with `alg`) is shown as "encrypted", not read.
 - `food` and `recipes` (K-Fitness): Weight Tracker ignores them (its Food tab is hidden).
