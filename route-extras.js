@@ -29,7 +29,7 @@
     if (have) return Promise.resolve(have);
     if (pending.has(k)) return pending.get(k);
     const job = (async () => {
-      const H = !r.custom && (await relief())[r.id]?.heights;
+      const H = r.custom ? r.heights : (await relief())[r.id]?.heights;   // a route shared with you: its maker's heights
       if (H?.length) { const prof = { km: H.map(h => h[0]), ele: H.map(h => Math.round(h[1])) }; put(k, prof); return prof; }
       const S = await window.ROUTEMAP?.samples(r, 150);
       if (!S) return null;
@@ -138,7 +138,7 @@
     for (const e of M.slice(0, Math.max(0, idx))) { const c = await postcardOf(r, e); if (c?.title) used.titles.add(norm(c.title)); if (c?.img) used.imgs.add(c.img); }
     const langs = ES() ? ["es", "en"] : ["en", "es"], other = l => l === langs[0] ? langs[1] : langs[0];
     // between stops: the nearest village on the way (within 3 km), else the nearest page around the point
-    const place = m.stop != null || r.custom ? null : ((await relief())[r.id]?.places || []).filter(p => Math.abs(p[1] - m.km) <= 3).sort((a, b) => Math.abs(a[1] - m.km) - Math.abs(b[1] - m.km))[0];
+    const place = m.stop != null ? null : ((r.custom ? r.places : (await relief())[r.id]?.places) || []).filter(p => Math.abs(p[1] - m.km) <= 3).sort((a, b) => Math.abs(a[1] - m.km) - Math.abs(b[1] - m.km))[0];
     const name = m.stop != null ? r.stops[m.stop][0] : place ? place[0] : null;
     const at = m.stop != null ? (await window.ROUTEMAP?.stopCoords(r))?.[m.stop] : await window.ROUTEMAP?.pointAt(r, place ? place[1] : m.km);
     if (!at) return null;
@@ -313,5 +313,5 @@
     const a = p.km[i - 1], b = p.km[i], t = b > a ? (km - a) / (b - a) : 0;
     return Math.round(p.ele[i - 1] + (p.ele[i] - p.ele[i - 1]) * t);
   }
-  window.EXTRAS = { heightAt, drawElevation, elevation, stats, climbed, openPostcard, openStop, postcardOf, marks, reached, newMark, postcards, openCard, drawCard };
+  window.EXTRAS = { profile: r => get(elevKey(r)), heightAt, drawElevation, elevation, stats, climbed, openPostcard, openStop, postcardOf, marks, reached, newMark, postcards, openCard, drawCard };
 })();

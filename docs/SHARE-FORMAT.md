@@ -39,4 +39,26 @@ Duel and family road:
   An encrypted one (with `alg`) is shown as "encrypted", not read.
 - `food` and `recipes` (K-Fitness): Weight Tracker ignores them (its Food tab is hidden).
 - What comes in is someone else's text: cut short in `cleanShare` (`coop.js`), escaped when shown, never given to an AI as instructions.
-  A whole card stays under 100 KB.
+  A whole card stays under 300 KB (the server's limit).
+
+## Routes made in the app: `myRoutes` (agreed 2026-12-16)
+
+Optional, in the card (not in `share`): the routes that person made and chose to share (one switch per route, off at first), at most 10.
+
+```json
+"myRoutes": [{
+  "id": "c-ab12cd34", "rev": 1, "name": "Vuelta a Órgiva", "end": "🏁",
+  "stops": [["Lanjarón", 0], ["Órgiva", 9.4]],
+  "at": [[36.91811, -3.48016], [36.90112, -3.42311]],
+  "legs": ["<encoded polyline>"],
+  "heights": [[0, 659], [0.5, 671]],
+  "places": [["Las Barreras", 6.2]]
+}]
+```
+
+- `id`: `c-` and 4 to 20 lowercase letters or digits, the same in both apps (`route.id`, `routes`, `route-<id>` badges).
+- `legs`: one per pair of stops, Google's encoded polyline with 5 decimals. `at`: the stops' points.
+- `heights` (`[km, m]`) and `places` (`[name, km]`): worked out by whoever made the route and used as they are by the other; empty: each works them out.
+- At most 60 KB a route (Weight Tracker thins the points of a longer one); Weight Tracker keeps all its `myRoutes` under 200 KB so the card stays under 300 KB.
+- Received: never added by itself: a notice with Add / No. A higher `rev` of a route already added offers Update. The maker deleting it or stopping sharing doesn't take it from anyone; each can delete it and keep their km.
+- Badges: one for finishing it, and it counts for `both-route`.
