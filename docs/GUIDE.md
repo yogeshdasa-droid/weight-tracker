@@ -93,6 +93,7 @@ Pick a topic. Each one is a few short steps.
 1. Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…
 2. A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.
 3. **🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, water, other exercise… Finish them for badges; all three is a **Perfect week**.
+4. When you walk with others, the buttons at the top show **Mine**, each person's badges (online friends: the ones they share; people on this PC: only you see theirs) or **All of us**: a table with a column per person, like on Steam.
 
 <a id="coach"></a>
 ## 💬 Coach
