@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/m/manifest.webmanifest">
+<link rel="icon" href="/m/icon.svg">
+<link rel="apple-touch-icon" href="/m/icon.svg">
+<title>Weight Tracker</title>
+<style>
+  :root { color-scheme: dark; --bg: #16181d; --card: #20232b; --border: #343844; --text: #eef0f4; --muted: #a2a8b6; --blue: #3b82f6; --green: #22c55e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px 14px calc(30px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .tabs button { padding: 12px 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 15px; }
+  .tabs button.on { background: var(--blue); border-color: var(--blue); }
+  .tabs b { display: block; font-size: 24px; }
+  form { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  label { display: block; margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  input, select { display: block; width: 100%; margin-top: 4px; padding: 12px; font-size: 20px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  .row { display: flex; gap: 10px; } .row > label { flex: 1; }
+  .big { font-size: 34px; text-align: center; font-weight: 650; }
+  button.go { width: 100%; padding: 15px; font-size: 18px; font-weight: 600; border: 0; border-radius: 12px; background: var(--blue); color: #fff; margin-top: 4px; }
+  button.go:disabled { opacity: .5; }
+  #msg { min-height: 24px; margin: 12px 2px; font-size: 15px; }
+  #msg.ok { color: var(--green); }
+  ul { list-style: none; padding: 0; margin: 6px 0 0; }
+  li { padding: 8px 0; border-top: 1px solid var(--border); font-size: 14.5px; display: flex; gap: 8px; }
+  li span:last-child { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .none { padding: 40px 10px; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <h1 id="hello"></h1>
+  <div class="muted" id="sub"></div>
+  <div class="tabs">
+    <button type="button" data-k="weight" class="on"><b>⚖️</b><span data-t="Weight"></span></button>
+    <button type="button" data-k="steps"><b>👟</b><span data-t="Steps"></span></button>
+    <button type="button" data-k="exercise"><b>💪</b><span data-t="Exercise"></span></button>
+  </div>
+  <form id="f" autocomplete="off"></form>
+  <div id="msg" role="status"></div>
+  <div class="muted" data-t="Sent from this phone"></div>
+  <ul id="sent"></ul>
+</div>
+<div id="none" class="none" hidden>
+  <h1>📱 Weight Tracker</h1>
+  <p class="muted" data-t="Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone."></p>
+</div>
+<script>
+// The phone page of Weight Tracker: what you type goes to your own inbox on this server (a secret link per person)
+// and the app on your PC picks it up and adds it. Nothing else is kept here; the PC empties the inbox.
+(() => {
+  const ES = {
+    "Weight": "Peso", "Steps": "Pasos", "Exercise": "Ejercicio", "Sent from this phone": "Enviado desde este móvil",
+    "Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone.": "Abre esta página con el enlace o el código QR de la app del PC: Ajustes → 📱 Tu móvil.",
+    "Hi, {}!": "¡Hola, {}!", "Hi!": "¡Hola!", "Your PC adds it to the app the next time it's on.": "Tu PC lo añade a la app la próxima vez que esté encendido.",
+    "Weight (kg)": "Peso (kg)", "Date": "Fecha", "Time": "Hora", "Save": "Guardar", "Steps that day (the total)": "Pasos de ese día (el total)",
+    "What": "Qué", "Sets": "Series", "Reps per set": "Repeticiones por serie", "Seconds per set": "Segundos por serie", "Minutes": "Minutos", "Metres": "Metros", "Km": "Km", "Name": "Nombre",
+    "Squats": "Sentadillas", "Push-ups": "Flexiones", "Abs (crunches)": "Abdominales", "Lunges": "Zancadas", "Plank": "Plancha", "Rowing machine": "Remo", "Exercise bike": "Bici estática", "Other": "Otro",
+    "✓ Sent. Your PC will add it.": "✓ Enviado. Tu PC lo añadirá.", "No signal: kept on this phone, it goes when there's internet.": "Sin conexión: se guarda en el móvil y se envía cuando haya internet.",
+    "That doesn't look right.": "Eso no parece correcto.", "waiting": "esperando", "sent": "enviado", "steps": "pasos",
+  };
+  addEventListener("hashchange", () => location.reload());   // a new link opened on a page already open
+  const P = new URLSearchParams(location.hash.slice(1));
+  if (P.get("t")) { try { if (JSON.parse(localStorage.getItem("me") || "{}").t !== P.get("t")) localStorage.removeItem("sent"); } catch {} localStorage.setItem("me", JSON.stringify({ t: P.get("t"), n: P.get("n") || "", l: P.get("l") || "" })); history.replaceState(null, "", "/m"); }
+  let me = null; try { me = JSON.parse(localStorage.getItem("me")); } catch {}
+  const lang = me?.l || (navigator.language || "").slice(0, 2);
+  const tr = s => (lang === "es" && ES[s]) || s;
+  document.documentElement.lang = lang === "es" ? "es" : "en";
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = tr(el.dataset.t);
+  if (!me || !/^[a-f0-9]{32}$/.test(me.t)) { document.getElementById("none").hidden = false; return; }
+  document.getElementById("app").hidden = false;
+  document.getElementById("hello").textContent = me.n ? tr("Hi, {}!").replace("{}", me.n) : tr("Hi!");
+  document.getElementById("sub").textContent = tr("Your PC adds it to the app the next time it's on.");
+
+  const EX = [["squats", "🏋️", "Squats", "reps"], ["pushups", "💪", "Push-ups", "reps"], ["abs", "🔥", "Abs (crunches)", "reps"], ["lunges", "🦵", "Lunges", "reps"],
+    ["plank", "🧘", "Plank", "hold"], ["rowing", "🚣", "Rowing machine", "m"], ["bike", "🚴", "Exercise bike", "km"], ["other", "✨", "Other", "free"]];
+  const pad = n => String(n).padStart(2, "0"), now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const last = JSON.parse(localStorage.getItem("last") || "{}");
+  const f = document.getElementById("f"), msg = document.getElementById("msg");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const L = (k, inner) => `<label>${esc(tr(k))}${inner}</label>`;
+  let kind = "weight";
+  function draw() {
+    for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.k === kind);
+    const date = L("Date", `<input type="date" name="date" value="${today}" max="${today}" required>`);
+    if (kind === "weight") f.innerHTML = L("Weight (kg)", `<input class="big" name="weight" type="text" inputmode="decimal" pattern="[0-9]{2,3}([.,][0-9]{1,2})?" value="${esc(last.weight || "")}" required>`) + `<div class="row">${date}${L("Time", `<input type="time" name="time" value="${hhmm}">`)}</div>`;
+    if (kind === "steps") f.innerHTML = L("Steps that day (the total)", `<input class="big" name="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" required>`) + date;
+    if (kind === "exercise") {
+      const ex = last.ex || "squats", e = EX.find(x => x[0] === ex) || EX[0];
+      f.innerHTML = L("What", `<select name="ex">${EX.map(x => `<option value="${x[0]}" ${x[0] === ex ? "selected" : ""}>${x[1]} ${esc(tr(x[2]))}</option>`).join("")}</select>`)
+        + (e[3] === "free" ? L("Name", `<input name="name" maxlength="40" required>`) : "")
+        + (e[3] === "reps" ? `<div class="row">${L("Sets", `<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="3">`)}${L("Reps per set", `<input name="reps" type="number" inputmode="numeric" min="1" max="5000" required>`)}</div>` : "")
+        + (e[3] === "hold" ? `<div class="row">${L("Sets", `<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="2">`)}${L("Seconds per set", `<input name="sec" type="number" inputmode="numeric" min="1" max="1800" required>`)}</div>` : "")
+        + (e[3] === "m" || e[3] === "km" || e[3] === "free" ? `<div class="row">${L("Minutes", `<input name="minutes" type="number" inputmode="numeric" min="0" max="600" ${e[3] === "free" ? "" : "required"}>`)}${e[3] === "free" ? "" : L(e[3] === "m" ? "Metres" : "Km", `<input name="dist" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?">`)}</div>` : "")
+        + date;
+      f.querySelector("[name=ex]").onchange = ev => { last.ex = ev.target.value; draw(); };
+    }
+    f.insertAdjacentHTML("beforeend", `<button class="go" type="submit">${esc(tr("Save"))}</button>`);
+  }
+  document.querySelector(".tabs").onclick = ev => { const b = ev.target.closest("[data-k]"); if (b) { kind = b.dataset.k; msg.textContent = ""; draw(); } };
+
+  // what's waiting to go (no signal) and what went, kept on this phone
+  const Q = () => JSON.parse(localStorage.getItem("queue") || "[]"), S = () => JSON.parse(localStorage.getItem("sent") || "[]");
+  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${Number(it.steps).toLocaleString()} ${tr("steps")}` : `${(EX.find(x => x[0] === it.ex) || EX[7])[1]} ${esc(it.name || tr((EX.find(x => x[0] === it.ex) || EX[7])[2]))}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`;
+  function list() {
+    const rows = [...Q().map(x => [x, tr("waiting")]), ...S().map(x => [x, tr("sent")])].slice(0, 12);
+    document.getElementById("sent").innerHTML = rows.map(([x, st]) => `<li><span>${label(x)}</span><span>${esc(x.date.slice(5).split("-").reverse().join("/"))} · ${esc(st)}</span></li>`).join("");
+  }
+  async function flush() {
+    let q = Q();
+    while (q.length) {
+      const r = await fetch("/v1/in/" + me.t, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q[0]) });
+      if (!r.ok) throw new Error(r.status >= 500 ? "server" : "refused " + r.status);
+      localStorage.setItem("sent", JSON.stringify([q[0], ...S()].slice(0, 30)));
+      q = q.slice(1); localStorage.setItem("queue", JSON.stringify(q));
+    }
+  }
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const v = Object.fromEntries(new FormData(f)), it = { kind, date: v.date };
+    const num = (x, min, max) => { const n = Number(String(x || "").replace(",", ".")); return x === "" || x == null ? null : (Number.isFinite(n) && n >= min && n <= max ? n : NaN); };
+    if (kind === "weight") { it.weight = num(v.weight, 20, 400); it.time = v.time || ""; last.weight = it.weight; }
+    if (kind === "steps") it.steps = num(v.steps, 0, 200000);
+    if (kind === "exercise") {
+      it.ex = v.ex; const e = EX.find(x => x[0] === v.ex);
+      if (v.name) it.name = v.name.trim().slice(0, 40);
+      for (const [k, max] of [["sets", 20], ["reps", 5000], ["sec", 1800], ["minutes", 600]]) if (v[k] != null && v[k] !== "") it[k] = num(v[k], 0, max);
+      if (v.dist) it.km = e[3] === "m" ? num(v.dist, 0, 100000) / 1000 : num(v.dist, 0, 500);
+    }
+    if (Object.values(it).some(x => Number.isNaN(x))) { msg.className = ""; msg.textContent = tr("That doesn't look right."); return; }
+    it.id = Math.random().toString(36).slice(2, 12);
+    localStorage.setItem("last", JSON.stringify(last));
+    localStorage.setItem("queue", JSON.stringify([...Q(), it]));
+    const b = f.querySelector(".go"); b.disabled = true;
+    try { await flush(); msg.className = "ok"; msg.textContent = tr("✓ Sent. Your PC will add it."); draw(); }
+    catch { msg.className = ""; msg.textContent = tr("No signal: kept on this phone, it goes when there's internet."); b.disabled = false; }
+    list();
+  };
+  addEventListener("online", () => flush().then(list, list));
+  draw(); list(); flush().then(list, () => {});
+})();
+</script>
+</body>
+</html>

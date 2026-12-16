@@ -4,6 +4,12 @@
 //   PUT    /v1/<code>/<memberId>   body: the member's card (JSON, at most 300 KB) -> { members }
 //   GET    /v1/<code>                                                             -> { members }
 //   DELETE /v1/<code>/<memberId>   leave the family                               -> { members }
+// 📱 The phone page (GET /m) and each person's inbox: what they type on their phone waits here until their PC takes it.
+//   POST   /v1/in/<token>          one item (weight, steps or exercise, at most 2 KB)  -> { n }
+//   GET    /v1/in/<token>                                                            -> { items }
+//   DELETE /v1/in/<token>?upto=<n> the PC has them                                   -> { items }
+//   The token is a secret 32-hex string made by the PC. Inboxes unused for 60 days expire.
+import PHONE from "./phone.html";
 const MAX_BODY = 300_000, MAX_MEMBERS = 12, TTL = 180 * 86400;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -11,6 +17,11 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === "/") return json({ ok: true, app: "weight-tracker-coop" });
+    if (url.pathname === "/m" || url.pathname === "/m/") return new Response(PHONE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" } });
+    if (url.pathname === "/m/manifest.webmanifest") return new Response(JSON.stringify({ name: "Weight Tracker", short_name: "Weight", start_url: "/m", display: "standalone", background_color: "#16181d", theme_color: "#16181d", icons: [{ src: "/m/icon.svg", sizes: "any", type: "image/svg+xml" }] }), { headers: { "Content-Type": "application/manifest+json" } });
+    if (url.pathname === "/m/icon.svg") return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#3b82f6"/><text x="50" y="68" font-size="56" text-anchor="middle">⚖️</text></svg>`, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "max-age=86400" } });
+    const inb = url.pathname.match(/^\/v1\/in\/([a-f0-9]{32})$/);
+    if (inb) return inbox(req, env, "in:" + inb[1], url);
     const m = url.pathname.match(/^\/v1\/([A-Za-z0-9-]{12,64})(?:\/([a-f0-9]{8,32}))?$/);
     if (!m) return json({ error: "not found" }, 404);
     const [, code, member] = m, key = "g:" + code;
@@ -38,3 +49,27 @@ export default {
     return json({ error: "method not allowed" }, 405);
   },
 };
+
+const IN_MAX = 300, IN_TTL = 60 * 86400;
+async function inbox(req, env, key, url) {
+  const box = (await env.COOP.get(key, "json")) || { next: 1, items: [] };
+  if (req.method === "GET") return json({ items: box.items });
+  if (req.method === "POST") {
+    const text = await req.text();
+    if (text.length > 2000) return json({ error: "too big" }, 413);
+    let it; try { it = JSON.parse(text); } catch { return json({ error: "not JSON" }, 400); }
+    if (!it || !["weight", "steps", "exercise"].includes(it.kind)) return json({ error: "not an item" }, 400);
+    if (box.items.length >= IN_MAX) return json({ error: "inbox full: open the app on your PC" }, 507);
+    const n = box.next++;
+    box.items.push({ ...it, n, at: new Date().toISOString() });
+    await env.COOP.put(key, JSON.stringify(box), { expirationTtl: IN_TTL });
+    return json({ n });
+  }
+  if (req.method === "DELETE") {
+    const upto = Number(url.searchParams.get("upto")) || 0;
+    const left = box.items.filter((x) => x.n > upto);
+    if (left.length !== box.items.length) { box.items = left; await env.COOP.put(key, JSON.stringify(box), { expirationTtl: IN_TTL }); }
+    return json({ items: left });
+  }
+  return json({ error: "method not allowed" }, 405);
+}

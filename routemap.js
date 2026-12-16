@@ -94,9 +94,17 @@
     if (!L_[k]) k = "topo";
     if (!navigator.onLine && !isIgn(k)) k = "mtn";        // no internet: only the IGN maps kept on this PC can show
     L_[k].addTo(map);
-    L.control.layers(names, null, { position: "topright" }).addTo(map);
-    map.on("baselayerchange", ev => { const key = Object.keys(L_).find(x => L_[x] === ev.layer); localStorage.setItem("mapStyle", key); map.fire("stylechange", { key }); });
+    const ctl = L.control.layers(names, null, { position: "topright" }).addTo(map);
+    // remembered only when the person picks one (switching to Topo outside Spain isn't a choice)
+    ctl.getContainer().addEventListener("change", () => setTimeout(() => { const key = map._style(); if (key) localStorage.setItem("mapStyle", key); }));
     map._style = () => Object.keys(L_).find(x => map.hasLayer(L_[x]));
+    // the IGN only has Spain (and the Canaries): elsewhere an IGN style shows as Topo, without changing the choice
+    map._fit = (pts) => {
+      const spain = pts.every(([la, lo]) => (la > 35.8 && la < 43.9 && lo > -9.4 && lo < 4.4) || (la > 27.5 && la < 29.5 && lo > -18.3 && lo < -13.3));
+      const want = localStorage.getItem("mapStyle") || "topo", cur = map._style();
+      const k = isIgn(want) && !spain ? "topo" : (L_[want] ? want : "topo");
+      if (cur !== k && (isIgn(cur) || isIgn(want))) { if (cur) map.removeLayer(L_[cur]); L_[k].addTo(map); }
+    };
     return Object.values(L_);
   }
 
@@ -188,6 +196,7 @@
     m.map.invalidateSize();
     m.layer.clearLayers();
     const S = route.stops, len = S[S.length - 1][1], path = pathOf(route, geo), C = colors();
+    m.map._fit?.(geo.stops);
     km = Math.max(0, Math.min(km, len));
     m.route = route; m.km = km; m.pals = pals; m.icon = icon;
     el.style.setProperty("--rm-walked", C.walked);
