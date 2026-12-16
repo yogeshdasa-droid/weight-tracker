@@ -22,7 +22,7 @@ Pick a topic. Each one is a few short steps.
 2. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
 3. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
 4. The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.
-5. With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise, water and badges. **Open** switches to that person. Only you see it.
+5. With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise and badges. **Open** switches to that person. Only you see it.
 6. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
 
 <a id="weigh-in"></a>
@@ -46,7 +46,7 @@ Pick a topic. Each one is a few short steps.
 
 1. Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.
 2. Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.
-3. **〰 Simple | 🗺️ Map** switches between the drawn road and a real map (the map needs internet). 🎨 on the map changes the trail colours.
+3. **〰 Simple | 🗺️ Map** switches between the drawn road and a real map. 🎨 on the map changes the trail colours. The map styles (top right) include three from Spain's IGN: satellite, map and streets. **⬇️** saves the IGN map around your route on this PC, so it shows with no internet (Spain only); the other styles need internet.
 4. After you log steps, the walker walks slowly to where you are now. Click it and it tells you how far to the next stop, steps left today, your next badge, or a few words of encouragement. With others on your route, hover over their walker to see their km, the height there, between which stops they are and how far ahead or behind you. On the map, **👥** (or **👥 Zoom to us**) brings the map close to where you all are; **🗺️** shows the whole route again.
 5. Missed the walk? **🔁 Watch again** plays it once more.
 6. Each stop you reach, and about every 10 km of road (📮 on the route), sends you a **postcard**: a photo and a few lines from Wikipedia about the place, or about something interesting nearby. **📮 Postcards** shows the ones you have; click a stop you've passed to see its own.

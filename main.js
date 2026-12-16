@@ -315,6 +315,7 @@ async function handle(req) {
     if (m === "GET") {
       if (p === "/") return file(path.join(__dirname, "index.html"));
       if (APP_FILES.has(p.slice(1))) return file(path.join(__dirname, p.slice(1)));
+      if (p.startsWith("/tiles/")) return tile(p);
       if (p.startsWith("/photos/")) return file(path.join(PHOTO_DIR, last));
       if (p.startsWith("/source/")) return file(path.join(load().settings.scaleFolder || "", last));
       if (p === "/api/data") return json(load());
@@ -776,6 +777,89 @@ ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
 ipcMain.handle("read-treadmill", (_e, dataUrl) => scale.readTreadmill(dataUrl));
 ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req, load().settings));
 ipcMain.handle("local-models", (_e, url) => coach.localModels(url));
+/* ---------- IGN maps (Spain's Instituto Geográfico Nacional, CC BY 4.0, free with no key) ----------
+   The page asks app://x/tiles/<layer>/<z>/<x>/<y>; each tile is kept in <userData>/maps once fetched, so a map seen
+   once (or saved with ⬇️ for offline) shows with no internet. Shared by everyone on this PC (no personal data). */
+const IGN = { pnoa: ["pnoa-ma", "OI.OrthoimageCoverage"], mtn: ["mapa-raster", "MTN"], base: ["ign-base", "IGNBaseTodo"] };
+const tilePath = (l, z, x, y) => path.join(DATA_DIR, "maps", l, String(z), String(x), y + ".jpg");
+const isJpeg = (b) => b.length > 4 && b[0] === 0xff && b[1] === 0xd8 && b[b.length - 2] === 0xff && b[b.length - 1] === 0xd9;
+async function fetchTile(l, z, x, y) {
+  const [svc, layer] = IGN[l];
+  const r = await fetch(`https://www.ign.es/wmts/${svc}?layer=${layer}&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix=${z}&TileCol=${x}&TileRow=${y}`,
+    { signal: AbortSignal.timeout(30000) });
+  if (r.status === 403 || r.status === 429) throw Object.assign(new Error("The IGN said no"), { stop: true });
+  if (!r.ok) throw new Error("IGN " + r.status);
+  const b = Buffer.from(await r.arrayBuffer());
+  if (!isJpeg(b)) throw new Error("not a picture");
+  const f = tilePath(l, z, x, y);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, b);
+  return b;
+}
+async function tile(p) {
+  const [, , l, z, x, y] = p.split("/");
+  if (!IGN[l] || ![z, x, y].every((v) => /^\d{1,7}$/.test(v)) || +z > 20) return json({ error: "not found" }, 404);
+  const f = tilePath(l, +z, +x, +y);
+  let b = fs.existsSync(f) ? fs.readFileSync(f) : null;
+  if (!b) try { b = await fetchTile(l, +z, +x, +y); } catch { return json({ error: "no tile" }, 404); }
+  return new Response(b, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "max-age=604800" } });
+}
+// the tiles for a route: the whole box with little detail, and close up only a strip each side of the path
+// (as K-Fitness does: km each side per zoom level; 16 only for short routes)
+function routeTiles(pts) {
+  const xy = (la, lo, z) => [(lo + 180) / 360 * 2 ** z, (1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * 2 ** z];
+  const set = new Set(), add = (z, x, y) => set.add(z + "/" + x + "/" + y);
+  const la = pts.map((p) => p[0]), lo = pts.map((p) => p[1]);
+  const n = Math.max(...la), s = Math.min(...la), w = Math.min(...lo), e = Math.max(...lo);
+  for (let z = 7; z <= 12; z++) {
+    const [x0, y0] = xy(n, w, z), [x1, y1] = xy(s, e, z);
+    for (let x = Math.floor(x0); x <= Math.floor(x1); x++) for (let y = Math.floor(y0); y <= Math.floor(y1); y++) add(z, x, y);
+    if (x1 - x0 > 9) break;
+  }
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * Math.cos(pts[i][0] * Math.PI / 180)) * 111.2;
+  const STRIP = { 11: 20, 12: 10, 13: 6, 14: 4, 15: 2, 16: 1 };
+  for (const [zs, km] of Object.entries(STRIP)) {
+    const z = +zs; if (z === 16 && len > 120) continue;
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = xy(...pts[i - 1], z), [bx, by] = xy(...pts[i], z);
+      const m = km * 1000 / (40075017 * Math.cos(pts[i][0] * Math.PI / 180) / 2 ** z);
+      const steps = Math.floor(Math.max(Math.abs(ax - bx), Math.abs(ay - by)) * 4) + 1;
+      for (let k = 0; k < steps; k++) {
+        const x = ax + (bx - ax) * k / steps, y = ay + (by - ay) * k / steps;
+        for (let i2 = Math.floor(x - m); i2 <= Math.floor(x + m); i2++) for (let j = Math.floor(y - m); j <= Math.floor(y + m); j++) add(z, i2, j);
+      }
+    }
+  }
+  return [...set].map((t) => t.split("/").map(Number));
+}
+let mapsJob = null;
+ipcMain.handle("maps-count", (_e, { layer, pts }) => {
+  if (!IGN[layer] || !Array.isArray(pts) || pts.length < 2) throw new Error("no route");
+  const all = routeTiles(pts.slice(0, 20000).map((p) => [+p[0], +p[1]]));
+  const have = all.filter(([z, x, y]) => fs.existsSync(tilePath(layer, z, x, y))).length;
+  return { total: all.length, have, busy: !!mapsJob };
+});
+ipcMain.handle("maps-save", async (e, { layer, pts }) => {
+  if (!IGN[layer] || !Array.isArray(pts) || pts.length < 2) throw new Error("no route");
+  if (mapsJob) return { busy: true };
+  const todo = routeTiles(pts.slice(0, 20000).map((p) => [+p[0], +p[1]])).filter(([z, x, y]) => !fs.existsSync(tilePath(layer, z, x, y)));
+  mapsJob = { stop: false };
+  let done = 0, bad = 0, i = 0, said = 0;
+  const say = (end) => { if (!e.sender.isDestroyed()) e.sender.send("maps-progress", { layer, done, bad, total: todo.length, end: !!end }); };
+  try {
+    await Promise.all([0, 1, 2].map(async () => {      // 3 at a time, kind to the IGN
+      while (i < todo.length && !mapsJob.stop) {
+        const t = todo[i++];
+        try { await fetchTile(layer, ...t); } catch (err) { bad++; if (err.stop || bad > 300) mapsJob.stop = true; }
+        done++;
+        if (Date.now() - said > 700) { said = Date.now(); say(); }
+      }
+    }));
+  } finally { const stopped = mapsJob.stop; mapsJob = null; say(true); if (stopped && done < todo.length) return { done, bad, total: todo.length, stopped: true }; }
+  return { done, bad, total: todo.length };
+});
+ipcMain.handle("maps-stop", () => { if (mapsJob) mapsJob.stop = true; });
+
 ipcMain.handle("coach-pull", (e, req) => coach.pullModel(e.sender, req.url, String(req.model || "").slice(0, 100)));
 ipcMain.handle("off-search", (_e, q) => off.search(q));
 ipcMain.handle("coach-stop", () => coach.stop());
