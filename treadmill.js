@@ -182,7 +182,7 @@
   let picking = false, replayWalk = false;
   // Simple (the drawn road) or Map (OpenStreetMap); the map box is made once and moved into the card on each draw
   let view = localStorage.getItem("routeView") === "map" ? "map" : "simple", replay = view === "map";
-  const mapEl = document.createElement("div"); mapEl.className = "rm-map";
+  const mapEl = document.createElement("div"); mapEl.className = "rm-map rm-route";
   mapEl.addEventListener("maperror", () => { const n = $t("#tmMapNote"); if (n) n.hidden = false; });
 
   // ---------- the walker talks: a few words of encouragement, and what's still left to do ----------
