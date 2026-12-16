@@ -21,7 +21,8 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 1. Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice "Windows protegió su PC", pulsa **Más información** y luego **Ejecutar de todas formas**.
 2. La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.
 3. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
-4. La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.
+4. ¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.
+5. La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.
 
 <a id="pesarte"></a>
 ## ⚖️ Pesarte

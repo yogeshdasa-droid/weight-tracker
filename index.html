@@ -79,6 +79,13 @@
   .qa-menu[hidden] { display: none; }
   .qa-menu button { border: none; background: none; text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
   .qa-menu button:hover, .qa-menu button:focus-visible { background: var(--bg); }
+  .who .qa-menu { left: 0; right: auto; }
+  .who-row { display: flex; align-items: center; }
+  .who-row > button:first-child { flex: 1; }
+  .who-row .who-del { flex: none; opacity: .6; }
+  .who-row .who-del:hover { opacity: 1; }
+  .who-row [aria-current] { font-weight: 650; }
+  .who-note { font-size: 12px; margin: 6px 10px 4px; max-width: 240px; }
   .subtabs { display: flex; width: max-content; margin: 0 0 14px; }
   .subtabs button { padding: 7px 16px; }
   #tab-activity .sub-off { display: none !important; }
@@ -1869,5 +1876,6 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="help.js" defer></script>
 <script src="setup.js" defer></script>
 <script src="today.js" defer></script>
+<script src="people.js" defer></script>
 </body>
 </html>
