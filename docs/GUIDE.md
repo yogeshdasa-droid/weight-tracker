@@ -22,7 +22,8 @@ Pick a topic. Each one is a few short steps.
 2. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
 3. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
 4. The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.
-5. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
+5. With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise, water and badges. **Open** switches to that person. Only you see it.
+6. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
 
 <a id="weigh-in"></a>
 ## ⚖️ Weigh in

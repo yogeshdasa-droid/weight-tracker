@@ -36,6 +36,17 @@
   .td-row .bar { flex: 1; }
   .td-row .bar > div { background: var(--series-1); }
   .td-ach-ico { font-size: 30px; }
+  .td-us { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .td-us > div { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+  .td-us .who { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 16px; margin-bottom: 6px; }
+  .td-us .who .ic { font-size: 24px; }
+  .td-us .who button { margin-left: auto; padding: 2px 9px; font-size: 12.5px; font-weight: 400; }
+  .td-us .ln { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 5px 0; font-variant-numeric: tabular-nums; }
+  .td-us .ln > span:first-child { width: 20px; text-align: center; flex: none; }
+  .td-us .ln .bar { flex: 1; min-width: 50px; height: 7px; }
+  .td-us .ln .bar > div { background: var(--series-1); }
+  .td-us .ln .bar.ok > div { background: var(--goal); }
+  .td-us .m { color: var(--text-secondary); font-size: 12.5px; }
   `;
   document.head.appendChild(css);
 
@@ -129,13 +140,61 @@
 
     const dateStr = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
     const hello = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (S.name ? ", " + esc(S.name.split(" ")[0]) : "") + "!";
+    loadHome();
     root.innerHTML = `
       <div class="td-hello"><h2>${hello}</h2><span class="muted">${dateStr}</span></div>
       ${todo.length ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
       <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}</div>
+      ${usHtml()}
       ${window.INSIGHTS?.todayHtml() || ""}
       ${window.CHALLENGES?.cardHtml(true) || ""}
       <div class="td-grid"><div>${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
+  }
+
+  /* ---------- 👥 At a glance: everyone on this PC side by side (only shown here, never shared) ---------- */
+  let home = [], homeAt = 0;
+  async function loadHome() {
+    if (!window.desktop?.personData || Date.now() - homeAt < 30e3) return;
+    homeAt = Date.now();
+    const list = [];
+    for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
+      try { const d = await desktop.personData(p.id); if (d?.settings?.setupDone) list.push({ id: p.id, d, card: d.coop?.card || null }); } catch {}
+    }
+    home = list; render();
+  }
+  function person(d, card, id) {
+    const S = d.settings || {}, today = iso(new Date());
+    const DV = dailyValues(d.entries || []), last = DV[DV.length - 1];
+    const start = S.startWeight ?? DV[0]?.weight;
+    const A = WALK.activity(d), steps = A.find(a => a.date === today)?.steps || 0, goal = S.stepGoal || 10000;
+    const now = new Date(), monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
+    const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
+    const water = (d.activity || []).find(a => a.date === today)?.water || 0;
+    const ex = (d.workouts || []).filter(w => w.date === today).length;
+    return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal,
+      steps, stepGoal: goal, week, water, waterGoal: S.waterGoal || 8, ex, route: card?.route, badges: (d.achievements || []).length };
+  }
+  const T = x => window.tr ? window.tr(x) : x;
+  function usHtml() {
+    if ((window.PEOPLE || []).length < 2 || !home.length) return "";
+    const me = person(DATA, window.COOP?.card?.(), null);
+    const P = [me, ...home.map(h => person(h.d, h.card, h.id))], today = iso(new Date());
+    const bar = (p, ok) => `<div class="bar ${ok ? "ok" : ""}"><div style="width:${Math.max(0, Math.min(1, p)) * 100}%"></div></div>`;
+    const col = p => {
+      const w = p.last, lost = w && p.start != null ? p.start - w.weight : null;
+      const wl = w ? `<b>${fmt(w.weight, 1)}</b> kg <span class="m">${w.date === today ? T("today") : short(w.date)}${lost != null && Math.abs(lost) >= 0.05 ? ` · ${lost > 0 ? "−" : "+"}${fmt(Math.abs(lost), 1)} kg ${T("since the start")}` : ""}</span>` : `<span class="m">No weigh-in yet</span>`;
+      const r = p.route;
+      return `<div><div class="who"><span class="ic" aria-hidden="true">${esc(p.icon)}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : ""}</div>
+        <div class="ln"><span>⚖️</span><span>${wl}</span></div>
+        <div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>
+        <div class="ln"><span>📅</span><span><b>${n0(p.week)}</b> <span class="m">steps this week</span></span></div>
+        ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
+        <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>` : `<span class="m">No exercise today</span>`}</span></div>
+        <div class="ln"><span>💧</span><span>${p.water} <span class="m">/ ${p.waterGoal} glasses</span></span></div>
+        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span></span></div></div>`;
+    };
+    return `<section class="card"><h2 style="font-size:16px">👥 At a glance</h2><div class="td-us">${P.map(col).join("")}</div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">On this PC: only you see this.</p></section>`;
   }
 
   async function water(delta) {
@@ -150,6 +209,7 @@
   }
 
   root.addEventListener("click", ev => {
+    const sw = ev.target.closest("[data-switch]"); if (sw) { ev.stopPropagation(); return desktop.profileSwitch(sw.dataset.switch); }
     const add = ev.target.closest("[data-add]"); if (add) { ev.stopPropagation(); return quickAdd(add.dataset.add); }
     const wt = ev.target.closest("[data-water]"); if (wt) { ev.stopPropagation(); return water(+wt.dataset.water); }
     const d = ev.target.closest("[data-do]");
