@@ -74,7 +74,7 @@ Then drive it over the Chrome DevTools Protocol (`http://127.0.0.1:9333/json`). 
 
 ## Release
 
-**For now (2026-12-16, after v1.26.0): no GitHub releases or pushes.** The user wants changes installed only on their own PC (`npm run dist`, then the installer with `/S`), and a release only when the work is finished.
+**For now (2026-12-16, after v1.26.0): no GitHub releases (no `npm version`, no tags); commits and pushes to main are fine.** The user wants changes installed only on their own PC (`npm run dist`, then the installer with `/S`), and a release only when the work is finished.
 
 
 ```
