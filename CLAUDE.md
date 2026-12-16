@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.22.0** (2026-12-16)
+**Current version: 1.23.0** (2026-12-16)
 
 ## Rules
 
@@ -114,7 +114,7 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 
 **2026-12-16, later:** the user skipped v1.21.0 and thought updates were broken: they weren't (the updater always goes to the newest). The full installer is ~138 MB and downloads with nothing on screen, then the app is closed ~30 s while it installs; the user looked in the middle of it. Possible later: make the installer smaller (onnxruntime-node's DirectML.dll etc.).
 
-**2026-12-16, with K-Fitness:** the two apps walk together (same card, same routes). Added in the repo, not released yet: `share` (see the Walk together row), `stepsFrom` (K-Fitness has no step counter: "(walks only)" in the duel), `LICENSE` (MIT, the user agreed; README notes the route shapes are © OpenStreetMap, ODbL), `docs/SHARE-FORMAT.md`. Tested in `C:/temp/wt-share` (made-up "Testy") against K-Fitness's test family on its server.
+**2026-12-16, with K-Fitness:** the two apps walk together (same card, same routes). Released in **v1.23.0**: `share` (see the Walk together row), `stepsFrom` (K-Fitness has no step counter: "(walks only)" in the duel), `LICENSE` (MIT, the user agreed; README notes the route shapes are © OpenStreetMap, ODbL), `docs/SHARE-FORMAT.md`. Tested in `C:/temp/wt-share` (made-up "Testy") against K-Fitness's test family on its server.
 
 **K-Fitness (the brother's own app, for ideas only):** cloned to `O:\Whispers\K-Fitness` (outside this repo; `github.com/Kobayashi82/K-Fitness`, Tauri 2: Rust + React, no licence, so take ideas, never copy its code or art). Built with `npm --prefix ui install` then `npm run tauri build` → `bin/K-Fitness.exe`. It uses our routes, postcards and walking together (the user gave permission, its README credits us); its plan (`Plan ejercicio.md`, section "Ideas de Weight Tracker") lists what it took. Ideas we could bring here, not decided yet: a day schedule with times and reminders (10 min before and on time: Let's go / Later / Not today; offers another time after an hour; moves after a meal); a kind streak (one free pass a week, "I don't feel well" at most 2 days in 14 doesn't break it); a get-up reminder after 50 min at the PC (keyboard/mouse), with quiet hours; treadmill incline from the route's real slopes (we have ⛰️ elevation); a richer routine voice (intro and tip per exercise, "the third set", what's next in the rest, many varied phrases); routine order standing first, then floor, by rounds; an evening protein note. Big ones (camera rep counting, 3D muscles, Bluetooth treadmill, phones as cameras) are its own. The user's earlier screenshot ("Mi plan") was from this app.
 
