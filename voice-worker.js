@@ -1,29 +1,46 @@
-// Natural voice for the coach: Kokoro (an 82M open text-to-speech model, Apache-2.0),
-// run locally with kokoro-js. Lives in its own utility process so the window never
-// stalls while it speaks. The model (~160 MB) downloads once into the data folder.
+// The coach's voice: Paradee 1.3 (an 8M-parameter model distilled from Kokoro-82M, Apache-2.0,
+// github.com/sahilmahendrakar/paradee), run locally with onnxruntime-node. Lives in its own utility
+// process so the window never stalls while it speaks. The model (8.5 MB) downloads once into the
+// data folder, pinned to one commit and checked by its SHA-256.
 const port = process.parentPort;
-const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
+const fs = require("fs"), path = require("path"), crypto = require("crypto");
+const REPO = "https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3/resolve/b569f5efb789af5ba643a44af348427242ceb784/";
+const FILES = [
+  ["onnx/paradee_int8.onnx", "f68ed87562d040693dd0dd34e99c11b35ca24294e2149b840503bd1f25a2199f", 8462503],
+  ["config.json", "021428dbdf35d2cc1d25f66e012ca2fef0439326eb3d60bea79955e223fdd713", 0],
+];
+const VOICES = ["af_heart", "bf_isabella", "am_puck", "bm_fable", "hf_alpha", "hm_omega", "ff_siwis", "em_alex"];
+const RATE = 24000, MAX = 510;
 let ttsP = null, current = 0;
 
+const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
+async function fetchFile(dir, [name, hash], got) {
+  const file = path.join(dir, name);
+  if (fs.existsSync(file) && sha(fs.readFileSync(file)) === hash) return file;
+  const r = await fetch(REPO + name, { headers: { "User-Agent": "WeightTracker" } });
+  if (!r.ok) throw new Error("download failed (" + r.status + ")");
+  const parts = [];
+  for await (const c of r.body) { parts.push(c); got(c.length); }
+  const b = Buffer.concat(parts);
+  if (sha(b) !== hash) throw new Error("the downloaded voice file is damaged");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file + ".part", b); fs.renameSync(file + ".part", file);
+  return file;
+}
 function load(cacheDir) {
   if (ttsP) return ttsP;
   ttsP = (async () => {
-    const { env } = await import("@huggingface/transformers");
-    env.cacheDir = cacheDir;
-    env.allowRemoteModels = true;
-    const { KokoroTTS } = await import("kokoro-js");
-    const files = {};
-    const tts = await KokoroTTS.from_pretrained(MODEL, {
-      dtype: "fp16", device: "cpu",
-      progress_callback: (p) => {
-        if (p.status !== "progress" || !p.total) return;
-        files[p.file] = [p.loaded, p.total];
-        const v = Object.values(files), done = v.reduce((s, x) => s + x[0], 0), all = v.reduce((s, x) => s + x[1], 0);
-        port.postMessage({ type: "status", state: "downloading", percent: Math.round(done / all * 100) });
-      },
-    });
+    const dir = path.join(cacheDir, "paradee-1.3"), total = FILES[0][2];
+    // the old Kokoro voice (about 160 MB) is no longer used
+    fs.rm(path.join(cacheDir, "onnx-community"), { recursive: true, force: true }, () => {});
+    let done = 0, shown = -1;
+    const got = (n) => { done += n; const p = Math.min(100, Math.round(done / total * 100)); if (p !== shown) { shown = p; port.postMessage({ type: "status", state: "downloading", percent: p }); } };
+    const [model, config] = [await fetchFile(dir, FILES[0], got), await fetchFile(dir, FILES[1], () => {})];
+    const ort = require("onnxruntime-node");
+    const session = await ort.InferenceSession.create(model, { intraOpNumThreads: 2, interOpNumThreads: 1 });
+    const vocab = JSON.parse(fs.readFileSync(config, "utf8")).vocab;
     port.postMessage({ type: "status", state: "ready" });
-    return tts;
+    return { ort, session, vocab };
   })();
   ttsP.catch((e) => { ttsP = null; port.postMessage({ type: "status", state: "error", message: String(e.message || e) }); });
   return ttsP;
@@ -92,13 +109,20 @@ function wav(samples, rate) {
 // next sentences while the coach is still writing, and "end" says nothing more is coming.
 // Pieces are spoken in the order they came, one after another.
 let job = null;   // { id, voice, speed, queue: [text], ended, i, wake }
-// kokoro-js only reads English; Kokoro itself also has Spanish voices (ef_dora, em_alex, em_santa).
-// For those: Spanish phonemes from our own rules (es-phonemes.js), then the model as usual.
+// English through eSpeak and misaki's spelling (en-phonemes.js); Spanish from our own rules (es-phonemes.js)
 const { phonemesEs } = require("./es-phonemes.js");
+const { phonemesEn } = require("./en-phonemes.js");
 async function generate(tts, text, voice, speed) {
-  if (voice[0] !== "e") return tts.generate(text, { voice, speed });
-  const { input_ids } = tts.tokenizer(phonemesEs(text), { truncation: true });
-  return tts.generate_from_ids(input_ids, { voice, speed });
+  if (!VOICES.includes(voice)) voice = "af_heart";
+  const ps = voice[0] === "e" ? phonemesEs(text) : await phonemesEn(text, voice[0] === "b");
+  const ids = [0, ...[...ps].filter((c) => c in tts.vocab).map((c) => tts.vocab[c]).slice(0, MAX), 0];
+  const { ort, session } = tts;
+  const out = await session.run({
+    input_ids: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]),
+    speed: new ort.Tensor("float32", Float32Array.of(speed), [1]),
+    voice: new ort.Tensor("int64", BigInt64Array.of(BigInt(VOICES.indexOf(voice))), [1]),
+  });
+  return { audio: out.waveform.data, sampling_rate: RATE };
 }
 function waitMore(j) { return new Promise((res) => { j.wake = res; }); }
 async function run(j, cacheDir) {

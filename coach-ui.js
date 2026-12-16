@@ -148,7 +148,7 @@
       <div class="chart-head">
         <h2 style="margin:0">Ask your coach</h2>
         <div class="row" style="gap:6px;align-items:center">
-          <label class="check" title="Read the answers out loud with a Windows voice"><input type="checkbox" id="coachSpeak"> 🔊 Speak</label>
+          <label class="check" title="Read the answers out loud"><input type="checkbox" id="coachSpeak"> 🔊 Speak</label>
           <button class="link" id="coachClear">New conversation</button>
         </div>
       </div>
@@ -174,7 +174,7 @@
   let busy = false, reqId = 0;
   const speak = $c("#coachSpeak");
   speak.checked = localStorage.getItem("coachSpeak") === "1";
-  const warmVoice = () => { if (speak.checked && DATA.settings.voiceEngine !== "windows") window.desktop?.voiceLoad?.(); };
+  const warmVoice = () => { if (speak.checked) window.desktop?.voiceLoad?.(); };
   speak.onchange = () => { localStorage.setItem("coachSpeak", speak.checked ? "1" : "0"); if (!speak.checked) VOICE.stop(); else warmVoice(); };
 
   function face(state, label = "") {

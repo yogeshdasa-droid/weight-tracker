@@ -190,7 +190,12 @@ async function forms(lang) {
       for (const ch of text) { await page.send("Input.insertText", { text: ch }); await wait(60); }
     };
     const click = async sel => { if (!(await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`))) fails.push(`can't click ${sel}`); await wait(400); };
-    const expect = async (what, expr, want) => { const got = await ev(expr).catch(e => "error: " + e.message); if (String(got) !== String(want)) fails.push(`${what}: typed ${want}, got ${got}`); };
+    // a save can take a moment (a question to answer, a pop-up): look again for up to 5 s before calling it wrong
+    const expect = async (what, expr, want) => {
+      let got;
+      for (let i = 0; i < 10; i++) { got = await ev(expr).catch(e => "error: " + e.message); if (String(got) === String(want)) return; await wait(500); }
+      fails.push(`${what}: typed ${want}, got ${got}`);
+    };
     const today = new Date().toLocaleDateString("en-CA");
 
     // the first-time setup

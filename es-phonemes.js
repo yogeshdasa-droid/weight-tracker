@@ -1,5 +1,5 @@
-// Spanish text -> IPA phonemes for Kokoro's Spanish voices (ef_dora, em_alex, em_santa).
-// The phonemizer that comes with kokoro-js only has English, and Spanish spelling is regular
+// Spanish text -> IPA phonemes in eSpeak's style for Paradee's Spanish voice (em_alex; Kokoro's too).
+// eSpeak's Spanish isn't used, and Spanish spelling is regular
 // enough to follow rules: letters to sounds, written accents and the usual stress rule,
 // numbers read out as words. Castilian sounds (θ for z/ce/ci), yeísmo (ll = y).
 

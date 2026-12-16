@@ -758,13 +758,12 @@
       </section>
       <section class="card">
         <h2>Coach voice (🔊 Speak)</h2>
-        <label class="check"><input type="radio" name="voiceEngine" value="kokoro"> Natural voice (Kokoro): free and private, runs on this PC</label>
-        <label class="check" style="margin-top:6px"><input type="radio" name="voiceEngine" value="windows"> Windows voice: basic, nothing to download</label>
+        <p class="hint">A natural voice (Paradee) that runs on this PC: free and private.</p>
         <div class="row" style="margin-top:12px">
           <label>Voice <select name="voiceName" id="voiceName"></select></label>
           <button type="button" id="voiceTry">▶ Try it</button>
         </div>
-        <p class="hint" id="voiceStatus">The natural voice downloads once (about 160 MB) the first time it speaks, then works offline.</p>
+        <p class="hint" id="voiceStatus">The voice downloads once (8.5 MB) the first time it speaks, then works offline.</p>
       </section>
     </div>
     <div style="margin:-6px 0 18px"><button class="primary" type="submit">Save settings</button> <span class="muted" id="setSaved"></span></div>
@@ -1630,16 +1629,14 @@ if (window.desktop) {
   $("#updBtn").disabled = true; $("#updBtn").textContent = "Browser preview";
 }
 
-/* ---------- voice: Kokoro (natural, local) or the Windows voice ---------- */
-const VOICES = [["af_heart", "Heart · US woman (best)"], ["af_bella", "Bella · US woman"], ["af_nicole", "Nicole · US woman, soft"], ["af_sarah", "Sarah · US woman"],
-  ["am_michael", "Michael · US man"], ["am_fenrir", "Fenrir · US man"], ["am_puck", "Puck · US man"],
-  ["bf_emma", "Emma · UK woman"], ["bf_isabella", "Isabella · UK woman"], ["bm_george", "George · UK man"], ["bm_fable", "Fable · UK man"],
-  ["ef_dora", "Dora · mujer, España"], ["em_alex", "Álex · hombre, España"], ["em_santa", "Santa · hombre, España"]];
+/* ---------- voice: Paradee (natural, local, in voice-worker.js) ---------- */
+const VOICES = [["af_heart", "Heart · US woman (best)"], ["am_puck", "Puck · US man"], ["bf_isabella", "Isabella · UK woman"], ["bm_fable", "Fable · UK man"],
+  ["em_alex", "Álex · hombre, España"]];
 // a voice that speaks the app's language: the chosen one if it does, else the first of that language
-const voiceFor = () => { const v = DATA.settings.voiceName || "af_heart", es = window.LANG === "es"; return (v[0] === "e") === es ? v : es ? "ef_dora" : "af_heart"; };
+const voiceFor = () => { const v = DATA.settings.voiceName, es = window.LANG === "es"; return VOICES.some(([x]) => x === v) && (v[0] === "e") === es ? v : es ? "em_alex" : "af_heart"; };
 $("#voiceName").innerHTML = VOICES.filter(([v]) => (v[0] === "e") === (window.LANG === "es")).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
 const VOICE = (() => {
-  let id = 0, queue = [], audio = null, cb = {}, done = false, got = 0;
+  let id = 0, queue = [], audio = null, cb = {}, done = false;
   const finish = () => { const f = cb.onEnd; cb = {}; f?.(); };
   function next() {
     if (audio) return;
@@ -1650,82 +1647,67 @@ const VOICE = (() => {
     audio.onended = audio.onerror = () => { URL.revokeObjectURL(u); audio = null; next(); };
     audio.play().catch(() => { audio = null; next(); });
   }
-  // the Windows voice: one utterance per piece, queued by the browser; done after the last one ends
-  let winLeft = 0, winId = 0;
-  function windows(text, streaming) {
-    if (!window.speechSynthesis) { if (!streaming) finish(); return; }
-    if (!/\w/.test(text)) { if (!streaming && !winLeft) finish(); return; }
-    const my = winId, u = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
-    const v = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(window.LANG));
-    if (v) u.voice = v; u.lang = v?.lang || (window.LANG === "es" ? "es-ES" : "en-US");
-    u.onstart = () => cb.onStart?.();
-    u.onend = u.onerror = () => { if (my !== winId) return; winLeft--; if (done && !winLeft) finish(); };
-    winLeft++; if (!streaming) done = true;
-    speechSynthesis.speak(u);
-  }
   window.desktop?.onVoice?.(ev => {
     if (ev.type === "status") { cb.onStatus?.(ev); voiceStatusText(ev); return; }
     if (ev.id !== id) return;
     if (ev.type === "audio") {
-      got++;
       if (ev.wav) queue.push(URL.createObjectURL(new Blob([ev.wav], { type: "audio/wav" })));
       if (ev.last) done = true;
       next();
     } else if (ev.type === "error") {
-      toast("The natural voice didn't work, so the Windows voice is speaking. " + ev.message, 6000);
-      if (!got) windows(cb.text || ""); else { done = true; next(); }
+      toast("The voice didn't work. " + ev.message, 6000);
+      done = true; next();
     }
   });
-  const useWindows = () => DATA.settings.voiceEngine === "windows" || !window.desktop?.voiceSay;
+  const can = () => !!window.desktop?.voiceSay;
   return {
     say(text, callbacks = {}) {
-      this.stop(); cb = { ...callbacks, text }; queue = []; done = false; got = 0;
-      if (useWindows()) return windows(text);
+      this.stop(); cb = { ...callbacks, text }; queue = []; done = false;
+      if (!can()) return finish();
       id = Date.now();
       window.desktop.voiceSay({ id, text, voice: voiceFor() });
     },
     // speak an answer while it's still being written: add() each new piece in order, then end()
     stream(callbacks = {}) {
-      this.stop(); cb = { ...callbacks, text: "" }; queue = []; done = false; got = 0;
-      const win = useWindows(), my = id = Date.now();
-      if (!win) window.desktop.voiceSay({ id, text: "", more: true, voice: voiceFor() });
+      this.stop(); cb = { ...callbacks, text: "" }; queue = []; done = false;
+      const my = id = Date.now();
+      if (can()) window.desktop.voiceSay({ id, text: "", more: true, voice: voiceFor() });
       return {
         add(text) {
           if (id !== my || !/\w/.test(text)) return;
           cb.text += " " + text;
-          if (win) windows(text, true); else window.desktop.voiceAdd({ id, text });
+          if (can()) window.desktop.voiceAdd({ id, text });
         },
         end() {
           if (id !== my) return;
-          if (win) { done = true; if (!winLeft) finish(); } else window.desktop.voiceEnd({ id });
+          if (can()) window.desktop.voiceEnd({ id }); else finish();
         },
       };
     },
     stop() {
-      id = 0; winId++; winLeft = 0; for (const u of queue) URL.revokeObjectURL(u); queue = [];
+      id = 0; for (const u of queue) URL.revokeObjectURL(u); queue = [];
       if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; }
-      window.speechSynthesis?.cancel(); window.desktop?.voiceStop?.();
+      window.desktop?.voiceStop?.();
       const f = cb.onEnd; cb = {}; f?.();
     },
   };
 })();
 function voiceStatusText(s) {
   const el = $("#voiceStatus");
-  if (s.state === "downloading") el.textContent = `Downloading the natural voice… ${s.percent ?? 0}% (once only, about 160 MB)`;
-  else if (s.state === "ready") el.textContent = "Natural voice ready ✓ It works offline.";
-  else if (s.state === "error") el.textContent = "The natural voice couldn't start: " + s.message + ". Check your internet for the first download, then try again.";
+  if (s.state === "downloading") el.textContent = `Downloading the voice… ${s.percent ?? 0}% (once only, 8.5 MB)`;
+  else if (s.state === "ready") el.textContent = "Voice ready ✓ It works offline.";
+  else if (s.state === "error") el.textContent = "The voice couldn't start: " + s.message + ". Check your internet for the first download, then try again.";
 }
-window.desktop?.voiceStatus?.().then(s => { if (s.state !== "idle") voiceStatusText(s); else if (s.downloaded) $("#voiceStatus").textContent = "Natural voice downloaded ✓ It works offline."; });
+window.desktop?.voiceStatus?.().then(s => { if (s.state !== "idle") voiceStatusText(s); else if (s.downloaded) $("#voiceStatus").textContent = "Voice downloaded ✓ It works offline."; });
 $("#voiceTry").onclick = () => {
-  const f = $("#setForm"), eng = f.querySelector("[name=voiceEngine]:checked")?.value || "kokoro";
-  const old = { ...DATA.settings };
-  DATA.settings.voiceEngine = eng; DATA.settings.voiceName = f.voiceName.value;
-  const b = $("#voiceTry"); b.disabled = true; b.textContent = eng === "kokoro" ? "Getting ready…" : "▶ Try it";
+  const f = $("#setForm"), old = DATA.settings.voiceName;
+  DATA.settings.voiceName = f.voiceName.value;
+  const b = $("#voiceTry"); b.disabled = true; b.textContent = "Getting ready…";
   VOICE.say(window.LANG === "es" ? "¡Hola! Soy tu coach. Tu media de siete días ha bajado 0.3 kg esta semana. ¡Buen trabajo, sigue así!" : "Hi! I'm your coach. Your seven-day average is down 0.3 kg this week. Nice work, keep it going!", {
     onStart: () => { b.textContent = "Speaking…"; },
     onEnd: () => { b.disabled = false; b.textContent = "▶ Try it"; },
   });
-  DATA.settings.voiceEngine = old.voiceEngine; DATA.settings.voiceName = old.voiceName;
+  DATA.settings.voiceName = old;
 };
 
 /* ---------- coach report ---------- */
