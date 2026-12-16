@@ -905,9 +905,11 @@ function phoneApply(d, it) {
     return `⚖️ ${e.weight} kg`;
   }
   if (it.kind === "steps") {
-    const had = d.activity.find((x) => x.date === it.date) || {};
-    putActivity(d, it.date, { steps: it.steps, walkMin: had.walkMin, water: had.water, note: had.note });
-    return `👟 ${Math.round(it.steps).toLocaleString()}`;
+    // added to the day unless the phone says it's the day's total ("set")
+    const had = d.activity.find((x) => x.date === it.date) || {}, add = it.mode !== "set";
+    const steps = add ? (had.steps || 0) + Number(it.steps) : it.steps;
+    putActivity(d, it.date, { steps, walkMin: had.walkMin, water: had.water, note: had.note });
+    return add ? `👟 +${Math.round(it.steps).toLocaleString()} (${Math.round(steps).toLocaleString()})` : `👟 ${Math.round(it.steps).toLocaleString()}`;
   }
   if (it.kind === "exercise") {
     const w = cleanWorkout(it);

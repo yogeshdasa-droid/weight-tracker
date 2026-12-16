@@ -99,8 +99,11 @@
     ctl.getContainer().addEventListener("change", () => setTimeout(() => { const key = map._style(); if (key) localStorage.setItem("mapStyle", key); }));
     map._style = () => Object.keys(L_).find(x => map.hasLayer(L_[x]));
     // the IGN only has Spain (and the Canaries): elsewhere an IGN style shows as Topo, without changing the choice
+    // (decided by the route's stops when drawn, then by where the map looks: the route maker moves around the world)
+    const inSpain = ([la, lo]) => (la > 35.8 && la < 43.9 && lo > -9.4 && lo < 4.4) || (la > 27.5 && la < 29.5 && lo > -18.3 && lo < -13.3);
+    map.on("moveend", () => { const c = map.getCenter(); map._fit([[c.lat, c.lng]]); });
     map._fit = (pts) => {
-      const spain = pts.every(([la, lo]) => (la > 35.8 && la < 43.9 && lo > -9.4 && lo < 4.4) || (la > 27.5 && la < 29.5 && lo > -18.3 && lo < -13.3));
+      const spain = pts.every(inSpain);
       const want = localStorage.getItem("mapStyle") || "topo", cur = map._style();
       const k = isIgn(want) && !spain ? "topo" : (L_[want] ? want : "topo");
       if (cur !== k && (isIgn(cur) || isIgn(want))) { if (cur) map.removeLayer(L_[cur]); L_[k].addTo(map); }
