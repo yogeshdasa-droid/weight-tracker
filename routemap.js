@@ -81,7 +81,24 @@
   // IGN (CC BY 4.0): satellite, its topographic map and its streets. IGN tiles come through the app (main.js keeps each
   // one), so what was seen or saved with ⬇️ shows with no internet. The choice is remembered.
   const IGN_ATTR = '© <a href="https://www.ign.es">IGN</a> / <a href="https://www.scne.es">SCNE</a> (CC BY 4.0)';
+  const EOX_ATTR = 'Sentinel-2 cloudless 2025 by <a href="https://s2maps.eu">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2025), CC BY-NC-SA 4.0';
+  const OFM_ATTR = '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const isIgn = k => k === "pnoa" || k === "mtn" || k === "base";
+  const kept = k => isIgn(k) || k === "eox" || k === "ofm";      // styles this PC keeps, so they show with no internet
+  const inSpain = ([la, lo]) => (la > 35.8 && la < 43.9 && lo > -9.4 && lo < 4.4) || (la > 27.5 && la < 29.5 && lo > -18.3 && lo < -13.3);
+  // MapLibre GL draws the world map (OpenFreeMap's vector data): loaded only the first time it's needed
+  let gl = null;
+  const loadGL = () => gl ||= new Promise((res, rej) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "node_modules/maplibre-gl/dist/maplibre-gl.css"; document.head.append(css);
+    const a = document.createElement("script"); a.src = "node_modules/maplibre-gl/dist/maplibre-gl.js";
+    a.onload = () => { const b = document.createElement("script"); b.src = "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"; b.onload = res; b.onerror = rej; document.head.append(b); };
+    a.onerror = rej; document.head.append(a);
+  }).catch(e => { gl = null; throw e; });
+  const WorldMap = () => L.Layer.extend({
+    options: { attribution: OFM_ATTR },
+    onAdd(map) { this._on = map; loadGL().then(() => { if (this._on !== map || this._gl) return; this._gl = L.maplibreGL({ style: "app://local/ofm/styles/liberty", attributionControl: false }).addTo(map); this._gl.getContainer?.().classList.add("rm-gl"); }).catch(() => {}); },
+    onRemove(map) { this._on = null; if (this._gl) { map.removeLayer(this._gl); this._gl = null; } },
+  });
   function baseLayers(map) {
     const L_ = {
       topo: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc",
@@ -90,24 +107,30 @@
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
     };
     for (const k of ["pnoa", "mtn", "base"]) L_[k] = L.tileLayer(`/tiles/${k}/{z}/{x}/{y}`, { maxZoom: 19, maxNativeZoom: 18, attribution: IGN_ATTR });
-    const names = { [tr("⛰ Topo")]: L_.topo, [tr("🛣 Streets")]: L_.streets, [tr("🛰 Satellite (IGN)")]: L_.pnoa, [tr("🗾 Map (IGN)")]: L_.mtn, [tr("🏘 Streets (IGN)")]: L_.base };
+    L_.eox = L.tileLayer("/tiles/eox/{z}/{x}/{y}", { maxZoom: 18, maxNativeZoom: 14, attribution: EOX_ATTR });
+    L_.ofm = new (WorldMap())();
+    const names = { [tr("⛰ Topo")]: L_.topo, [tr("🛣 Streets")]: L_.streets, [tr("🛰 Satellite (IGN)")]: L_.pnoa, [tr("🗾 Map (IGN)")]: L_.mtn, [tr("🏘 Streets (IGN)")]: L_.base,
+      [tr("🌍 World map")]: L_.ofm, [tr("🛰 World satellite")]: L_.eox };
     let k = localStorage.getItem("mapStyle") || "topo";
     if (!L_[k]) k = "topo";
-    if (!navigator.onLine && !isIgn(k)) k = "mtn";        // no internet: only the IGN maps kept on this PC can show
+    if (!navigator.onLine && !kept(k)) k = "mtn";        // no internet: only the maps kept on this PC can show (fixed by _fit below)
     L_[k].addTo(map);
     const ctl = L.control.layers(names, null, { position: "topright" }).addTo(map);
-    // remembered only when the person picks one (switching to Topo outside Spain isn't a choice)
+    // remembered only when the person picks one (the automatic switches below aren't a choice)
     ctl.getContainer().addEventListener("change", () => setTimeout(() => { const key = map._style(); if (key) localStorage.setItem("mapStyle", key); }));
     map._style = () => Object.keys(L_).find(x => map.hasLayer(L_[x]));
-    // the IGN only has Spain (and the Canaries): elsewhere an IGN style shows as Topo, without changing the choice
-    // (decided by the route's stops when drawn, then by where the map looks: the route maker moves around the world)
-    const inSpain = ([la, lo]) => (la > 35.8 && la < 43.9 && lo > -9.4 && lo < 4.4) || (la > 27.5 && la < 29.5 && lo > -18.3 && lo < -13.3);
+    // The IGN only has Spain (and the Canaries): elsewhere its satellite shows as the world satellite, its maps as the
+    // world map. With no internet, Topo and Streets (never kept) do the same. Decided by the route's stops when it's
+    // drawn, then by where the map looks (the route maker moves around the world).
     map.on("moveend", () => { const c = map.getCenter(); map._fit([[c.lat, c.lng]]); });
     map._fit = (pts) => {
-      const spain = pts.every(inSpain);
-      const want = localStorage.getItem("mapStyle") || "topo", cur = map._style();
-      const k = isIgn(want) && !spain ? "topo" : (L_[want] ? want : "topo");
-      if (cur !== k && (isIgn(cur) || isIgn(want))) { if (cur) map.removeLayer(L_[cur]); L_[k].addTo(map); }
+      const spain = pts.every(inSpain), off = !navigator.onLine;
+      const want = L_[localStorage.getItem("mapStyle")] ? localStorage.getItem("mapStyle") : "topo", cur = map._style();
+      let k = want;
+      if (spain) { if (off && !kept(want)) k = "mtn"; }
+      else if (isIgn(want)) k = want === "pnoa" ? "eox" : "ofm";
+      else if (off && !kept(want)) k = "ofm";
+      if (cur !== k) { if (cur) map.removeLayer(L_[cur]); L_[k].addTo(map); }
     };
     return Object.values(L_);
   }
@@ -133,16 +156,16 @@
     const route = m.route, geo = route && (route.geo || GEO[route.id]);
     if (!geo) return;
     let layer = map._style();
-    if (!isIgn(layer)) layer = "mtn";
-    const LN = { pnoa: tr("🛰 Satellite (IGN)"), mtn: tr("🗾 Map (IGN)"), base: tr("🏘 Streets (IGN)") };
+    if (!kept(layer)) layer = (geo.stops || []).every(inSpain) ? "mtn" : "ofm";
+    const LN = { pnoa: tr("🛰 Satellite (IGN)"), mtn: tr("🗾 Map (IGN)"), base: tr("🏘 Streets (IGN)"), ofm: tr("🌍 World map"), eox: tr("🛰 World satellite") };
     const pts = pathOf(route, geo).P.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
     let c; try { c = await D.mapsCount({ layer, pts }); } catch (e) { return toast_(e.message); }
     const left = c.total - c.have;
     if (!left) return toast_(tr("This map is already saved: it shows with no internet.").replace("{}", LN[layer]));
-    const mb = Math.max(1, Math.round(left * (layer === "pnoa" ? 28 : layer === "mtn" ? 22 : 14) / 1000));
+    const mb = Math.max(1, Math.round(left * ({ pnoa: 28, mtn: 22, base: 14, eox: 20, ofm: 32 }[layer] || 20) / 1000));
     if (!confirm(tr("Save the map {} of this route on this PC?").replace("{}", LN[layer]) + "\n\n" +
       tr("{} pictures, about {} MB. It can take a few minutes; you can keep using the app.").replace("{}", left.toLocaleString()).replace("{}", mb) + "\n" +
-      tr("Only Spain: the IGN has no maps of other countries."))) return;
+      (isIgn(layer) ? tr("Only Spain: the IGN has no maps of other countries.") : layer === "ofm" ? tr("Up to 3,000 pictures a time: on a long route the closest zooms are left out.") : tr("The world satellite is less sharp up close than the IGN's.")))) return;
     saving = { btn };
     btn.textContent = "0%";
     D.onMapsProgress?.(saving.on || (saving.on = ev => { if (saving && !ev.end) saving.btn.textContent = Math.floor(ev.done / ev.total * 100) + "%"; }));
@@ -151,7 +174,7 @@
       if (r.busy) toast_(tr("A map is already being saved."));
       else if (r.stopped) toast_(tr("Stopped. {} of {} pictures saved; ⬇️ again carries on.").replace("{}", (r.done - r.bad).toLocaleString()).replace("{}", r.total.toLocaleString()));
       else toast_(tr("✓ Map saved: {} shows with no internet.").replace("{}", LN[layer]) + (r.bad ? " " + tr("({} pictures failed; ⬇️ again tries them.)").replace("{}", r.bad) : ""));
-      if (!isIgn(map._style())) localStorage.setItem("mapStyle", layer);
+      if (!kept(map._style())) localStorage.setItem("mapStyle", layer);
     } catch (e) { toast_(e.message); }
     finally { btn.textContent = "⬇️"; saving = null; }
   }
