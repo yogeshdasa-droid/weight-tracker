@@ -25,6 +25,8 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 5. La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.
 6. **📱 Desde el móvil** (Ajustes → 📱 Tu móvil → Preparar mi móvil): escanea el código QR con la cámara del móvil y añade la página a la pantalla de inicio. Desde ahí puedes apuntar un peso, los pasos del día o un ejercicio desde cualquier sitio; llegan a la app la próxima vez que el PC esté encendido. Cada persona de este PC tiene su propio enlace.
 7. Si hay más de una persona en este PC, **👥 De un vistazo** en **Hoy** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros. **Abrir** cambia a esa persona. Solo lo ves tú.
+8. **🔥 Racha activa** en **Hoy** cuenta los días seguidos que haces ejercicio, caminas en la cinta o llegas a la mitad de tu meta de pasos. Es amable: un día sin nada a la semana no la rompe, y si un día estás malo, **🤒 No me encuentro bien** también la guarda (2 días de cada 14 como mucho).
+9. **📅 Tu día** en **Hoy**: **＋ Organizar mi día** pone horas para un paseo, tu tabla, la cinta o la báscula, y los días de la semana. 10 minutos antes y a la hora te pregunta: **💪 Vamos** (lo abre), **⏰ Luego** (otra vez en 30 minutos) u **Hoy no**. Si apuntas una pesada, una tabla o una caminata en la cinta, se marca sola. Para recibir avisos con la ventana cerrada, deja la app en la bandeja (Ajustes).
 
 <a id="pesarte"></a>
 ## ⚖️ Pesarte
@@ -70,9 +72,9 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 
 1. **Actividad → 💪 Ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).
 2. **Tabla** (la tarjeta grande de arriba): tus ejercicios, uno detrás de otro. Pulsa **▶ Empezar la tabla** y la app te guía: un dibujo enseña el movimiento y su ritmo, cuenta las repeticiones (o los segundos de la plancha), descansa 30 segundos entre series y lo guarda todo al final. **✓ Hecho** termina una serie antes, **✕** para y guarda lo que hayas hecho. Pulsa un ejercicio para hacer solo ese.
-3. **✏️ Cambiarla** elige los ejercicios de tu tabla, las series y las repeticiones. 🔊 en la tabla dice cada paso en voz alta. La pestaña **Hoy** también tiene un botón **▶ Tabla**.
+3. **✏️ Cambiarla** elige los ejercicios de tu tabla, las series y las repeticiones. 🔊 en la tabla te acompaña en voz alta: lo que viene, un consejo para cada ejercicio, en qué serie vas, la mitad y los últimos segundos. La pestaña **Hoy** también tiene un botón **▶ Tabla**.
 4. Para apuntar algo a mano, pulsa su tarjeta en **Apuntar otra cosa** y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.
-5. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
+5. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días (perdona un día sin nada a la semana) y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
 6. Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…
 
 <a id="caminar-juntos"></a>

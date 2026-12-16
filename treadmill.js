@@ -160,7 +160,7 @@
     const days = new Set(sessions().map(s => s.date));
     const d = new Date(); if (!days.has(iso(d))) d.setDate(d.getDate() - 1);   // today may still come
     let n = 0; while (days.has(iso(d))) { n++; d.setDate(d.getDate() - 1); }
-    return n;
+    return window.STREAK ? STREAK.kind(days).cur : n;   // kind: a free day a week and 🤒 days don't break it
   }
   function renderTiles() {
     const T = sessions(), s = S();
@@ -281,7 +281,7 @@
         <div class="muted">${banked() >= 0.05 ? `🎒 ${n1(banked())} km extra saved: they go to the next route you choose.` : "Choose your next route: every route keeps its own progress."}</div></div>
         <span style="display:flex;gap:6px;flex-wrap:wrap">${picking ? "" : `<button type="button" class="primary" data-open-pick>Choose the next route</button>`}<button type="button" data-reset-route="${id}">↺ Walk it again</button></span></div>` : ""}
       <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
-      ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet, so the map itself can't load. The Simple view works offline.</div>`
+      ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet: the map shows only what's saved on this PC. ⬇️ on the map saves the whole route; the Simple view always works.</div>`
         : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div><div class="pal-tip" hidden></div></div>`}
       <div class="el-box" id="tmElev"></div>
       ${window.COOP?.stripHtml(w) || ""}

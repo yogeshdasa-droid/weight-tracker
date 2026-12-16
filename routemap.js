@@ -96,8 +96,8 @@
   }).catch(e => { gl = null; throw e; });
   const WorldMap = () => L.Layer.extend({
     options: { attribution: OFM_ATTR },
-    onAdd(map) { this._on = map; loadGL().then(() => { if (this._on !== map || this._gl) return; this._gl = L.maplibreGL({ style: "app://local/ofm/styles/liberty", attributionControl: false }).addTo(map); this._gl.getContainer?.().classList.add("rm-gl"); }).catch(() => {}); },
-    onRemove(map) { this._on = null; if (this._gl) { map.removeLayer(this._gl); this._gl = null; } },
+    onAdd(map) { this._wmap = map; loadGL().then(() => { if (this._wmap !== map || this._gl) return; this._gl = L.maplibreGL({ style: "app://local/ofm/styles/liberty", attributionControl: false }).addTo(map); this._gl.getContainer?.().classList.add("rm-gl"); }).catch(() => {}); },
+    onRemove(map) { this._wmap = null; if (this._gl) { map.removeLayer(this._gl); this._gl = null; } },
   });
   function baseLayers(map) {
     const L_ = {

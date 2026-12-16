@@ -1776,6 +1776,7 @@ const VOICE = (() => {
     },
   };
 })();
+window.VOICE = VOICE;   // the guided routine (exercise.js) speaks with it too
 function voiceStatusText(s) {
   const el = $("#voiceStatus");
   if (s.state === "downloading") el.textContent = `Downloading the voice… ${s.percent ?? 0}% (once only, 8.5 MB)`;
@@ -1928,6 +1929,8 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 </script>
 <script src="nutrition.js"></script>
 <script src="walk.js"></script>
+<script src="streak.js"></script>
+<script src="schedule.js"></script>
 <script src="activity.js" defer></script>
 <script src="route-extras.js" defer></script>
 <script src="treadmill.js" defer></script>

@@ -13,6 +13,8 @@ const scale = require("./scale-reader");
 const coach = require("./coach");
 const off = require("./off");
 const coop = require("./coop");
+// testing with no internet: WT_OFFLINE=1 makes every fetch of the main process fail (the page is cut off over the debugger)
+if (process.env.WT_OFFLINE) globalThis.fetch = () => Promise.reject(new Error("no internet (WT_OFFLINE)"));
 
 const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp"];
 let DATA_DIR, PHOTO_DIR, DATA_FILE, win, tray, quitting = false;
@@ -73,6 +75,9 @@ const DEFAULT = {
   achievements: [], // unlocked achievements: { id, date }
   challenges: [], // weekly challenges (challenges.js): { week (Monday), list: [{ id, t, g }], done: [id], duel: { won, me, best, n } }
   customRoutes: [], // routes made in the app: { id: "c-…", name, end (emoji), stops: [[name, km]], geo: { stops: [[lat, lon]], legs: [[[lat, lon]…]] } }
+  schedule: [], // 📅 the day's plan (schedule.js): { id, time "HH:MM", kind: walk|routine|treadmill|weigh|other, name, days "1234567" (Monday = 1) }
+  scheduleLog: [], // answers to the reminders: { date, id, answer: go|later|no, until "HH:MM" (later) }
+  sickDays: [], // "I don't feel well" days (streak.js): "YYYY-MM-DD", at most 2 in any 14 days; they don't break a streak
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
@@ -80,7 +85,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareWeight"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", "schedule.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -386,6 +391,31 @@ async function handle(req) {
     // activity: one record per day
     } else if (m === "PUT" && p.startsWith("/api/activity/")) {
       putActivity(d, last, b);
+
+    // 📅 the day's plan: the whole list at once, and the answers to its reminders
+    } else if (m === "PUT" && p === "/api/schedule") {
+      if (!Array.isArray(b.items) || b.items.length > 20) throw new Error("At most 20 times a day");
+      d.schedule = b.items.map(cleanPlan);
+    } else if (m === "POST" && p === "/api/schedule/answer") {
+      if (!isDate(b.date) || !d.schedule.some((x) => x.id === b.id) || !["go", "later", "no", "undo"].includes(b.answer)) throw new Error("bad answer");
+      d.scheduleLog = d.scheduleLog.filter((x) => !(x.date === b.date && x.id === b.id));
+      if (b.answer !== "undo") d.scheduleLog.push({ date: b.date, id: b.id, answer: b.answer, ...(b.answer === "later" && /^\d\d:\d\d$/.test(b.until) ? { until: b.until } : {}) });
+      const cut = new Date(Date.now() - 60 * 864e5).toLocaleDateString("en-CA");
+      d.scheduleLog = d.scheduleLog.filter((x) => x.date >= cut);
+
+    // 🤒 "I don't feel well": a day that doesn't break a streak; today or the 6 days before, at most 2 in any 14 days
+    } else if (m === "PUT" && p.startsWith("/api/sickday/")) {
+      if (!isDate(last)) throw new Error("bad date");
+      const day = (s) => new Date(s + "T12:00").getTime(), t = day(last), now = new Date();
+      const today = day(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`);
+      if (t > today || t < today - 6 * 864e5) throw new Error("Only today or the last few days");
+      const rest = d.sickDays.filter((s) => isDate(s) && s !== last);
+      if (b.on) {
+        for (let start = t - 13 * 864e5; start <= t; start += 864e5)
+          if (rest.filter((s) => day(s) >= start && day(s) < start + 14 * 864e5).length >= 2) throw new Error("At most 2 days in 14: rest well, and see a doctor if it goes on");
+        rest.push(last);
+      }
+      d.sickDays = rest.sort().slice(-60);
     } else if (m === "POST" && p === "/api/activity/import") {
       // days from a phone app (Samsung Health): steps and active minutes; water and notes already here stay
       if (!Array.isArray(b.days) || b.days.length > 20000) throw new Error("no days to import");
@@ -1190,6 +1220,52 @@ function applyDesktopSettings(s) {
     ]));
   }
 }
+// ---------- 📅 the day's plan: a reminder 10 minutes before and on time (schedule.js answers: Let's go / Later / Not today) ----------
+const PLAN_KINDS = ["walk", "routine", "treadmill", "weigh", "other"];
+function cleanPlan(x) {
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(x?.time) ? x.time : null;
+  if (!time) throw new Error("Each one needs a time");
+  const days = [...new Set(String(x.days || "").replace(/[^1-7]/g, ""))].sort().join("");
+  return { id: typeof x.id === "string" && /^[a-z0-9]{4,12}$/.test(x.id) ? x.id : id(), time, kind: PLAN_KINDS.includes(x.kind) ? x.kind : "other", name: String(x.name || "").slice(0, 40), days: days || "1234567" };
+}
+const hmMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+// already done today? (a weigh-in, a workout or a treadmill walk logged from 2 hours before its time on)
+function planDone(d, x, today) {
+  const after = (r) => r.date === today && (!r.time || hmMin(r.time) >= hmMin(x.time) - 120);
+  if (x.kind === "weigh") return d.entries.some(after);
+  if (x.kind === "routine") return d.workouts.some(after);
+  if (x.kind === "treadmill") return d.treadmill.some(after);
+  return false;
+}
+const planTold = new Set();
+function checkSchedule() {
+  if (!win || win.isDestroyed()) return;
+  const d = load(), s = d.settings;
+  if (!d.schedule.length || !s.setupDone) return;
+  const now = new Date(), today = now.toLocaleDateString("en-CA"), dow = String((now.getDay() + 6) % 7 + 1), mins = now.getHours() * 60 + now.getMinutes();
+  for (const x of d.schedule) {
+    if (!x.days.includes(dow) || planDone(d, x, today)) continue;
+    const ans = d.scheduleLog.find((a) => a.date === today && a.id === x.id);
+    if (ans && ans.answer !== "later") continue;
+    const at = hmMin(ans?.until || x.time);
+    const when = !ans && mins >= at - 10 && mins < at ? "soon" : mins >= at && mins < at + 60 ? "now" : null;
+    const key = `${PROFILE}:${today}:${x.id}:${when}:${at}`;
+    if (!when || planTold.has(key)) continue;
+    planTold.add(key);
+    win.webContents.send("plan-due", { id: x.id, when });
+    if ((!win.isVisible() || !win.isFocused()) && Notification.isSupported()) {
+      const es = s.lang === "es", name = x.name || (es ? { walk: "tu paseo", routine: "tu tabla", treadmill: "la cinta", weigh: "pesarte", other: "tu plan" } : { walk: "your walk", routine: "your routine", treadmill: "the treadmill", weigh: "weighing in", other: "your plan" })[x.kind];
+      const n = new Notification({
+        title: `📅 ${x.time}${ans ? (es ? ` (aplazado a ${ans.until})` : ` (moved to ${ans.until})`) : ""}`,
+        body: when === "soon" ? (es ? `En 10 minutos: ${name}.` : `In 10 minutes: ${name}.`) : (es ? `¡Es la hora! ${name[0].toUpperCase() + name.slice(1)}. ¿Vamos?` : `It's time! ${name[0].toUpperCase() + name.slice(1)}. Shall we?`),
+        icon: path.join(__dirname, "build", "icon.png"),
+      });
+      n.on("click", () => { showWindow(); win.webContents.send("plan-due", { id: x.id, when }); });
+      n.show();
+    }
+  }
+}
+
 let remindedOn = "";
 function checkReminder() {
   const d = load(), s = d.settings;
@@ -1292,6 +1368,8 @@ app.whenReady().then(() => {
   win.webContents.once("did-finish-load", setupUpdates);
   applyDesktopSettings(settings);
   setInterval(checkReminder, 60 * 1000);
+  setInterval(checkSchedule, 30 * 1000);
+  setTimeout(checkSchedule, 10 * 1000);
   setInterval(checkMealReminder, 60 * 1000);
   setTimeout(() => autoBackup(), 60 * 1000);
   setInterval(() => autoBackup(), 6 * 3600 * 1000);
