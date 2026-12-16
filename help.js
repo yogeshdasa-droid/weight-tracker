@@ -52,7 +52,7 @@
           "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
         ]],
         ["👫", "Walk together", [
-          "See each other's walkers and progress with family or friends, and cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.",
+          "See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never photos or measurements.",
           "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same.",
           "Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.",
           "Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).",
@@ -60,6 +60,8 @@
           "On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.",
           "**🥊 This week's duel**: who walks the most steps from Monday to Sunday. Last week's winner gets the 🏆 next to their name, and a badge.",
           "**🏡 Family road**: everyone's km since you started walking together move one walker from London to Lanjarón (about 2,400 km), with a pop-up at each town you reach together.",
+          "**📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.",
+          "It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.",
         ]],
         ["🏆", "Achievements", [
           "Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
@@ -127,7 +129,7 @@
           "Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…",
         ]],
         ["👫", "Caminar juntos", [
-          "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros: nunca tu peso, fotos ni medidas.",
+          "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca fotos ni medidas.",
           "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales.",
           "Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.",
           "O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).",
@@ -135,6 +137,8 @@
           "En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.",
           "**🥊 Duelo de esta semana**: quién camina más pasos de lunes a domingo. El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.",
           "**🏡 Camino en familia**: los km de todos desde que caminan juntos mueven a un solo caminante de Londres a Lanjarón (unos 2.400 km), con un aviso en cada ciudad a la que llegáis juntos.",
+          "**📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.",
+          "También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.",
         ]],
         ["🏆", "Logros", [
           "Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…",

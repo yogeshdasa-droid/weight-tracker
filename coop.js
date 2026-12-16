@@ -2,7 +2,8 @@
 // - online: a small Cloudflare Worker (server/coop-worker.js), one secret family code;
 // - a shared folder (Google Drive, OneDrive, Dropbox…): each app writes "<name> <id>.wtcoop" there and reads the others;
 // - a file sent by hand (WhatsApp): saved and copied to the clipboard, opened on the other PC.
-// A card holds only name, route, km, steps and badges: never weight, photos or measurements.
+// A card holds name, route, km, steps and badges; and, only what the person switched on in Settings, their day
+// (exercise, routine, weekly stats, badges, weight: "share"). Never photos or measurements.
 // Main-process side: the page builds the card, this sends it and brings the others' back.
 const fs = require("fs");
 const path = require("path");
@@ -22,6 +23,7 @@ function cleanCard(c) {
   const r = c.route || {};
   const routes = {};
   for (const [k, v] of Object.entries(c.routes || {}).slice(0, 200)) routes[str(k, 40)] = num(v, 1e5);
+  const share = cleanShare(c.share);
   return {
     app: APP, v: 1, id: c.id, name: str(c.name, 40), icon: str(c.icon, 16), lang: c.lang === "es" ? "es" : "en",
     updated: isNaN(Date.parse(c.updated)) ? new Date(0).toISOString() : new Date(c.updated).toISOString(),
@@ -32,9 +34,51 @@ function cleanCard(c) {
     // the week's duel (Monday dates) and the family road (km walked since walking together)
     week: isDay(c.week) ? c.week : "", lastWeek: isDay(c.lastWeek) ? c.lastWeek : "", lastWeekSteps: num(c.lastWeekSteps, 2e6),
     famKm: num(c.famKm, 1e5),
+    stepsFrom: ["walks", "phone"].includes(c.stepsFrom) ? c.stepsFrom : "",   // walks: only logged walks (no step counter)
     badges: num(c.badges, 1e4), lastBadge: c.lastBadge ? { icon: str(c.lastBadge.icon, 8), title: str(c.lastBadge.title, 80), date: str(c.lastBadge.date, 10) } : null,
     cheers: Array.isArray(c.cheers) ? c.cheers.slice(-20).filter((x) => isId(x?.to) && !isNaN(Date.parse(x?.at))).map((x) => ({ to: x.to, at: new Date(x.at).toISOString() })) : [],
+    ...(share && { share }),
   };
+}
+
+// "share": what each person chose to show of their day (each part has its own switch, off by default).
+// Agreed with K-Fitness (docs/SHARE-FORMAT.md). Someone else's text: cut short here, escaped when shown, never given to an AI.
+const KINDS = ["walk", "run", "bike", "row", "squat", "pushup", "crunch", "plank", "lunge", "bridge", "other"];
+function cleanShare(s) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  const str = (v, n = 80) => String(v ?? "").slice(0, n);
+  const num = (v, max) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(n, max)) : 0; };
+  const arr = (v, n) => (Array.isArray(v) ? v.slice(0, n) : []);
+  const kind = (k) => (KINDS.includes(k) ? k : "other");
+  const nums = (v, max) => arr(v, 20).map((x) => Math.round(num(x, max)));
+  const out = { v: 1, date: isDay(s.date) ? s.date : "" };
+  if (Array.isArray(s.exercise)) out.exercise = arr(s.exercise, 40).map((e) => {
+    const x = { kind: kind(e?.kind), name: str(e?.name, 40) };
+    if (Array.isArray(e?.sets)) x.sets = nums(e.sets, 1000);
+    if (Array.isArray(e?.seconds)) x.seconds = nums(e.seconds, 3600);
+    for (const [k, max] of [["minutes", 1440], ["km", 500], ["meters", 1e5]]) if (e?.[k] != null) x[k] = num(e[k], max);
+    return x;
+  });
+  if (Array.isArray(s.routines)) out.routines = arr(s.routines, 10).map((r) => ({
+    name: str(r?.name, 60),
+    items: arr(r?.items, 20).map((i) => {
+      const x = { kind: kind(i?.kind), name: str(i?.name, 40), sets: Math.round(num(i?.sets, 20)) || 1 };
+      if (i?.seconds != null) x.seconds = Math.round(num(i.seconds, 3600)); else x.reps = Math.round(num(i?.reps, 1000));
+      return x;
+    }),
+  }));
+  if (s.stats && typeof s.stats === "object") out.stats = {
+    weeks: arr(s.stats.weeks, 12).filter((w) => isDay(w?.from)).map((w) => ({ from: w.from, steps: num(w.steps, 2e6), km: num(w.km, 2000), minutes: num(w.minutes, 1e4), sessions: num(w.sessions, 500) })),
+    streak: Math.round(num(s.stats.streak, 1e4)),
+  };
+  if (Array.isArray(s.achievements)) out.achievements = arr(s.achievements, 200).map((a) => ({ id: str(a?.id, 40), title: str(a?.title, 80), icon: str(a?.icon, 8), date: isDay(a?.date) ? a.date : "" }));
+  // weight (and blood pressure from K-Fitness): plain, only when that person switched it on. An encrypted one is noted, not read.
+  const h = s.health;
+  if (h && typeof h === "object") out.health = h.alg ? { encrypted: true } : {
+    weight: arr(h.weight, 90).filter((w) => isDay(w?.[0]) && num(w[1], 500) > 20).map((w) => [w[0], Math.round(num(w[1], 500) * 10) / 10]).sort((a, b) => a[0].localeCompare(b[0])),
+    pressure: arr(h.pressure, 90).filter((p) => isDay(p?.[0])).map((p) => [p[0], Math.round(num(p[1], 300)), Math.round(num(p[2], 200)), Math.round(num(p[3], 250))]).sort((a, b) => a[0].localeCompare(b[0])),
+  };
+  return Object.keys(out).length > 2 ? out : null;
 }
 
 function state(d) {

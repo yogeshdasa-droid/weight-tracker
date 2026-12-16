@@ -75,7 +75,7 @@ Pick a topic. Each one is a few short steps.
 <a id="walk-together"></a>
 ## 👫 Walk together
 
-1. See each other's walkers and progress with family or friends, and cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.
+1. See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never photos or measurements.
 2. Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same.
 3. Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.
 4. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
@@ -83,6 +83,8 @@ Pick a topic. Each one is a few short steps.
 6. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
 7. **🥊 This week's duel**: who walks the most steps from Monday to Sunday. Last week's winner gets the 🏆 next to their name, and a badge.
 8. **🏡 Family road**: everyone's km since you started walking together move one walker from London to Lanjarón (about 2,400 km), with a pop-up at each town you reach together.
+9. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
+10. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
 
 <a id="achievements"></a>
 ## 🏆 Achievements

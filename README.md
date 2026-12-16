@@ -92,3 +92,8 @@ WT_USER_DATA="C:/temp/wt-test" npm start
 4. Installed copies of the app find the update the next time they check.
 
 The repository must be **public** for auto-update to work without a token. Only code is stored in it: `.gitignore` keeps out personal data, photos and PDFs.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE): you may use it, routes included, in your own projects.
+The route shapes in `routes-geo.json` come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (through Nominatim, Overpass and OSRM): © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/). The stops and distances of the Caminos de Santiago are their official ones. The map tiles in the app are © OpenStreetMap contributors and OpenTopoMap (CC-BY-SA).
