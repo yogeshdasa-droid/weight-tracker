@@ -124,7 +124,7 @@
   /* ---------- sharing ---------- */
   // pushes when the card changed (or every 6 h), otherwise just looks for news (at most once a minute)
   async function sync({ force = false } = {}) {
-    if (busy || !DATA?.settings || !on()) return;
+    if (busy || !DATA?.settings || !on() || !DATA.settings.setupDone) return;   // a new person shows up once their setup is done
     const c = card(), key = JSON.stringify(c), push = force || key !== lastPush || Date.now() - lastPushAt > PUSH_EVERY;
     if (!push && Date.now() - lastPull < 60e3) return;
     busy = true;
