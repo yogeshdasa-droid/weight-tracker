@@ -3,6 +3,12 @@ name = "weight-tracker-coop"
 main = "coop-worker.js"
 compatibility_date = "2026-12-01"
 
+# the phone page is a text module (import PHONE from "./phone.html")
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
 [[kv_namespaces]]
 binding = "COOP"
 id = "5ae3149d00f14540a2050ef4e3199a4b"

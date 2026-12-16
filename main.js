@@ -80,7 +80,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareWeight"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -873,6 +873,86 @@ ipcMain.handle("maps-save", async (e, { layer, pts }) => {
 });
 ipcMain.handle("maps-stop", () => { if (mapsJob) mapsJob.stop = true; });
 
+/* ---------- 📱 the phone page: each person's secret inbox on the co-op server (server/coop-worker.js, /m) ----------
+   Settings → 📱 Your phone makes a token (settings.phoneToken) and shows a link and QR code with it. What the person
+   types on the phone waits in "in:<token>" until this PC takes it, adds it to that person's data and empties the inbox. */
+const QR = require("qrcode");
+const phoneUrl = (s) => `${coop.DEFAULT_SERVER}/m#t=${s.phoneToken}&n=${encodeURIComponent((s.name || "").trim().split(/\s+/)[0] || "")}&l=${s.lang === "es" ? "es" : "en"}`;
+async function phoneInfo() {
+  const s = load().settings;
+  if (!s.phoneToken) return { on: false };
+  const url = phoneUrl(s);
+  return { on: true, url, qr: await QR.toDataURL(url, { margin: 1, width: 240 }), last: s.phoneLast || "" };
+}
+ipcMain.handle("phone-info", () => phoneInfo());
+ipcMain.handle("phone-setup", () => {
+  if (!coop.DEFAULT_SERVER) throw new Error("The online service isn't set up yet.");
+  const d = load(); d.settings.phoneToken = crypto.randomBytes(16).toString("hex"); d.settings.phoneSeen = 0; save(d);
+  return phoneInfo();
+});
+ipcMain.handle("phone-off", async () => {
+  const d = load(), t = d.settings.phoneToken;
+  delete d.settings.phoneToken; delete d.settings.phoneSeen; save(d);
+  if (t) fetch(`${coop.DEFAULT_SERVER}/v1/in/${t}?upto=1e15`, { method: "DELETE", signal: AbortSignal.timeout(15000) }).catch(() => {});
+  return { on: false };
+});
+// one item from the phone into the data: someone's typing, checked like the app's own forms
+function phoneApply(d, it) {
+  if (it.kind === "weight") {
+    const e = cleanEntry({ date: it.date, time: /^\d\d:\d\d$/.test(it.time || "") ? it.time : "", weight: it.weight });
+    if (!d.entries.length && (!d.settings.setupDone || d.settings.startWeight == null)) return "skip";   // not set up yet
+    d.entries.push({ ...e, id: id(), from: "phone" });
+    return `⚖️ ${e.weight} kg`;
+  }
+  if (it.kind === "steps") {
+    const had = d.activity.find((x) => x.date === it.date) || {};
+    putActivity(d, it.date, { steps: it.steps, walkMin: had.walkMin, water: had.water, note: had.note });
+    return `👟 ${Math.round(it.steps).toLocaleString()}`;
+  }
+  if (it.kind === "exercise") {
+    const w = cleanWorkout(it);
+    d.workouts.push({ id: id(), ...w, from: "phone" });
+    return "💪 " + w.ex;
+  }
+  return "skip";
+}
+let phoneBusy = false;
+async function phoneCheck() {
+  if (phoneBusy || !DATA_DIR || !coop.DEFAULT_SERVER) return 0;
+  phoneBusy = true;
+  let added = 0;
+  try {
+    for (const pid of readProfiles().ids) {
+      const s = withProfile(pid, () => load().settings);
+      if (!s.phoneToken) continue;
+      let items;
+      try {
+        const r = await fetch(`${coop.DEFAULT_SERVER}/v1/in/${s.phoneToken}`, { signal: AbortSignal.timeout(20000) });
+        if (!r.ok) continue;
+        items = (await r.json()).items || [];
+      } catch { continue; }
+      let upto = 0;
+      withProfile(pid, () => {
+        const d = load(), seen = d.settings.phoneSeen || 0, done = [];
+        for (const it of items.filter((x) => Number(x.n) > seen).sort((a, b) => a.n - b.n)) {
+          let what = "skip";
+          try { what = phoneApply(d, it); } catch (err) { console.warn("phone item:", err.message); }
+          if (what !== "skip") done.push(what);
+          upto = Math.max(upto, Number(it.n));
+        }
+        if (upto) {
+          d.settings.phoneSeen = upto; d.settings.phoneLast = new Date().toISOString();
+          sortAll(d); save(d);
+          if (done.length) { added += done.length; if (pid === PROFILE && win && !win.isDestroyed()) win.webContents.send("phone-news", done); }
+        }
+      });
+      if (upto) await fetch(`${coop.DEFAULT_SERVER}/v1/in/${s.phoneToken}?upto=${upto}`, { method: "DELETE", signal: AbortSignal.timeout(20000) }).catch(() => {});
+    }
+  } finally { phoneBusy = false; }
+  return added;
+}
+ipcMain.handle("phone-check", () => phoneCheck());
+
 ipcMain.handle("coach-pull", (e, req) => coach.pullModel(e.sender, req.url, String(req.model || "").slice(0, 100)));
 ipcMain.handle("off-search", (_e, q) => off.search(q));
 ipcMain.handle("coach-stop", () => coach.stop());
@@ -1147,6 +1227,9 @@ app.whenReady().then(() => {
   setTimeout(checkMealReminder, 20 * 1000);
   setTimeout(checkImportReminder, 90 * 1000);
   setInterval(checkImportReminder, 3 * 3600 * 1000);
+  setTimeout(phoneCheck, 8 * 1000);
+  setInterval(phoneCheck, 2 * 60 * 1000);
+  win.on("focus", () => phoneCheck());
 });
 app.on("before-quit", () => { quitting = true; });
 app.on("window-all-closed", () => { if (!tray) app.quit(); });
