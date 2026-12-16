@@ -72,8 +72,9 @@
     if (what === "us" && m.us) {
       const b = L.latLngBounds(m.us);
       // all in one place: not closer than a village street; far apart: enough to see each one
-      m.map.flyToBounds(b.pad(0.15), { padding: [70, 70], maxZoom: 15, duration: 0.8 });
-    } else m.map.flyToBounds(m.all, { padding: [36, 36], duration: 0.8 });
+      // a map with no view yet can't fly anywhere (it stays blank): there it jumps
+      m.map[m.map._loaded ? "flyToBounds" : "fitBounds"](b.pad(0.15), { padding: [70, 70], maxZoom: 15, duration: 0.8 });
+    } else m.map[m.map._loaded ? "flyToBounds" : "fitBounds"](m.all, { padding: [36, 36], duration: 0.8 });
   }
 
   // map styles: Topo (contour lines and paths, like a hiking map) and Streets from OpenStreetMap, and three from Spain's
