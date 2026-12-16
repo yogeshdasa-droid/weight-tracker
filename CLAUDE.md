@@ -103,13 +103,15 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 
 **2026-12-16:** the brother will make his own app, so the MERACH Bluetooth and the coach without AI are dropped. The user's wife will use this app with them on the same PC: 👤 People (one profile each, walking together on the same PC), tested in `C:/temp/wt-test4` (Sam + Ana, made up).
 
+**Released v1.20.0 (2026-12-16):** 👤 People on this PC; the first-time setup asks for the walker. The user said "all seems to work" the same day.
+
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
 **The user's own data:** 2026-12-11 has 1,000 steps because the old Log a day replaced their ~6,000 (their custom route went back to 0.7 km). They can re-enter that day's real total with ✏️ replaces (v1.15.4+). Not touched by us.
 
 **Co-op service:** deployed on the user's own Cloudflare account (free plan), Worker `weight-tracker-coop`, address `https://weight-tracker-coop.trotamundos-paseos.workers.dev` (subdomain `trotamundos-paseos`; plain `trotamundos` was taken), KV namespace `COOP` (id in `server/wrangler.toml`). Wrangler is logged in on this PC (its OAuth token is in `%APPDATA%\xdg.config\.wrangler\config\default.toml`); redeploy with `cd server && npx wrangler@4 deploy`.
 
-**Next:** ask how it goes with the user's wife (her own person on the PC); ask how the co-op went (still not tried by the two of them), and whether the duel, the family road and the weekly challenges work for them in real life; check that the brother's treadmill sessions count on his route (his "Add treadmill steps to my daily steps" should be on). The MERACH T12 over Bluetooth when the brother has it.
+**Next:** ask how it goes with the user's wife in daily use (duel, family road); ask how the co-op went (still not tried by the two of them), and whether the duel, the family road and the weekly challenges work for them in real life; check that the brother's treadmill sessions count on his route (his "Add treadmill steps to my daily steps" should be on). The MERACH T12 over Bluetooth when the brother has it.
 
 **Still open from the 2026-12-14 review (the user chose 3, 4 and 5.1–5.3 and they're done):** 1. a phone page (PWA) to log weight, steps and exercise from the phone through the co-op Worker, which the PC picks up (the user's biggest daily friction: weighing happens in the bathroom, steps are on the phone); 2. try it with the brother; 6. a coach option with no AI (fixed tips) so the brother doesn't need Ollama; the food app talking to this one later.
 
