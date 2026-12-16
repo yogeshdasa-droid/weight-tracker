@@ -62,6 +62,7 @@
           "**🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.",
           "**📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.",
           "It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.",
+          "With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.",
         ]],
         ["🏆", "Achievements", [
           "Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
@@ -139,6 +140,7 @@
           "**🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.",
           "**📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.",
           "También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.",
+          "Con más personas en este PC: **🗺️ Camina la ruta que elija** (Ajustes → 👫 Caminar juntos) hace que tu ruta siga la suya cada vez que la cambie. Y en **Actividad → Apuntar un día**, **Quién** te deja apuntar el día de otra persona.",
         ]],
         ["🏆", "Logros", [
           "Medallas por pesarte, kilos perdidos, pasos, sesiones de cinta, rutas terminadas, caminar juntos y buenos hábitos, en bronce, plata, oro y leyenda. Algunas son secretas…",

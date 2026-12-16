@@ -16,6 +16,7 @@
         <button type="button" id="shImport" title="Choose the folder you exported from Samsung Health">⇪ Import from Samsung Health…</button>
         <input type="file" id="shFolder" webkitdirectory multiple hidden></div>
       <form id="actForm" class="row">
+        <label id="actWhoL" hidden>Who <select name="who"></select></label>
         <label>Date <input type="date" name="date" required></label>
         <label>Steps <input type="number" name="steps" min="0" step="1" placeholder="8000"></label>
         <label>Walking (min) <input type="number" name="walkMin" min="0" step="1" placeholder="45"></label>
@@ -190,21 +191,43 @@
       || `<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>`;
   }
 
+  // 👤 with more people on this PC, a day can be logged for one of them too (their own data; main.js person-log-day)
+  const firstName = s => (s || "").trim().split(/\s+/)[0];
+  let otherHad = null, otherKey = "";
+  function fillWho() {
+    const P = (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID), sel = form.who, ids = P.map(p => p.id).join(",");
+    root.querySelector("#actWhoL").hidden = !P.length;
+    if (sel.dataset.ids === ids) return;
+    const v = sel.value; sel.dataset.ids = ids;
+    sel.innerHTML = `<option value="">${esc(tr("Me"))}</option>` + P.map(p => `<option value="${esc(p.id)}">${esc(p.icon || "")} ${esc(firstName(p.name))}</option>`).join("");
+    sel.value = P.some(p => p.id === v) ? v : "";
+  }
+  // what the other person's chosen day has already
+  async function loadOther() {
+    const who = form.who.value, key = who + "|" + form.date.value;
+    if (!who || key === otherKey) return;
+    otherKey = key; otherHad = null;
+    try { otherHad = await desktop.personDay(who, form.date.value); } catch {}
+    hint();
+  }
   function resetForm() {
-    form.reset(); form.date.value = iso(new Date()); form.oldDate.value = "";
+    const who = form.who.value;
+    form.reset(); form.date.value = iso(new Date()); form.oldDate.value = ""; form.who.value = who; otherKey = "";
     root.querySelector("#actSave").textContent = "Save day";
     root.querySelector("#actCancel").hidden = true; hint();
   }
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
-    const b = Object.fromEntries(new FormData(form).entries()), add = b.mode !== "replace";
-    delete b.mode;
+    const b = Object.fromEntries(new FormData(form).entries()), add = b.mode !== "replace", who = b.oldDate ? "" : b.who;
+    delete b.mode; delete b.who;
     // only minutes typed: count the steps from them
     const est = b.steps === "" && +b.walkMin > 0 ? WALK.minutesToSteps(+b.walkMin, DATA) : null;
     if (est) b.steps = String(est);
     // a day that has something already (water from Today's +1 glass, steps from earlier…):
     // add what's typed to it (the default), or replace; boxes left empty keep what it had
-    const had = !b.oldDate && DATA.activity.find(a => a.date === b.date);
+    // the other person's day read again now, so the sum is never made on old numbers
+    if (who) try { otherHad = await desktop.personDay(who, b.date); otherKey = who + "|" + b.date; } catch (err) { return toast(err.message); }
+    const had = !b.oldDate && (who ? otherHad : DATA.activity.find(a => a.date === b.date));
     let msg = est ? `Day saved: about ${est.toLocaleString()} steps from ${b.walkMin} min walking` : "Day saved";
     if (had) for (const k of ["steps", "walkMin", "water", "note"]) {
       const old = had[k] == null || had[k] === "" ? null : had[k];
@@ -213,6 +236,10 @@
     }
     if (had && add && had.steps != null && b.steps !== "") msg = `Added: the day now has ${(+b.steps).toLocaleString()} steps`;
     try {
+      if (who) {
+        await desktop.personLogDay(who, b.date, b); resetForm();
+        return toast(`👤 ${tr("Saved for {}").replace("{}", firstName((window.PEOPLE || []).find(p => p.id === who)?.name))} · ${tr(msg)}`);
+      }
       await refresh(await api("PUT", "/api/activity/" + b.date, b)); resetForm();
       toast(msg);
       // the route card is just below: bring it into view so the walker can be seen moving on
@@ -228,7 +255,10 @@
   function hint() {
     const m = +form.walkMin.value, est = !form.steps.value && m > 0 ? WALK.minutesToSteps(m, DATA) : null;
     root.querySelector("#actEst").textContent = est ? `≈ ${est.toLocaleString()} steps` : "";
-    const box = root.querySelector("#actHas"), had = !form.oldDate.value && (DATA?.activity || []).find(a => a.date === form.date.value);
+    fillWho();
+    const who = form.oldDate.value ? "" : form.who.value;
+    if (who && otherKey !== who + "|" + form.date.value) loadOther();
+    const box = root.querySelector("#actHas"), had = !form.oldDate.value && (who ? otherHad : (DATA?.activity || []).find(a => a.date === form.date.value));
     const parts = had ? [had.steps != null && `${(+had.steps).toLocaleString()} steps`, had.walkMin && `${had.walkMin} min walking`, had.water && `${had.water} glasses of water`].filter(Boolean) : [];
     box.hidden = !parts.length;
     if (!parts.length) return;
@@ -245,7 +275,7 @@
     const date = ev.target.closest("tr").dataset.date;
     const a = DATA.activity.find(x => x.date === date) || { date };   // a day with only treadmill steps has no record yet
     if (act === "edit") {
-      form.date.value = a.date; form.oldDate.value = a.date;
+      form.date.value = a.date; form.oldDate.value = a.date; form.who.value = "";
       form.steps.value = a.steps ?? ""; form.walkMin.value = a.walkMin ?? ""; form.water.value = a.water ?? ""; form.note.value = a.note || "";
       root.querySelector("#actSave").textContent = "Update day";
       root.querySelector("#actCancel").hidden = false; hint();

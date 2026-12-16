@@ -76,7 +76,7 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareWeight"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
@@ -294,6 +294,18 @@ function file(p) {
   return new Response(fs.readFileSync(p), { headers: { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" } });
 }
 
+// a day's steps, walking minutes, water and note (Log a day; also for another person on this PC)
+function putActivity(d, date, b) {
+  if (!isDate(date)) throw new Error("date is not valid");
+  const n = (v, max) => (v === "" || v == null ? null : Math.round(num(v, 0, max, "a number")));
+  const a = { date, steps: n(b.steps, 200000), walkMin: n(b.walkMin, 1440), water: n(b.water, 50), note: String(b.note || "").slice(0, 300) };
+  if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
+  const had = d.activity.find((x) => x.date === date);
+  if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import
+  if (b.oldDate && b.oldDate !== date) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
+  d.activity = d.activity.filter((x) => x.date !== date).concat(a);
+}
+
 async function handle(req) {
   const url = new URL(req.url);
   const p = decodeURIComponent(url.pathname);
@@ -363,14 +375,7 @@ async function handle(req) {
 
     // activity: one record per day
     } else if (m === "PUT" && p.startsWith("/api/activity/")) {
-      if (!isDate(last)) throw new Error("date is not valid");
-      const n = (v, max) => (v === "" || v == null ? null : Math.round(num(v, 0, max, "a number")));
-      const a = { date: last, steps: n(b.steps, 200000), walkMin: n(b.walkMin, 1440), water: n(b.water, 50), note: String(b.note || "").slice(0, 300) };
-      if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
-      const had = d.activity.find((x) => x.date === last);
-      if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import
-      if (b.oldDate && b.oldDate !== last) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
-      d.activity = d.activity.filter((x) => x.date !== last).concat(a);
+      putActivity(d, last, b);
     } else if (m === "POST" && p === "/api/activity/import") {
       // days from a phone app (Samsung Health): steps and active minutes; water and notes already here stay
       if (!Array.isArray(b.days) || b.days.length > 20000) throw new Error("no days to import");
@@ -634,6 +639,14 @@ ipcMain.handle("profile-add", () => {
   return { ok: true };
 });
 // taking someone off this PC: their folder is moved to people-removed/, never deleted
+// another person on this PC: Log a day for them, and the route they walk (to follow it)
+const otherPerson = (pid) => { if (pid === PROFILE || !readProfiles().ids.includes(pid)) throw new Error("That person isn't on this PC."); return pid; };
+ipcMain.handle("person-day", (_e, pid, date) => withProfile(otherPerson(pid), () => load().activity.find((a) => a.date === date) || null));
+ipcMain.handle("person-log-day", (_e, pid, date, b) => withProfile(otherPerson(pid), () => { const d = load(); putActivity(d, date, b || {}); save(d); return true; }));
+ipcMain.handle("person-route", (_e, pid) => withProfile(otherPerson(pid), () => {
+  const d = load(), id = d.settings.tmRoute || "";
+  return { route: id, custom: d.customRoutes.find((r) => r.id === id) || null };
+}));
 ipcMain.handle("profile-remove", async (_e, pid) => {
   const p = readProfiles();
   if (pid === "main" || pid === PROFILE || !p.ids.includes(pid)) throw new Error("This person can't be removed");
