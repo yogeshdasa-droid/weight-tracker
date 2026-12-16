@@ -11,6 +11,7 @@
           "The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.",
           "To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.",
           "The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.",
+          "With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise, water and badges. **Open** switches to that person. Only you see it.",
           "Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.",
         ]],
         ["⚖️", "Weigh in", [
@@ -91,6 +92,7 @@
           "Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.",
           "¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.",
           "La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.",
+          "Si hay más de una persona en este PC, **👥 De un vistazo** en **Hoy** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio, agua y logros. **Abrir** cambia a esa persona. Solo lo ves tú.",
         ]],
         ["⚖️", "Pesarte", [
           "Pésate por la mañana, después de ir al baño y antes de desayunar.",

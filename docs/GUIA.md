@@ -23,6 +23,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 3. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
 4. ¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.
 5. La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.
+6. Si hay más de una persona en este PC, **👥 De un vistazo** en **Hoy** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio, agua y logros. **Abrir** cambia a esa persona. Solo lo ves tú.
 
 <a id="pesarte"></a>
 ## ⚖️ Pesarte
