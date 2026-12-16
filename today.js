@@ -120,6 +120,19 @@
         <div class="s">${water >= wg ? "well done 💧" : `${wg - water} more to go`}</div>
         <div class="act"><button class="primary" data-water="1" title="I drank a glass">+1 glass</button>${water ? `<button data-water="-1" title="Take one off">−1</button>` : ""}</div></div></div>`;
 
+    // ---- 🔥 kind streak: active days in a row; one free day a week, and "I don't feel well" days, don't break it (streak.js) ----
+    let streakTile = "";
+    if (window.STREAK) {
+      const K = STREAK.kind(STREAK.activeDays(D)), ill = (D.sickDays || []).includes(today);
+      const canIll = !K.doneToday && !ill && STREAK.illLeft(today) > 0;
+      const sub = K.doneToday ? "today counts ✓" : ill ? "🤒 resting today: the streak waits for you" : K.cur ? "do something today to keep it" : "exercise, the treadmill or half your step goal";
+      const pass = K.freeLeft ? "This week's free day: still yours" : "This week's free day: used";
+      streakTile = `<div class="td-tile ${K.doneToday ? "done" : ""}" data-go="activity:exercise" title="A day counts with exercise, a treadmill walk or half your step goal. One missed day a week is let off, and so are days you don't feel well (2 in 14 at most).">
+        <div class="td-big ${K.cur ? "tm-flame" : ""}" aria-hidden="true">🔥</div><div><div class="k">Active streak</div><div class="v">${K.cur} <small>${K.cur === 1 ? "day" : "days"}</small></div>
+        <div class="s">${sub}</div><div class="s">${pass}</div>
+        ${canIll ? `<div class="act"><button data-ill="1" title="A day off that doesn't break your streak (2 in 14 days at most)">🤒 I don't feel well</button></div>` : ill ? `<div class="act"><button data-ill="0">Undo 🤒</button></div>` : ""}</div></div>`;
+    }
+
     // ---- route, next achievement, coach ----
     let routeHtml = "";
     const R = window.TREADMILL;
@@ -144,11 +157,11 @@
     root.innerHTML = `
       <div class="td-hello"><h2>${hello}</h2><span class="muted">${dateStr}</span></div>
       ${todo.length ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
-      <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}</div>
+      <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>
       ${usHtml()}
       ${window.INSIGHTS?.todayHtml() || ""}
       ${window.CHALLENGES?.cardHtml(true) || ""}
-      <div class="td-grid"><div>${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
+      <div class="td-grid"><div>${window.PLAN?.todayHtml() || ""}${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
   }
 
   /* ---------- 👥 At a glance: everyone on this PC side by side (only shown here, never shared) ---------- */
@@ -210,6 +223,13 @@
     const sw = ev.target.closest("[data-switch]"); if (sw) { ev.stopPropagation(); return desktop.profileSwitch(sw.dataset.switch); }
     const add = ev.target.closest("[data-add]"); if (add) { ev.stopPropagation(); return quickAdd(add.dataset.add); }
     const wt = ev.target.closest("[data-water]"); if (wt) { ev.stopPropagation(); return water(+wt.dataset.water); }
+    const il = ev.target.closest("[data-ill]");
+    if (il) {
+      ev.stopPropagation();
+      const on = il.dataset.ill === "1";
+      api("PUT", "/api/sickday/" + iso(new Date()), { on }).then(d => { refresh(d); toast(on ? "🤒 Rest well. Your streak is kept for today." : "Undone."); }, err => toast(err.message));
+      return;
+    }
     const d = ev.target.closest("[data-do]");
     if (d) {
       ev.stopPropagation();

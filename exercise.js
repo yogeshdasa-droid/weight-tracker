@@ -40,6 +40,7 @@
     const days = new Set(W().map(w => w.date));
     let cur = 0; const d = new Date(); if (!days.has(iso(d))) d.setDate(d.getDate() - 1);
     while (days.has(iso(d))) { cur++; d.setDate(d.getDate() - 1); }
+    if (window.STREAK) cur = STREAK.kind(days).cur;   // shown: the kind streak (a free day a week, 🤒 days); best (for the badges) stays strict
     let best = 0, run = 0, prev = null;
     for (const x of [...days].sort()) { run = prev && (new Date(x + "T12:00") - new Date(prev + "T12:00")) / DAY === 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; }
     return { cur, best, days: days.size };
@@ -217,16 +218,53 @@
       o.connect(g).connect(beepCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, beepCtx.currentTime + ms / 1000); o.stop(beepCtx.currentTime + ms / 1000 + .02); } catch {}
   }
   // spoken in the app's language: each piece is translated on its own
-  const say = (...bits) => { if (localStorage.getItem("exVoice") === "1" && window.VOICE) VOICE.say(bits.map(b => tr(b)).join(". ")); };
+  // 🔊 the routine's voice (idea from K-Fitness): an intro, a tip per exercise, "the third set", what's next in the rest, and
+  // varied words so it doesn't sound like a machine. Spoken text, so each language has its own (not through i18n.js).
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const VL = {
+    en: {
+      intro: (n, m, first) => pick([`Let's go! ${n === 1 ? "One exercise" : `${n} exercises`}, about ${m} minutes. First up: ${first}.`, `Here we go: ${n === 1 ? "one exercise" : `${n} exercises`}, about ${m} minutes. We start with ${first}.`, `Ready? ${n === 1 ? "One exercise" : `${n} exercises`}, around ${m} minutes in all. First, ${first}.`]),
+      tip: { squats: "Feet apart, push your hips back as if you were sitting down, chest up, knees over your toes.", pushups: "Hands under your shoulders, body in one straight line. On your knees is perfectly fine.",
+        abs: "Lie on your back, knees bent. Lift your shoulders a little and breathe out as you go up. Don't pull on your neck.", lunges: "One big step forward, bend both knees, keep your back straight, then switch legs.",
+        plank: "On your forearms, elbows under your shoulders, body straight from head to heels. Squeeze your tummy and breathe." },
+      set: (k, n) => n === 1 ? "" : k === n ? pick(["Last set.", "Last one!", "Final set."]) : `${["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"][k - 1] || `Set ${k}`} set${k === 1 ? "" : ` of ${n}`}.`,
+      work: (hold, x) => hold ? pick([`Hold for ${x} seconds. Go!`, `${x} seconds. Hold it!`, `Hold it, ${x} seconds.`]) : pick([`${x} reps. Go!`, `${x} reps, nice and steady.`, `${x} reps. Follow the figure.`]),
+      half: hold => hold ? pick(["Halfway. Keep breathing.", "Halfway there. Stay strong.", "Half done. Keep it straight."]) : pick(["Halfway there!", "Half done, keep going.", "Good, halfway."]),
+      ten: () => pick(["Ten seconds left.", "Ten more seconds!", "Last ten seconds."]),
+      praise: () => pick(["Well done!", "Nice work!", "Great!", "That's it!", "Good job!", "Brilliant!"]),
+      rest: x => pick([`Rest for ${x} seconds.`, `Take ${x} seconds.`, `Breathe. ${x} seconds of rest.`, `Shake it out. ${x} seconds.`]),
+      next: name => pick([`Next up: ${name}.`, `Coming next: ${name}.`, `Then we do ${name}.`]),
+      ready: () => pick(["Get ready.", "Here we go again.", "Ready?", "Back to it."]),
+      end: (all) => all ? pick(["Routine done! Well done, see you next time.", "That's the whole routine. Brilliant work!", "All done! Be proud of yourself."]) : pick(["Good effort. Every bit counts.", "Well done for what you did today."]),
+    },
+    es: {
+      intro: (n, m, first) => pick([`¡Vamos! ${n === 1 ? "Un ejercicio" : `${n} ejercicios`}, unos ${m} minutos. Primero: ${first}.`, `Empezamos: ${n === 1 ? "un ejercicio" : `${n} ejercicios`}, unos ${m} minutos. Abrimos con ${first}.`, `¿Listo? ${n === 1 ? "Un ejercicio" : `${n} ejercicios`}, unos ${m} minutos en total. Primero, ${first}.`]),
+      tip: { squats: "Pies separados, lleva la cadera atrás como si te sentaras, pecho arriba y rodillas sobre los pies.", pushups: "Manos debajo de los hombros y el cuerpo recto. Con las rodillas en el suelo está muy bien.",
+        abs: "Boca arriba, rodillas dobladas. Sube un poco los hombros y suelta el aire al subir. No tires del cuello.", lunges: "Un paso largo adelante, dobla las dos rodillas, la espalda recta, y cambia de pierna.",
+        plank: "Sobre los antebrazos, codos bajo los hombros, el cuerpo recto de la cabeza a los talones. Aprieta la tripa y respira." },
+      set: (k, n) => n === 1 ? "" : k === n ? pick(["Última serie.", "¡La última!", "Serie final."]) : `${["Primera", "Segunda", "Tercera", "Cuarta", "Quinta", "Sexta", "Séptima", "Octava", "Novena", "Décima"][k - 1] || `Serie ${k}`} serie${k === 1 ? "" : ` de ${n}`}.`,
+      work: (hold, x) => hold ? pick([`Aguanta ${x} segundos. ¡Ya!`, `${x} segundos. ¡Aguanta!`, `Aguanta, ${x} segundos.`]) : pick([`${x} repeticiones. ¡Vamos!`, `${x} repeticiones, con calma.`, `${x} repeticiones. Sigue al muñeco.`]),
+      half: hold => hold ? pick(["Mitad. Sigue respirando.", "Ya vas por la mitad. Aguanta.", "La mitad. Mantente recto."]) : pick(["¡Ya vas por la mitad!", "La mitad, sigue así.", "Bien, la mitad."]),
+      ten: () => pick(["Quedan diez segundos.", "¡Diez segundos más!", "Últimos diez segundos."]),
+      praise: () => pick(["¡Muy bien!", "¡Buen trabajo!", "¡Genial!", "¡Eso es!", "¡Bien hecho!", "¡Estupendo!"]),
+      rest: x => pick([`Descansa ${x} segundos.`, `Tómate ${x} segundos.`, `Respira. ${x} segundos de descanso.`, `Suelta los brazos. ${x} segundos.`]),
+      next: name => pick([`Ahora toca: ${name}.`, `Lo siguiente: ${name}.`, `Luego hacemos ${name}.`]),
+      ready: () => pick(["Prepárate.", "Vamos otra vez.", "¿Listo?", "A por ello."]),
+      end: (all) => all ? pick(["¡Tabla terminada! Muy bien, hasta la próxima.", "Eso es toda la tabla. ¡Gran trabajo!", "¡Hecho! Puedes estar orgulloso."]) : pick(["Buen esfuerzo. Todo suma.", "Bien hecho por lo de hoy."]),
+    },
+  };
+  const V = () => VL[window.LANG === "es" ? "es" : "en"];
+  const say = (...bits) => { const t = bits.filter(Boolean).join(" "); if (t && localStorage.getItem("exVoice") === "1" && window.VOICE) VOICE.say(t); };
   function guide(list) {
     if (!list.length) return;
-    const steps = [{ type: "ready", secs: GETREADY, o: list[0] }];
+    const steps = [{ type: "ready", secs: localStorage.getItem("exVoice") === "1" ? 15 : GETREADY, o: list[0] }];   // time for the intro and the first tip
     list.forEach((o, i) => {
       if (i) steps.push({ type: "rest", secs: REST, o, next: true });
       for (let k = 1; k <= o.sets; k++) { if (k > 1) steps.push({ type: "rest", secs: REST, o }); steps.push({ type: "work", o, set: k }); }
     });
     const doneSets = new Map();   // ex → sets done
-    let i = -1, elapsed = 0, lastT = 0, paused = false, timer = null, count = 0, closed = false;
+    let i = -1, elapsed = 0, lastT = 0, paused = false, timer = null, count = 0, closed = false, cues = {};
+    const cue = (k, ...t) => { if (!cues[k]) { cues[k] = 1; say(...t); } };   // once per step
     const box = document.createElement("div");
     box.className = "exg"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     document.body.append(box);
@@ -237,10 +275,11 @@
       i++;
       if (i >= steps.length) return finish();
       elapsed = 0; count = 0; paused = false;
-      const s = step(), e = exOf(s.o.ex);
-      if (s.type === "work") say(e.name, `Set ${s.set} of ${s.o.sets}`, kindOf(s.o) === "hold" ? `${s.o.n} seconds` : `${s.o.n} reps`);
-      else if (s.type === "rest") s.next ? say("Rest", "Next up", e.name) : say("Rest");
-      else say("Get ready", e.name);
+      const s = step(), e = exOf(s.o.ex), v = V(), name = tr(e.name), hold = kindOf(s.o) === "hold";
+      cues = {};
+      if (s.type === "work") say(v.set(s.set, s.o.sets), v.work(hold, s.o.n));
+      else if (s.type === "rest") say(v.praise(), v.rest(s.secs), s.next ? v.next(name) : "", s.next ? v.tip[e.id] : "");
+      else say(v.intro(list.length, minutes(list), name), v.tip[e.id]);
       draw(true);
     }
     function complete(sets = 1) {
@@ -255,11 +294,14 @@
       const s = step();
       if (s.type === "work" && kindOf(s.o) === "reps") {
         const c = Math.min(s.o.n, Math.floor(elapsed / pace(s.o)));
-        if (c !== count) { count = c; if (c < s.o.n) beep(660, 60); }
+        if (c !== count) { count = c; if (c < s.o.n) beep(660, 60); if (s.o.n >= 8 && c === Math.floor(s.o.n / 2)) cue("half", V().half(false)); }
         if (count >= s.o.n) return complete();
       } else {
         const total = s.type === "work" ? s.o.n : s.secs, left = Math.ceil(total - elapsed);
-        if (left !== count) { count = left; if (left <= 3 && left > 0) beep(880, 90); }
+        if (left !== count) { count = left; if (left <= 3 && left > 0) beep(880, 90);
+          if (s.type === "work" && total >= 20 && left === Math.ceil(total / 2) && total / 2 > 10) cue("half", V().half(true));
+          if (s.type === "work" && total >= 25 && left === 10) cue("ten", V().ten());
+          if (s.type === "rest" && left === 5) cue("ready", V().ready()); }
         if (elapsed >= total) return complete();
       }
       draw(false);
@@ -296,7 +338,7 @@
         <p>${done.map(o => `${exOf(o.ex).icon} <span>${esc(exOf(o.ex).name)}</span>: ${kindOf(o) === "hold" ? `${doneSets.get(o.ex)} × ${o.n} s` : `${doneSets.get(o.ex)} × ${o.n}`}`).join("<br>")}</p>
         <div class="exg-btns"><button type="button" data-g="close">Close</button></div></div>`;
       if (!done.length) return;
-      if (!early) say("Routine done!", "🎉 Well done!");
+      if (!early) say(V().end(got >= total));
       try {
         let r;
         for (const o of done) r = await api("POST", "/api/workouts", { ex: o.ex, date: iso(new Date()), sets: doneSets.get(o.ex), ...(kindOf(o) === "hold" ? { sec: o.n } : { reps: o.n }), note: "" });

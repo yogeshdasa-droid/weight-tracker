@@ -13,6 +13,8 @@
           "The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.",
           "**📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.",
           "With more than one person on this PC, **👥 At a glance** on **Today** shows everyone side by side: weight, steps today and this week, route, exercise and badges. **Open** switches to that person. Only you see it.",
+          "**🔥 Active streak** on **Today** counts the days in a row you exercise, walk on the treadmill or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).",
+          "**📅 Your day** on **Today**: **＋ Plan my day** sets times for a walk, your routine, the treadmill or the scale, and the days of the week. 10 minutes before and on time a reminder asks: **💪 Let's go** (opens it), **⏰ Later** (again in 30 minutes) or **Not today**. Logging a weigh-in, a routine or a treadmill walk ticks it by itself. For reminders with the window closed, keep the app in the tray (Settings).",
           "Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.",
         ]],
         ["⚖️", "Weigh in", [
@@ -49,9 +51,9 @@
         ["💪", "Other exercise", [
           "**Activity → 💪 Exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).",
           "**Routine** (the big card at the top): your few exercises one after the other. Click **▶ Start the routine** and the app guides you: a drawing shows the movement and its pace, it counts the reps (or the seconds of the plank), rests 30 seconds between sets, and saves it all at the end. **✓ Done** finishes a set early, **✕** stops and keeps what you did. Click one exercise to do just that one.",
-          "**✏️ Change it** picks the exercises of your routine, the sets and the reps. 🔊 in the routine says each step out loud. The **Today** tab has a **▶ Routine** button too.",
+          "**✏️ Change it** picks the exercises of your routine, the sets and the reps. 🔊 in the routine talks you through it: what's coming, a tip for each exercise, which set you're on, halfway and the last seconds. The **Today** tab has a **▶ Routine** button too.",
           "To log something by hand, click its card under **Log something else** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.",
-          "You see what you did today, this week next to last week, your streak of days, and all your sessions. The **Today** tab shows it too, and the coach knows about it.",
+          "You see what you did today, this week next to last week, your streak of days (it forgives one missed day a week), and all your sessions. The **Today** tab shows it too, and the coach knows about it.",
           "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
         ]],
         ["👫", "Walk together", [
@@ -96,6 +98,8 @@
           "La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.",
           "**📱 Desde el móvil** (Ajustes → 📱 Tu móvil → Preparar mi móvil): escanea el código QR con la cámara del móvil y añade la página a la pantalla de inicio. Desde ahí puedes apuntar un peso, los pasos del día o un ejercicio desde cualquier sitio; llegan a la app la próxima vez que el PC esté encendido. Cada persona de este PC tiene su propio enlace.",
           "Si hay más de una persona en este PC, **👥 De un vistazo** en **Hoy** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros. **Abrir** cambia a esa persona. Solo lo ves tú.",
+          "**🔥 Racha activa** en **Hoy** cuenta los días seguidos que haces ejercicio, caminas en la cinta o llegas a la mitad de tu meta de pasos. Es amable: un día sin nada a la semana no la rompe, y si un día estás malo, **🤒 No me encuentro bien** también la guarda (2 días de cada 14 como mucho).",
+          "**📅 Tu día** en **Hoy**: **＋ Organizar mi día** pone horas para un paseo, tu tabla, la cinta o la báscula, y los días de la semana. 10 minutos antes y a la hora te pregunta: **💪 Vamos** (lo abre), **⏰ Luego** (otra vez en 30 minutos) u **Hoy no**. Si apuntas una pesada, una tabla o una caminata en la cinta, se marca sola. Para recibir avisos con la ventana cerrada, deja la app en la bandeja (Ajustes).",
         ]],
         ["⚖️", "Pesarte", [
           "Pésate por la mañana, después de ir al baño y antes de desayunar.",
@@ -131,9 +135,9 @@
         ["💪", "Otro ejercicio", [
           "**Actividad → 💪 Ejercicio**, o **＋ Añadir → 💪 Otro ejercicio**: sentadillas, flexiones, abdominales, zancadas, plancha, máquina de remo, bicicleta estática, u **Otro** con el nombre que quieras (yoga, natación…).",
           "**Tabla** (la tarjeta grande de arriba): tus ejercicios, uno detrás de otro. Pulsa **▶ Empezar la tabla** y la app te guía: un dibujo enseña el movimiento y su ritmo, cuenta las repeticiones (o los segundos de la plancha), descansa 30 segundos entre series y lo guarda todo al final. **✓ Hecho** termina una serie antes, **✕** para y guarda lo que hayas hecho. Pulsa un ejercicio para hacer solo ese.",
-          "**✏️ Cambiarla** elige los ejercicios de tu tabla, las series y las repeticiones. 🔊 en la tabla dice cada paso en voz alta. La pestaña **Hoy** también tiene un botón **▶ Tabla**.",
+          "**✏️ Cambiarla** elige los ejercicios de tu tabla, las series y las repeticiones. 🔊 en la tabla te acompaña en voz alta: lo que viene, un consejo para cada ejercicio, en qué serie vas, la mitad y los últimos segundos. La pestaña **Hoy** también tiene un botón **▶ Tabla**.",
           "Para apuntar algo a mano, pulsa su tarjeta en **Apuntar otra cosa** y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.",
-          "Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.",
+          "Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días (perdona un día sin nada a la semana) y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.",
           "Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…",
         ]],
         ["👫", "Caminar juntos", [

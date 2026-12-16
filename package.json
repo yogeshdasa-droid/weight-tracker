@@ -21,6 +21,8 @@
       "index.html",
       "walk.js",
       "phone.js",
+      "streak.js",
+      "schedule.js",
       "setup.js",
       "activity.js",
       "treadmill.js",

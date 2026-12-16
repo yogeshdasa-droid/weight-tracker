@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("desktop", {
   phoneOff: () => ipcRenderer.invoke("phone-off"),
   phoneCheck: () => ipcRenderer.invoke("phone-check"),
   onPhone: (cb) => ipcRenderer.on("phone-news", (_e, list) => cb(list)),
+  onPlan: (cb) => ipcRenderer.on("plan-due", (_e, x) => cb(x)),
   mapsCount: (b) => ipcRenderer.invoke("maps-count", b),
   mapsSave: (b) => ipcRenderer.invoke("maps-save", b),
   mapsStop: () => ipcRenderer.invoke("maps-stop"),
