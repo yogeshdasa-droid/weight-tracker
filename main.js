@@ -80,7 +80,7 @@ const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm"
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder"];
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "weight-insights.js", "challenges.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "weight-insights.js", "challenges.js", "people.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png"]);
 
@@ -98,11 +98,31 @@ function load() {
   return d;
 }
 function save(d) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
   const tmp = DATA_FILE + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(d, null, 2));
   fs.renameSync(tmp, DATA_FILE);
 }
+// ---------- people: more than one person on this PC, each with their own data ----------
+// The first person ("main") keeps weights.json and photos/ where they always were; others live in people/<id>/.
+// profiles.json: { current, ids }. The page gets the person in its address (?p=<id>), so its own saved
+// settings in the page (localStorage) are kept apart too (i18n.js).
+const PROFILES = () => path.join(DATA_DIR, "profiles.json");
+const pathsOf = (pid) => pid === "main" ? { file: path.join(DATA_DIR, "weights.json"), photos: path.join(DATA_DIR, "photos") }
+  : { file: path.join(DATA_DIR, "people", pid, "weights.json"), photos: path.join(DATA_DIR, "people", pid, "photos") };
+function readProfiles() {
+  let p = {}; try { p = JSON.parse(fs.readFileSync(PROFILES(), "utf8")); } catch {}
+  const ids = ["main", ...(Array.isArray(p.ids) ? p.ids : []).filter((x) => /^[a-f0-9]{10}$/.test(x) && fs.existsSync(pathsOf(x).file))];
+  return { current: ids.includes(p.current) ? p.current : "main", ids: [...new Set(ids)] };
+}
+const writeProfiles = (p) => fs.writeFileSync(PROFILES(), JSON.stringify(p, null, 2));
+let PROFILE = "main";
+function useProfile(pid) { PROFILE = pid; ({ file: DATA_FILE, photos: PHOTO_DIR } = pathsOf(pid)); }
+// run fn with another person's files (all sync), then back
+function withProfile(pid, fn) { const was = PROFILE; useProfile(pid); try { return fn(); } finally { useProfile(was); } }
+const pageUrl = () => "app://local/index.html" + (PROFILE === "main" ? "" : "?p=" + PROFILE);
+const nameOfProfile = (pid) => withProfile(pid, () => { const s = load().settings; return { id: pid, name: s.name || "", icon: s.walkerIcon || "🚶" }; });
+
 // a made-in-the-app route from the page, checked: 2–30 stops with km going up, and a walking line for each leg
 function cleanRoute(b) {
   const num = (v) => { const n = Number(v); if (!Number.isFinite(n)) throw new Error("bad route"); return n; };
@@ -597,16 +617,59 @@ ipcMain.handle("save-image", async (_e, req) => {
   return { ok: true, file: r.filePath };
 });
 
+// ---------- people on this PC ----------
+ipcMain.handle("profiles-list", () => { const p = readProfiles(); return { current: PROFILE, people: p.ids.map(nameOfProfile) }; });
+ipcMain.handle("profile-switch", (_e, pid) => {
+  const p = readProfiles(); if (!p.ids.includes(pid)) throw new Error("not found");
+  useProfile(pid); writeProfiles({ ...p, current: pid });
+  win.loadURL(pageUrl());
+  return { ok: true };
+});
+// a new person: empty data, so the page opens on the first-time setup
+ipcMain.handle("profile-add", () => {
+  const p = readProfiles(), pid = crypto.randomBytes(5).toString("hex");
+  withProfile(pid, () => save(structuredClone(DEFAULT)));
+  useProfile(pid); writeProfiles({ current: pid, ids: [...p.ids, pid] });
+  win.loadURL(pageUrl());
+  return { ok: true };
+});
+// taking someone off this PC: their folder is moved to people-removed/, never deleted
+ipcMain.handle("profile-remove", async (_e, pid) => {
+  const p = readProfiles();
+  if (pid === "main" || pid === PROFILE || !p.ids.includes(pid)) throw new Error("This person can't be removed");
+  const es = load().settings.lang === "es", who = nameOfProfile(pid).name || (es ? "a esta persona" : "this person");
+  const ok = await dialog.showMessageBox(win, { type: "warning", buttons: es ? ["Quitar", "Cancelar"] : ["Remove", "Cancel"], defaultId: 1, cancelId: 1,
+    message: es ? `¿Quitar a ${who} de este PC?` : `Take ${who} off this PC?`,
+    detail: es ? `Sus datos se guardan en la carpeta "people-removed" dentro de la carpeta de datos, así que se pueden recuperar.` : `Their data is kept in the "people-removed" folder inside the data folder, so it can be brought back.` });
+  if (ok.response !== 0) return { ok: false };
+  const to = path.join(DATA_DIR, "people-removed"); fs.mkdirSync(to, { recursive: true });
+  fs.renameSync(path.dirname(pathsOf(pid).file), path.join(to, `${pid}-${Date.now()}`));
+  writeProfiles({ ...p, ids: p.ids.filter((x) => x !== pid) });
+  return { ok: true };
+});
+
 // ---------- walk together (co-op): see coop.js ----------
 // data is loaded again after anything slow (network, dialogs), so a save made meanwhile isn't lost
-function coopSave(fn) { const d = load(); coop.state(d); const out = fn(d); save(d); return { ...out, coop: d.coop, invite: coopInvite(d) }; }
+function coopSave(fn) {
+  const d = load(); coop.state(d); const out = fn(d);
+  if (d.coop.card) d.coop.card.cheers = d.coop.cheers.slice(-20);   // the card the others on this PC read
+  save(d); return { ...out, coop: d.coop, invite: coopInvite(d) };
+}
+// the other people on this PC: their last card, straight from their data
+const homeCards = () => readProfiles().ids.filter((x) => x !== PROFILE).map((x) => withProfile(x, () => load().coop?.card)).filter(Boolean);
 const coopInvite = (d) => { const c = coop.parseCode(d.settings.coopCode); return c ? coop.inviteOf(c.code, c.server) : ""; };
 ipcMain.handle("coop-info", () => ({ ...coopSave(() => ({})), online: !!coop.DEFAULT_SERVER }));
 ipcMain.handle("coop-sync", async (_e, req) => {
   const d0 = load(); coop.state(d0); save(d0);   // makes our id the first time
   const mine = coop.ownCard(d0, req.card || {});
   const { got, status } = await coop.exchange(d0.settings, mine, { push: req.push !== false });
-  return coopSave((d) => { let changed = false; for (const [via, cards] of got) changed = coop.merge(d, cards, via) || changed; d.coop.status = { ...d.coop.status, ...status }; return { changed, status }; });
+  const home = homeCards();
+  return coopSave((d) => {
+    d.coop.card = mine;
+    let changed = home.length ? coop.merge(d, home, "home") : false;
+    for (const [via, cards] of got) changed = coop.merge(d, cards, via) || changed;
+    d.coop.status = { ...d.coop.status, ...status }; return { changed, status };
+  });
 });
 ipcMain.handle("coop-start", async (_e, req) => {
   if (!coop.DEFAULT_SERVER) throw new Error("The online service isn't set up yet.");
@@ -710,6 +773,8 @@ app.on("will-quit", () => voiceProc?.kill());
 
 // ---------- backup, restore, Excel export ----------
 const stamp = () => new Date().toLocaleDateString("en-CA"); // local date, not UTC
+// the person's first name in backup file names (not for the first person, whose names stay as they were)
+const whoTag = () => PROFILE === "main" ? "" : ((load().settings.name || "").trim().split(/\s+/)[0].replace(/[\\/:*?"<>|]+/g, "") || PROFILE) + " ";
 function backupObject() {
   const photos = {};
   if (fs.existsSync(PHOTO_DIR)) for (const f of fs.readdirSync(PHOTO_DIR)) photos[f] = fs.readFileSync(path.join(PHOTO_DIR, f)).toString("base64");
@@ -717,7 +782,7 @@ function backupObject() {
 }
 ipcMain.handle("backup", async () => {
   const r = await dialog.showSaveDialog(win, {
-    title: "Save a backup", defaultPath: path.join(app.getPath("documents"), `Weight Tracker backup ${stamp()}.wtbackup`),
+    title: "Save a backup", defaultPath: path.join(app.getPath("documents"), `Weight Tracker backup ${whoTag()}${stamp()}.wtbackup`),
     filters: [{ name: "Weight Tracker backup", extensions: ["wtbackup"] }],
   });
   if (r.canceled) return { ok: false };
@@ -725,27 +790,35 @@ ipcMain.handle("backup", async () => {
   return { ok: true, path: r.filePath };
 });
 // automatic backup: once a week into a folder the user picked, keeping the newest few
-const AUTO_KEEP = 6, AUTO_NAME = /^Weight Tracker auto-backup \d{4}-\d{2}-\d{2}\.wtbackup$/;
+const AUTO_KEEP = 6, autoName = (tag) => new RegExp("^Weight Tracker auto-backup " + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\d{4}-\\d{2}-\\d{2}\\.wtbackup$");
 let autoBackupState = { ok: true };
+// everyone on this PC, each into the folder they chose; the state shown is the current person's
 function autoBackup(force = false) {
+  let mine = null;
+  for (const pid of readProfiles().ids) { const r = withProfile(pid, () => autoBackupOne(force)); if (pid === PROFILE) mine = r; }
+  autoBackupState = mine || autoBackupState;
+  win?.webContents.send("auto-backup", autoBackupState);
+  return autoBackupState;
+}
+function autoBackupOne(force) {
+  let autoBackupState;
   const s = load().settings;
   if (!s.autoBackup || !s.backupFolder) return (autoBackupState = { ok: true, off: true });
   if (!fs.existsSync(s.backupFolder)) return (autoBackupState = { ok: false, message: `The backup folder isn't there: ${s.backupFolder}. Is the drive connected?` });
   const last = Date.parse(s.lastAutoBackup || "") || 0;
   if (!force && Date.now() - last < 7 * 864e5) return (autoBackupState = { ok: true, last: s.lastAutoBackup });
   try {
-    const file = path.join(s.backupFolder, `Weight Tracker auto-backup ${stamp()}.wtbackup`);
+    const tag = whoTag(), file = path.join(s.backupFolder, `Weight Tracker auto-backup ${tag}${stamp()}.wtbackup`);
     fs.writeFileSync(file + ".tmp", JSON.stringify(backupObject()));
     fs.renameSync(file + ".tmp", file);
     // keep the newest AUTO_KEEP automatic backups; never touch other files
-    const old = fs.readdirSync(s.backupFolder).filter((f) => AUTO_NAME.test(f)).sort().slice(0, -AUTO_KEEP);
+    const old = fs.readdirSync(s.backupFolder).filter((f) => autoName(tag).test(f)).sort().slice(0, -AUTO_KEEP);
     for (const f of old) fs.rmSync(path.join(s.backupFolder, f), { force: true });
     const d = load(); d.settings.lastAutoBackup = new Date().toISOString(); save(d);
     autoBackupState = { ok: true, last: d.settings.lastAutoBackup, file };
   } catch (e) {
     autoBackupState = { ok: false, message: "The automatic backup failed: " + String(e.message || e).split("\n")[0] };
   }
-  win?.webContents.send("auto-backup", autoBackupState);
   return autoBackupState;
 }
 ipcMain.handle("auto-backup", (_e, force) => autoBackup(!!force));
@@ -907,9 +980,9 @@ app.on("second-instance", showWindow);
 app.whenReady().then(() => {
   app.setAppUserModelId("com.yogeshdasa.weighttracker"); // needed for Windows notifications
   DATA_DIR = app.getPath("userData");
-  PHOTO_DIR = path.join(DATA_DIR, "photos");
-  DATA_FILE = path.join(DATA_DIR, "weights.json");
+  useProfile("main");
   if (!fs.existsSync(DATA_FILE)) save(DEFAULT);
+  useProfile(readProfiles().current);
   scale.init(DATA_DIR);
 
   protocol.handle("app", handle);
@@ -929,7 +1002,7 @@ app.whenReady().then(() => {
   win.on("close", (e) => {
     if (!quitting && tray) { e.preventDefault(); win.hide(); }
   });
-  win.loadURL("app://local/index.html");
+  win.loadURL(pageUrl());
   win.webContents.once("did-finish-load", setupUpdates);
   applyDesktopSettings(settings);
   setInterval(checkReminder, 60 * 1000);

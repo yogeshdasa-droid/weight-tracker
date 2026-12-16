@@ -16,7 +16,8 @@
   const friends = () => Object.values(C().friends || {}).sort((a, b) => a.id.localeCompare(b.id));
   const colorOf = id => COLORS[Math.max(0, friends().findIndex(f => f.id === id)) % COLORS.length];
   const nameOf = f => f.name || "Your friend";
-  const on = () => !!(DATA?.settings?.coopCode || DATA?.settings?.coopFolder);
+  // shared online, in a folder, or with the other people on this PC (people.js)
+  const on = () => !!(DATA?.settings?.coopCode || DATA?.settings?.coopFolder || (window.PEOPLE?.length || 0) > 1);
   const ago = t => {
     const m = Math.round((Date.now() - Date.parse(t)) / 60e3);
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
@@ -227,7 +228,7 @@
   function renderCard() {
     const box = document.getElementById("coopCard"); if (!box || !DATA?.settings) return;
     const S = DATA.settings, st = C().status || {}, F = friends();
-    const VIA = { online: "online", folder: "shared folder", file: "file" };
+    const VIA = { online: "online", folder: "shared folder", file: "file", home: "on this PC" };
     const mine = S.walkerIcon || "🚶";
     box.innerHTML = `<div class="chart-head"><h2 style="margin:0">👫 Walk together</h2><button type="button" class="link" data-co="help">❓ How does it work?</button></div>
       <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared: never your weight, photos or measurements.</p>

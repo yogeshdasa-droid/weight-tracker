@@ -46,6 +46,10 @@ contextBridge.exposeInMainWorld("desktop", {
   coopOpenFile: (title) => ipcRenderer.invoke("coop-open-file", title),
   coopImportText: (text) => ipcRenderer.invoke("coop-import-text", text),
   coopCheer: (to) => ipcRenderer.invoke("coop-cheer", to),
+  profilesList: () => ipcRenderer.invoke("profiles-list"),
+  profileSwitch: (id) => ipcRenderer.invoke("profile-switch", id),
+  profileAdd: () => ipcRenderer.invoke("profile-add"),
+  profileRemove: (id) => ipcRenderer.invoke("profile-remove", id),
   coopForget: (id) => ipcRenderer.invoke("coop-forget", id),
   onGoto: (cb) => ipcRenderer.on("goto", (_e, tab) => cb(tab)),
 });
