@@ -108,8 +108,10 @@
     const map = { suName: "name", suH: "height", suW: "weight", suG: "goal", suK: "kcal", suP: "protein", suWa: "water", suRemAt: "remindAt" };
     if (map[id]) v[map[id]] = val;
     if (["suH", "suW", "suG", "suK", "suP"].includes(id)) {
-      const pos = ev.target.selectionStart; view();
-      const el = sheet.querySelector("#" + id); el.focus(); try { el.setSelectionRange(pos, pos); } catch {}
+      // redraw the live feedback (BMI, healthy range…) but keep the very box being typed in: a new box lost the
+      // cursor (72 became 27) and a half-typed "72." (72.5 became 725)
+      const box = ev.target; view();
+      sheet.querySelector("#" + id)?.replaceWith(box); box.focus();
     }
   });
   sheet.addEventListener("change", ev => { if (ev.target.id === "suRem") v.reminder = ev.target.checked; });

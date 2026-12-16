@@ -59,7 +59,7 @@ Windows desktop app (Electron) for tracking weight loss, activity and vegetarian
 ```
 npm install
 npm start                       # run from source
-npm test                        # smoke test: every tab in English and Spanish with made-up data; page errors, texts left in English, toasts without Spanish
+npm test                        # smoke test: types key by key into a new person's setup, a weigh-in, Log a day, a measurement and an exercise (English, and Spanish with comma decimals on a Spanish PC) and checks what's saved; then every tab in English and Spanish: page errors, texts left in English, toasts without Spanish (takes ~5 min)
 npm run dist                    # build the installer into dist/
 ```
 
@@ -104,6 +104,8 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 **2026-12-16:** the brother will make his own app, so the MERACH Bluetooth and the coach without AI are dropped. The user's wife will use this app with them on the same PC: 👤 People (one profile each, walking together on the same PC), tested in `C:/temp/wt-test4` (Sam + Ana, made up).
 
 **Released v1.20.0 (2026-12-16):** 👤 People on this PC; the first-time setup asks for the walker. The user said "all seems to work" the same day.
+
+**Fixed after v1.20.0 (2026-12-16):** the first-time setup redrew the screen on every digit (for the live BMI) and the new box lost the cursor, so 72 became 27 and 72.5 became 725 (height and goal too); now the box being typed in is kept (`replaceWith`). Found by the user's wife's new profile. `npm test` now types into forms, and failed on the old code (165 → 561). A person halfway through setup no longer shows up as "Your friend" (no co-op sync before `setupDone`).
 
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 

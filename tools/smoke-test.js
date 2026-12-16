@@ -167,8 +167,88 @@ async function run(lang) {
   }
 }
 
+// ---------- typing like a person: a new install's setup, then each form, key by key ----------
+// Fills every form by real key presses (Input.insertText), then checks what was saved is exactly what was typed.
+// In Spanish the PC itself is Spanish too (--lang=es-ES), so decimals are typed with a comma, as a Spanish user would.
+async function forms(lang) {
+  const dir = DIR + "-forms-" + lang;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "weights.json"), JSON.stringify({ settings: { lang, achievementSound: false } }));
+  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, `--lang=${lang === "es" ? "es-ES" : "en-GB"}`], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
+  const fails = [], dec = s => lang === "es" ? s.replace(".", ",") : s;
+  try {
+    // a question like "Add this one anyway?" stops the page until it's answered: say yes, as a person would
+    let page;
+    page = await cdp(await connect(), m => { if (m.method === "Page.javascriptDialogOpening") page?.send("Page.handleJavaScriptDialog", { accept: true }); });
+    await page.send("Page.enable");
+    for (let i = 0; i < 40 && !(await page.evaluate("typeof DATA !== 'undefined' && !!DATA?.settings && !!document.querySelector('.su-hero')").catch(() => false)); i++) await wait(500);
+    const ev = x => page.evaluate(x);
+    const type = async (sel, text) => {
+      if (!(await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.focus(); e.select?.(); return true; })()`))) { fails.push(`no box ${sel}`); return; }
+      await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+      await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Delete", code: "Delete", windowsVirtualKeyCode: 46 });
+      for (const ch of text) { await page.send("Input.insertText", { text: ch }); await wait(60); }
+    };
+    const click = async sel => { if (!(await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`))) fails.push(`can't click ${sel}`); await wait(400); };
+    const expect = async (what, expr, want) => { const got = await ev(expr).catch(e => "error: " + e.message); if (String(got) !== String(want)) fails.push(`${what}: typed ${want}, got ${got}`); };
+    const today = new Date().toLocaleDateString("en-CA");
+
+    // the first-time setup
+    await type("#suName", "Pat"); await click(".su-sheet [data-act=next], .sheet [data-act=next]");
+    await type("#suH", "165"); await type("#suW", dec("72.5"));
+    await expect("setup height box", "document.querySelector('#suH').value", "165");
+    await expect("setup weight box", "document.querySelector('#suW').value", "72.5");
+    await click(".sheet [data-act=next]");
+    await type("#suG", "65"); await expect("setup goal box", "document.querySelector('#suG').value", "65");
+    await click(".sheet [data-act=next]");
+    await click("[data-k=treadmill][data-v=no]"); await click("[data-k=phone][data-v=yes]"); await click(".sheet [data-act=next]");
+    await type("#suWa", "8"); await click(".sheet [data-act=finish]"); await wait(1500);
+    await expect("setup: height saved", "DATA.settings.heightCm", 165);
+    await expect("setup: weight saved", "DATA.entries[0]?.weight", 72.5);
+    await expect("setup: goal saved", "DATA.settings.goal", 65);
+    await expect("setup: name saved", "DATA.settings.name", "Pat");
+    await click(".sheet [data-act=close]");
+
+    // a weigh-in
+    await ev(`showTab("weight"); 1`); await wait(300);
+    await type("#addForm [name=weight]", dec("71.8"));
+    await ev(`document.querySelector("#addForm").requestSubmit(); 1`); await wait(1500);
+    await expect("weigh-in saved", "DATA.entries[DATA.entries.length - 1]?.weight", 71.8);
+
+    // Log a day
+    await ev(`showTab("activity:steps"); 1`); await wait(300);
+    await type("#actForm [name=steps]", "8500"); await type("#actForm [name=water]", "6");
+    await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
+    await expect("Log a day: steps saved", `DATA.activity.find(a => a.date === "${today}")?.steps`, 8500);
+    await expect("Log a day: water saved", `DATA.activity.find(a => a.date === "${today}")?.water`, 6);
+
+    // a body measurement
+    await ev(`showTab("body"); 1`); await wait(300);
+    await type("#msForm [name=waist]", dec("88.5")); await type("#msForm [name=hips]", "101");
+    await ev(`document.querySelector("#msForm").requestSubmit(); 1`); await wait(1500);
+    await expect("measurement: waist saved", "DATA.measures[DATA.measures.length - 1]?.waist", 88.5);
+    await expect("measurement: hips saved", "DATA.measures[DATA.measures.length - 1]?.hips", 101);
+
+    // other exercise
+    await ev(`showTab("activity:exercise"); 1`); await wait(300);
+    await click("[data-ex=squats]");
+    await type("#exForm [name=sets]", "4"); await type("#exForm [name=reps]", "15");
+    await ev(`document.querySelector("#exForm").requestSubmit(); 1`); await wait(1500);
+    await expect("exercise: sets saved", "DATA.workouts[DATA.workouts.length - 1]?.sets", 4);
+    await expect("exercise: reps saved", "DATA.workouts[DATA.workouts.length - 1]?.reps", 15);
+    page.close();
+  } catch (e) { fails.push("stopped: " + e.message); }
+  finally { app.kill(); await wait(800); fs.rmSync(dir, { recursive: true, force: true }); }
+  return fails;
+}
+
 (async () => {
   let bad = 0;
+  for (const lang of ["en", "es"]) {
+    const f = await forms(lang);
+    console.log(`\n=== Typing into the forms (${lang === "en" ? "English" : "Spanish, comma decimals"}) ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));
+    bad += f.length;
+  }
   for (const lang of ["en", "es"]) {
     const { errors, left } = await run(lang);
     console.log(`\n=== ${lang === "en" ? "English" : "Spanish"} ===`);
