@@ -397,7 +397,8 @@
   async function sync({ force = false } = {}) {
     followRoute();
     if (busy || !DATA?.settings || !on() || !DATA.settings.setupDone) return;   // a new person shows up once their setup is done
-    const c = card(), key = JSON.stringify(c), push = force || key !== lastPush || Date.now() - lastPushAt > PUSH_EVERY;
+    const others = (window.PEOPLE || []).some(p => p.online && p.id !== window.PROFILE_ID);   // 🌐 their cards go with mine: refresh them every 30 min
+    const c = card(), key = JSON.stringify(c), push = force || key !== lastPush || Date.now() - lastPushAt > (others ? 30 * 60e3 : PUSH_EVERY);
     if (!push && Date.now() - lastPull < 60e3) return;
     busy = true;
     try {
@@ -584,6 +585,9 @@
       <p class="hint">Optional: your walker shows your photo instead of the emoji, for you and for the people you walk with (a small square picture). The 📷 in the people menu (top) does it for anyone on this PC.</p>
       ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">${esc(tr("Me (I choose it)"))}</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
         <p class="hint">Whenever they change route, yours changes too, so you walk it together.</p>` : ""}
+      ${(window.PEOPLE || []).length > 1 && S.coopCode ? `${H3("🌐 People on this PC, online too")}
+        <div class="co-share">${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<label class="check"><input type="checkbox" data-co-online="${esc(p.id)}" ${p.online ? "checked" : ""}> <span data-notr>${esc(p.icon || "🚶")} ${esc((p.name || "").trim().split(/\s+/)[0])}</span></label>`).join("")}</div>
+        <p class="hint">Ticked: the people in your online family see them too, as one more person (their route, km, steps and badges, and what they switch on to share). Unticked: only on this PC.</p>` : ""}
       <label>🏡 On the family road you start from <select data-co-fam><option value="london" ${mySide() === "london" ? "selected" : ""}>London</option><option value="lanjaron" ${mySide() === "lanjaron" ? "selected" : ""}>Lanjarón</option></select></label>
       ${H3("📋 What else you share")}
       <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareProgress", "🎯 How close I am to the badges I don't have yet"], ["shareWeight", "⚖️ My weight (last 90 days)"], ["shareWaist", "📏 My waist (last 90 days)"]]
@@ -666,6 +670,15 @@
     if (fo) { try { await refresh(await api("PUT", "/api/settings", { routeWith: fo.value })); followRoute(); } catch (e) { toast(e.message); } return; }
     const fs = ev.target.closest("[data-co-fam]");
     if (fs) { try { await refresh(await api("PUT", "/api/settings", { famFrom: fs.value })); sync({ force: true }); } catch (e) { toast(e.message); } return; }
+    const po = ev.target.closest("[data-co-online]");
+    if (po) {
+      try {
+        await desktop.personOnline(po.dataset.coOnline, po.checked);
+        const p = (window.PEOPLE || []).find(x => x.id === po.dataset.coOnline); if (p) p.online = po.checked;
+        toast(po.checked ? "🌐 Shown online too, from the next update" : "Only on this PC now"); sync({ force: true });
+      } catch (e) { toast(e.message); }
+      return;
+    }
     const b = ev.target.closest("[data-co-share]"); if (!b) return;
     try { await refresh(await api("PUT", "/api/settings", { [b.dataset.coShare]: b.checked })); sync({ force: true }); } catch (e) { toast(e.message); }
   });

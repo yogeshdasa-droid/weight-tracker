@@ -42,7 +42,7 @@
           "Under the route, **⛰️ Elevation** shows the ups and downs, how many metres you've climbed and the highest point. Climbing earns badges too (up to the height of the Mulhacén, and Everest!).",
           "**📸 Share** makes a picture of your progress (your route, steps this week, badges). **📋 Copy for WhatsApp**, then paste it into the chat with Ctrl+V. The kilos you've lost only show if you tick them.",
           "Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.",
-          "**🎒 Backpack** (next to the route's name): take km off one route and put them on another, or keep them in the backpack for later. Type them in km, steps or minutes; **↶ Undo** puts them back.",
+          "**🎒 Backpack** (next to the route's name): take km off one route and put them on another, or keep them in the backpack for later. Type them in km, steps or minutes; **↶ Undo** puts them back. With more people on this PC, **Who** at the top of the backpack opens theirs, without switching profile.",
           "**＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.",
           "**👫** next to one of your routes shares it with the people you walk with (off at first). They get a notice on their route card, **Add** or **No**; if you change the route, they can **Update** it. A route someone shared with you says **from** and their name. Deleting it keeps the km you walked.",
         ]],
@@ -63,6 +63,7 @@
         ["👫", "Walk together", [
           "See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never your progress photos; weight and waist only if you switch them on.",
           "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same. Or **📷 Use a photo…**: your walker shows your photo instead of the emoji. For someone else on this PC: the 📷 next to their name in the people menu (top).",
+          "With more people on this PC and an online family: **🌐 People on this PC, online too** (Settings → 👫 Walk together) lets the family see one of them too, as one more person. Unticked, they stay only on this PC.",
           "Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.",
           "Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).",
           "Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.",
@@ -130,7 +131,7 @@
           "Debajo de la ruta, **⛰️ Desnivel** muestra las subidas y bajadas, cuántos metros has subido y el punto más alto. Subir también da logros (¡hasta la altura del Mulhacén, y el Everest!).",
           "**📸 Compartir** crea una imagen de tu progreso (tu ruta, los pasos de la semana, los logros). **📋 Copiar para WhatsApp** y pégala en el chat con Ctrl+V. Los kilos perdidos solo salen si los marcas.",
           "¿Quieres repetir una ruta? En la lista de rutas, **↺** la empieza otra vez desde 0 (en una ruta terminada: **↺ Hacerla otra vez**). Los logros que ganaste se quedan.",
-          "**🎒 Mochila** (junto al nombre de la ruta): quita km de una ruta y ponlos en otra, o guárdalos en la mochila para más adelante. Escríbelos en km, pasos o minutos; **↶ Deshacer** los devuelve.",
+          "**🎒 Mochila** (junto al nombre de la ruta): quita km de una ruta y ponlos en otra, o guárdalos en la mochila para más adelante. Escríbelos en km, pasos o minutos; **↶ Deshacer** los devuelve. Si hay más personas en este PC, **Quién**, arriba en la mochila, abre la suya, sin cambiar de perfil.",
           "**＋ Crear una ruta** (en la lista de rutas): pulsa lugares en un mapa, o importa un archivo GPX de Wikiloc o AllTrails. 📤 comparte tu ruta como archivo GPX, copiado para pegarlo en WhatsApp.",
           "**👫** junto a una de tus rutas la comparte con quienes caminas (al principio, apagado). Les sale un aviso en su tarjeta de la ruta, **Añadir** o **No**; si cambias la ruta, pueden **Actualizar**la. Una ruta que te han compartido dice **de** y su nombre. Si la borras, los km andados se quedan.",
         ]],
@@ -151,6 +152,7 @@
         ["👫", "Caminar juntos", [
           "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.",
           "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: tu caminante lleva tu foto en lugar del emoji. Para otra persona de este PC: el 📷 junto a su nombre en el menú de personas (arriba).",
+          "Si hay más personas en este PC y familia online: **🌐 Personas de este PC, también online** (Ajustes → 👫 Caminar juntos) hace que la familia vea también a una de ellas, como una persona más. Sin marcar, se queda solo en este PC.",
           "Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.",
           "O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).",
           "O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.",

@@ -84,7 +84,7 @@ const DEFAULT = {
 const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith"];
 const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
-  "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist"];   // walk together: what this person shows of their day
+  "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "together.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", "schedule.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
@@ -128,7 +128,7 @@ function useProfile(pid) { PROFILE = pid; ({ file: DATA_FILE, photos: PHOTO_DIR 
 // run fn with another person's files (all sync), then back
 function withProfile(pid, fn) { const was = PROFILE; useProfile(pid); try { return fn(); } finally { useProfile(was); } }
 const pageUrl = () => "app://local/index.html" + (PROFILE === "main" ? "" : "?p=" + PROFILE);
-const nameOfProfile = (pid) => withProfile(pid, () => { const s = load().settings; return { id: pid, name: s.name || "", icon: s.walkerIcon || "🚶", photo: s.walkerPhoto || "" }; });
+const nameOfProfile = (pid) => withProfile(pid, () => { const s = load().settings; return { id: pid, name: s.name || "", icon: s.walkerIcon || "🚶", photo: s.walkerPhoto || "", online: !!s.shareOnline }; });
 
 // a made-in-the-app route from the page, checked: 2–30 stops with km going up, and a walking line for each leg
 function cleanRoute(b) {
@@ -492,13 +492,7 @@ async function handle(req) {
 
     // 🎒 move km from a route (or the backpack) to another route (or the backpack); see ledger() in treadmill.js
     } else if (m === "POST" && p === "/api/route/move") {
-      const end = (x) => (x === "bag" ? "bag" : String(x || "").replace(/[^a-z0-9-]/g, "").slice(0, 40));
-      const from = end(b.from), to = end(b.to), km = Math.round(Number(b.km) * 100) / 100;
-      if (!from || !to || from === to) throw new Error("choose where from and where to");
-      if (!(km >= 0.01 && km <= 10000)) throw new Error("how many km?");
-      const now = new Date();
-      d.routeMoves.push({ id: id(), date: now.toLocaleDateString("en-CA"), time: now.toTimeString().slice(0, 5), steps: Math.max(0, Math.round(Number(b.steps) || 0)), from, to, km });
-      d.routeMoves = d.routeMoves.slice(-500);
+      addMove(d, b);
     } else if (m === "DELETE" && p.startsWith("/api/route/move/")) {
       const mid = p.slice("/api/route/move/".length);
       d.routeMoves = d.routeMoves.filter((x) => x.id !== mid);
@@ -708,6 +702,24 @@ function checkPhoto(x) {
   if (v && !(v.length <= 24000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))) throw new Error("that picture can't be used");
   return v;
 }
+// 🎒 a move of km between this person's own routes and backpack (routeMoves, see ledger() in treadmill.js)
+function addMove(d, b) {
+  const end = (x) => (x === "bag" ? "bag" : String(x || "").replace(/[^a-z0-9-]/g, "").slice(0, 40));
+  const from = end(b.from), to = end(b.to), km = Math.round(Number(b.km) * 100) / 100;
+  if (!from || !to || from === to) throw new Error("choose where from and where to");
+  if (!(km >= 0.01 && km <= 10000)) throw new Error("how many km?");
+  const now = new Date();
+  d.routeMoves.push({ id: id(), date: now.toLocaleDateString("en-CA"), time: now.toTimeString().slice(0, 5), steps: Math.max(0, Math.round(Number(b.steps) || 0)), from, to, km });
+  d.routeMoves = d.routeMoves.slice(-500);
+}
+// the same for another person on this PC (their backpack, managed from my page; their km stay theirs)
+ipcMain.handle("person-move", (_e, pid, b) => withProfile(otherPerson(pid), () => {
+  const d = load(), today = new Date().toLocaleDateString("en-CA");
+  addMove(d, { ...b, steps: (d.activity.find((a) => a.date === today)?.steps) || 0 }); save(d); return true;
+}));
+ipcMain.handle("person-move-undo", (_e, pid, mid) => withProfile(otherPerson(pid), () => { const d = load(); d.routeMoves = (d.routeMoves || []).filter((x) => x.id !== mid); save(d); return true; }));
+// 🌐 another person on this PC shown online to my family too (only when switched on for them)
+ipcMain.handle("person-online", (_e, pid, on) => withProfile(otherPerson(pid), () => { const d = load(); d.settings.shareOnline = !!on; save(d); return true; }));
 // 📷 a picture for another person on this PC (the people menu), so someone who never opens Settings can have one too
 ipcMain.handle("person-photo", (_e, pid, photo) => withProfile(otherPerson(pid), () => { const d = load(); d.settings.walkerPhoto = checkPhoto(photo); save(d); return true; }));
 const otherPerson = (pid) => { if (pid === PROFILE || !readProfiles().ids.includes(pid)) throw new Error("That person isn't on this PC."); return pid; };
@@ -770,11 +782,17 @@ ipcMain.handle("coop-sync", async (_e, req) => {
   const d0 = load(); coop.state(d0); save(d0);   // makes our id the first time
   const mine = coop.ownCard(d0, req.card || {});
   const { got, status } = await coop.exchange(d0.settings, mine, { push: req.push !== false });
-  const home = homeCards();
+  const home = homeCards(), homeIds = new Set(home.map((c) => c.id));
+  // 🌐 people on this PC switched to "online too" (settings.shareOnline in their data): their card goes to my family as well
+  const cc = coop.parseCode(d0.settings.coopCode);
+  if (cc && req.push !== false) for (const x of readProfiles().ids.filter((x) => x !== PROFILE)) {
+    const o = withProfile(x, () => { const d = load(); return d.settings.shareOnline && d.settings.setupDone ? d.coop?.card : null; });
+    if (o?.id) await coop.cloud("PUT", cc, o.id, o).catch(() => {});
+  }
   return coopSave((d) => {
     d.coop.card = mine;
     let changed = home.length ? coop.merge(d, home, "home") : false;
-    for (const [via, cards] of got) changed = coop.merge(d, cards, via) || changed;
+    for (const [via, cards] of got) changed = coop.merge(d, cards.filter((c) => !homeIds.has(c?.id)), via) || changed;   // someone on this PC stays "home"
     d.coop.status = { ...d.coop.status, ...status }; return { changed, status };
   });
 });
