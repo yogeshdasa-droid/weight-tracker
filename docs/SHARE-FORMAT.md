@@ -17,7 +17,9 @@ Duel and family road:
 
 Day by day (proposed by Weight Tracker 2026-12-16, optional):
 - `days`: the last 14 days with steps, oldest first: `[{ "date": "2026-12-15", "steps": 7232, "km": 4.36 }]`
-  (local dates; `km` = steps × the person's stride). Shown in Activity → Daily log as a card per day.
+  (local dates; `km` = steps × the person's stride). Optional `minutes` (K-Fitness 2026-12-18, ≤ 1440): walking minutes + exercise
+  + treadmill that day, as in `stats.weeks`; a day with minutes but no steps is sent too (`steps: 0`).
+  Received days are kept (`d.coop.dayLog`, 120 days) for "👥 Together, week by week". Shown in Activity → Daily log as a card per day.
   Without it, a friend's log shows only `todaySteps` and the week.
 
 Avatar picture (proposed by K-Fitness 2026-12-17, optional): `photo`, at the card's root, next to `icon` (which stays the emoji):

@@ -35,7 +35,7 @@ function cleanCard(c) {
     week: isDay(c.week) ? c.week : "", lastWeek: isDay(c.lastWeek) ? c.lastWeek : "", lastWeekSteps: num(c.lastWeekSteps, 2e6),
     ...(c.weekKm != null && { weekKm: num(c.weekKm, 2000) }), ...(c.lastWeekKm != null && { lastWeekKm: num(c.lastWeekKm, 2000) }),   // the duel, in km
     famKm: num(c.famKm, 1e5),
-    days: Array.isArray(c.days) ? c.days.filter((x) => isDay(x?.date)).slice(-14).map((x) => ({ date: x.date, steps: Math.round(num(x.steps, 2e5)), km: +num(x.km, 300).toFixed(2) })) : [],   // the last 14 days
+    days: Array.isArray(c.days) ? c.days.filter((x) => isDay(x?.date)).slice(-14).map((x) => ({ date: x.date, steps: Math.round(num(x.steps, 2e5)), km: +num(x.km, 300).toFixed(2), ...(x.minutes != null && { minutes: Math.round(num(x.minutes, 1440)) }) })) : [],   // the last 14 days
     activeDays: Array.isArray(c.activeDays) ? c.activeDays.filter(isDay).slice(-31) : [],   // days with steps or exercise, the last 14
     famFrom: c.famFrom === "lanjaron" ? "lanjaron" : c.famFrom === "london" ? "london" : "",   // the end of the family road they start from
     stepsFrom: ["walks", "phone"].includes(c.stepsFrom) ? c.stepsFrom : "",   // walks: only logged walks (no step counter)
@@ -139,6 +139,12 @@ function merge(d, cards, via) {
     const mine = card.cheers.filter((x) => x.to === c.me && x.at > seen);
     if (mine.length) { c.gotCheers += mine.length; c.seen[card.id] = mine[mine.length - 1].at; }
     c.friends[card.id] = card; c.via[card.id] = via; changed = true;
+    // their days (a card has only the last 14): kept here so "Together, week by week" can show older weeks too
+    if (via !== "home" && card.days.length) {
+      const log = new Map((c.dayLog?.[card.id] || []).map((x) => [x[0], x]));
+      for (const x of card.days) log.set(x.date, [x.date, x.steps, x.km, x.minutes ?? null]);
+      (c.dayLog ||= {})[card.id] = [...log.values()].sort((a, b) => a[0].localeCompare(b[0])).slice(-120);
+    }
   }
   // the day you first walked with someone: the family road counts your km from then
   if (!isDay(c.since) && Object.keys(c.friends).length) { c.since = new Date().toLocaleDateString("en-CA"); changed = true; }

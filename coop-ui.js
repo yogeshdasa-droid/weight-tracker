@@ -154,7 +154,13 @@
       famKm: myFamKm(), famFrom: mySide(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     // the last 14 days' steps and km, newest last (Activity → Daily log shows them as day cards)
     const from14 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
-    c.days = A.filter(a => a.date >= from14 && a.steps != null).map(a => ({ date: a.date, steps: a.steps, km: +WALK.stepsToKm(a.steps, DATA).toFixed(2) }));
+    // minutes (K-Fitness 2026-12-18): walking minutes + exercise + treadmill, like stats.weeks; a day with only a workout counts too
+    const dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: null, minutes: 0 }), dm.get(ds));
+    for (const a of A.filter(a => a.date >= from14)) { const x = at(a.date); if (a.steps != null) x.steps = a.steps; x.minutes += a.walkMin || 0; }
+    for (const t of (DATA.treadmill || []).filter(t => t.date >= from14)) at(t.date).minutes += t.minutes || 0;
+    for (const w of (DATA.workouts || []).filter(w => w.date >= from14)) at(w.date).minutes += w.minutes || 0;
+    c.days = [...dm].filter(([, x]) => x.steps != null || x.minutes > 0).sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([date, x]) => ({ date, steps: x.steps || 0, km: +WALK.stepsToKm(x.steps || 0, DATA).toFixed(2), minutes: Math.min(1440, Math.round(x.minutes)) }));
     if (R) {
       for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
       c.totalKm = +c.totalKm.toFixed(2);
@@ -494,21 +500,67 @@
 
   // 📷 a picture → a 128 px square (the middle of it), webp, under 24,000 characters (the card's limit agreed with K-Fitness)
   window.PHOTO_OF = photoOf;
+  // 📷 the photo framer: the white (or see-through) margin is trimmed first, then zoom (slider or wheel) and drag to choose
+  // what goes in the circle; saved as a 128 px square. null when cancelled.
   async function photoOf(file) {
     const url = URL.createObjectURL(file);
     try {
       const img = new Image(); img.src = url; await img.decode();
-      const n = Math.min(img.naturalWidth, img.naturalHeight); if (!n) throw new Error("not a picture");
-      const cv = document.createElement("canvas"); cv.width = cv.height = 128;
-      cv.getContext("2d").drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 128, 128);
-      for (const q of [0.85, 0.75, 0.6, 0.45, 0.3]) { const d = cv.toDataURL("image/webp", q); if (d.startsWith("data:image/webp") && d.length <= 24000) return d; }
-      for (const q of [0.8, 0.6, 0.4]) { const d = cv.toDataURL("image/jpeg", q); if (d.length <= 24000) return d; }
+      const W = img.naturalWidth, H = img.naturalHeight; if (!W || !H) throw new Error("not a picture");
+      // the picture's content: what isn't near-white or see-through, from a small copy
+      const k = Math.min(1, 200 / Math.max(W, H)), sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
+      const sc = document.createElement("canvas"); sc.width = sw; sc.height = sh; const sx = sc.getContext("2d", { willReadFrequently: true }); sx.drawImage(img, 0, 0, sw, sh);
+      const px = sx.getImageData(0, 0, sw, sh).data; let x0 = sw, y0 = sh, x1 = -1, y1 = -1;
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) { const i = (y * sw + x) * 4; if (px[i + 3] > 40 && Math.min(px[i], px[i + 1], px[i + 2]) < 235) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+      const box = x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0 / k, y: y0 / k, w: (x1 - x0 + 1) / k, h: (y1 - y0 + 1) / k };
+      // the view: centre (cx, cy) in picture pixels and the side of the square shown
+      let side0 = Math.max(box.w, box.h), side = side0 * 0.8, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+      const maxSide = Math.max(W, H, side0);
+      const ov = document.createElement("div");
+      ov.className = "ph-ov";
+      ov.innerHTML = `<div class="ph-box" role="dialog" aria-modal="true" aria-label="${esc(tr("Frame your photo"))}"><h3 style="margin:0 0 4px">${esc(tr("Frame your photo"))}</h3>
+        <p class="hint" style="margin:0 0 10px">${esc(tr("Zoom in and drag so what matters fills the circle: it's shown small on the map."))}</p>
+        <canvas width="260" height="260" class="ph-cv"></canvas>
+        <div class="ph-small"><canvas width="32" height="32"></canvas><canvas width="48" height="48"></canvas><span class="muted">${esc(tr("how it looks"))}</span></div>
+        <label class="ph-zoom">🔍 <input type="range" min="0" max="100" step="1" value="0" aria-label="${esc(tr("Zoom"))}"></label>
+        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" data-ph="no">${esc(tr("Cancel"))}</button><button type="button" class="primary" data-ph="ok">${esc(tr("Use this"))}</button></div></div>`;
+      document.body.append(ov);
+      const cv = ov.querySelector(".ph-cv"), g = cv.getContext("2d"), smalls = [...ov.querySelectorAll(".ph-small canvas")], zoom = ov.querySelector("input");
+      const minSide = Math.max(16, side0 / 6);
+      const toZoom = () => { zoom.value = Math.round(Math.log(side0 / side) / Math.log(side0 / minSide) * 100); };
+      const paint = (c, n, round) => { const x = c.getContext("2d"); x.clearRect(0, 0, n, n); x.save(); if (round) { x.beginPath(); x.arc(n / 2, n / 2, n / 2, 0, 7); x.clip(); }
+        x.fillStyle = "#fff"; x.fillRect(0, 0, n, n); x.drawImage(img, cx - side / 2, cy - side / 2, side, side, 0, 0, n, n); x.restore(); };
+      const draw = () => {
+        side = Math.max(minSide, Math.min(maxSide, side));
+        paint(cv, 260, false);
+        g.save(); g.fillStyle = "rgba(0,0,0,.55)"; g.beginPath(); g.rect(0, 0, 260, 260); g.moveTo(258, 130); g.arc(130, 130, 128, 0, Math.PI * 2); g.fill("evenodd"); g.restore();
+        g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(130, 130, 128, 0, 7); g.stroke();
+        smalls.forEach(c => paint(c, c.width, true));
+      };
+      zoom.addEventListener("input", () => { side = side0 / Math.pow(side0 / minSide, zoom.value / 100); draw(); });
+      cv.addEventListener("wheel", e => { e.preventDefault(); side *= e.deltaY > 0 ? 1.1 : 1 / 1.1; draw(); toZoom(); }, { passive: false });
+      let drag = null;
+      cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, cx, cy }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener("pointermove", e => { if (!drag) return; const f = side / 260; cx = drag.cx - (e.clientX - drag.x) * f; cy = drag.cy - (e.clientY - drag.y) * f; draw(); });
+      cv.addEventListener("pointerup", () => { drag = null; });
+      draw(); toZoom();
+      const ok = await new Promise(res => {
+        ov.addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (b) res(b.dataset.ph === "ok"); else if (e.target === ov) res(false); });
+        ov.addEventListener("keydown", e => { if (e.key === "Escape") res(false); });
+        ov.querySelector('[data-ph="ok"]').focus();
+      });
+      ov.remove();
+      if (!ok) return null;
+      const out = document.createElement("canvas"); out.width = out.height = 128; paint(out, 128, false);
+      for (const q of [0.85, 0.75, 0.6, 0.45, 0.3]) { const d = out.toDataURL("image/webp", q); if (d.startsWith("data:image/webp") && d.length <= 24000) return d; }
+      for (const q of [0.8, 0.6, 0.4]) { const d = out.toDataURL("image/jpeg", q); if (d.length <= 24000) return d; }
       throw new Error("too big");
     } finally { URL.revokeObjectURL(url); }
   }
   document.addEventListener("change", async e => {
     if (e.target.id !== "coPhoto" || !e.target.files?.[0]) return;
-    try { await refresh(await api("PUT", "/api/settings", { walkerPhoto: await photoOf(e.target.files[0]) })); sync({ force: true }); toast("📷 Photo saved: the people you walk with will see it"); }
+    const f = e.target.files[0]; e.target.value = "";
+    try { const ph = await photoOf(f); if (!ph) return; await refresh(await api("PUT", "/api/settings", { walkerPhoto: ph })); sync({ force: true }); toast("📷 Photo saved: the people you walk with will see it"); }
     catch { toast("That picture couldn't be used"); }
   });
   /* ---------- Settings → Walk together ---------- */
@@ -638,5 +690,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
+  window.COOP = { colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
 })();

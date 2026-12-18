@@ -44,7 +44,8 @@ Pick a topic. Each one is a few short steps.
 3. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
 4. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
 5. **Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.
-6. The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.
+6. **👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.
+7. The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.
 
 <a id="your-route"></a>
 ## 🗺️ Your route

@@ -41,7 +41,7 @@
       if (b.dataset.who && b.dataset.who !== current) await desktop.profileSwitch(b.dataset.who);   // the page reloads as that person
       else if (b.dataset.who) open(false);
       else if (b.hasAttribute("data-who-add")) await desktop.profileAdd();
-      else if (b.dataset.whoPhoto) { photoFor = b.dataset.whoPhoto; menu.querySelector("#whoPhoto").click(); }
+      else if (b.dataset.whoPhoto) { photoFor = b.dataset.whoPhoto; menu.querySelector("#whoPhoto").click(); open(false); }
       else if (b.dataset.whoDel) { const r = await desktop.profileRemove(b.dataset.whoDel); if (r?.ok) { toast("Taken off this PC. Their data is kept in the people-removed folder."); load(); } }
     } catch (e) { toast(e.message); }
   });
@@ -50,7 +50,8 @@
   menu.addEventListener("change", async ev => {
     const f = ev.target.id === "whoPhoto" && ev.target.files?.[0]; if (!f || !photoFor) return;
     try {
-      const ph = await window.PHOTO_OF(f);
+      ev.target.value = "";
+      const ph = await window.PHOTO_OF(f); if (!ph) return;
       if (photoFor === current) await refresh(await api("PUT", "/api/settings", { walkerPhoto: ph }));
       else await desktop.personPhoto(photoFor, ph);
       toast("📷 Photo saved"); window.COOP?.sync?.({ force: true }); load();
