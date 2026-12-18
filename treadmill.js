@@ -46,6 +46,17 @@
     };
     return `<div class="ww"><div class="ww-h"><b>🧭 Who's where</b></div>${[me, ...[...pals].sort((a, b) => b.km - a.km)].map(row).join("")}</div>`;
   }
+  // 📱 the phone page shows your route and who's where on top: sent to your own phone inbox's view (no photos, no weight)
+  function phoneView(w, len, pals) {
+    if (!DATA.settings.phoneToken || !window.desktop?.phoneView) return;
+    const today = new Date().toLocaleDateString("en-CA"), F = DATA.coop?.friends || {}, r = w.r;
+    const next = r.stops.find(([, k]) => k > w.km);
+    const people = [{ me: true, name: (DATA.settings.name || "").trim().split(/\s+/)[0], icon: S().walkerIcon || "🚶", km: +w.km.toFixed(2), color: "#f59e0b",
+      steps: WALK.activity(DATA).find(a => a.date === today)?.steps || 0 },
+      ...pals.map(p => ({ name: p.name, icon: p.icon || "🚶", km: +Math.min(p.km, len).toFixed(2), color: p.color, steps: F[p.id]?.todayDate === today ? F[p.id].todaySteps || 0 : 0 }))];
+    window.desktop.phoneView({ v: 1, lang: window.LANG, route: { name: r.name, km: +w.km.toFixed(2), len: +len.toFixed(2), stops: r.stops.map(([n, k]) => [String(n).slice(0, 60), +(+k).toFixed(2)]).slice(0, 40),
+      next: next ? [next[0], +(next[1] - w.km).toFixed(2)] : null }, people }).catch(() => {});
+  }
   const n2 = v => v == null ? "–" : (+v).toFixed(2);
   const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -381,6 +392,7 @@
       requestAnimationFrame(step);
     } else if (view !== "map") { talk(); postcard(); }
     window.EXTRAS?.drawElevation(box.querySelector("#tmElev"), w, S().walkerIcon || "🚶", pals, S().walkerPhoto || "");
+    phoneView(w, len, pals);
     if (!tab.hidden) localStorage.setItem(key, total);
   }
   // 👥 how far the others are on a route (their card's km; a route made in the app matched by name and length too)
@@ -898,5 +910,5 @@
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden && DATA.settings) render(); };
   // ROUTES leaves out hidden routes, except the current one and finished ones (so their badge stays)
-  window.TREADMILL = { get ROUTES() { const h = hiddenIds(), cur = currentId(); return allRoutes().filter(r => !h.has(r.id) || r.id === cur || kmOn(r.id) >= routeLen(r)); }, routeLen, kmOn, routeOf, source, currentId, where, routeById, allRoutes };
+  window.TREADMILL = { render: () => renderRoute(), get ROUTES() { const h = hiddenIds(), cur = currentId(); return allRoutes().filter(r => !h.has(r.id) || r.id === cur || kmOn(r.id) >= routeLen(r)); }, routeLen, kmOn, routeOf, source, currentId, where, routeById, allRoutes };
 })();

@@ -3,7 +3,7 @@
 // desktop parts: updates, tray + reminders, backups, Excel export, PDF reports,
 // and reading scale photos with Claude.
 // Data lives in the user's app-data folder, never inside the app or the repo.
-const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage, utilityProcess } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage, utilityProcess, powerMonitor } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 const fs = require("fs");
@@ -81,12 +81,12 @@ const DEFAULT = {
   sickDays: [], // "I don't feel well" days (streak.js): "YYYY-MM-DD", at most 2 in any 14 days; they don't break a streak
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
-const NUM_SETTINGS = ["startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
+const NUM_SETTINGS = ["getUpMin", "startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith"];
-const BOOL_SETTINGS = ["reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
+const BOOL_SETTINGS = ["getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "together.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", "schedule.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "homes.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", "schedule.js",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -388,6 +388,8 @@ async function handle(req) {
       for (const k of BOOL_SETTINGS) if (k in b) d.settings[k] = !!b[k];
       // your avatar picture for walking together: a small inline webp/jpeg/png only (same rule as cleanCard in coop.js), "" removes it
       if ("walkerPhoto" in b) d.settings.walkerPhoto = checkPhoto(b.walkerPhoto);
+      if ("home" in b) d.settings.home = coop.cleanHome(b.home);
+      if ("teamGoal" in b) d.settings.teamGoal = coop.cleanTeam({ ...b.teamGoal, by: coop.state(d).me });   // 🎯 this week's goal for everyone   // 🏠 your town, for the walk between homes
       if (d.settings.reminderOn) d.settings.trayOn = true; // reminders need the app running in the tray
       setImmediate(() => applyDesktopSettings(d.settings));
 
@@ -1032,6 +1034,18 @@ async function phoneInfo() {
   return { on: true, url, qr: await QR.toDataURL(url, { margin: 1, width: 240 }), last: s.phoneLast || "" };
 }
 ipcMain.handle("phone-info", () => phoneInfo());
+// 📱 what the phone page shows on top (route, who's where): built by the page, sent when it changed, at most every 10 min
+let phoneViewLast = { key: "", at: 0, body: "" };
+ipcMain.handle("phone-view", async (_e, view) => {
+  const t = load().settings.phoneToken;
+  if (!t || !coop.DEFAULT_SERVER || !view || typeof view !== "object") return false;
+  const body = JSON.stringify(view).slice(0, 29000), key = PROFILE + ":" + t;
+  const same = phoneViewLast.key === key && phoneViewLast.body === body;
+  if (same || (phoneViewLast.key === key && Date.now() - phoneViewLast.at < 10 * 60e3)) { if (!same) phoneViewLast.pending = body; return false; }
+  phoneViewLast = { key, at: Date.now(), body };
+  try { const r = await fetch(`${coop.DEFAULT_SERVER}/v1/view/${t}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...view, at: new Date().toISOString() }), signal: AbortSignal.timeout(20000) }); return r.ok; }
+  catch { phoneViewLast.at = 0; return false; }
+});
 ipcMain.handle("phone-setup", () => {
   if (!coop.DEFAULT_SERVER) throw new Error("The online service isn't set up yet.");
   const d = load(); d.settings.phoneToken = crypto.randomBytes(16).toString("hex"); d.settings.phoneSeen = 0; save(d);
@@ -1334,6 +1348,23 @@ function checkReminder() {
   n.on("click", showWindow);
   n.show();
 }
+// 🚶 get up: after a long time at the PC (keyboard or mouse used without a break of 5 minutes) a notification asks for a
+// short walk; not in quiet hours (22:00–08:00). Idea from K-Fitness. Setting `getUpOn`, minutes `getUpMin` (default 50).
+let sitMin = 0;
+function checkGetUp() {
+  let s; try { s = load().settings; } catch { return; }
+  if (!s.getUpOn || !Notification.isSupported()) { sitMin = 0; return; }
+  const idle = powerMonitor.getSystemIdleTime();   // seconds since the last key or mouse move
+  if (idle >= 300 || powerMonitor.getSystemIdleState(300) === "locked") { sitMin = 0; return; }
+  sitMin++;
+  const h = new Date().getHours(), quiet = h >= 22 || h < 8;
+  if (sitMin < (Number(s.getUpMin) || 50) || quiet) return;
+  sitMin = 0;
+  const es = s.lang === "es", n = new Notification({ title: es ? "🚶 Hora de levantarse" : "🚶 Time to get up",
+    body: es ? `Llevas ${Number(s.getUpMin) || 50} minutos en el ordenador. ¿Un paseo de 5 minutos? Tus pasos cuentan en la ruta.` : `You've been at the computer for ${Number(s.getUpMin) || 50} minutes. A 5-minute walk? Your steps count on the route.`,
+    icon: path.join(__dirname, "build", "icon.png") });
+  n.on("click", showWindow); n.show();
+}
 // in the evening, if today's food diary has only one meal: a half-logged day makes the nutrient averages wrong.
 // Days with nothing logged are left alone (meals may be imported later from Foodvisor).
 let mealRemindedOn = "";
@@ -1417,6 +1448,7 @@ app.whenReady().then(() => {
   setInterval(checkSchedule, 30 * 1000);
   setTimeout(checkSchedule, 10 * 1000);
   setInterval(checkMealReminder, 60 * 1000);
+  setInterval(checkGetUp, 60 * 1000);
   setTimeout(() => autoBackup(), 60 * 1000);
   setInterval(() => autoBackup(), 6 * 3600 * 1000);
   setTimeout(checkReminder, 15 * 1000);

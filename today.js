@@ -184,9 +184,10 @@
       ${home.length ? `<div class="td-who" role="group" aria-label="Whose day">${[[null, S], ...home.filter(x => (x.d.settings.name || "").trim()).map(x => [x.id, x.d.settings])].map(([id, s2]) => `<button data-view="${id || ""}" class="${(other ? other.id : null) === id ? "on" : ""}" aria-pressed="${(other ? other.id : null) === id}"><span class="co-ava" aria-hidden="true">${window.COOP_AVA ? COOP_AVA({ photo: s2.walkerPhoto, icon: s2.walkerIcon || "🚶" }) : esc(s2.walkerIcon || "🚶")}</span><span data-notr>${esc((s2.name || "?").trim().split(/\s+/)[0])}</span></button>`).join("")}</div>` : ""}
       ${other ? `<p class="muted td-viewing">Showing ${esc((other.d.settings.name || "").trim().split(/\s+/)[0])}'s day. Weight and steps are saved for them; for the rest, <a href="#" data-switch="${esc(other.id)}">open their profile</a>.</p>` : ""}
       ${todo.length && !other ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
+      ${other ? "" : window.WEEKLY?.todayHtml() || ""}
       <div class="${other ? "td-ro" : ""}">${tilesHtml}</div>
       ${usHtml()}
-      ${window.INSIGHTS?.todayHtml() || ""}
+      <div class="td-insights">${window.INSIGHTS?.todayHtml() || ""}</div>
       ${window.CHALLENGES?.cardHtml(true) || ""}
       <div class="td-grid"><div>${window.PLAN?.todayHtml() || ""}${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
   }
@@ -202,6 +203,16 @@
     }
     home = list; render();
   }
+  // the last 30 days of weigh-ins, [[date, kg]], for the little line in At a glance
+  const last30 = L => { const cut = iso(new Date(Date.now() - 30 * DAY)); return L.filter(([d, w]) => d >= cut && w != null); };
+  function spark(L) {
+    if (!L || L.length < 2) return "";
+    const W = 120, H = 26, ks = L.map(x => +x[1]), lo = Math.min(...ks), hi = Math.max(...ks), span = Math.max(0.5, hi - lo);
+    const t0 = Date.parse(L[0][0]), t1 = Date.parse(L[L.length - 1][0]) || t0 + 1;
+    const pts = L.map(([d, w]) => `${((Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - 4) + 2).toFixed(1)},${(H - 3 - (w - lo) / span * (H - 6)).toFixed(1)}`).join(" ");
+    const down = ks[ks.length - 1] <= ks[0];
+    return `<svg class="td-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(T("Weight, last 30 days"))}"><polyline points="${pts}" fill="none" stroke="${down ? "var(--goal)" : "var(--series-2)"}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  }
   function person(d, card, id) {
     const S = d.settings || {}, today = iso(new Date());
     const DV = dailyValues(d.entries || []), last = DV[DV.length - 1];
@@ -211,7 +222,7 @@
     const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
     const ex = (d.workouts || []).filter(w => w.date === today).length;
     return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal,
-      steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length };
+      steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])) };
   }
   const T = x => window.tr ? window.tr(x) : x;
   // an online friend (K-Fitness or another Weight Tracker) from their card: only what they share
@@ -219,7 +230,7 @@
     const today = iso(new Date()), sh = f.share || {}, W = sh.health?.weight || [], lw = W[W.length - 1];
     const ex = sh.date === today ? (sh.exercise || []).length : 0;
     return { friend: true, name: (f.name || "?").split(/\s+/)[0], icon: f.icon || "🚶", photo: f.photo, color: window.COOP?.colorOf?.(f.id),
-      last: lw ? { date: lw[0], weight: lw[1] } : null, start: W.length > 1 ? W[0][1] : null, hasWeight: !!W.length,
+      series: last30(W), last: lw ? { date: lw[0], weight: lw[1] } : null, start: W.length > 1 ? W[0][1] : null, hasWeight: !!W.length,
       steps: f.todayDate === today ? f.todaySteps || 0 : 0, stepGoal: f.stepGoal || 10000, week: f.weekSteps || 0, weekKm: f.weekKm,
       walksOnly: f.stepsFrom === "walks", ex, exNames: sh.date === today ? (sh.exercise || []).map(e => e.name).filter(Boolean).slice(0, 3) : [],
       route: f.route, badges: f.badges || 0, lastBadge: f.lastBadge, updated: f.updated };
@@ -239,7 +250,7 @@
       const ava = window.COOP_AVA ? window.COOP_AVA({ photo: p.photo, icon: p.icon }) : esc(p.icon);
       const wk = p.friend && p.walksOnly ? `<b>${fmt(p.weekKm || 0)}</b> <span class="m">km this week</span>` : `<b>${n0(p.week)}</b> <span class="m">steps this week</span>${p.friend && p.weekKm ? ` <span class="m">· ${fmt(p.weekKm)} km</span>` : ""}`;
       return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
-        ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>` : ""}
+        ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>${spark(p.series) ? `<div class="ln"><span></span>${spark(p.series)}<span class="m">${T("30 days")}</span></div>` : ""}` : ""}
         ${p.friend && p.walksOnly ? "" : `<div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>`}
         <div class="ln"><span>📅</span><span>${wk}</span></div>
         ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}

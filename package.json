@@ -55,6 +55,9 @@
       "weight-insights.js",
       "challenges.js",
       "people.js",
+      "together.js",
+      "weekly.js",
+      "homes.js",
       "build/icon.png",
       "assets/how-to-measure.webp",
       "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
@@ -69,7 +72,14 @@
       "!node_modules/maplibre-gl/src/**",
       "!node_modules/maplibre-gl/build/**",
       "!node_modules/@maplibre/maplibre-gl-leaflet/examples/**",
-      "!node_modules/@maplibre/maplibre-gl-leaflet/debug/**"
+      "!node_modules/@maplibre/maplibre-gl-leaflet/debug/**",
+      "!node_modules/pngjs/coverage/**",
+      "!node_modules/zod/src/**",
+      "!node_modules/@anthropic-ai/sdk/src/**",
+      "!node_modules/**/*.d.ts",
+      "!node_modules/**/*.d.mts",
+      "!node_modules/**/*.d.cts",
+      "!node_modules/**/*.md"
     ],
     "directories": {
       "output": "dist"
@@ -94,6 +104,10 @@
     ],
     "asarUnpack": [
       "node_modules/onnxruntime-node/**"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "es"
     ]
   },
   "dependencies": {

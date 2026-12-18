@@ -18,16 +18,18 @@ Pick a topic. Each one is a few short steps.
 <a id="getting-started"></a>
 ## 🚀 Getting started
 
-1. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
-2. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
-3. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
-4. The app always opens on **Today**: today's weight, steps and exercise, your route, your next badge and tips from the coach.
-5. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
-6. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
-7. **Weight**, **Body**, **Food** and **Coach** are under **❤️ Health** in the tab bar.
-8. **🔥 Active streak** on **Today** counts the days in a row you exercise, walk on the treadmill or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).
-9. **📅 Your day** on **Today**: **＋ Plan my day** sets times for a walk, your routine, the treadmill or the scale, and the days of the week. 10 minutes before and on time a reminder asks: **💪 Let's go** (opens it), **⏰ Later** (again in 30 minutes) or **Not today**. Logging a weigh-in, a routine or a treadmill walk ticks it by itself. For reminders with the window closed, keep the app in the tray (Settings).
-10. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
+1. **🧸 Simple mode** (Settings → You): only Today, steps and your route, exercise and badges; good for someone who just wants to walk. Each person chooses. The sections of **Settings** open and close with their title.
+2. **🚶 Get up** (Settings → Reminders): after 50 minutes at the computer (you choose), a notification asks for a short walk. Not at night.
+3. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
+4. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
+5. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
+6. The app always opens on **Today**: today's weight, steps and exercise, your route, your next badge and tips from the coach.
+7. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
+8. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
+9. **Weight**, **Body**, **Food** and **Coach** are under **❤️ Health** in the tab bar.
+10. **🔥 Active streak** on **Today** counts the days in a row you exercise, walk on the treadmill or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).
+11. **📅 Your day** on **Today**: **＋ Plan my day** sets times for a walk, your routine, the treadmill or the scale, and the days of the week. 10 minutes before and on time a reminder asks: **💪 Let's go** (opens it), **⏰ Later** (again in 30 minutes) or **Not today**. Logging a weigh-in, a routine or a treadmill walk ticks it by itself. For reminders with the window closed, keep the app in the tray (Settings).
+12. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
 
 <a id="weigh-in"></a>
 ## ⚖️ Weigh in
@@ -85,18 +87,22 @@ Pick a topic. Each one is a few short steps.
 <a id="walk-together"></a>
 ## 👫 Walk together
 
-1. See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never your progress photos; weight and waist only if you switch them on.
-2. Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same. Or **📷 Use a photo…**: your walker shows your photo instead of the emoji. For someone else on this PC: the 📷 next to their name in the people menu (top).
-3. With more people on this PC and an online family: **🌐 People on this PC, online too** (Settings → 👫 Walk together) lets the family see one of them too, as one more person. Unticked, they stay only on this PC.
-4. Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.
-5. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
-6. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
-7. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
-8. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride, plus the treadmill). Last week's winner gets the 🏆 next to their name, and a badge.
-9. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
-10. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
-11. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
-12. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
+1. **📅 Last week together**: on Monday (until Wednesday) Today shows last week's km for everyone, the km together and the badges each one earned; **📋 Copy as a picture** to paste it into WhatsApp.
+2. **🎯 Team goal this week** (on the route card): anyone sets km for the whole group; everyone's km this week fill one bar.
+3. **🏠 Between our homes**: write your town in Settings → 👫 Walk together (🔎 Find). With each friend who does too, there's a road between your homes; what you both walk brings you closer, then the way back. Only the town is shared, never your address.
+4. **🧭 Who's where** (under the route): a lane per person on your route, how far ahead or behind you they are and their steps today. Your phone page shows it too.
+5. See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never your progress photos; weight and waist only if you switch them on.
+6. Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same. Or **📷 Use a photo…**: your walker shows your photo instead of the emoji. For someone else on this PC: the 📷 next to their name in the people menu (top).
+7. With more people on this PC and an online family: **🌐 People on this PC, online too** (Settings → 👫 Walk together) lets the family see one of them too, as one more person. Unticked, they stay only on this PC.
+8. Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.
+9. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
+10. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
+11. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
+12. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride, plus the treadmill). Last week's winner gets the 🏆 next to their name, and a badge.
+13. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
+14. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
+15. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
+16. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
 
 <a id="achievements"></a>
 ## 🏆 Achievements

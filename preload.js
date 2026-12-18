@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld("desktop", {
   localModels: (url) => ipcRenderer.invoke("local-models", url),
   coachPull: (req) => ipcRenderer.invoke("coach-pull", req),
   phoneInfo: () => ipcRenderer.invoke("phone-info"),
+  phoneView: (v) => ipcRenderer.invoke("phone-view", v),
   phoneSetup: () => ipcRenderer.invoke("phone-setup"),
   phoneOff: () => ipcRenderer.invoke("phone-off"),
   phoneCheck: () => ipcRenderer.invoke("phone-check"),

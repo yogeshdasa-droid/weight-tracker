@@ -170,7 +170,9 @@
     const last = [...(DATA.achievements || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const a = last && window.ACH_INFO?.(last.id);
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
-    if (S.walkerPhoto) c.photo = S.walkerPhoto;   // agreed with K-Fitness: "icon" stays the emoji for whoever doesn't show pictures
+    if (S.walkerPhoto) c.photo = S.walkerPhoto;
+    if (S.home?.name) c.home = S.home;
+    if (S.teamGoal?.week === monday) c.teamGoal = S.teamGoal;   // 🎯 this week's goal for the group (homes.js)   // 🏠 your town, for the walk between homes (homes.js)   // agreed with K-Fitness: "icon" stays the emoji for whoever doesn't show pictures
     const sh = shareOf(today, monday); if (sh) c.share = sh;
     const mr = myRoutes(); if (mr.length) c.myRoutes = mr;
     return c;
@@ -470,7 +472,7 @@
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
             <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${doneHtml(f)}${dayHtml(f)}</div>
           ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
-      }).join("")}${duelHtml()}${famHtml()}</div>`;
+      }).join("")}${duelHtml()}${famHtml()}${window.HOMES?.teamHtml() || ""}${window.HOMES?.stripHtml() || ""}</div>`;
   }
   // 🏅 the routes this person has finished (the ones this app knows)
   function doneHtml(f) {
@@ -594,6 +596,7 @@
       ${(window.PEOPLE || []).length > 1 && S.coopCode ? `${H3("🌐 People on this PC, online too")}
         <div class="co-share">${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<label class="check"><input type="checkbox" data-co-online="${esc(p.id)}" ${p.online ? "checked" : ""}> <span data-notr>${esc(p.icon || "🚶")} ${esc((p.name || "").trim().split(/\s+/)[0])}</span></label>`).join("")}</div>
         <p class="hint">Ticked: the people in your online family see them too, as one more person (their route, km, steps and badges, and what they switch on to share). Unticked: only on this PC.</p>` : ""}
+      ${window.HOMES?.settingsHtml() || ""}
       <label>🏡 On the family road you start from <select data-co-fam><option value="london" ${mySide() === "london" ? "selected" : ""}>London</option><option value="lanjaron" ${mySide() === "lanjaron" ? "selected" : ""}>Lanjarón</option></select></label>
       ${H3("📋 What else you share")}
       <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareProgress", "🎯 How close I am to the badges I don't have yet"], ["shareWeight", "⚖️ My weight (last 90 days)"], ["shareWaist", "📏 My waist (last 90 days)"]]
@@ -709,5 +712,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
+  window.COOP = { myFamKm, standings, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
 })();

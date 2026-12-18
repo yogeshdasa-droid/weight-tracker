@@ -261,6 +261,14 @@ async function forms(lang) {
 
 (async () => {
   let bad = 0;
+  // every script the page loads must be in the installer's file list (together.js was missing for a day, 2026-12-18)
+  {
+    const files = require(path.join(ROOT, "package.json")).build.files, html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+    const own = [...html.matchAll(/src="([^"]+\.js)"/g)].map(m => m[1]).filter(s => !s.startsWith("node_modules") && !/^https?:/.test(s));
+    const miss = own.filter(s => !files.includes(s));
+    console.log("\n=== Installer file list ===\n" + (miss.length ? miss.map(x => `  ✗ ${x} is not in package.json build.files`).join("\n") : "  ✓ every script is packaged"));
+    bad += miss.length;
+  }
   for (const lang of ["en", "es"]) {
     const f = await forms(lang);
     console.log(`\n=== Typing into the forms (${lang === "en" ? "English" : "Spanish, comma decimals"}) ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));

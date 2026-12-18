@@ -7,6 +7,8 @@
       title: "How to use Weight Tracker", close: "Close", intro: "Pick a topic. Each one is a few short steps.",
       topics: [
         ["🚀", "Getting started", [
+          "**🧸 Simple mode** (Settings → You): only Today, steps and your route, exercise and badges; good for someone who just wants to walk. Each person chooses. The sections of **Settings** open and close with their title.",
+          "**🚶 Get up** (Settings → Reminders): after 50 minutes at the computer (you choose), a notification asks for a short walk. Not at night.",
           "Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says \"Windows protected your PC\", click **More info**, then **Run anyway**.",
           "The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.",
           "To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.",
@@ -62,6 +64,10 @@
           "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
         ]],
         ["👫", "Walk together", [
+          "**📅 Last week together**: on Monday (until Wednesday) Today shows last week's km for everyone, the km together and the badges each one earned; **📋 Copy as a picture** to paste it into WhatsApp.",
+          "**🎯 Team goal this week** (on the route card): anyone sets km for the whole group; everyone's km this week fill one bar.",
+          "**🏠 Between our homes**: write your town in Settings → 👫 Walk together (🔎 Find). With each friend who does too, there's a road between your homes; what you both walk brings you closer, then the way back. Only the town is shared, never your address.",
+          "**🧭 Who's where** (under the route): a lane per person on your route, how far ahead or behind you they are and their steps today. Your phone page shows it too.",
           "See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never your progress photos; weight and waist only if you switch them on.",
           "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same. Or **📷 Use a photo…**: your walker shows your photo instead of the emoji. For someone else on this PC: the 📷 next to their name in the people menu (top).",
           "With more people on this PC and an online family: **🌐 People on this PC, online too** (Settings → 👫 Walk together) lets the family see one of them too, as one more person. Unticked, they stay only on this PC.",
@@ -97,6 +103,8 @@
       title: "Cómo usar Weight Tracker", close: "Cerrar", intro: "Elige un tema. Cada uno son unos pocos pasos cortos.",
       topics: [
         ["🚀", "Primeros pasos", [
+          "**🧸 Modo sencillo** (Ajustes → Tú): solo Hoy, pasos y tu ruta, ejercicio y logros; para quien solo quiere caminar. Cada persona elige. Las secciones de **Ajustes** se abren y cierran con su título.",
+          "**🚶 Levántate** (Ajustes → Recordatorios): tras 50 minutos en el ordenador (lo eliges tú), un aviso te propone un paseo corto. De noche no.",
           "Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice \"Windows protegió su PC\", pulsa **Más información** y luego **Ejecutar de todas formas**.",
           "La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.",
           "Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.",
@@ -152,6 +160,10 @@
           "Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…",
         ]],
         ["👫", "Caminar juntos", [
+          "**📅 La semana pasada, juntos**: el lunes (hasta el miércoles) Hoy enseña los km de la semana pasada de todos, los km entre todos y los logros de cada uno; **📋 Copiar como imagen** para pegarlo en WhatsApp.",
+          "**🎯 Reto de equipo esta semana** (en la tarjeta de la ruta): cualquiera pone unos km para todo el grupo; los km de todos esta semana llenan una barra.",
+          "**🏠 Entre nuestras casas**: escribe tu pueblo en Ajustes → 👫 Caminar juntos (🔎 Buscar). Con cada amigo que también lo ponga hay un camino entre vuestras casas; lo que andáis los dos os acerca, y luego la vuelta. Solo se comparte el pueblo, nunca tu dirección.",
+          "**🧭 Quién va por dónde** (debajo de la ruta): una calle por persona en tu ruta, cuánto te lleva o cuánto le llevas y sus pasos de hoy. También sale en la página del móvil.",
           "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.",
           "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: tu caminante lleva tu foto en lugar del emoji. Para otra persona de este PC: el 📷 junto a su nombre en el menú de personas (arriba).",
           "Si hay más personas en este PC y familia online: **🌐 Personas de este PC, también online** (Ajustes → 👫 Caminar juntos) hace que la familia vea también a una de ellas, como una persona más. Sin marcar, se queda solo en este PC.",
