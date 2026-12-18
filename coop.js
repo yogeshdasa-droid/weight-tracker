@@ -43,8 +43,12 @@ function cleanCard(c) {
     cheers: Array.isArray(c.cheers) ? c.cheers.slice(-20).filter((x) => isId(x?.to) && !isNaN(Date.parse(x?.at))).map((x) => ({ to: x.to, at: new Date(x.at).toISOString() })) : [],
     ...(share && { share }),
     ...(c.myRoutes && { myRoutes: cleanMyRoutes(c.myRoutes) }),
+    ...(cleanPhoto(c.photo) && { photo: c.photo }),
   };
 }
+
+// their avatar picture (agreed with K-Fitness 2026-12-17): only a small inline webp/jpeg/png, never a link or svg; otherwise the emoji
+const cleanPhoto = (v) => typeof v === "string" && v.length <= 24000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
 
 // 🗺️ routes someone made and chose to share (agreed with K-Fitness): at most 10, each at most 60 KB.
 // legs stay as Google encoded polylines (5 decimals) until the person adds the route; then the page decodes them.
@@ -100,11 +104,15 @@ function cleanShare(s) {
     weeks: arr(s.stats.weeks, 12).filter((w) => isDay(w?.from)).map((w) => ({ from: w.from, steps: num(w.steps, 2e6), km: num(w.km, 2000), minutes: num(w.minutes, 1e4), sessions: num(w.sessions, 500) })),
     streak: Math.round(num(s.stats.streak, 1e4)),
   };
+  // badges not earned yet, with how far along (K-Fitness 2026-12-16): never secret ones or ones about weight, BMI or waist
+  if (Array.isArray(s.goalsProgress)) out.goalsProgress = arr(s.goalsProgress, 200).filter((g) => g?.id && num(g.goal, 1e9) > 0)
+    .map((g) => ({ id: str(g.id, 40), title: str(g.title, 80), icon: str(g.icon, 8), value: num(g.value, 1e9), goal: num(g.goal, 1e9), unit: str(g.unit, 12) }));
   if (Array.isArray(s.achievements)) out.achievements = arr(s.achievements, 200).map((a) => ({ id: str(a?.id, 40), title: str(a?.title, 80), icon: str(a?.icon, 8), date: isDay(a?.date) ? a.date : "", ...(a?.kf ? { kf: str(a.kf, 40) } : {}) }));   // kf: K-Fitness's own id (one of its badges can be two of ours)
   // weight (and blood pressure from K-Fitness): plain, only when that person switched it on. An encrypted one is noted, not read.
   const h = s.health;
   if (h && typeof h === "object") out.health = h.alg ? { encrypted: true } : {
     weight: arr(h.weight, 90).filter((w) => isDay(w?.[0]) && num(w[1], 500) > 20).map((w) => [w[0], Math.round(num(w[1], 500) * 10) / 10]).sort((a, b) => a[0].localeCompare(b[0])),
+    waist: arr(h.waist, 90).filter((w) => isDay(w?.[0]) && num(w[1], 300) > 30).map((w) => [w[0], Math.round(num(w[1], 300) * 10) / 10]).sort((a, b) => a[0].localeCompare(b[0])),   // cm (K-Fitness 2026-12-17)
     pressure: arr(h.pressure, 90).filter((p) => isDay(p?.[0])).map((p) => [p[0], Math.round(num(p[1], 300)), Math.round(num(p[2], 200)), Math.round(num(p[3], 250))]).sort((a, b) => a[0].localeCompare(b[0])),
   };
   return Object.keys(out).length > 2 ? out : null;

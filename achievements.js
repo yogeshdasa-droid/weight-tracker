@@ -375,8 +375,8 @@
   }
   function others() {
     const via = DATA.coop?.via || {};
-    const online = (window.COOP?.friends() || []).filter(f => via[f.id] !== "home" && f.share?.achievements?.length)
-      .map(f => ({ key: "f:" + f.id, name: f.name || "Your friend", icon: f.icon || "🚶", got: f.share.achievements }));
+    const online = (window.COOP?.friends() || []).filter(f => via[f.id] !== "home" && (f.share?.achievements?.length || f.share?.goalsProgress?.length))
+      .map(f => ({ key: "f:" + f.id, name: f.name || "Your friend", icon: f.icon || "🚶", photo: f.photo || "", got: f.share.achievements, prog: f.share.goalsProgress || [] }));
     return [...online, ...(home || [])];
   }
   function whoBar(P) {
@@ -385,6 +385,19 @@
     return `<div class="seg ach-who" id="achWho">${b("me", esc(tr("Mine")))}${P.map(p => b(p.key, `${esc(p.icon)} ${esc(p.name)}`, true)).join("")}${b("all", esc(tr("All of us")))}</div>`;
   }
   const tr = s => window.tr ? window.tr(s) : s;
+  // 🎯 the badges they're working on (their share.goalsProgress), closest first, with a bar
+  function progHtml(p, def, mine) {
+    const L = (p.prog || []).slice().sort((a, b) => b.value / b.goal - a.value / a.goal);
+    if (!L.length) return "";
+    const n = v => window.COOP_NUM ? window.COOP_NUM(v) : String(v);
+    return `<h3 style="margin:18px 0 8px">${esc(tr("🎯 On the way"))}</h3><div class="ach-grid">${L.map(g => {
+      const a = def.get(g.id), pct = Math.min(100, g.value / g.goal * 100);
+      return `<div class="ach ${a ? "tier-" + a.tier : ""}" title="${esc(a?.how || "")}"><div class="ach-ico" aria-hidden="true" style="opacity:.55">${esc(a?.icon || g.icon || "🏅")}</div>
+        <div class="ach-txt"><b ${a ? "" : "data-notr"}>${esc(a ? a.title : g.title || g.id)}</b>${a ? `<span>${esc(a.how)}</span>` : ""}
+          <span class="bar"><span style="width:${pct}%"></span></span>
+          <span class="ach-date">${esc(n(g.value))} / ${esc(n(g.goal))}${g.unit ? ` <span data-notr>${esc(g.unit)}</span>` : ""}${a ? ` · ${mine.has(g.id) ? esc(tr("You have it ✓")) : esc(tr("You: not yet"))}` : ""}</span></div></div>`;
+    }).join("")}</div>`;
+  }
   function renderOthers(P) {
     const A = all(), def = new Map(A.map(a => [a.id, a])), mine = new Map((DATA.achievements || []).map(a => [a.id, a.date]));
     const me = { key: "me", name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", got: (DATA.achievements || []) };
@@ -394,7 +407,7 @@
       const list = [...p.got].sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const both = list.filter(g => mine.has(g.id)).length;
       root.innerHTML = `${whoBar(P)}
-        <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${esc(p.icon)}</div></div>
+        <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="" style="width:96px;height:96px">` : esc(p.icon)}</div></div>
           <div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px" data-notr>${esc(p.name)}</h2>
           <div>${esc(tr("{} badges").replace("{}", new Set(list.map(g => g.kf || g.id)).size))} · ${esc(tr("{} you have too").replace("{}", both))}</div>
           ${p.key.startsWith("p:") ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${esc(tr("On this PC: only you see this."))}</div>` : ""}</div></section>
@@ -403,7 +416,7 @@
           return `<div class="ach on ${a.tier ? "tier-" + a.tier : ""}" title="${esc(a.how)}"><div class="ach-ico" aria-hidden="true">${esc(a.icon)}</div>
             <div class="ach-txt"><b ${a.ours ? "" : "data-notr"}>${esc(a.title)}</b>${a.how ? `<span>${esc(a.how)}</span>` : `<span class="muted">${esc(tr("A badge from their app"))}</span>`}
             <span class="ach-date">✓ ${g.date ? fmtDate(g.date) : ""}${a.ours ? ` · ${mine.has(g.id) ? esc(tr("You too ✓")) : esc(tr("You: not yet"))}` : ""}</span></div></div>`;
-        }).join("") || `<p class="muted">${esc(tr("No badges shared yet."))}</p>`}</div>`;
+        }).join("") || `<p class="muted">${esc(tr("No badges shared yet."))}</p>`}</div>${progHtml(p, def, mine)}`;
       return;
     }
     // All of us: a row per badge anyone has, a column per person
@@ -489,6 +502,22 @@
       if (v / t > bp) { bp = v / t; best = { ...a, v, t, pct: v / t, go: goTo(a) }; }
     }
     return best;
+  };
+  // 🎯 badges not earned yet and how far along, for the card's share.goalsProgress (agreed with K-Fitness 2026-12-16):
+  // no secret ones, nothing about weight, BMI or waist (Weight and Body), only the next step of a ladder, at most 200
+  window.ACH_PROGRESS = () => {
+    if (!DATA?.settings) return [];
+    const f = facts(DATA), got = new Set((DATA.achievements || []).map(a => a.id)), A = all(), out = [];
+    for (const a of A) {
+      if (got.has(a.id) || ["Secret", "Weight", "Body"].includes(a.cat)) continue;
+      const lad = a.ladder && LADDERS.find(l => l.key === a.ladder);
+      if (lad?.need && !lad.need(f)) continue;
+      let v, t; try { [v, t] = a.prog(f); } catch { continue; }
+      if (!(t > 0) || !(v >= 0) || v >= t) continue;
+      if (lad && A.some(b => b.ladder === a.ladder && !got.has(b.id) && b.prog(f)[1] < t)) continue;
+      out.push({ id: a.id, title: tr(a.title), icon: a.icon, value: +(+v).toFixed(2), goal: +(+t).toFixed(2), pct: v / t });
+    }
+    return out.sort((x, y) => y.pct - x.pct).slice(0, 200).map(({ pct, ...g }) => g);
   };
   // one badge's icon and title (the co-op card shows the latest one to the others)
   window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title }; };
