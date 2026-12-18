@@ -59,7 +59,7 @@ Pick a topic. Each one is a few short steps.
 7. Under the route, **⛰️ Elevation** shows the ups and downs, how many metres you've climbed and the highest point. Climbing earns badges too (up to the height of the Mulhacén, and Everest!).
 8. **📸 Share** makes a picture of your progress (your route, steps this week, badges). **📋 Copy for WhatsApp**, then paste it into the chat with Ctrl+V. The kilos you've lost only show if you tick them.
 9. Want to do a route again? In the route list, **↺** starts it again from 0 (on a finished route: **↺ Walk it again**). The badges you earned stay.
-10. **🎒 Backpack** (next to the route's name): take km off one route and put them on another, or keep them in the backpack for later. Type them in km, steps or minutes; **↶ Undo** puts them back.
+10. **🎒 Backpack** (next to the route's name): take km off one route and put them on another, or keep them in the backpack for later. Type them in km, steps or minutes; **↶ Undo** puts them back. With more people on this PC, **Who** at the top of the backpack opens theirs, without switching profile.
 11. **＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.
 12. **👫** next to one of your routes shares it with the people you walk with (off at first). They get a notice on their route card, **Add** or **No**; if you change the route, they can **Update** it. A route someone shared with you says **from** and their name. Deleting it keeps the km you walked.
 
@@ -86,15 +86,16 @@ Pick a topic. Each one is a few short steps.
 
 1. See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never your progress photos; weight and waist only if you switch them on.
 2. Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same. Or **📷 Use a photo…**: your walker shows your photo instead of the emoji. For someone else on this PC: the 📷 next to their name in the people menu (top).
-3. Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.
-4. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
-5. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
-6. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
-7. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride, plus the treadmill). Last week's winner gets the 🏆 next to their name, and a badge.
-8. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
-9. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
-10. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
-11. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
+3. With more people on this PC and an online family: **🌐 People on this PC, online too** (Settings → 👫 Walk together) lets the family see one of them too, as one more person. Unticked, they stay only on this PC.
+4. Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.
+5. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
+6. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
+7. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
+8. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride, plus the treadmill). Last week's winner gets the 🏆 next to their name, and a badge.
+9. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
+10. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
+11. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
+12. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
 
 <a id="achievements"></a>
 ## 🏆 Achievements

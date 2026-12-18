@@ -378,12 +378,27 @@
   const UNITS = [["km", "km"], ["steps", "steps"], ["min", "minutes"]];
   const toKm = (n, u) => u === "steps" ? WALK.stepsToKm(n, DATA) : u === "min" ? n * 4.8 / 60 : n;   // minutes walking at 4.8 km/h
   const placeName = x => x === "bag" ? "🎒 " + tr("Backpack") : routeById(x)?.name || x;
+  // 👤 whose backpack: mine, or another person's on this PC (their own routes and backpack; worked out with DATA swapped for theirs)
+  let bagWho = "", bagData = null;
+  const firstOf = s => (s || "").trim().split(/\s+/)[0];
+  const asWho = f => { if (!bagWho || !bagData) return f(); const keep = DATA; try { DATA = bagData; return f(); } finally { DATA = keep; } };
+  async function loadWho() { try { bagData = bagWho ? await desktop.personData(bagWho) : null; } catch { bagData = null; } }
+  function whoBar() {
+    const P = (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID);
+    if (!P.length || !window.desktop?.personMove) return "";
+    const o = (k, l) => `<option value="${esc(k)}" ${bagWho === k ? "selected" : ""}>${l}</option>`;
+    return `<label style="display:inline-flex;flex-direction:column;margin-bottom:8px">Who <select data-bag-who aria-label="${esc(tr("Whose backpack"))}">${o("", esc(tr("Me")))}${P.map(p => o(p.id, `${esc(p.icon || "🚶")} ${esc(firstOf(p.name))}`)).join("")}</select></label>`;
+  }
   function bagHtml(cur) {
+    if (bagWho && !bagData) return whoBar() + `<p class="muted">${esc(tr("Loading…"))}</p>`;
+    return whoBar() + asWho(() => bagInner(bagWho ? currentId() : cur));
+  }
+  function bagInner(cur) {
     const R = allRoutes(), has = R.filter(r => kmOn(r.id) >= 0.01);
     const opt = (x, sel, km) => `<option value="${esc(x)}" ${x === sel ? "selected" : ""}>${esc(placeName(x))}${km != null ? ` · ${n1(km)} km` : ""}</option>`;
     const from = has.some(r => r.id === cur) ? cur : inBag() >= 0.01 ? "bag" : has[0]?.id || "bag";
     const M = [...(DATA.routeMoves || [])].reverse().slice(0, 8);
-    return `<div class="chart-head" style="margin-bottom:6px"><b>🎒 <span>Your backpack</span>: ${n1(inBag())} km</b><button type="button" class="link" data-bag>✕</button></div>
+    return `<div class="chart-head" style="margin-bottom:6px"><b>🎒 ${bagWho ? `<span data-notr>${esc(tr("{}'s backpack").replace("{}", firstOf(DATA.settings.name)))}</span>` : "<span>Your backpack</span>"}: ${n1(inBag())} km</b><button type="button" class="link" data-bag>✕</button></div>
       <p class="hint" style="margin:0 0 8px">Take km off one route and put them on another, or keep them in the backpack for later. Steps and minutes are turned into km.</p>
       <form class="row" id="bagForm" style="align-items:flex-end">
         <label>Move <input type="number" name="n" min="0" step="any" required style="width:100px"></label>
@@ -394,30 +409,45 @@
       ${M.length ? `<div class="tm-bag-list">${M.map(x => `<div><span class="muted">${esc(fmtDate(x.date))}</span> <b>${n1(x.km)} km</b> <span data-notr>${esc(placeName(x.from))}</span> → <span data-notr>${esc(placeName(x.to))}</span>
         <button type="button" class="link" data-bag-undo="${esc(x.id)}">↶ Undo</button></div>`).join("")}</div>` : ""}`;
   }
+  $t("#tmRoute").addEventListener("change", async ev => {
+    const bw = ev.target.closest("select[data-bag-who]"); if (!bw) return;
+    bagWho = bw.value; bagData = null; renderRoute(); await loadWho(); renderRoute();
+  });
   $t("#tmRoute").addEventListener("input", ev => {
     const f = ev.target.closest("#bagForm"); if (!f) return;
     const n = +f.n.value, u = f.u.value; localStorage.setItem("bagUnit", u);
-    const km = toKm(n, u), av = f.from.value === "bag" ? inBag() : kmOn(f.from.value);
+    const km = asWho(() => toKm(n, u)), av = asWho(() => f.from.value === "bag" ? inBag() : kmOn(f.from.value));
     $t("#bagEst").textContent = n > 0 ? (u === "km" ? "" : `≈ ${n1(km)} km`) + (km > av + 0.005 ? ` · ${tr("only {} km there").replace("{}", n1(av))}` : "") : "";
   });
   $t("#tmRoute").addEventListener("submit", async ev => {
     const f = ev.target.closest("#bagForm"); if (!f) return;
     ev.preventDefault();
-    const km = Math.round(toKm(+f.n.value, f.u.value) * 100) / 100, from = f.from.value, to = f.to.value;
-    const av = from === "bag" ? inBag() : kmOn(from);
+    const km = Math.round(asWho(() => toKm(+f.n.value, f.u.value)) * 100) / 100, from = f.from.value, to = f.to.value;
+    const av = asWho(() => from === "bag" ? inBag() : kmOn(from));
     if (!(km > 0)) return toast("How many?");
     if (from === to) return toast("Choose another place to move them to");
     if (km > av + 0.005) return toast(tr("There are only {} km there").replace("{}", n1(av)));
     try {
-      await refresh(await api("POST", "/api/route/move", { from, to, km, steps: stepsToday() }));
-      for (const x of [from, to]) if (x !== "bag") localStorage.removeItem(`tmShown:${source()}:${x}`);
-      toast(`🎒 ${n1(km)} km: ${placeName(from)} → ${placeName(to)}`, 5000); renderRoute();
+      const names = asWho(() => [placeName(from), placeName(to)]);
+      if (bagWho) { await desktop.personMove(bagWho, { from, to, km }); await loadWho(); window.COOP?.homeOthers?.(true); }
+      else {
+        await refresh(await api("POST", "/api/route/move", { from, to, km, steps: stepsToday() }));
+        for (const x of [from, to]) if (x !== "bag") localStorage.removeItem(`tmShown:${source()}:${x}`);
+      }
+      toast(`🎒 ${n1(km)} km: ${names[0]} → ${names[1]}`, 5000); renderRoute();
     } catch (err) { toast(err.message); }
   });
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("[data-bag]")) { bagOpen = !bagOpen; renderRoute(); return; }
     const un = ev.target.closest("[data-bag-undo]");
-    if (un) { try { await refresh(await api("DELETE", "/api/route/move/" + un.dataset.bagUndo)); toast("Undone"); renderRoute(); } catch (err) { toast(err.message); } return; }
+    if (un) {
+      try {
+        if (bagWho) { await desktop.personMoveUndo(bagWho, un.dataset.bagUndo); await loadWho(); window.COOP?.homeOthers?.(true); }
+        else await refresh(await api("DELETE", "/api/route/move/" + un.dataset.bagUndo));
+        toast("Undone"); renderRoute();
+      } catch (err) { toast(err.message); }
+      return;
+    }
   });
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
