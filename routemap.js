@@ -266,22 +266,27 @@
         .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
     });
-    // the people you walk with, on this route too: what they've walked (a thin line in their colour on top of yours), their walkers, their names
+    // the people you walk with, on this route too: each one's walked part in their colour, as wide as yours; whoever is
+    // further is drawn underneath, so the road shows a stretch of colour up to each walker (the user liked K-Fitness's map)
     const palLines = L.layerGroup().addTo(m.layer);
-    for (const p of pals) if (p.km > 0) {
-      const w = at(path, Math.min(p.km, len)).walked;
-      L.polyline(w, { color: EDGE, weight: 7, opacity: .8, interactive: false }).addTo(palLines);
-      L.polyline(w, { color: p.color, weight: 4, interactive: false }).addTo(palLines);
-    }
+    const line = p => { const w = at(path, Math.min(p.km, len)).walked;
+      L.polyline(w, { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(palLines);
+      L.polyline(w, { color: p.color, weight: 7, interactive: false }).addTo(palLines); };
+    const byKm = pals.filter(p => p.km > 0).sort((a, b) => b.km - a.km);
+    byKm.filter(p => p.km > km).forEach(line);
+    edge.bringToFront(); walked.bringToFront();
+    const over = L.layerGroup().addTo(m.layer);
+    for (const p of byKm.filter(p => p.km <= km)) { const w = at(path, Math.min(p.km, len)).walked;
+      L.polyline(w, { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(over);
+      L.polyline(w, { color: p.color, weight: 7, interactive: false }).addTo(over); }
     for (const p of pals) {
-      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
-        .bindTooltip(`<b style="color:${p.color}">${esc(p.name)}</b> · ${tr(`${(+p.km).toFixed(1)} km`)}`, { direction: "bottom", offset: [0, 8], permanent: true, className: "rm-tip" })
+      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color}">${esc(p.name)}</em>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
         .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -18], className: "rm-pal" })
         .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
         .addTo(m.layer);
     }
     // the walker: walks from where it was last time to where you are now, turned the way it's going
-    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you">${esc(tr("You"))}</em>` : ""}`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
+    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">${esc(tr("You"))}</em>` : ""}`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
       .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [18, -10] }).addTo(m.layer);
     m.me = me; m.kmTip = tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`);
     me.on("click", () => el.dispatchEvent(new CustomEvent("walkerclick")));

@@ -356,7 +356,7 @@
       };
       requestAnimationFrame(step);
     } else if (view !== "map") { talk(); postcard(); }
-    window.EXTRAS?.drawElevation(box.querySelector("#tmElev"), w, S().walkerIcon || "🚶");
+    window.EXTRAS?.drawElevation(box.querySelector("#tmElev"), w, S().walkerIcon || "🚶", pals, S().walkerPhoto || "");
     if (!tab.hidden) localStorage.setItem(key, total);
   }
   // 👥 how far the others are on a route (their card's km; a route made in the app matched by name and length too)
