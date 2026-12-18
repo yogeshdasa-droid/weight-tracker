@@ -37,12 +37,24 @@
   .pick input { width: auto; margin: 0; transform: scale(1.3); }
   .none { padding: 40px 10px; text-align: center; }
   [hidden] { display: none !important; }
+  .rt { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin: 12px 0 0; }
+  .rt h2 { font-size: 16px; margin: 0 0 6px; }
+  .rt .bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; } .rt .bar div { height: 100%; background: #f59e0b; }
+  .ww { margin-top: 10px; }
+  .ww-r { display: grid; grid-template-columns: 1fr 64px; gap: 4px 10px; align-items: end; padding: 6px 0; border-top: 1px solid var(--border); }
+  .ww-r b { font-size: 14.5px; } .ww-r .muted { font-size: 12.5px; }
+  .ww-l { grid-column: 1 / -1; position: relative; height: 28px; }
+  .ww-l::before { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--border); }
+  .ww-l i { position: absolute; left: 0; bottom: 1px; height: 4px; border-radius: 2px; }
+  .ww-l span { position: absolute; bottom: 6px; transform: translateX(-50%); font-size: 20px; line-height: 1; }
+  .ww-r .km { text-align: right; font-size: 14px; font-weight: 650; }
 </style>
 </head>
 <body>
 <div id="app" hidden>
   <h1 id="hello"></h1>
   <div class="muted" id="sub"></div>
+  <div class="rt" id="rt" hidden></div>
   <div class="tabs">
     <button type="button" data-k="weight" class="on"><b>⚖️</b><span data-t="Weight"></span></button>
     <button type="button" data-k="steps"><b>👟</b><span data-t="Steps"></span></button>
@@ -69,7 +81,7 @@
     "What": "Qué", "Sets": "Series", "Reps per set": "Repeticiones por serie", "Seconds per set": "Segundos por serie", "Minutes": "Minutos", "Metres": "Metros", "Km": "Km", "Name": "Nombre",
     "Squats": "Sentadillas", "Push-ups": "Flexiones", "Abs (crunches)": "Abdominales", "Lunges": "Zancadas", "Plank": "Plancha", "Rowing machine": "Remo", "Exercise bike": "Bici estática", "Other": "Otro",
     "✓ Sent. Your PC will add it.": "✓ Enviado. Tu PC lo añadirá.", "No signal: kept on this phone, it goes when there's internet.": "Sin conexión: se guarda en el móvil y se envía cuando haya internet.",
-    "That doesn't look right.": "Eso no parece correcto.", "waiting": "esperando", "sent": "enviado", "steps": "pasos",
+    "That doesn't look right.": "Eso no parece correcto.", "{} of {} km": "{} de {} km", "Next: {} in {} km": "Siguiente: {} en {} km", "Route complete!": "¡Ruta completada!", "🧭 Who's where": "🧭 Quién va por dónde", "You": "Tú", "{} steps today": "{} pasos hoy", "Updated {}": "Actualizado {}", "waiting": "esperando", "sent": "enviado", "steps": "pasos",
   };
   addEventListener("hashchange", () => location.reload());   // a new link opened on a page already open
   const P = new URLSearchParams(location.hash.slice(1));
@@ -150,6 +162,21 @@
     catch { msg.className = ""; msg.textContent = tr("No signal: kept on this phone, it goes when there's internet."); b.disabled = false; }
     list();
   };
+  // 🗺️ your route and who's where, as your PC last sent it (kept here for when there's no signal)
+  function route(v) {
+    const box = document.getElementById("rt"); if (!v?.route) { box.hidden = true; return; }
+    const r = v.route, nf = (x, d = 1) => (+x).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const P = [...v.people].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || b.km - a.km);
+    box.innerHTML = `<h2>🗺️ ${esc(r.name)}</h2><div class="bar"><div style="width:${Math.min(100, r.km / r.len * 100)}%"></div></div>
+      <div class="muted" style="margin-top:6px">${esc(tr("{} of {} km").replace("{}", nf(r.km)).replace("{}", nf(r.len)))} · ${esc(r.next ? tr("Next: {} in {} km").replace("{}", r.next[0]).replace("{}", nf(r.next[1])) : tr("Route complete!"))}</div>
+      ${P.length > 1 ? `<div class="ww"><b style="font-size:14px">${esc(tr("🧭 Who's where"))}</b>${P.map(p => { const x = Math.max(0, Math.min(1, p.km / r.len)) * 100;
+        return `<div class="ww-r"><div><b>${esc(p.me ? tr("You") : p.name)}</b>${p.steps ? ` <span class="muted">· ${esc(tr("{} steps today").replace("{}", Number(p.steps).toLocaleString(lang === "es" ? "es-ES" : "en-GB")))}</span>` : ""}</div><div class="km">${nf(p.km)} km</div>
+          <div class="ww-l"><i style="width:${x}%;background:${/^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : "#f59e0b"}"></i><span style="left:${Math.max(4, Math.min(96, x))}%">${esc(p.icon || "🚶")}</span></div></div>`; }).join("")}</div>` : ""}
+      ${v.at ? `<div class="muted" style="margin-top:6px;font-size:12px">${esc(tr("Updated {}").replace("{}", new Date(v.at).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })))}</div>` : ""}`;
+    box.hidden = false;
+  }
+  try { route(JSON.parse(localStorage.getItem("view") || "null")); } catch {}
+  fetch("/v1/view/" + me.t).then(r => r.ok ? r.json() : null).then(v => { if (v?.route) { localStorage.setItem("view", JSON.stringify(v)); route(v); } }).catch(() => {});
   addEventListener("online", () => flush().then(list, list));
   draw(); list(); flush().then(list, () => {});
 })();

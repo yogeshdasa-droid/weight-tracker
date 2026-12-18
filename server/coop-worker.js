@@ -9,6 +9,8 @@
 //   GET    /v1/in/<token>                                                            -> { items }
 //   DELETE /v1/in/<token>?upto=<n> the PC has them                                   -> { items }
 //   The token is a secret 32-hex string made by the PC. Inboxes unused for 60 days expire.
+//   PUT    /v1/view/<token>        the PC's summary for the phone (route, who's where; at most 30 KB)  -> { ok }
+//   GET    /v1/view/<token>                                                          -> the summary, or {}
 import PHONE from "./phone.html";
 const MAX_BODY = 300_000, MAX_MEMBERS = 12, TTL = 180 * 86400;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -22,6 +24,18 @@ export default {
     if (url.pathname === "/m/icon.svg") return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#3b82f6"/><text x="50" y="68" font-size="56" text-anchor="middle">⚖️</text></svg>`, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "max-age=86400" } });
     const inb = url.pathname.match(/^\/v1\/in\/([a-f0-9]{32})$/);
     if (inb) return inbox(req, env, "in:" + inb[1], url);
+    const vw = url.pathname.match(/^\/v1\/view\/([a-f0-9]{32})$/);
+    if (vw) {
+      if (req.method === "GET") return json((await env.COOP.get("view:" + vw[1], "json")) || {});
+      if (req.method === "PUT") {
+        const text = await req.text();
+        if (text.length > 30000) return json({ error: "too big" }, 413);
+        try { JSON.parse(text); } catch { return json({ error: "not JSON" }, 400); }
+        await env.COOP.put("view:" + vw[1], text, { expirationTtl: IN_TTL });
+        return json({ ok: true });
+      }
+      return json({ error: "method not allowed" }, 405);
+    }
     const m = url.pathname.match(/^\/v1\/([A-Za-z0-9-]{12,64})(?:\/([a-f0-9]{8,32}))?$/);
     if (!m) return json({ error: "not found" }, 404);
     const [, code, member] = m, key = "g:" + code;

@@ -44,7 +44,26 @@ function cleanCard(c) {
     ...(share && { share }),
     ...(c.myRoutes && { myRoutes: cleanMyRoutes(c.myRoutes) }),
     ...(cleanPhoto(c.photo) && { photo: c.photo }),
+    ...(cleanHome(c.home) && { home: cleanHome(c.home) }),
+    ...(cleanTeam(c.teamGoal) && { teamGoal: cleanTeam(c.teamGoal) }),
   };
+}
+
+// 🎯 a goal for the whole group this week (proposed to K-Fitness 2026-12-18): { week: Monday, km, by: who set it }
+function cleanTeam(t) {
+  if (!t || typeof t !== "object" || !isDay(t.week)) return null;
+  const km = Math.round(Number(t.km)); if (!(km >= 1 && km <= 10000)) return null;
+  return { week: t.week, km, by: isId(t.by) ? t.by : "" };
+}
+
+// 🏠 their town (agreed with K-Fitness 2026-12-18, chat 1): only the town's name and its point rounded to 2 decimals (~1 km), never an address
+function cleanHome(h) {
+  if (!h || typeof h !== "object") return null;
+  const name = String(h.name ?? "").trim().slice(0, 60), la = Number(h.lat), lo = Number(h.lon);
+  if (!name) return null;
+  const out = { name };
+  if (Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) { out.lat = +la.toFixed(2); out.lon = +lo.toFixed(2); }
+  return out;
 }
 
 // their avatar picture (agreed with K-Fitness 2026-12-17): only a small inline webp/jpeg/png, never a link or svg; otherwise the emoji
@@ -217,4 +236,4 @@ async function exchange(settings, mine, { push = true } = {}) {
   return { got, status };
 }
 
-module.exports = { exchange, merge, state, ownCard, cleanCard, parseCode, newCode, inviteOf, cloud, fileName, DEFAULT_SERVER, APP };
+module.exports = { cleanTeam, cleanHome, exchange, merge, state, ownCard, cleanCard, parseCode, newCode, inviteOf, cloud, fileName, DEFAULT_SERVER, APP };

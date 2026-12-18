@@ -18,16 +18,18 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 <a id="primeros-pasos"></a>
 ## 🚀 Primeros pasos
 
-1. Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice "Windows protegió su PC", pulsa **Más información** y luego **Ejecutar de todas formas**.
-2. La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.
-3. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
-4. ¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.
-5. La app siempre se abre en **Hoy**: el peso, los pasos y el ejercicio de hoy, tu ruta, tu próximo logro y consejos del coach.
-6. **📱 Desde el móvil** (Ajustes → 📱 Tu móvil → Preparar mi móvil): escanea el código QR con la cámara del móvil y añade la página a la pantalla de inicio. Desde ahí puedes apuntar un peso, los pasos del día o un ejercicio desde cualquier sitio; llegan a la app la próxima vez que el PC esté encendido. Cada persona de este PC tiene su propio enlace.
-7. Si hay más de una persona en este PC, **Hoy** os saluda a todos: pulsa un nombre bajo el saludo para ver el día de esa persona (para cambiarlo, abre su perfil). **👥 De un vistazo** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros, y a los amigos con los que camináis en línea (solo lo que comparten). **Abrir** cambia a esa persona.
-8. **Peso**, **Cuerpo**, **Comida** y **Coach** están en **❤️ Salud**, en la barra de pestañas.
-9. **🔥 Racha activa** en **Hoy** cuenta los días seguidos que haces ejercicio, caminas en la cinta o llegas a la mitad de tu meta de pasos. Es amable: un día sin nada a la semana no la rompe, y si un día estás malo, **🤒 No me encuentro bien** también la guarda (2 días de cada 14 como mucho).
-10. **📅 Tu día** en **Hoy**: **＋ Organizar mi día** pone horas para un paseo, tu tabla, la cinta o la báscula, y los días de la semana. 10 minutos antes y a la hora te pregunta: **💪 Vamos** (lo abre), **⏰ Luego** (otra vez en 30 minutos) u **Hoy no**. Si apuntas una pesada, una tabla o una caminata en la cinta, se marca sola. Para recibir avisos con la ventana cerrada, deja la app en la bandeja (Ajustes).
+1. **🧸 Modo sencillo** (Ajustes → Tú): solo Hoy, pasos y tu ruta, ejercicio y logros; para quien solo quiere caminar. Cada persona elige. Las secciones de **Ajustes** se abren y cierran con su título.
+2. **🚶 Levántate** (Ajustes → Recordatorios): tras 50 minutos en el ordenador (lo eliges tú), un aviso te propone un paseo corto. De noche no.
+3. Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice "Windows protegió su PC", pulsa **Más información** y luego **Ejecutar de todas formas**.
+4. La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.
+5. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
+6. ¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.
+7. La app siempre se abre en **Hoy**: el peso, los pasos y el ejercicio de hoy, tu ruta, tu próximo logro y consejos del coach.
+8. **📱 Desde el móvil** (Ajustes → 📱 Tu móvil → Preparar mi móvil): escanea el código QR con la cámara del móvil y añade la página a la pantalla de inicio. Desde ahí puedes apuntar un peso, los pasos del día o un ejercicio desde cualquier sitio; llegan a la app la próxima vez que el PC esté encendido. Cada persona de este PC tiene su propio enlace.
+9. Si hay más de una persona en este PC, **Hoy** os saluda a todos: pulsa un nombre bajo el saludo para ver el día de esa persona (para cambiarlo, abre su perfil). **👥 De un vistazo** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros, y a los amigos con los que camináis en línea (solo lo que comparten). **Abrir** cambia a esa persona.
+10. **Peso**, **Cuerpo**, **Comida** y **Coach** están en **❤️ Salud**, en la barra de pestañas.
+11. **🔥 Racha activa** en **Hoy** cuenta los días seguidos que haces ejercicio, caminas en la cinta o llegas a la mitad de tu meta de pasos. Es amable: un día sin nada a la semana no la rompe, y si un día estás malo, **🤒 No me encuentro bien** también la guarda (2 días de cada 14 como mucho).
+12. **📅 Tu día** en **Hoy**: **＋ Organizar mi día** pone horas para un paseo, tu tabla, la cinta o la báscula, y los días de la semana. 10 minutos antes y a la hora te pregunta: **💪 Vamos** (lo abre), **⏰ Luego** (otra vez en 30 minutos) u **Hoy no**. Si apuntas una pesada, una tabla o una caminata en la cinta, se marca sola. Para recibir avisos con la ventana cerrada, deja la app en la bandeja (Ajustes).
 
 <a id="pesarte"></a>
 ## ⚖️ Pesarte
@@ -85,18 +87,22 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 <a id="caminar-juntos"></a>
 ## 👫 Caminar juntos
 
-1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.
-2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: tu caminante lleva tu foto en lugar del emoji. Para otra persona de este PC: el 📷 junto a su nombre en el menú de personas (arriba).
-3. Si hay más personas en este PC y familia online: **🌐 Personas de este PC, también online** (Ajustes → 👫 Caminar juntos) hace que la familia vea también a una de ellas, como una persona más. Sin marcar, se queda solo en este PC.
-4. Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.
-5. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
-6. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.
-7. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.
-8. **🥊 Duelo de esta semana**: quién camina más km de lunes a domingo (los pasos con la zancada de cada uno, más la cinta). El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.
-9. **🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.
-10. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
-11. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
-12. Con más personas en este PC: **🗺️ Camina la ruta que elija** (Ajustes → 👫 Caminar juntos) hace que tu ruta siga la suya cada vez que la cambie. Y en **Actividad → Apuntar un día**, **Quién** te deja apuntar el día de otra persona.
+1. **📅 La semana pasada, juntos**: el lunes (hasta el miércoles) Hoy enseña los km de la semana pasada de todos, los km entre todos y los logros de cada uno; **📋 Copiar como imagen** para pegarlo en WhatsApp.
+2. **🎯 Reto de equipo esta semana** (en la tarjeta de la ruta): cualquiera pone unos km para todo el grupo; los km de todos esta semana llenan una barra.
+3. **🏠 Entre nuestras casas**: escribe tu pueblo en Ajustes → 👫 Caminar juntos (🔎 Buscar). Con cada amigo que también lo ponga hay un camino entre vuestras casas; lo que andáis los dos os acerca, y luego la vuelta. Solo se comparte el pueblo, nunca tu dirección.
+4. **🧭 Quién va por dónde** (debajo de la ruta): una calle por persona en tu ruta, cuánto te lleva o cuánto le llevas y sus pasos de hoy. También sale en la página del móvil.
+5. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.
+6. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: tu caminante lleva tu foto en lugar del emoji. Para otra persona de este PC: el 📷 junto a su nombre en el menú de personas (arriba).
+7. Si hay más personas en este PC y familia online: **🌐 Personas de este PC, también online** (Ajustes → 👫 Caminar juntos) hace que la familia vea también a una de ellas, como una persona más. Sin marcar, se queda solo en este PC.
+8. Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.
+9. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
+10. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.
+11. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.
+12. **🥊 Duelo de esta semana**: quién camina más km de lunes a domingo (los pasos con la zancada de cada uno, más la cinta). El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.
+13. **🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.
+14. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
+15. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
+16. Con más personas en este PC: **🗺️ Camina la ruta que elija** (Ajustes → 👫 Caminar juntos) hace que tu ruta siga la suya cada vez que la cambie. Y en **Actividad → Apuntar un día**, **Quién** te deja apuntar el día de otra persona.
 
 <a id="logros"></a>
 ## 🏆 Logros
