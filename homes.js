@@ -1,8 +1,8 @@
 // 🏠 The walk between homes (proposed by K-Fitness 2026-12-18, agreed in the buzón): each person may say their town
 // (Settings → 👫 Walk together; only the town and its point rounded to ~1 km, in the card as `home`). With each friend
-// whose town is known there's a road between the two homes: distance in a straight line × 1.25 (about on foot),
-// whole km. What both walk from the day both towns are known (`famKm`, as on the family road) brings you closer;
-// when it reaches the distance you've met, and the next lap is the way back. Kept on this PC: `localStorage.pair:<id>`.
+// whose town is known there's a road between the two homes (length: see `measure`). What both walk from the day both
+// towns are known (`famKm`, as on the family road) brings you closer; when it reaches the length you've met, then each
+// walks their part back home (rules agreed with K-Fitness, buzón 61). Kept on this PC: `localStorage.pair:<id>`.
 (() => {
   const T = s => window.tr ? window.tr(s) : s;
   const nf = (v, d = 0) => (+v || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -12,38 +12,95 @@
   const hasPt = h => h && Number.isFinite(h.lat) && Number.isFinite(h.lon);
   const today = () => new Date().toLocaleDateString("en-CA");
 
-  // every road: { f, km (distance), done (walked by both since the start), lap, at (km into this lap), mine, theirs, met }
+  // The road's length, agreed with K-Fitness (buzón 61, 64): the walking route from FOSSGIS (routing.openstreetmap.de, foot);
+  // if it doesn't answer, or the towns are over 2,500 km apart in a straight line, the straight line. Whoever has the
+  // smaller id sends it in the card as `pairs: [{ with, km }]` and the other uses that number, so both see the same.
+  const LEN = "pairLen:";   // localStorage cache of my measured lengths, per friend and towns
+  const lenKey = (f, me) => LEN + f.id + ":" + [me.lat, me.lon, f.home.lat, f.home.lon].join(",");
+  const measuring = new Set();
+  async function measure(f, me) {
+    const k = lenKey(f, me); if (measuring.has(k)) return; measuring.add(k);
+    const line = crow(me, f.home); let km = line;
+    if (line <= 2500) {
+      try {
+        const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${me.lon},${me.lat};${f.home.lon},${f.home.lat}?overview=false`);
+        const j = r.ok ? await r.json() : null; if (j?.routes?.[0]?.distance) km = j.routes[0].distance / 1000;
+      } catch {}
+    }
+    localStorage.setItem(k, String(+km.toFixed(1)));
+    window.COOP?.sync?.({ force: true });   // my card now carries it
+  }
+  // what goes in my card: the lengths I measure (only for friends whose id is bigger than mine)
+  function pairsOut() {
+    const me = DATA.settings.home, C = window.COOP, my = DATA.coop?.me; if (!hasPt(me) || !C?.friends || !my) return [];
+    const out = [];
+    for (const f of C.friends()) {
+      if (!hasPt(f.home) || !(String(my) < String(f.id))) continue;
+      const v = +localStorage.getItem(lenKey(f, me)); if (v > 0) out.push({ with: f.id, km: v }); else measure(f, me);
+    }
+    return out;
+  }
+  function lengthWith(f, me) {
+    const my = DATA.coop?.me;
+    if (String(my) < String(f.id)) { const v = +localStorage.getItem(lenKey(f, me)); if (v > 0) return v; measure(f, me); return null; }
+    const theirs = (f.pairs || []).find(p => p.with === my)?.km; return theirs > 0 ? theirs : null;   // waiting for theirs
+  }
+
+  // every road: { f, km, mine, theirs (walked since the road exists), phase: "go" | "back" | "done", meet: { mine, theirs } }
+  // Going: you meet when the sum reaches km; the meeting point splits it by what each walked. Back: each walks their own
+  // part home; it ends when both are home. A road whose length changes keeps what was walked.
   function roads() {
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
     const my = C.myFamKm?.() || 0, out = [];
     for (const f of C.friends()) {
-      if (!hasPt(f.home)) continue;
-      const km = Math.round(crow(me, f.home) * 1.25); if (km < 5) continue;   // same town (or the same PC)
+      if (!hasPt(f.home) || crow(me, f.home) < 2) continue;   // same town (or the same PC)
+      const km = lengthWith(f, me);
       const key = "pair:" + f.id; let p = null; try { p = JSON.parse(localStorage.getItem(key)); } catch {}
       const them = +f.famKm || 0;
-      if (!p || p.km !== km) p = { since: today(), me0: my, them0: them, km, laps: p?.laps || 0, mine: p?.mine || 0, theirs: p?.theirs || 0 };
-      if (them < p.them0) p.them0 = them;   // their count went down (a reset): start again from where it is
-      if (my < p.me0) p.me0 = my;
-      const mine = (p.mine || 0) + Math.max(0, my - p.me0), theirs = (p.theirs || 0) + Math.max(0, them - p.them0), done = mine + theirs;
-      const lap = Math.floor(done / km), at = done - lap * km;
-      if (lap > (p.laps || 0)) { p.laps = lap; setTimeout(() => toast(lap % 2 ? T("🤝 You met {}! Now the way back.").replace("{}", f.name || T("Your friend")) : T("🏠 Back home with {}: a whole round trip!").replace("{}", f.name || T("Your friend")), 7000), 600); }
+      if (!p) p = { since: today(), me0: my, them0: them, mine: 0, theirs: 0 };
+      if (my < p.me0) p.me0 = my; if (them < p.them0) p.them0 = them;   // a count that went back to zero: what was walked stays
+      p.mine += my - p.me0; p.theirs += them - p.them0; p.me0 = my; p.them0 = them;
+      if (km) {
+        if (!p.meet && p.mine + p.theirs >= km) {
+          const m = p.mine + p.theirs ? km * p.mine / (p.mine + p.theirs) : km / 2;
+          p.meet = { date: today(), mine: +m.toFixed(2), theirs: +(km - m).toFixed(2), km };
+          setTimeout(() => toast(T("🤝 You met {}! Now the way back.").replace("{}", f.name || T("Your friend")), 7000), 600);
+        }
+        if (p.meet && !p.home && p.mine - p.meet.mine >= p.meet.mine && p.theirs - p.meet.theirs >= p.meet.theirs) {
+          p.home = today(); setTimeout(() => toast(T("🏠 Back home with {}: a whole round trip!").replace("{}", f.name || T("Your friend")), 7000), 600);
+        }
+      }
       localStorage.setItem(key, JSON.stringify(p));
-      out.push({ f, km, done, lap, at, mine, theirs, since: p.since });
+      out.push({ f, km, mine: p.mine, theirs: p.theirs, since: p.since, meet: p.meet || null, phase: p.home ? "done" : p.meet ? "back" : "go" });
     }
     return out;
+  }
+  // for the badges (achievements.js; ids shared with K-Fitness): how many met, round trips, the longest road met on
+  function stats() {
+    const R = roads().filter(r => r.meet);
+    return { met: R.length, back: R.filter(r => r.phase === "done").length, longest: Math.max(0, ...R.map(r => r.meet.km)) };
   }
 
   function stripHtml() {
     const R = roads(); if (!R.length) return "";
     const me = DATA.settings.home;
     return `<div class="hm"><div class="co-head"><b>🏠 <span>Between our homes</span></b></div>${R.map(r => {
-      const back = r.lap % 2 === 1, x = r.at / r.km * 100, mine = r.done ? r.mine / r.done : .5;
-      const from = back ? r.f.home.name : me.name, to = back ? me.name : r.f.home.name;
-      return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · <span data-notr>${esc(r.f.name || "")}</span></span>
-          <span class="muted" style="margin-left:auto">${back ? `🔁 <span>On the way back</span>: ` : r.lap ? `🔁 <span>Round trip {}</span>: `.replace("{}", Math.floor(r.lap / 2) + 1) : ""}${T("{} km to go").replace("{}", nf(r.km - r.at, 1))}</span></div>
-        <div class="hm-road"><span class="hm-a" style="width:${x * mine}%"></span><span class="hm-b" style="width:${x * (1 - mine)}%;background:${window.COOP.colorOf(r.f.id)}"></span>
-          <span class="hm-end l" data-notr>🏠 ${esc(back ? from : me.name)}</span><span class="hm-end r" data-notr>${esc(back ? to : r.f.home.name)} 🏠</span></div>
-        <div class="muted" style="font-size:12.5px">${T("You {} km · {} {} km, since {}").replace("{}", nf(r.mine, 1)).replace("{}", r.f.name || T("Your friend")).replace("{}", nf(r.theirs, 1)).replace("{}", fmtDate(r.since))}</div></div>`;
+      const who = r.f.name || T("Your friend"), col = window.COOP.colorOf(r.f.id);
+      if (!r.km) return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· <span data-notr>${esc(who)}</span> · <span>Measuring the road…</span></span></div></div>`;
+      let a, b, left, note;
+      if (r.phase === "go") { a = r.mine / r.km * 100; b = r.theirs / r.km * 100; left = T("{} km to go").replace("{}", nf(Math.max(0, r.km - r.mine - r.theirs), 1)); note = "";
+        if (a + b > 100) { const k = 100 / (a + b); a *= k; b *= k; } }
+      else {   // back home: each one's part shrinks from the meeting point towards their home
+        const m = r.meet, myBack = Math.min(m.mine, r.mine - m.mine), thBack = Math.min(m.theirs, r.theirs - m.theirs);
+        a = (m.mine - myBack) / m.km * 100; b = (m.theirs - thBack) / m.km * 100;
+        left = r.phase === "done" ? `🏅 <span>Round trip done</span>` : `🔁 <span>On the way back</span>: ${T("You {} km, {} {} km").replace("{}", nf(m.mine - myBack, 1)).replace("{}", who).replace("{}", nf(m.theirs - thBack, 1))}`;
+        note = `🤝 ${T("Met on {}").replace("{}", fmtDate(m.date))} · `;
+      }
+      return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · <span data-notr>${esc(who)}</span></span>
+          <span class="muted" style="margin-left:auto">${left}</span></div>
+        <div class="hm-road"><span class="hm-a" style="width:${a}%"></span><span class="hm-b" style="width:${b}%;background:${col}"></span>
+          <span class="hm-end l" data-notr>🏠 ${esc(me.name)}</span><span class="hm-end r" data-notr>${esc(r.f.home.name)} 🏠</span></div>
+        <div class="muted" style="font-size:12.5px">${note}${T("You {} km · {} {} km, since {}").replace("{}", nf(r.mine, 1)).replace("{}", who).replace("{}", nf(r.theirs, 1)).replace("{}", fmtDate(r.since))}</div></div>`;
     }).join("")}</div>`;
   }
 
@@ -129,5 +186,5 @@
   .tg-bar span { position: absolute; top: 0; bottom: 0; }
   .hm-pick { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; } .hm-pick button { text-align: left; }`;
   document.head.appendChild(css);
-  window.HOMES = { roads, stripHtml, settingsHtml, team, teamHtml };
+  window.HOMES = { roads, stats, pairsOut, stripHtml, settingsHtml, team, teamHtml };
 })();

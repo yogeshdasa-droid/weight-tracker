@@ -132,6 +132,7 @@
     // walk together (co-op)
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
+    f.homes = window.HOMES?.stats?.() || { met: 0, back: 0, longest: 0 };
     f.famKm = window.COOP?.famTotal() || 0; f.fam = window.COOP?.famSides?.() || null;
     f.cheersSent = co.sentCheers || 0;
     f.cheersGot = co.gotCheers || 0;
@@ -248,6 +249,11 @@
     ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover (from either end)", f => famAt(f, 125)],
     ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris (from either end)", f => famAt(f, 455)],
     ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid (from either end)", f => famAt(f, 1765)],
+    // the walk between homes; same ids as K-Fitness (buzón 61), so they match by themselves
+    ["road-met-1", "Together", "silver", "🫂", "Halfway hug", "Meet someone on the road between your homes", f => L(f.homes.met, 1)],
+    ["road-met-3", "Together", "gold", "👨‍👩‍👧", "Three meetings", "Meet 3 people on the roads between your homes", f => L(f.homes.met, 3)],
+    ["road-back-1", "Together", "gold", "🏡", "There and back", "Meet someone between your homes, then both walk back home", f => L(f.homes.back, 1)],
+    ["road-long-1000", "Together", "legend", "🌍", "A long way for a hug", "Meet someone on a road of 1,000 km or more", f => f.homes.longest >= 1000 ? [1, 1] : [0, 1]],
     ["fam-home", "Together", "legend", "🤝", "You met!", "Meet on the family road: one side from London, the other from Lanjarón (2,415 km between you)", f => f.fam?.met ? [1, 1] : [Math.min(f.famKm / 2415, 0.99), 1]],
     ["both-route", "Together", "gold", "🎌", "Both at the finish", "You and someone you walk with have both finished the same route", f => [f.bothRoute ? 1 : 0, 1]],
     ["both-days-7", "Together", "silver", "👣", "Side by side", "You and someone you walk with both walk 7 days in a row, the same days", f => L(f.bothDays, 7)],
