@@ -492,7 +492,9 @@
   .co-share { display: flex; flex-wrap: wrap; gap: 4px 18px; }
   .co-txt { flex: 1; min-width: 0; font-size: 13.5px; }
   .co-txt .bar { display: block; height: 6px; margin: 4px 0 2px; max-width: 360px; } .co-txt .bar > span { display: block; height: 100%; border-radius: 3px; }
-  .ava-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  /* a friend's picture fills its round frame (Leaflet sets max-width: none on map images, so size it from the frame) */
+  .co-ava, .rm-walker { position: relative; overflow: hidden; }
+  .ava-img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: 100% !important; border-radius: 50%; object-fit: cover; display: block; }
   .co-ava { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--series-2); background: var(--surface-1); font-size: 17px; }
   .co-icons { display: flex; flex-wrap: wrap; gap: 6px; }
   .co-icons button { width: 40px; height: 40px; font-size: 21px; padding: 0; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-1); cursor: pointer; }

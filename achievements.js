@@ -407,7 +407,7 @@
       const list = [...p.got].sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const both = list.filter(g => mine.has(g.id)).length;
       root.innerHTML = `${whoBar(P)}
-        <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="" style="width:96px;height:96px">` : esc(p.icon)}</div></div>
+        <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${p.photo ? `<span class="co-ava" style="width:96px;height:96px;border:0"><img class="ava-img" src="${esc(p.photo)}" alt=""></span>` : esc(p.icon)}</div></div>
           <div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px" data-notr>${esc(p.name)}</h2>
           <div>${esc(tr("{} badges").replace("{}", new Set(list.map(g => g.kf || g.id)).size))} · ${esc(tr("{} you have too").replace("{}", both))}</div>
           ${p.key.startsWith("p:") ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${esc(tr("On this PC: only you see this."))}</div>` : ""}</div></section>
