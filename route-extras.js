@@ -64,7 +64,7 @@
     return R.ROUTES.reduce((t, r) => { const p = get(elevKey(r)); return t + (p ? stats(p, Math.min(R.kmOn(r.id), R.routeLen(r))).up : 0); }, 0);
   }
   // the profile under the route: walked part coloured, you on it, the stops as ticks
-  async function drawElevation(box, w, icon) {
+  async function drawElevation(box, w, icon, pals = [], photo = "") {
     if (!box) return;
     let prof;
     try { prof = await elevation(w.r); } catch { box.innerHTML = ""; return; }
@@ -78,13 +78,21 @@
     const area = pts => `M${pts[0].split(",")[0]},${H - 18} L${pts.join(" L")} L${pts[pts.length - 1].split(",")[0]},${H - 18} Z`;
     box.innerHTML = `<div class="el-head"><b>⛰️ <span>Elevation</span></b>
         <span class="muted"><span>${nf(done.up)} m climbed of ${nf(all.up)} m</span> · <span>${nf(all.down)} m down in all</span> · <span>highest point ${nf(all.max)} m</span></span></div>
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;width:100%;height:${H}px" role="img" aria-label="${esc(tr("Elevation profile"))}">
+      <div class="el-plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;width:100%;height:${H}px" role="img" aria-label="${esc(tr("Elevation profile"))}">
         <path d="${area(line)}" fill="var(--grid)" opacity=".7"/>
         ${cut > 1 ? `<path d="${area(line.slice(0, cut))}" fill="color-mix(in srgb, var(--series-2) 45%, transparent)"/>` : ""}
         <polyline points="${line.join(" ")}" fill="none" stroke="var(--text-secondary)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         ${w.r.stops.map(([, k]) => `<line x1="${X(k)}" x2="${X(k)}" y1="${H - 18}" y2="${H - 12}" stroke="var(--text-secondary)" vector-effect="non-scaling-stroke"/>`).join("")}
         <line x1="${X(w.km)}" x2="${X(w.km)}" y1="4" y2="${H - 18}" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
-      </svg>
+      </svg>${(() => {
+        // everyone on the profile at their km (the user liked K-Fitness's terrain view): you, and the people you walk with
+        const eleAt = k => { const i = prof.km.findIndex(x => x >= k); if (i <= 0) return prof.ele[Math.max(0, i)]; if (i < 0) return prof.ele[prof.ele.length - 1];
+          const a = prof.km[i - 1], b = prof.km[i], t = b > a ? (k - a) / (b - a) : 0; return prof.ele[i - 1] + (prof.ele[i] - prof.ele[i - 1]) * t; };
+        const ava = (k, html, color, title) => `<span class="el-ava" title="${esc(title)}" style="left:${X(Math.min(k, w.len)) / W * 100}%;top:${Y(eleAt(Math.min(k, w.len))) + 30}px;border-color:${color}">${html}</span>`;
+        const peak = `<span class="el-peak" style="left:${X(all.maxKm) / W * 100}%;top:${Y(all.max) + 30}px">▲ ${nf(all.max)} m</span>`;
+        return peak + pals.map(p => ava(p.km, p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶"), p.color, `${p.name} · ${nf(p.km, 1)} km`)).join("")
+          + ava(w.km, photo && w.km < w.len ? `<img src="${esc(photo)}" alt="">` : esc(icon), "var(--series-2)", tr("You"));
+      })()}</div>
       <div class="el-axis muted"><span>${nf(lo)} m</span><span class="el-me" style="left:${X(w.km) / W * 100}%">${esc(icon)} <span>${nf(eNow)} m</span></span><span>${nf(w.len, 1)} km</span></div>`;
   }
 
