@@ -20,6 +20,10 @@ Day by day (proposed by Weight Tracker 2026-12-16, optional):
   (local dates; `km` = steps × the person's stride). Shown in Activity → Daily log as a card per day.
   Without it, a friend's log shows only `todaySteps` and the week.
 
+Avatar picture (proposed by K-Fitness 2026-12-17, optional): `photo`, at the card's root, next to `icon` (which stays the emoji):
+`"data:image/webp;base64,..."` (or jpeg, png), square, 128 px, at most 24,000 characters. Anything else (links, svg, other text) is ignored
+and the emoji shows. Weight Tracker shows others' pictures (route strip, road, map, Achievements); it doesn't send one of its own yet.
+
 ## share (optional; each part has its own switch, all off at first)
 
 ```json
@@ -30,7 +34,8 @@ Day by day (proposed by Weight Tracker 2026-12-16, optional):
   "routines": [{ "name": "My routine", "items": [{ "kind": "squat", "name": "Squats", "sets": 3, "reps": 10 }, { "kind": "plank", "name": "Plank", "sets": 2, "seconds": 30 }] }],
   "stats": { "weeks": [{ "from": "2027-01-04", "steps": 38000, "km": 14.2, "minutes": 190, "sessions": 5 }], "streak": 4 },
   "achievements": [{ "id": "km-50", "title": "50 km", "icon": "🥈", "date": "2027-01-09" }],
-  "health": { "weight": [["2027-01-10", 80.1]], "pressure": [["2027-01-10", 121, 77, 62]] }
+  "goalsProgress": [{ "id": "walked-100", "title": "100 km", "icon": "🧭", "value": 37.5, "goal": 100, "unit": "km" }],
+  "health": { "weight": [["2027-01-10", 80.1]], "waist": [["2027-01-10", 92.4]], "pressure": [["2027-01-10", 121, 77, 62]] }
 }
 ```
 
@@ -40,6 +45,10 @@ Day by day (proposed by Weight Tracker 2026-12-16, optional):
 - A routine item has `reps` or `seconds`. Copying someone's routine is always a button, never automatic.
 - `exercise` belongs to `date`: shown only on that day. The rest always.
 - `stats.weeks`: newest first, at most 12. `streak`: days in a row with exercise. `achievements`: earned ones, newest first, at most 200. A badge both apps have goes with Weight Tracker's `id` (routes: `route-<id>`); K-Fitness adds its own id as `kf` (one of its badges can be two of ours, sent twice with the same `kf`: count people's badges by `kf || id`). Badges only one app has keep that app's id.
+- `goalsProgress` (K-Fitness 2026-12-16): badges not earned yet and how far along, at most 200; `value`, `goal` numbers ≥ 0, `unit` optional.
+  Never secret ones, nor ones about weight, BMI or waist. Weight Tracker sends only the next step of each ladder, closest first
+  (switch "🎯 How close I am…"), and shows them under the person in Achievements ("🎯 On the way").
+- `health.waist` (K-Fitness 2026-12-17): cm, one a day, the last 90 days; its own switch. Shown only, like `weight`.
 - `health`: plain, the last 90 days, only when that person switched it on (decided 2026-12-16: no encryption). Shown, never used for advice or badges.
   An encrypted one (with `alg`) is shown as "encrypted", not read.
 - `food` and `recipes` (K-Fitness): Weight Tracker ignores them (its Food tab is hidden).

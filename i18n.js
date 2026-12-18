@@ -206,8 +206,8 @@
     "{} is right next to you!": "¡{} está justo a tu lado!", "{} is {} km ahead. Catch up!": "{} va {} km por delante. ¡Alcánzale!",
     "You're {} km ahead of {}.": "Vas {} km por delante de {}.", "{} is on {}: {} of {} km.": "{} está en {}: {} de {} km.",
     "👫 Walk together": "👫 Caminar juntos",
-    "Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never photos or measurements.":
-      "Comparte tus paseos con familia o amigos: su caminante aparece en tu ruta y el tuyo en la suya, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros, y lo que actives abajo. Nunca fotos ni medidas.",
+    "Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never photos; weight and waist only if you switch them on.":
+      "Comparte tus paseos con familia o amigos: su caminante aparece en tu ruta y el tuyo en la suya, y podéis animaros. Solo se comparten tu nombre, ruta, km, pasos y logros, y lo que actives abajo. Nunca fotos; peso y cintura solo si los activas.",
     "Put your name in “You” above first, so the others know who you are.": "Primero pon tu nombre en “Tú”, arriba, para que los demás sepan quién eres.",
     "🌐 Online (automatic)": "🌐 Por internet (automático)", "Family code:": "Código de familia:", "📋 Copy": "📋 Copiar",
     "Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.":
@@ -347,7 +347,9 @@
       "Todo empieza apagado. Quien tenga tu código de familia (o tu archivo de progreso) puede ver lo que actives. Si apagas algo, desaparece en tu siguiente envío.",
     "📋 What they share": "📋 Lo que comparte", "last week": "la semana pasada", "Latest badges": "Últimos logros", "Copy to my routine": "Copiar a mi tabla",
     "🔒 Their weight is shared encrypted: this version can't read it.": "🔒 Su peso va cifrado: esta versión no puede leerlo.",
-    "Blood pressure": "Tensión", "down {} kg since {}": "{} kg menos desde el {}", "up {} kg since {}": "{} kg más desde el {}",
+    "Blood pressure": "Tensión", "Waist": "Cintura", "down {} cm since {}": "{} cm menos desde el {}", "up {} cm since {}": "{} cm más desde el {}", "Closest badge": "Logro más cerca",
+    "🎯 How close I am to the badges I don't have yet": "🎯 Lo cerca que estoy de los logros que aún no tengo", "📏 My waist (last 90 days)": "📏 Mi cintura (últimos 90 días)",
+    "🎯 On the way": "🎯 En camino", "You have it ✓": "Tú lo tienes ✓", "down {} kg since {}": "{} kg menos desde el {}", "up {} kg since {}": "{} kg más desde el {}",
     "{} km until you meet": "{} km para encontraros", "🏡 {} km until you meet on the family road!": "🏡 ¡{} km para encontraros en el camino en familia!",
     "One side walks from London and the other from Lanjarón: you meet when together you've walked the whole road.": "Unos salen de Londres y otros de Lanjarón: os encontráis cuando entre todos habéis recorrido el camino entero.",
     "🏡 🤝 You met on the family road! It starts again.": "🏡 🤝 ¡Os habéis encontrado en el camino en familia! Empieza otra vez.",

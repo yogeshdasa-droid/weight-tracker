@@ -262,7 +262,7 @@
     const pals = (window.COOP?.onRoute(w.r) || []).map(p => ({ ...p, tip: palTip(w.r, p, w.km, len) }));
     pals.forEach((p, i) => {
       const [x, y] = at(Math.min(p.km, len) / len);
-      h += `<g transform="translate(${x},${y})" data-pal="${i}" style="cursor:help"><circle r="13" fill="transparent"/><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>
+      h += `<g transform="translate(${x},${y})" data-pal="${i}" style="cursor:help"><circle r="13" fill="transparent"/><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/>${p.photo ? `<clipPath id="palc${i}"><circle r="8"/></clipPath><image href="${esc(p.photo)}" x="-8" y="-8" width="16" height="16" clip-path="url(#palc${i})" preserveAspectRatio="xMidYMid slice"/>` : `<text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>`}
         <text y="${i % 2 ? 24 : -15}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.color}" data-notr>${esc(p.name)}</text></g>`;
     });
     h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/><text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : esc(S().walkerIcon || "🚶")}</text>

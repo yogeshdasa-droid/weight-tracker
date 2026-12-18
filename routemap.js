@@ -248,7 +248,7 @@
     });
     // the people you walk with, on this route too: their walkers, with their names
     for (const p of pals) {
-      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}"><i>${esc(p.icon || "🚶")}</i></span>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
+      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
         .bindTooltip(`<b style="color:${p.color}">${esc(p.name)}</b> · ${tr(`${(+p.km).toFixed(1)} km`)}`, { direction: "bottom", offset: [0, 8], permanent: true, className: "rm-tip" })
         .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -18], className: "rm-pal" })
         .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
