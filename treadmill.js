@@ -23,6 +23,29 @@
     const lead = Math.abs(d) < 0.05 ? T("Level with you.") : (d > 0 ? T("{} km ahead of you.") : T("{} km behind you.")).replace("{}", num(Math.abs(d)));
     return `<b data-notr>${esc(p.name)}</b><span>${esc((hgt != null ? T("Km {} · {} m high") : T("Km {}")).replace("{}", num(km)).replace("{}", Math.round(hgt || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB")))}</span>${where ? `<span>${esc(where)}</span>` : ""}<span>${esc(lead)}</span>`;
   }
+  // 🧭 Who's where (idea from K-Fitness): a lane per person on this route, their walker at their km, where they are,
+  // how far ahead or behind you, their steps today, and the km on the right
+  function whoWhere(r, myKm, len, pals) {
+    if (!pals.length) return "";
+    const T = s => window.tr ? window.tr(s) : s, ES = window.LANG === "es";
+    const num = v => (+v).toLocaleString(ES ? "es-ES" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const today = new Date().toLocaleDateString("en-CA"), F = DATA.coop?.friends || {};
+    const where = km => { const at = r.stops.find(([, k]) => Math.abs(k - km) < 0.15), prev = [...r.stops].reverse().find(([, k]) => k <= km), next = r.stops.find(([, k]) => k > km);
+      return km >= len - 0.01 ? T("At the finish") : at ? T("At {}").replace("{}", at[0]) : prev && next ? T("Between {} and {}").replace("{}", prev[0]).replace("{}", next[0]) : ""; };
+    const S = DATA.settings, me = { me: true, name: T("You"), km: myKm, color: "var(--rm-walked, var(--series-2))", icon: S.walkerIcon || "🚶", photo: S.walkerPhoto || "" };
+    const row = p => {
+      const km = Math.min(p.km, len), d = km - Math.min(myKm, len), f = F[p.id];
+      const bits = [where(km)];
+      if (!p.me) bits.push(Math.abs(d) < 0.05 ? T("Level with you.").replace(/\.$/, "") : (d > 0 ? T("{} km ahead of you.") : T("{} km behind you.")).replace("{}", num(Math.abs(d))).replace(/\.$/, ""));
+      const st = p.me ? (WALK.activity(DATA).find(a => a.date === today)?.steps || 0) : f?.todayDate === today ? f.todaySteps || 0 : 0;
+      if (st) bits.push(T("{} steps today").replace("{}", Math.round(st).toLocaleString(ES ? "es-ES" : "en-GB")));
+      const x = Math.max(0, Math.min(1, km / len)) * 100;
+      return `<div class="ww-row${p.me ? " me" : ""}"><div class="ww-who"><b data-notr>${esc(p.name)}</b><span class="muted">${bits.filter(Boolean).map(b => `<span>${esc(b)}</span>`).join(" · ")}</span></div>
+        <div class="ww-lane"><div class="ww-bar" style="width:${x}%;background:${p.color}"></div><span class="ww-ava" style="left:${x}%;border-color:${p.color}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span></div>
+        <b class="ww-km">${num(km)} km</b></div>`;
+    };
+    return `<div class="ww"><div class="ww-h"><b>🧭 Who's where</b></div>${[me, ...[...pals].sort((a, b) => b.km - a.km)].map(row).join("")}</div>`;
+  }
   const n2 = v => v == null ? "–" : (+v).toFixed(2);
   const mmss = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -299,6 +322,7 @@
       ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet: the map shows only what's saved on this PC. ⬇️ on the map saves the whole route; the Simple view always works.</div>`
         : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div><div class="pal-tip" hidden></div></div>`}
       <div class="el-box" id="tmElev"></div>
+      ${whoWhere(w.r, w.km, len, pals)}
       ${window.COOP?.stripHtml(w) || ""}
       <div class="muted" style="font-size:12.5px">${source() === "steps"
         ? `Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day.`

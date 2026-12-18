@@ -479,6 +479,19 @@
   .el-box { margin: 8px 0 4px; }
   .el-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13.5px; margin-bottom: 2px; }
   .el-axis { position: relative; display: flex; justify-content: space-between; font-size: 11.5px; height: 16px; }
+  .ww { margin: 10px 0; padding: 10px 14px; border-radius: 12px; background: var(--bg); }
+  .ww-h { font-size: 14.5px; margin-bottom: 4px; }
+  .ww-row { display: grid; grid-template-columns: minmax(150px, 30%) 1fr 70px; gap: 14px; align-items: center; padding: 8px 6px; border-top: 1px solid var(--grid); }
+  .ww-h + .ww-row { border-top: 0; }
+  .ww-row.me { background: color-mix(in srgb, var(--series-1) 7%, transparent); border-radius: 8px; }
+  .ww-who { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.35; }
+  .ww-who b { font-size: 14px; }
+  .ww-lane { position: relative; height: 34px; }
+  .ww-lane::before { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 2px; background: var(--grid); }
+  .ww-bar { position: absolute; left: 0; bottom: 2px; height: 4px; border-radius: 2px; }
+  .ww-ava { position: absolute; bottom: 7px; transform: translateX(-50%); width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid; background: var(--surface-1); display: grid; place-items: center; font-size: 14px; overflow: hidden; }
+  .ww-ava img { width: 100%; height: 100%; object-fit: cover; }
+  .ww-km { text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; }
   .el-plot { position: relative; padding-top: 30px; }
   .el-ava { position: absolute; transform: translate(-50%, -100%); margin-top: -2px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid; background: var(--surface-1); display: grid; place-items: center; font-size: 15px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
   .el-ava img { width: 100%; height: 100%; object-fit: cover; }
