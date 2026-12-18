@@ -908,6 +908,7 @@
         <p class="hint">Shown on Monday, or the first time you open the app that week.</p>
         <div data-food><label class="check" style="margin-top:8px"><input type="checkbox" name="mealReminder"> In the evening, if I've logged only one meal today, remind me at <input type="time" name="mealReminderTime" style="margin-left:6px"></label>
         <p class="hint">Half-logged days make the nutrient averages look worse than they are. Needs the app open or in the tray.</p></div>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="duelNudge"> 🥊 In the evening, tell me if someone is ahead of me in this week's duel</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="getUpOn"> 🚶 Remind me to get up after <input type="number" name="getUpMin" min="20" max="180" step="5" placeholder="50" style="width:70px;margin:0 6px"> minutes at the computer</label>
         <p class="hint">Counts while you use the keyboard or mouse; a 5-minute break starts it again. Not between 22:00 and 08:00. Needs the app open or in the tray.</p>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to import my Samsung Health steps if I haven't for 7 days</label>
@@ -2037,6 +2038,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="together.js" defer></script>
 <script src="weekly.js" defer></script>
 <script src="homes.js" defer></script>
+<script src="health.js" defer></script>
 <script src="route-extras.js" defer></script>
 <script src="treadmill.js" defer></script>
 <script src="figures.js" defer></script>

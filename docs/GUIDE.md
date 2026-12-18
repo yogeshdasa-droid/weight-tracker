@@ -47,13 +47,15 @@ Pick a topic. Each one is a few short steps.
 3. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
 4. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
 5. **Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.
-6. **👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.
-7. The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.
+6. **🎯 A step goal that fits you**: when your last 2 weeks are far from your step goal, the top of Activity offers one a little above what you really walk. **Use** changes it; **Not now** hides it until Monday.
+7. **👣 Steps and your weight** (Weight tab, under the chart): week by week, your average steps and your average weight, and how your weight changed in your more active weeks compared with the others.
+8. **👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.
+9. The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.
 
 <a id="your-route"></a>
 ## 🗺️ Your route
 
-1. Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.
+1. Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, the Caminos de Santiago (the Camino del Norte too), the Vía Verde del Aceite or Los Cahorros de Monachil.
 2. Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.
 3. **〰 Simple | 🗺️ Map** switches between the drawn road and a real map. Ctrl + mouse wheel zooms the map (the wheel alone scrolls the page). 🎨 on the map changes the trail colours. The map styles (top right) include three from Spain's IGN: satellite, map and streets. **⬇️** saves the IGN map around your route on this PC, so it shows with no internet (Spain only); the other styles need internet.
 4. After you log steps, the walker walks slowly to where you are now. Click it and it tells you how far to the next stop, steps left today, your next badge, or a few words of encouragement. With others on your route, hover over their walker to see their km, the height there, between which stops they are and how far ahead or behind you. On the map, **👥** (or **👥 Zoom to us**) brings the map close to where you all are; **🗺️** shows the whole route again.
@@ -99,10 +101,11 @@ Pick a topic. Each one is a few short steps.
 10. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
 11. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
 12. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride, plus the treadmill). Last week's winner gets the 🏆 next to their name, and a badge.
-13. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
-14. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
-15. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
-16. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
+13. **🌙 Evening nudge** (Settings → Reminders, on): between 5 and 9 pm, if someone is 1 km or more ahead of you in the duel, a friendly note says by how much and how many steps that is. Once a day.
+14. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
+15. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
+16. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
+17. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
 
 <a id="achievements"></a>
 ## 🏆 Achievements

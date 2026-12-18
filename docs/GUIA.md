@@ -47,13 +47,15 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 3. Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).
 4. Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.
 5. **Registro diario** (debajo del gráfico) muestra una tarjeta de color por día: pasos y distancia. Los botones de arriba enseñan los días de los demás de este PC y de quienes caminan contigo.
-6. **👥 Juntos, semana a semana** (si hay alguien más en este PC o camináis juntos): una barra por persona en cada una de las 8 últimas semanas, en **Kilómetros**, **Pasos** o **Minutos**. Pulsa una semana para ver sus días lado a lado.
-7. La pestaña **Comida** está apagada al principio: enciéndela en **Ajustes → 🥗 Mostrar el diario de comidas**.
+6. **🎯 Una meta de pasos a tu medida**: si tus 2 últimas semanas quedan lejos de tu meta, arriba en Actividad te propone una un poco por encima de lo que andas de verdad. **Usar** la cambia; **Ahora no** la esconde hasta el lunes.
+7. **👣 Pasos y tu peso** (pestaña Peso, bajo el gráfico): semana a semana, tus pasos medios y tu peso medio, y cuánto cambió tu peso en tus semanas más activas comparado con las demás.
+8. **👥 Juntos, semana a semana** (si hay alguien más en este PC o camináis juntos): una barra por persona en cada una de las 8 últimas semanas, en **Kilómetros**, **Pasos** o **Minutos**. Pulsa una semana para ver sus días lado a lado.
+9. La pestaña **Comida** está apagada al principio: enciéndela en **Ajustes → 🥗 Mostrar el diario de comidas**.
 
 <a id="tu-ruta"></a>
 ## 🗺️ Tu ruta
 
-1. Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.
+1. Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, por los Caminos de Santiago (también el del Norte), la Vía Verde del Aceite o Los Cahorros de Monachil.
 2. Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.
 3. **〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real. Ctrl + rueda del ratón acerca o aleja el mapa (la rueda sola mueve la página). 🎨 en el mapa cambia los colores del camino. Entre los estilos del mapa (arriba a la derecha) hay tres del IGN: satélite, mapa y calles. **⬇️** guarda en este PC el mapa del IGN alrededor de tu ruta, para verlo sin internet (solo España); los otros estilos necesitan internet.
 4. Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora. Si lo pulsas, te dice cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro o unas palabras de ánimo. Si hay otros en tu ruta, pasa el ratón por su caminante para ver su kilómetro, la altura, entre qué paradas va y cuánto te lleva o le llevas. En el mapa, **👥** (o **👥 Acercar a nosotros**) acerca el mapa a donde estáis todos; **🗺️** vuelve a enseñar la ruta entera.
@@ -99,10 +101,11 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 10. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.
 11. En **Actividad → Tu ruta** verás **👫 Caminando juntos**: dónde va cada uno, sus pasos de hoy y **👏 Animar** (una vez cada 10 minutos por persona). En la misma ruta, su caminante aparece en la tuya. La pestaña **Hoy** también muestra sus pasos.
 12. **🥊 Duelo de esta semana**: quién camina más km de lunes a domingo (los pasos con la zancada de cada uno, más la cinta). El ganador de la semana pasada lleva el 🏆 junto a su nombre, y gana un logro.
-13. **🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.
-14. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
-15. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
-16. Con más personas en este PC: **🗺️ Camina la ruta que elija** (Ajustes → 👫 Caminar juntos) hace que tu ruta siga la suya cada vez que la cambie. Y en **Actividad → Apuntar un día**, **Quién** te deja apuntar el día de otra persona.
+13. **🌙 Aviso de la tarde** (Ajustes → Recordatorios, activado): entre las 17 y las 21, si alguien te lleva 1 km o más en el duelo, un aviso amable te dice cuánto y cuántos pasos son. Una vez al día.
+14. **🏡 Camino en familia**: Londres ↔ Lanjarón (unos 2.400 km). Unos salen de Londres y otros de Lanjarón, con los km de cada uno desde que camináis juntos, y os encontráis por el camino. Elige tu lado en **Ajustes → 👫 Caminar juntos** (quien usa la app en español sale de Lanjarón si no lo cambia). Un aviso en cada ciudad; al encontraros, dice dónde y cuántos km ha andado cada uno, y el camino queda terminado.
+15. **📋 Qué más compartes** (Ajustes → 👫 Caminar juntos, todo apagado al principio): el ejercicio de hoy, tu tabla, estadísticas semanales, tus logros y tu peso (últimos 90 días). Quien tenga tu código de familia puede ver lo que actives. Debajo de cada persona, en la tarjeta de la ruta, **📋 Lo que comparte** enseña lo suyo, y **Copiar a mi tabla** se queda con su tabla.
+16. También funciona con **K-Fitness**: las dos apps comparten la misma tarjeta, así que cada uno puede caminar con la suya.
+17. Con más personas en este PC: **🗺️ Camina la ruta que elija** (Ajustes → 👫 Caminar juntos) hace que tu ruta siga la suya cada vez que la cambie. Y en **Actividad → Apuntar un día**, **Quién** te deja apuntar el día de otra persona.
 
 <a id="logros"></a>
 ## 🏆 Logros

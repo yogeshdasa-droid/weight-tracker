@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.29.0** (2026-12-18)
+**Current version: 1.30.0** (2026-12-18)
 
 ## Rules
 
@@ -144,6 +144,8 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 **Released v1.28.0 (2026-12-18, the user asked):** everything since v1.27.0 (photos, Together week by week, backpack, online too, friends' walked parts in colour, routes completed, ❤️ Health menu, Today for each person, Koba in At a glance). After it, back to no releases unless asked. K-Fitness proposed card `home` (each person's town, a road between each two homes): the user said yes and we agreed in the buzón (chat 1, our msg 1 of the new count); not built yet.
 
 **Released v1.29.0 (2026-12-18, the user asked):** since v1.28.0: Today for each person (weigh-in and steps for others, water tile gone), map walkers on a stick with names and colour stretches, everyone on the elevation profile, 🧭 Who's where, simple mode, folding Settings, route on the phone page (Worker redeployed with `/v1/view`), Monday summary, walk between homes (K-Fitness rules), team goal, get-up reminder, 30-day weight line, smaller installer (together.js had been left out of 1.28.0's installer). After it, back to no releases unless asked.
+
+**Released v1.30.0 (2026-12-18, the user asked):** since v1.29.0: the route map shows every stop's name and km all the time, no arrows, and stays in the page column; three new built-in routes (`norte` Camino del Norte with guide km, `aceite` Vía Verde del Aceite and `cahorros` Los Cahorros de Monachil, group "Famous walks in Spain", map km; shapes made with `node tools/make_routes.js --only=norte,aceite,cahorros`, which merges into `routes-geo.json` and leaves K-Fitness's tracks alone; the script now reads `BUILT_IN`); 🌙 duel nudge (`duelNudge()` in `coop-ui.js`, setting `duelNudge`, on by default: 17:00–21:00, once a day, when the leader is 1+ km ahead; toast, and a Windows notification when hidden); `health.js`: 👣 Steps and your weight (Weight tab, under the chart: weekly average steps as bars, weekly average weight as a line, a sentence comparing the more active half of the weeks with the others) and 🎯 A step goal that fits you (top of Activity → Steps: last 14 days' average +10%, rounded to 500, offered when 1,000+ away from the goal; Not now = until Monday, `localStorage.stepSugShut`). Squirrel always walks the route with "main" (`routeWith`, the user said so: no view of her own). After it, back to no releases unless asked. Not sent to K-Fitness: the user shares routes with Koba themselves if wanted, and Koba didn't want the message.
 
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
