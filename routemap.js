@@ -231,6 +231,7 @@
     let m = maps.get(el);
     if (!m) {
       const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.5 });
+      map.getPane("markerPane").style.zIndex = 655;   // walkers on their sticks above the stops' name labels
       ctrlWheel(map);
       baseLayers(map).forEach(t => t.on("tileerror", () => { if (m.warned) return; m.warned = true; el.dispatchEvent(new CustomEvent("maperror", { bubbles: true })); }));
       m = { map, layer: L.layerGroup().addTo(map), id: null };
@@ -280,14 +281,14 @@
       L.polyline(w, { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(over);
       L.polyline(w, { color: p.color, weight: 7, interactive: false }).addTo(over); }
     for (const p of pals) {
-      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color}">${esc(p.name)}</em>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
-        .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -18], className: "rm-pal" })
+      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
+        .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -56], className: "rm-pal" })
         .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
         .addTo(m.layer);
     }
     // the walker: walks from where it was last time to where you are now, turned the way it's going
-    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">${esc(tr("You"))}</em>` : ""}`, iconSize: [40, 40], iconAnchor: [20, 30] }) })
-      .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [18, -10] }).addTo(m.layer);
+    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${C.walked}"></b><b class="rm-dot" style="--c:${C.walked}"></b><span class="rm-walker" style="border-color:${C.walked}">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">${esc(tr("You"))}</em>` : ""}`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
+      .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [26, -44] }).addTo(m.layer);
     m.me = me; m.kmTip = tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`);
     me.on("click", () => el.dispatchEvent(new CustomEvent("walkerclick")));
     const put = k => {
@@ -546,8 +547,8 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
     const m = maps.get(el); if (!m?.me) return;
     const me = m.me;
     me.unbindTooltip();
-    if (!text) { if (m.kmTip) me.bindTooltip(m.kmTip, { direction: "right", offset: [18, -10] }); return; }
-    me.bindTooltip(`<span title="${esc(tr("Click me for another one"))}">${esc(text)}</span>`, { permanent: true, direction: "top", offset: [0, -32], className: "rm-tip rm-say" }).openTooltip();
+    if (!text) { if (m.kmTip) me.bindTooltip(m.kmTip, { direction: "right", offset: [26, -44] }); return; }
+    me.bindTooltip(`<span title="${esc(tr("Click me for another one"))}">${esc(text)}</span>`, { permanent: true, direction: "top", offset: [0, -70], className: "rm-tip rm-say" }).openTooltip();
   }
   // n+1 points evenly along a route, each { km, p: [lat, lon] } (for the elevation profile); null without a shape
   async function samples(route, n = 120) {
