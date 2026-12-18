@@ -41,7 +41,10 @@
   .td-who button .co-ava { width: 26px; height: 26px; font-size: 18px; display: inline-grid; place-items: center; }
   .td-who button.on { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 18%, transparent); font-weight: 650; }
   .td-viewing { margin: -6px 0 12px; font-size: 13.5px; }
-  .td-ro .act { display: none; }
+  .ro-only { display: none !important; }
+  .td-ro .ro-only { display: flex !important; }
+  .td-ro .act button:not([data-water]):not([data-add="weight"]):not([data-add="steps"]):not([data-ro-save]):not([data-ro-cancel]) { display: none; }
+  .td-ro .act input { width: 110px; padding: 6px 8px; }
   .td-ro .td-tile { cursor: default; }
   .td-us { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
   .td-us > div { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
@@ -104,11 +107,12 @@
           <div class="s">${h < 12 ? "Best now: after the bathroom, before breakfast" : prevW ? `last: ${fmt(prevW.weight, 2)} kg on ${short(prevW.date)}` : "add your first weigh-in"}</div>
           <div class="act"><button class="primary" data-add="weight">Weigh in</button></div></div></div>`;
 
-    const A = WALK.activity(D), todayA = A.find(a => a.date === today), lastA = A.filter(a => a.steps != null).pop();
+    const A = WALK.activity(D), todayA = A.find(a => a.date === today), lastA = A.filter(a => a.steps != null).sort((x, y) => x.date.localeCompare(y.date)).pop();
     const goal = S.stepGoal || 10000;
     const stepsTile = todayA?.steps != null
       ? `<div class="td-tile ${todayA.steps >= goal ? "done" : ""}" data-go="activity:steps">${ring(todayA.steps / goal, todayA.steps >= goal ? "✓" : Math.round(todayA.steps / goal * 100) + "%")}<div><div class="k">Steps today</div><div class="v">${n0(todayA.steps)} <small>/ ${n0(goal)}</small></div>
-          <div class="s">${todayA.steps >= goal ? "goal reached 🎉" : `${n0(goal - todayA.steps)} to go: about ${Math.max(5, Math.round((goal - todayA.steps) / 100))} min walking`}</div></div></div>`
+          <div class="s">${todayA.steps >= goal ? "goal reached 🎉" : `${n0(goal - todayA.steps)} to go: about ${Math.max(5, Math.round((goal - todayA.steps) / 100))} min walking`}</div>
+          <div class="act ro-only"><button data-add="steps">Edit</button></div></div></div>`
       : `<div class="td-tile" data-go="activity:steps">${ring(0, "👟")}<div><div class="k">Steps today</div><div class="v">–</div>
           <div class="s">${lastA ? `last logged: ${n0(lastA.steps)} on ${short(lastA.date)}` : "nothing logged yet"}</div>
           <div class="act">${age != null ? `<button data-do="import">⇪ Import</button>` : ""}<button data-add="steps">Log steps</button></div></div></div>`;
@@ -145,7 +149,7 @@
         ${canIll ? `<div class="act"><button data-ill="1" title="A day off that doesn't break your streak (2 in 14 days at most)">🤒 I don't feel well</button></div>` : ill ? `<div class="act"><button data-ill="0">Undo 🤒</button></div>` : ""}</div></div>`;
     }
 
-    return `<div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>`;
+    return `<div class="td-tiles">${weightTile}${stepsTile}${foodTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>`;
     };
     const other = home.find(x => x.id === viewWho && x.d?.settings);
     let tilesHtml;
@@ -178,7 +182,7 @@
     root.innerHTML = `
       <div class="td-hello"><h2>${hello}</h2><span class="muted">${dateStr}</span></div>
       ${home.length ? `<div class="td-who" role="group" aria-label="Whose day">${[[null, S], ...home.filter(x => (x.d.settings.name || "").trim()).map(x => [x.id, x.d.settings])].map(([id, s2]) => `<button data-view="${id || ""}" class="${(other ? other.id : null) === id ? "on" : ""}" aria-pressed="${(other ? other.id : null) === id}"><span class="co-ava" aria-hidden="true">${window.COOP_AVA ? COOP_AVA({ photo: s2.walkerPhoto, icon: s2.walkerIcon || "🚶" }) : esc(s2.walkerIcon || "🚶")}</span><span data-notr>${esc((s2.name || "?").trim().split(/\s+/)[0])}</span></button>`).join("")}</div>` : ""}
-      ${other ? `<p class="muted td-viewing">Showing ${esc((other.d.settings.name || "").trim().split(/\s+/)[0])}'s day. To change it, <a href="#" data-switch="${esc(other.id)}">open their profile</a>.</p>` : ""}
+      ${other ? `<p class="muted td-viewing">Showing ${esc((other.d.settings.name || "").trim().split(/\s+/)[0])}'s day. Weight and steps are saved for them; for the rest, <a href="#" data-switch="${esc(other.id)}">open their profile</a>.</p>` : ""}
       ${todo.length && !other ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
       <div class="${other ? "td-ro" : ""}">${tilesHtml}</div>
       ${usHtml()}
@@ -246,6 +250,46 @@
       <p class="muted" style="margin:8px 0 0;font-size:12.5px">${F.length ? "🌐 Online friends: only what they share." : "On this PC: only you see this."}</p></section>`;
   }
 
+  // another person on this PC (Today → their name): weigh-in, today's steps and water saved in their data, without switching profile
+  const viewed = () => home.find(x => x.id === viewWho);
+  async function roSaved(msg) {
+    toast(msg); homeAt = 0; await loadHome(); window.COOP?.sync?.({ force: true });
+  }
+  async function roClick(ev) {
+    const o = viewed(), b = ev.target.closest("button"); if (!o || !b) return;
+    ev.stopPropagation();
+    const today = iso(new Date()), raw = (o.d.activity || []).find(a => a.date === today) || {};
+    const keep = { steps: raw.steps ?? "", walkMin: raw.walkMin ?? "", water: raw.water ?? "", note: raw.note || "" };
+    const who = esc((o.d.settings.name || "").trim().split(/\s+/)[0]);
+    try {
+      if (b.dataset.water) {
+        const w = Math.max(0, (raw.water || 0) + +b.dataset.water);
+        await desktop.personLogDay(o.id, today, { ...keep, water: w });
+        return roSaved(T2("Saved for {}.").replace("{}", who));
+      }
+      if (b.dataset.add === "weight" || b.dataset.add === "steps") {
+        const kind = b.dataset.add, act = b.closest(".act");
+        act.innerHTML = `<input type="text" inputmode="decimal" aria-label="${kind === "weight" ? "Weight (kg)" : "Steps today"}" placeholder="${kind === "weight" ? "kg" : "steps"}" value="${kind === "steps" && raw.steps != null ? raw.steps : ""}">
+          <button class="primary" data-ro-save="${kind}">Save</button><button data-ro-cancel="1">Cancel</button>`;
+        act.querySelector("input").focus();
+        return;
+      }
+      if (b.dataset.roCancel) return render();
+      if (b.dataset.roSave) {
+        const v = b.closest(".act").querySelector("input").value.trim().replace(",", ".");
+        if (b.dataset.roSave === "weight") {
+          const kg = +v; if (!(kg >= 20 && kg <= 400)) return toast("Enter a weight in kg.");
+          const now = new Date();
+          await desktop.personWeigh(o.id, { date: today, time: String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"), weight: kg });
+        } else {
+          const st = Math.round(+v.replace(/[.\s]/g, "")); if (!(st >= 0 && st <= 200000)) return toast("Enter the steps.");
+          await desktop.personLogDay(o.id, today, { ...keep, steps: st });
+        }
+        return roSaved(T2("Saved for {}.").replace("{}", who));
+      }
+    } catch (err) { toast(err.message); }
+  }
+
   async function water(delta) {
     const today = iso(new Date()), a = (DATA.activity || []).find(x => x.date === today) || {};
     const w = Math.max(0, (a.water || 0) + delta);
@@ -260,7 +304,7 @@
   root.addEventListener("click", ev => {
     const vw = ev.target.closest("[data-view]");
     if (vw) { ev.stopPropagation(); viewWho = localStorage.todayWho = vw.dataset.view; return render(); }
-    if (root.querySelector(".td-ro")?.contains(ev.target)) return;   // another person's tiles: look only
+    if (root.querySelector(".td-ro")?.contains(ev.target)) return roClick(ev);   // another person's tiles: weight, steps and water go to their data
     const sw = ev.target.closest("[data-switch]"); if (sw) { ev.stopPropagation(); ev.preventDefault(); return desktop.profileSwitch(sw.dataset.switch); }
     const add = ev.target.closest("[data-add]"); if (add) { ev.stopPropagation(); return quickAdd(add.dataset.add); }
     const wt = ev.target.closest("[data-water]"); if (wt) { ev.stopPropagation(); return water(+wt.dataset.water); }
@@ -282,6 +326,10 @@
     const go = ev.target.closest("[data-go]"); if (go) showTab(go.dataset.go);
   });
 
+  root.addEventListener("keydown", ev => {
+    if (ev.key === "Enter" && ev.target.matches(".td-ro .act input")) ev.target.closest(".act").querySelector("[data-ro-save]")?.click();
+    if (ev.key === "Escape" && ev.target.matches(".td-ro .act input")) render();
+  });
   window.renderToday = () => { if (!root.hidden) NUTRITION.loadFoods().then(render, render); };
   window.renderToday();
 })();
