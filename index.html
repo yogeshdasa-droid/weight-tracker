@@ -77,6 +77,9 @@
   .qa { position: relative; }
   .qa-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; min-width: 230px; display: grid; }
   .qa-menu[hidden] { display: none; }
+  /* ❤️ Health: Weight, Body, Food and Coach in one menu (the user asked 2026-12-18: Today and Activity first) */
+  .tab-menu { position: fixed; right: auto; top: 0; min-width: 190px; }
+  .tab-menu button.on { color: var(--text-primary); background: var(--bg); font-weight: 650; }
   .qa-menu button { border: none; background: none; text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 14px; }
   .qa-menu button:hover, .qa-menu button:focus-visible { background: var(--bg); }
   .who .qa-menu { left: 0; right: auto; }
@@ -652,11 +655,8 @@
     </div>
     <nav class="tabs" id="tabs">
       <button data-tab="today" class="on">Today</button>
-      <button data-tab="weight">Weight</button>
-      <button data-tab="body">Body</button>
       <button data-tab="activity">Activity</button>
-      <button data-tab="diary" data-food>Food</button>
-      <button data-tab="coach">Coach</button>
+      <button id="healthBtn" aria-haspopup="true" aria-expanded="false" aria-controls="healthMenu"><span id="healthLbl">❤️ Health</span> ▾</button>
       <button data-tab="achievements">🏆 Achievements</button>
       <button data-tab="settings">Settings</button>
     </nav>
@@ -1885,12 +1885,27 @@ $("#resetZoom").addEventListener("click", () => { VIEW = null; renderChart(); })
 window.addEventListener("resize", () => { renderChart(); renderMeasures(); window.renderActivity?.(); });
 
 /* ---------- tabs ---------- */
+// ❤️ Health menu: lives outside the tab bar (which scrolls sideways and would cut it off)
+const HEALTH = { weight: "⚖️ Weight", body: "📏 Body", diary: "🥗 Food", coach: "💬 Coach" };
+document.body.insertAdjacentHTML("beforeend", `<div class="qa-menu tab-menu" id="healthMenu" role="menu" hidden>${Object.entries(HEALTH).map(([k, t]) => `<button role="menuitem" data-tab="${k}" ${k === "diary" ? "data-food" : ""}>${t}</button>`).join("")}</div>`);
+function healthMenu(open) {
+  const m = $("#healthMenu"), b = $("#healthBtn");
+  m.hidden = !open; b.setAttribute("aria-expanded", open);
+  if (open) { const r = b.getBoundingClientRect(); m.style.left = r.left + "px"; m.style.top = (r.bottom + 4) + "px"; m.querySelector("button:not([hidden])")?.focus(); }
+}
+$("#healthBtn").addEventListener("click", ev => { ev.stopPropagation(); healthMenu($("#healthMenu").hidden); });
+$("#healthMenu").addEventListener("click", ev => { const b = ev.target.closest("[data-tab]"); if (b) { healthMenu(false); showTab(b.dataset.tab); } });
+document.addEventListener("click", ev => { if (!ev.target.closest("#healthMenu, #healthBtn")) healthMenu(false); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#healthMenu").hidden) { healthMenu(false); $("#healthBtn").focus(); } });
+window.addEventListener("scroll", () => healthMenu(false), { passive: true });
 function showTab(name) {
   let sub; [name, sub] = String(name).split(":");   // "activity:exercise": a tab and one of its own tabs
   if (!window.FOOD_ON && (name === "diary" || name === "foods")) name = "today";   // the Food section is switched off
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
   const top = name === "foods" ? "diary" : name;   // Browse foods lives under the Food tab
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === top));
+  document.querySelectorAll("#tabs button, #healthMenu button").forEach(b => b.classList.toggle("on", b.dataset.tab === top));
+  $("#healthBtn").classList.toggle("on", top in HEALTH);
+  $("#healthLbl").textContent = HEALTH[top] || "❤️ Health";
   const fn = $("#foodNav"); fn.style.display = top === "diary" ? "" : "none";
   fn.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   localStorage.setItem("tab", name);
