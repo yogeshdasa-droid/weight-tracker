@@ -401,7 +401,12 @@
   .rm-pal .leaflet-popup-content-wrapper, .rm-pal .leaflet-popup-tip { background: var(--surface-2, #1f2a2a); color: var(--text-secondary); }
   .rm-pal .leaflet-popup-content { margin: 9px 12px; }
   .rm-name { color: var(--c, #fff) !important; font-size: 14px !important; font-weight: 800 !important; -webkit-text-stroke: 4px #17242c; paint-order: stroke fill; text-shadow: none !important; letter-spacing: .2px; }
-  .rm-friend + .rm-name { top: 34px; }
+  /* a walker stands above the path on a short stick; the dot is where they are (like K-Fitness's map, the user asked) */
+  .rm-lift { overflow: visible; }
+  .rm-lift > .rm-walker { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); }
+  .rm-stem { position: absolute; left: 50%; bottom: 1px; width: 3px; height: 21px; transform: translateX(-50%); background: var(--c, #222); box-shadow: 0 0 0 1px #17242c; border-radius: 2px; }
+  .rm-dot { position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; border: 3px solid var(--c, #222); box-sizing: border-box; }
+  .rm-lift .rm-you { top: 9px; }
   .rm-you { position: absolute; left: 50%; top: 42px; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); white-space: nowrap; }
   .tm-say { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 22px)); width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 12px;
     background: var(--surface-1); color: var(--text-primary); border: 1.5px solid var(--series-2); box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 13px; line-height: 1.35; cursor: pointer; animation: tmSayIn .35s ease-out; }
