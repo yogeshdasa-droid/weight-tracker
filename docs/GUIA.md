@@ -59,8 +59,9 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 7. Debajo de la ruta, **⛰️ Desnivel** muestra las subidas y bajadas, cuántos metros has subido y el punto más alto. Subir también da logros (¡hasta la altura del Mulhacén, y el Everest!).
 8. **📸 Compartir** crea una imagen de tu progreso (tu ruta, los pasos de la semana, los logros). **📋 Copiar para WhatsApp** y pégala en el chat con Ctrl+V. Los kilos perdidos solo salen si los marcas.
 9. ¿Quieres repetir una ruta? En la lista de rutas, **↺** la empieza otra vez desde 0 (en una ruta terminada: **↺ Hacerla otra vez**). Los logros que ganaste se quedan.
-10. **＋ Crear una ruta** (en la lista de rutas): pulsa lugares en un mapa, o importa un archivo GPX de Wikiloc o AllTrails. 📤 comparte tu ruta como archivo GPX, copiado para pegarlo en WhatsApp.
-11. **👫** junto a una de tus rutas la comparte con quienes caminas (al principio, apagado). Les sale un aviso en su tarjeta de la ruta, **Añadir** o **No**; si cambias la ruta, pueden **Actualizar**la. Una ruta que te han compartido dice **de** y su nombre. Si la borras, los km andados se quedan.
+10. **🎒 Mochila** (junto al nombre de la ruta): quita km de una ruta y ponlos en otra, o guárdalos en la mochila para más adelante. Escríbelos en km, pasos o minutos; **↶ Deshacer** los devuelve.
+11. **＋ Crear una ruta** (en la lista de rutas): pulsa lugares en un mapa, o importa un archivo GPX de Wikiloc o AllTrails. 📤 comparte tu ruta como archivo GPX, copiado para pegarlo en WhatsApp.
+12. **👫** junto a una de tus rutas la comparte con quienes caminas (al principio, apagado). Les sale un aviso en su tarjeta de la ruta, **Añadir** o **No**; si cambias la ruta, pueden **Actualizar**la. Una ruta que te han compartido dice **de** y su nombre. Si la borras, los km andados se quedan.
 
 <a id="cinta"></a>
 ## 🚶 Cinta

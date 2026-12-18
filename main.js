@@ -71,6 +71,7 @@ const DEFAULT = {
   workouts: [], // other exercise (exercise.js): { id, date, time, ex, name, sets, reps, sec, minutes, km, note }
   treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
   routeResets: [], // a route started again from 0: { route, date, time, steps } (steps: the day's steps at that moment)
+  routeMoves: [], // 🎒 km moved by hand: { id, date, time, steps, from, to, km }; from/to are a route id or "bag" (the backpack)
   routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
   achievements: [], // unlocked achievements: { id, date }
   challenges: [], // weekly challenges (challenges.js): { week (Monday), list: [{ id, t, g }], done: [id], duel: { won, me, best, n } }
@@ -488,6 +489,19 @@ async function handle(req) {
       if (!r) throw new Error("no route");
       const now = new Date();
       d.routeResets.push({ route: r, date: now.toLocaleDateString("en-CA"), time: now.toTimeString().slice(0, 5), steps: Math.max(0, Math.round(Number(b.steps) || 0)) });
+
+    // 🎒 move km from a route (or the backpack) to another route (or the backpack); see ledger() in treadmill.js
+    } else if (m === "POST" && p === "/api/route/move") {
+      const end = (x) => (x === "bag" ? "bag" : String(x || "").replace(/[^a-z0-9-]/g, "").slice(0, 40));
+      const from = end(b.from), to = end(b.to), km = Math.round(Number(b.km) * 100) / 100;
+      if (!from || !to || from === to) throw new Error("choose where from and where to");
+      if (!(km >= 0.01 && km <= 10000)) throw new Error("how many km?");
+      const now = new Date();
+      d.routeMoves.push({ id: id(), date: now.toLocaleDateString("en-CA"), time: now.toTimeString().slice(0, 5), steps: Math.max(0, Math.round(Number(b.steps) || 0)), from, to, km });
+      d.routeMoves = d.routeMoves.slice(-500);
+    } else if (m === "DELETE" && p.startsWith("/api/route/move/")) {
+      const mid = p.slice("/api/route/move/".length);
+      d.routeMoves = d.routeMoves.filter((x) => x.id !== mid);
 
     // achievements: the page works out which are earned; this keeps the date each was first unlocked
     } else if (m === "POST" && p === "/api/achievements") {

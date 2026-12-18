@@ -60,26 +60,35 @@
   function ledger() {
     if (memo && memo.D === DATA && memo.src === source() && memo.cur === currentId()) return memo;
     const R = allRoutes(), lenOf = id => { const r = R.find(x => x.id === id); return r ? routeLen(r) : 0; };
-    const got = {}; let bank = 0;
+    const got = {}; let bank = 0, bag = 0;
     const give = (id, km) => {
       const L = lenOf(id); if (!L) return;   // a route that's gone: those km went with it
       const take = k => { const room = Math.max(0, L - (got[id] || 0)), t = Math.min(k, room); got[id] = (got[id] || 0) + t; return k - t; };
       bank = take(bank); bank += take(km);
     };
+    // 🎒 km moved by hand (routeMoves): taken from a route (at most what it has) or from the backpack, given to a route or the backpack
+    const move = e => {
+      const t = e.from === "bag" ? Math.min(e.km, bag) : Math.min(e.km, got[e.from] || 0);
+      if (!(t > 0)) return;
+      if (e.from === "bag") bag -= t; else got[e.from] -= t;
+      if (e.to === "bag") bag += t; else give(e.to, t);
+    };
+    const moves = DATA.routeMoves || [];
     // a route started again (routeResets: { route, date, time, steps }): from that moment its km count from 0
     const resets = DATA.routeResets || [];
     if (source() === "steps") {
       const log = DATA.routeLog || [];
       const days = new Map(WALK.activity(DATA).filter(a => a.steps).map(a => [a.date, a.steps]));
-      for (const x of resets) if (!days.has(x.date)) days.set(x.date, 0);   // a reset on a day with no steps still counts
+      for (const x of [...resets, ...moves]) if (!days.has(x.date)) days.set(x.date, 0);   // a reset or a move on a day with no steps still counts
       if (log.length) for (const [date, steps] of [...days].filter(([d]) => d >= log[0].date).sort((x, y) => x[0] < y[0] ? -1 : 1)) {
         let cur = null; for (const x of log) if (x.date < date) cur = x.route;
         let pos = 0;
         // the day's route switches and resets, in the order of the steps they came at
-        const ev = [...log.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0 })), ...resets.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0, reset: true }))]
+        const ev = [...log.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0 })), ...resets.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0, reset: true })), ...moves.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0, mv: true }))]
           .sort((p, q) => p.s - q.s);
-        for (const { e, s, reset } of ev) {
+        for (const { e, s, reset, mv } of ev) {
           const at = Math.min(steps, Math.max(pos, s));
+          if (mv) { if (cur) { give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; } move(e); continue; }
           if (reset) { if (cur) { give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; } got[e.route] = 0; continue; }
           if (!cur) cur = e.route;   // the very first choice: the whole day counts on it
           give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; cur = e.route;
@@ -87,19 +96,21 @@
         if (cur) give(cur, WALK.stepsToKm(steps - pos, DATA));
       }
     } else {
-      const when = x => x.date + "T" + (x.time || "00:00"), RS = [...resets].sort((a, b) => when(a) < when(b) ? -1 : 1);
+      const when = x => x.date + "T" + (x.time || "00:00"), RS = [...resets.map(e => ({ e })), ...moves.map(e => ({ e, mv: true }))].sort((a, b) => when(a.e) < when(b.e) ? -1 : 1);
       let ri = 0;
+      const ev = x => x.mv ? move(x.e) : (got[x.e.route] = 0);
       for (const t of [...sessions()].sort((a, b) => when(a) < when(b) ? -1 : 1)) {
-        while (ri < RS.length && when(RS[ri]) <= when(t)) got[RS[ri++].route] = 0;
+        while (ri < RS.length && when(RS[ri].e) <= when(t)) ev(RS[ri++]);
         give(routeOf(t), t.km);
       }
-      while (ri < RS.length) got[RS[ri++].route] = 0;
+      while (ri < RS.length) ev(RS[ri++]);
     }
     give(currentId(), 0);   // anything in the backpack goes to the route walked now
-    return (memo = { D: DATA, src: source(), cur: currentId(), got, bank });
+    return (memo = { D: DATA, src: source(), cur: currentId(), got, bank, bag });
   }
   const kmOn = id => ledger().got[id] || 0;
   const banked = () => ledger().bank;
+  const inBag = () => ledger().bag;
   // the day's steps so far, sent along when a route is chosen (see ledger)
   const stepsToday = () => (WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps) || 0;
   const chooseRoute = (id, more = {}) => api("POST", "/api/route", { route: id, steps: stepsToday(), ...more });
@@ -179,7 +190,7 @@
   }
 
   /* ---------- the virtual route ---------- */
-  let picking = false, replayWalk = false;
+  let picking = false, replayWalk = false, bagOpen = false;
   // Simple (the drawn road) or Map (OpenStreetMap); the map box is made once and moved into the card on each draw
   let view = localStorage.getItem("routeView") === "map" ? "map" : "simple", replay = view === "map";
   const mapEl = document.createElement("div"); mapEl.className = "rm-map rm-route";
@@ -276,11 +287,13 @@
         ${total > 0.05 ? `<button type="button" class="link" data-replay title="See the walker walk again">🔁 Watch again</button>` : ""}
         ${window.EXTRAS?.reached(w.r).length ? `<button type="button" class="link" data-postcards title="A postcard from each stop you've reached">📮 <span>Postcards (${EXTRAS.reached(w.r).length})</span></button>` : ""}
         <button type="button" class="link" data-card title="A picture of your progress to send">📸 Share</button>
+        <button type="button" class="link" data-bag aria-expanded="${bagOpen}" title="Move km from one route to another, or keep them in your backpack">🎒 <span>Backpack</span>${inBag() >= 0.05 ? ` (${n1(inBag())} km)` : ""}</button>
         <span class="muted" style="margin-left:auto">${w.done ? "" : w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
       ${w.done ? `<div class="tm-done-bar"><span class="tm-tick big" aria-hidden="true">✓</span><div><b>Route complete!</b> <span class="muted">${esc(w.r.name)} · ${n1(len)} km</span>
         <div class="muted">${banked() >= 0.05 ? `🎒 ${n1(banked())} km extra saved: they go to the next route you choose.` : "Choose your next route: every route keeps its own progress."}</div></div>
         <span style="display:flex;gap:6px;flex-wrap:wrap">${picking ? "" : `<button type="button" class="primary" data-open-pick>Choose the next route</button>`}<button type="button" data-reset-route="${id}">↺ Walk it again</button></span></div>` : ""}
       <div class="tm-pick" id="tmPick" ${picking ? "" : "hidden"}>${pickerHtml(id)}</div>
+      ${bagOpen ? `<div class="tm-bag" id="tmBag">${bagHtml(id)}</div>` : ""}
       ${view === "map" ? `<div id="tmViz"></div><div class="muted rm-note" id="tmMapNote" hidden>No internet: the map shows only what's saved on this PC. ⬇️ on the map saves the whole route; the Simple view always works.</div>`
         : `<div class="tm-road"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;height:${H}px" role="img" aria-label="Virtual walk: ${esc(w.r.name)}, ${n1(w.km)} of ${n1(len)} km">${h}</svg><div class="tm-say" role="status" title="Click me for another one" hidden></div><div class="pal-tip" hidden></div></div>`}
       <div class="el-box" id="tmElev"></div>
@@ -361,6 +374,51 @@
       <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
       <p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
   }
+  /* ---------- 🎒 the backpack: move km between routes, or keep them for later (the user asked 2026-12-18) ---------- */
+  const UNITS = [["km", "km"], ["steps", "steps"], ["min", "minutes"]];
+  const toKm = (n, u) => u === "steps" ? WALK.stepsToKm(n, DATA) : u === "min" ? n * 4.8 / 60 : n;   // minutes walking at 4.8 km/h
+  const placeName = x => x === "bag" ? "🎒 " + tr("Backpack") : routeById(x)?.name || x;
+  function bagHtml(cur) {
+    const R = allRoutes(), has = R.filter(r => kmOn(r.id) >= 0.01);
+    const opt = (x, sel, km) => `<option value="${esc(x)}" ${x === sel ? "selected" : ""}>${esc(placeName(x))}${km != null ? ` · ${n1(km)} km` : ""}</option>`;
+    const from = has.some(r => r.id === cur) ? cur : inBag() >= 0.01 ? "bag" : has[0]?.id || "bag";
+    const M = [...(DATA.routeMoves || [])].reverse().slice(0, 8);
+    return `<div class="chart-head" style="margin-bottom:6px"><b>🎒 <span>Your backpack</span>: ${n1(inBag())} km</b><button type="button" class="link" data-bag>✕</button></div>
+      <p class="hint" style="margin:0 0 8px">Take km off one route and put them on another, or keep them in the backpack for later. Steps and minutes are turned into km.</p>
+      <form class="row" id="bagForm" style="align-items:flex-end">
+        <label>Move <input type="number" name="n" min="0" step="any" required style="width:100px"></label>
+        <label><select name="u">${UNITS.map(([k, t]) => `<option value="${k}" ${k === (localStorage.getItem("bagUnit") || "km") ? "selected" : ""}>${esc(tr(t))}</option>`).join("")}</select></label>
+        <label>from <select name="from">${opt("bag", from, inBag())}${has.map(r => opt(r.id, from, kmOn(r.id))).join("")}</select></label>
+        <label>to <select name="to">${opt("bag", from === "bag" ? cur : "bag")}${R.filter(r => !hiddenIds().has(r.id) || r.id === cur).map(r => opt(r.id, from === "bag" ? cur : "bag")).join("")}</select></label>
+        <button type="submit" class="primary">🎒 Move</button><span class="muted" id="bagEst"></span></form>
+      ${M.length ? `<div class="tm-bag-list">${M.map(x => `<div><span class="muted">${esc(fmtDate(x.date))}</span> <b>${n1(x.km)} km</b> <span data-notr>${esc(placeName(x.from))}</span> → <span data-notr>${esc(placeName(x.to))}</span>
+        <button type="button" class="link" data-bag-undo="${esc(x.id)}">↶ Undo</button></div>`).join("")}</div>` : ""}`;
+  }
+  $t("#tmRoute").addEventListener("input", ev => {
+    const f = ev.target.closest("#bagForm"); if (!f) return;
+    const n = +f.n.value, u = f.u.value; localStorage.setItem("bagUnit", u);
+    const km = toKm(n, u), av = f.from.value === "bag" ? inBag() : kmOn(f.from.value);
+    $t("#bagEst").textContent = n > 0 ? (u === "km" ? "" : `≈ ${n1(km)} km`) + (km > av + 0.005 ? ` · ${tr("only {} km there").replace("{}", n1(av))}` : "") : "";
+  });
+  $t("#tmRoute").addEventListener("submit", async ev => {
+    const f = ev.target.closest("#bagForm"); if (!f) return;
+    ev.preventDefault();
+    const km = Math.round(toKm(+f.n.value, f.u.value) * 100) / 100, from = f.from.value, to = f.to.value;
+    const av = from === "bag" ? inBag() : kmOn(from);
+    if (!(km > 0)) return toast("How many?");
+    if (from === to) return toast("Choose another place to move them to");
+    if (km > av + 0.005) return toast(tr("There are only {} km there").replace("{}", n1(av)));
+    try {
+      await refresh(await api("POST", "/api/route/move", { from, to, km, steps: stepsToday() }));
+      for (const x of [from, to]) if (x !== "bag") localStorage.removeItem(`tmShown:${source()}:${x}`);
+      toast(`🎒 ${n1(km)} km: ${placeName(from)} → ${placeName(to)}`, 5000); renderRoute();
+    } catch (err) { toast(err.message); }
+  });
+  $t("#tmRoute").addEventListener("click", async ev => {
+    if (ev.target.closest("[data-bag]")) { bagOpen = !bagOpen; renderRoute(); return; }
+    const un = ev.target.closest("[data-bag-undo]");
+    if (un) { try { await refresh(await api("DELETE", "/api/route/move/" + un.dataset.bagUndo)); toast("Undone"); renderRoute(); } catch (err) { toast(err.message); } return; }
+  });
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
     if (ev.target.closest("[data-replay]")) { replayWalk = true; renderRoute(); return; }
