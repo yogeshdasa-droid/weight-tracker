@@ -83,7 +83,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 ## 👫 Caminar juntos
 
 1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.
-2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: los demás ven tu foto en lugar del emoji.
+2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: tu caminante lleva tu foto en lugar del emoji. Para otra persona de este PC: el 📷 junto a su nombre en el menú de personas (arriba).
 3. Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.
 4. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
 5. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.

@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld("desktop", {
   personData: (id) => ipcRenderer.invoke("person-data", id),
   personFollow: (id, body) => ipcRenderer.invoke("person-follow", id, body),
   personCard: (id, card) => ipcRenderer.invoke("person-card", id, card),
+  personPhoto: (id, photo) => ipcRenderer.invoke("person-photo", id, photo),
   coopForget: (id) => ipcRenderer.invoke("coop-forget", id),
   onGoto: (cb) => ipcRenderer.on("goto", (_e, tab) => cb(tab)),
 });

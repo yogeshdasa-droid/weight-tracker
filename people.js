@@ -20,12 +20,15 @@
   function draw() {
     const me = window.PEOPLE.find(p => p.id === current), S = typeof DATA !== "undefined" && DATA?.settings;
     // this person's name and walker as the page has them now (they may have just changed them)
-    const name = first(S?.name) || first(me?.name), icon = S?.walkerIcon || me?.icon || "🚶";
-    btn.innerHTML = `<span aria-hidden="true">${esc(icon)}</span> ${name ? `<span data-notr>${esc(name)}</span>` : "<span>Me</span>"} ▾`;
+    const name = first(S?.name) || first(me?.name), icon = S?.walkerIcon || me?.icon || "🚶", photo = S ? S.walkerPhoto : me?.photo;
+    const ava = (ph, ic) => ph ? `<span class="who-ava"><img class="ava-img" src="${esc(ph)}" alt=""></span>` : esc(ic);
+    btn.innerHTML = `<span aria-hidden="true">${ava(photo, icon)}</span> ${name ? `<span data-notr>${esc(name)}</span>` : "<span>Me</span>"} ▾`;
     menu.innerHTML = window.PEOPLE.map(p => `<div class="who-row"><button role="menuitem" data-who="${p.id}" ${p.id === current ? 'aria-current="true"' : ""}>
-        <span aria-hidden="true">${esc(p.icon)}</span> <span data-notr>${esc(first(p.name) || "")}</span>${first(p.name) ? "" : "<span>No name yet</span>"}${p.id === current ? " ✓" : ""}</button>
+        <span aria-hidden="true">${ava(p.id === current && S ? S.walkerPhoto : p.photo, p.icon)}</span> <span data-notr>${esc(first(p.name) || "")}</span>${first(p.name) ? "" : "<span>No name yet</span>"}${p.id === current ? " ✓" : ""}</button>
+        <button class="who-del" data-who-photo="${p.id}" title="${esc(tr("Choose a photo for this walker"))}">📷</button>
         ${p.id !== current && p.id !== "main" ? `<button class="who-del" data-who-del="${p.id}" title="Take this person off this PC">🗑</button>` : ""}</div>`).join("")
       + `<button role="menuitem" data-who-add>＋ Add a person</button>
+         <input type="file" id="whoPhoto" accept="image/*" hidden>
          <p class="muted who-note">Each person has their own weight, steps, route and badges. Two or more walk together by themselves.</p>`;
   }
   const open = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", on); if (on) menu.querySelector("button")?.focus(); };
@@ -38,9 +41,22 @@
       if (b.dataset.who && b.dataset.who !== current) await desktop.profileSwitch(b.dataset.who);   // the page reloads as that person
       else if (b.dataset.who) open(false);
       else if (b.hasAttribute("data-who-add")) await desktop.profileAdd();
+      else if (b.dataset.whoPhoto) { photoFor = b.dataset.whoPhoto; menu.querySelector("#whoPhoto").click(); }
       else if (b.dataset.whoDel) { const r = await desktop.profileRemove(b.dataset.whoDel); if (r?.ok) { toast("Taken off this PC. Their data is kept in the people-removed folder."); load(); } }
     } catch (e) { toast(e.message); }
   });
+  // 📷 a walker picture for anyone on this PC (yours, or someone who never opens Settings)
+  let photoFor = null;
+  menu.addEventListener("change", async ev => {
+    const f = ev.target.id === "whoPhoto" && ev.target.files?.[0]; if (!f || !photoFor) return;
+    try {
+      const ph = await window.PHOTO_OF(f);
+      if (photoFor === current) await refresh(await api("PUT", "/api/settings", { walkerPhoto: ph }));
+      else await desktop.personPhoto(photoFor, ph);
+      toast("📷 Photo saved"); window.COOP?.sync?.({ force: true }); load();
+    } catch { toast("That picture couldn't be used"); }
+  });
+  const tr = s => window.tr ? window.tr(s) : s;
   // after a save, the name or walker may have changed
   const prev = window.renderToday;
   window.renderToday = (...a) => { draw(); return prev?.(...a); };

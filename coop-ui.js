@@ -493,6 +493,7 @@
   }
 
   // 📷 a picture → a 128 px square (the middle of it), webp, under 24,000 characters (the card's limit agreed with K-Fitness)
+  window.PHOTO_OF = photoOf;
   async function photoOf(file) {
     const url = URL.createObjectURL(file);
     try {
@@ -528,7 +529,7 @@
       <div class="row" style="align-items:center;gap:10px">${S.walkerPhoto ? `<span class="co-ava" style="width:48px;height:48px" aria-hidden="true"><img class="ava-img" src="${esc(S.walkerPhoto)}" alt=""></span>` : ""}
         <button type="button" data-co="photo">${S.walkerPhoto ? "📷 Change the photo…" : "📷 Use a photo…"}</button>${S.walkerPhoto ? `<button type="button" class="link danger" data-co="nophoto">Remove the photo</button>` : ""}
         <input type="file" id="coPhoto" accept="image/*" hidden></div>
-      <p class="hint">Optional: the people you walk with see your photo instead of the emoji (a small square picture; on your own map you're still the emoji).</p>
+      <p class="hint">Optional: your walker shows your photo instead of the emoji, for you and for the people you walk with (a small square picture). The 📷 in the people menu (top) does it for anyone on this PC.</p>
       ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">${esc(tr("Me (I choose it)"))}</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
         <p class="hint">Whenever they change route, yours changes too, so you walk it together.</p>` : ""}
       <label>🏡 On the family road you start from <select data-co-fam><option value="london" ${mySide() === "london" ? "selected" : ""}>London</option><option value="lanjaron" ${mySide() === "lanjaron" ? "selected" : ""}>Lanjarón</option></select></label>

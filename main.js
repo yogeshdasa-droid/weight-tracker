@@ -127,7 +127,7 @@ function useProfile(pid) { PROFILE = pid; ({ file: DATA_FILE, photos: PHOTO_DIR 
 // run fn with another person's files (all sync), then back
 function withProfile(pid, fn) { const was = PROFILE; useProfile(pid); try { return fn(); } finally { useProfile(was); } }
 const pageUrl = () => "app://local/index.html" + (PROFILE === "main" ? "" : "?p=" + PROFILE);
-const nameOfProfile = (pid) => withProfile(pid, () => { const s = load().settings; return { id: pid, name: s.name || "", icon: s.walkerIcon || "🚶" }; });
+const nameOfProfile = (pid) => withProfile(pid, () => { const s = load().settings; return { id: pid, name: s.name || "", icon: s.walkerIcon || "🚶", photo: s.walkerPhoto || "" }; });
 
 // a made-in-the-app route from the page, checked: 2–30 stops with km going up, and a walking line for each leg
 function cleanRoute(b) {
@@ -386,11 +386,7 @@ async function handle(req) {
       for (const k of STR_SETTINGS) if (k in b) d.settings[k] = String(b[k]).slice(0, 300);
       for (const k of BOOL_SETTINGS) if (k in b) d.settings[k] = !!b[k];
       // your avatar picture for walking together: a small inline webp/jpeg/png only (same rule as cleanCard in coop.js), "" removes it
-      if ("walkerPhoto" in b) {
-        const v = String(b.walkerPhoto || "");
-        if (v && !(v.length <= 24000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))) throw new Error("that picture can't be used");
-        d.settings.walkerPhoto = v;
-      }
+      if ("walkerPhoto" in b) d.settings.walkerPhoto = checkPhoto(b.walkerPhoto);
       if (d.settings.reminderOn) d.settings.trayOn = true; // reminders need the app running in the tray
       setImmediate(() => applyDesktopSettings(d.settings));
 
@@ -692,6 +688,14 @@ ipcMain.handle("profile-add", () => {
 });
 // taking someone off this PC: their folder is moved to people-removed/, never deleted
 // another person on this PC: Log a day for them, and the route they walk (to follow it)
+// a walker picture: a small inline webp/jpeg/png only (same rule as cleanCard in coop.js), "" removes it
+function checkPhoto(x) {
+  const v = String(x || "");
+  if (v && !(v.length <= 24000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))) throw new Error("that picture can't be used");
+  return v;
+}
+// 📷 a picture for another person on this PC (the people menu), so someone who never opens Settings can have one too
+ipcMain.handle("person-photo", (_e, pid, photo) => withProfile(otherPerson(pid), () => { const d = load(); d.settings.walkerPhoto = checkPhoto(photo); save(d); return true; }));
 const otherPerson = (pid) => { if (pid === PROFILE || !readProfiles().ids.includes(pid)) throw new Error("That person isn't on this PC."); return pid; };
 ipcMain.handle("person-day", (_e, pid, date) => withProfile(otherPerson(pid), () => load().activity.find((a) => a.date === date) || null));
 ipcMain.handle("person-log-day", (_e, pid, date, b) => withProfile(otherPerson(pid), () => { const d = load(); putActivity(d, date, b || {}); save(d); return true; }));
