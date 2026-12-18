@@ -91,6 +91,8 @@
   /* a walker with a picture is a bit bigger, so it can be made out */
   .rm-friend:has(.ava-img) { width: 40px; height: 40px; }
   .rm-walker:not(.rm-friend):has(.ava-img) { width: 46px; height: 46px; }
+  .tm-pick-who { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .tm-pick-who .done { color: var(--goal, #3fae6a); font-weight: 600; }
   .tog-bars { display: flex; gap: 6px; align-items: stretch; height: 190px; margin-top: 12px; }
   .tog-g { flex: 1; display: flex; flex-direction: column; min-width: 0; border-radius: 6px; padding: 4px 2px 0; }
   .tog-g.open { cursor: pointer; } .tog-g.open:hover { background: var(--surface-2, rgba(127,127,127,.12)); }

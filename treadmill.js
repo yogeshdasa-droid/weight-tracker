@@ -359,6 +359,15 @@
     window.EXTRAS?.drawElevation(box.querySelector("#tmElev"), w, S().walkerIcon || "🚶");
     if (!tab.hidden) localStorage.setItem(key, total);
   }
+  // 👥 how far the others are on a route (their card's km; a route made in the app matched by name and length too)
+  function othersOn(r) {
+    const len = routeLen(r);
+    return (window.COOP?.friends() || []).map(f => {
+      let km = f.routes?.[r.id];
+      if (km == null && r.custom && f.route?.custom && f.route.name === r.name && Math.abs(f.route.len - len) < 0.3) km = f.route.km;
+      return km > 0.05 ? { icon: f.icon || "🚶", name: f.name || tr("Your friend"), km, done: km >= len - 0.01 } : null;
+    }).filter(Boolean);
+  }
   function pickerHtml(cur) {
     const R = shownRoutes(), groups = [...new Set(R.map(r => r.group))];
     return groups.map(g => `<div class="tm-pick-g">${esc(g)}</div><div class="tm-pick-list">${R.filter(r => r.group === g).map(r => {
@@ -367,7 +376,8 @@
         <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
         <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km${r.from ? ` · <span>from</span> <span data-notr>${esc(r.from.name)}</span>` : ""}</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
-          <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Route complete" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span></span></button>`;
+          <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Route complete" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span>
+          ${(o => o.length ? `<span class="tm-pick-who">${o.map(x => `<span title="${esc(x.name)}: ${x.done ? esc(tr("Route complete")) : n1(x.km) + " km"}" class="${x.done ? "done" : ""}">${esc(x.icon)} <span data-notr>${esc(x.name)}</span> ${x.done ? "✓" : n1(x.km) + " km"}</span>`).join("")}</span>` : "")(othersOn(r))}</span></button>`;
       const again = km > 0.05 ? `<button type="button" class="link" data-reset-route="${r.id}" title="Start this route again from 0" aria-label="Start this route again from 0">↺</button>` : "";
       return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${again}${r.custom
         ? `${r.from ? "" : `<button type="button" class="link tm-coshare ${r.share ? "on" : ""}" data-coshare-route="${r.id}" title="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-label="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-pressed="${!!r.share}">👫</button>`}<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
@@ -864,5 +874,5 @@
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden && DATA.settings) render(); };
   // ROUTES leaves out hidden routes, except the current one and finished ones (so their badge stays)
-  window.TREADMILL = { get ROUTES() { const h = hiddenIds(), cur = currentId(); return allRoutes().filter(r => !h.has(r.id) || r.id === cur || kmOn(r.id) >= routeLen(r)); }, routeLen, kmOn, routeOf, source, currentId, where };
+  window.TREADMILL = { get ROUTES() { const h = hiddenIds(), cur = currentId(); return allRoutes().filter(r => !h.has(r.id) || r.id === cur || kmOn(r.id) >= routeLen(r)); }, routeLen, kmOn, routeOf, source, currentId, where, routeById, allRoutes };
 })();

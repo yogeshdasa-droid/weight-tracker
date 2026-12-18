@@ -468,9 +468,15 @@
           <div class="co-txt"><div><b data-notr>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
             <div class="muted">${esc(r.end || "🗺️")} <span data-notr>${esc(r.name || "")}</span> · <span>${n1(r.km)} of ${n1(r.len)} km</span>${same ? ` · <span>the same route as you</span>` : ""}</div>
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
-            <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${dayHtml(f)}</div>
+            <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${doneHtml(f)}${dayHtml(f)}</div>
           ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
       }).join("")}${duelHtml()}${famHtml()}</div>`;
+  }
+  // 🏅 the routes this person has finished (the ones this app knows)
+  function doneHtml(f) {
+    const T = window.TREADMILL; if (!T?.routeById) return "";
+    const done = Object.entries(f.routes || {}).map(([id, km]) => { const r = T.routeById(id); return r && km >= T.routeLen(r) - 0.01 ? r : null; }).filter(Boolean);
+    return done.length ? `<div class="muted" style="font-size:12.5px">🏅 <span>Routes completed</span>: ${done.map(r => `<span data-notr>${esc(r.name)}</span>`).join(", ")}</div>` : "";
   }
   // a cheer to the same person at most every 10 minutes
   const cheerWait = id => (C().cheers || []).some(x => x.to === id && Date.now() - Date.parse(x.at) < 10 * 60e3);
