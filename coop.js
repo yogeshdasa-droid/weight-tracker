@@ -46,6 +46,7 @@ function cleanCard(c) {
     ...(cleanPhoto(c.photo) && { photo: c.photo }),
     ...(cleanHome(c.home) && { home: cleanHome(c.home) }),
     ...(cleanTeam(c.teamGoal) && { teamGoal: cleanTeam(c.teamGoal) }),
+    ...(Array.isArray(c.pairs) && { pairs: c.pairs.slice(0, 50).filter((p) => isId(p?.with) && Number(p?.km) > 0).map((p) => ({ with: p.with, km: +num(p.km, 40000).toFixed(1) })) }),
   };
 }
 

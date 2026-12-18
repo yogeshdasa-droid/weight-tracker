@@ -172,6 +172,7 @@
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
     if (S.walkerPhoto) c.photo = S.walkerPhoto;
     if (S.home?.name) c.home = S.home;
+    const pr = window.HOMES?.pairsOut?.(); if (pr?.length) c.pairs = pr;   // the road lengths I measured (agreed with K-Fitness)
     if (S.teamGoal?.week === monday) c.teamGoal = S.teamGoal;   // 🎯 this week's goal for the group (homes.js)   // 🏠 your town, for the walk between homes (homes.js)   // agreed with K-Fitness: "icon" stays the emoji for whoever doesn't show pictures
     const sh = shareOf(today, monday); if (sh) c.share = sh;
     const mr = myRoutes(); if (mr.length) c.myRoutes = mr;
