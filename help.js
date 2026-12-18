@@ -29,6 +29,7 @@
           "If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).",
           "With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.",
           "**Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.",
+          "**👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.",
           "The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.",
         ]],
         ["🗺️", "Your route", [
@@ -115,6 +116,7 @@
           "Si el día ya tiene datos, elige si lo que escribes **➕ se suma** (por ejemplo, un paseo además de lo que contó el móvil) o **✏️ lo sustituye** (para poner el total correcto).",
           "Con Samsung Health: en el móvil, **Samsung Health → Ajustes → Descargar datos personales**, copia la carpeta al PC y luego **⇪ Importar** en la pestaña Actividad. La app te lo recuerda una vez por semana.",
           "**Registro diario** (debajo del gráfico) muestra una tarjeta de color por día: pasos y distancia. Los botones de arriba enseñan los días de los demás de este PC y de quienes caminan contigo.",
+          "**👥 Juntos, semana a semana** (si hay alguien más en este PC o camináis juntos): una barra por persona en cada una de las 8 últimas semanas, en **Kilómetros**, **Pasos** o **Minutos**. Pulsa una semana para ver sus días lado a lado.",
           "La pestaña **Comida** está apagada al principio: enciéndela en **Ajustes → 🥗 Mostrar el diario de comidas**.",
         ]],
         ["🗺️", "Tu ruta", [
