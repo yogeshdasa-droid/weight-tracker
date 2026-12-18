@@ -429,7 +429,7 @@
     if (km > av + 0.005) return toast(tr("There are only {} km there").replace("{}", n1(av)));
     try {
       const names = asWho(() => [placeName(from), placeName(to)]);
-      if (bagWho) { await desktop.personMove(bagWho, { from, to, km }); await loadWho(); window.COOP?.homeOthers?.(true); }
+      if (bagWho) { await desktop.personMove(bagWho, { from, to, km }); await loadWho(); await window.COOP?.sync?.({ force: true }); }
       else {
         await refresh(await api("POST", "/api/route/move", { from, to, km, steps: stepsToday() }));
         for (const x of [from, to]) if (x !== "bag") localStorage.removeItem(`tmShown:${source()}:${x}`);
@@ -442,7 +442,7 @@
     const un = ev.target.closest("[data-bag-undo]");
     if (un) {
       try {
-        if (bagWho) { await desktop.personMoveUndo(bagWho, un.dataset.bagUndo); await loadWho(); window.COOP?.homeOthers?.(true); }
+        if (bagWho) { await desktop.personMoveUndo(bagWho, un.dataset.bagUndo); await loadWho(); await window.COOP?.sync?.({ force: true }); }
         else await refresh(await api("DELETE", "/api/route/move/" + un.dataset.bagUndo));
         toast("Undone"); renderRoute();
       } catch (err) { toast(err.message); }
