@@ -36,6 +36,13 @@
   .td-row .bar { flex: 1; }
   .td-row .bar > div { background: var(--series-1); }
   .td-ach-ico { font-size: 30px; }
+  .td-who { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+  .td-who button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 14px 5px 6px; border-radius: 999px; font-size: 14.5px; }
+  .td-who button .co-ava { width: 26px; height: 26px; font-size: 18px; display: inline-grid; place-items: center; }
+  .td-who button.on { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 18%, transparent); font-weight: 650; }
+  .td-viewing { margin: -6px 0 12px; font-size: 13.5px; }
+  .td-ro .act { display: none; }
+  .td-ro .td-tile { cursor: default; }
   .td-us { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
   .td-us > div { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
   .td-us .who { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 16px; margin-bottom: 6px; }
@@ -67,6 +74,8 @@
     return Math.floor((Date.now() - last) / DAY);
   }
 
+  let viewWho = localStorage.todayWho || "";
+  const T2 = x => window.tr ? window.tr(x) : x;
   function render() {
     if (!root || root.hidden || !DATA?.settings) return;
     const D = DATA, S = D.settings, today = iso(new Date()), h = new Date().getHours();
@@ -83,6 +92,8 @@
     if (D.entries.length && (!lastM || lastM.date < iso(new Date(Date.now() - 14 * DAY))))
       todo.push(["📏", lastM ? `<b>Measure your waist.</b> The last time was ${fmtDate(lastM.date)}. It shows progress the scale can miss.` : `<b>Measure your waist</b> once. It shows fat loss even when the scale is stuck.`, `<button data-do="measure">Measure</button>`]);
 
+    // ---- tiles (for me, or for another person on this PC: their data, read-only) ----
+    const tilesOf = (D, S) => {
     // ---- tiles ----
     const DV = dailyValues(), todayW = DV.find(e => e.date === today), prevW = DV.filter(e => e.date < today).pop();
     const TR = trendSeries(), avg = TR.length ? TR[TR.length - 1].v : null;
@@ -102,8 +113,9 @@
           <div class="s">${lastA ? `last logged: ${n0(lastA.steps)} on ${short(lastA.date)}` : "nothing logged yet"}</div>
           <div class="act">${age != null ? `<button data-do="import">⇪ Import</button>` : ""}<button data-add="steps">Log steps</button></div></div></div>`;
 
-    let foodTile = !FOOD_ON ? "" : `<div class="td-tile" data-go="diary"><div class="td-big">🥗</div><div><div class="k">Food today</div><div class="v">…</div></div></div>`;
-    if (FOOD_ON && window.NUTRITION?.foods().length) {
+    const FOOD = D === window.DATA_ME ? FOOD_ON : !!S.foodOn;
+    let foodTile = !FOOD ? "" : `<div class="td-tile" data-go="diary"><div class="td-big">🥗</div><div><div class="k">Food today</div><div class="v">…</div></div></div>`;
+    if (FOOD && window.NUTRITION?.foods().length) {
       const logged = D.diary.some(e => e.date === today);
       const t = logged ? NUTRITION.forDay(D.diary, D.recipes, today) : {};
       const kc = t.kcal || 0, pr = t.protein || 0, kg = S.kcalGoal || 1800, pg = S.proteinGoal || 80;
@@ -133,6 +145,14 @@
         ${canIll ? `<div class="act"><button data-ill="1" title="A day off that doesn't break your streak (2 in 14 days at most)">🤒 I don't feel well</button></div>` : ill ? `<div class="act"><button data-ill="0">Undo 🤒</button></div>` : ""}</div></div>`;
     }
 
+    return `<div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>`;
+    };
+    const other = home.find(x => x.id === viewWho && x.d?.settings);
+    let tilesHtml;
+    window.DATA_ME = DATA;
+    if (other) { const keep = DATA; try { DATA = other.d; tilesHtml = tilesOf(other.d, other.d.settings); } finally { DATA = keep; } }
+    else tilesHtml = tilesOf(D, S);
+
     // ---- route, next achievement, coach ----
     let routeHtml = "";
     const R = window.TREADMILL;
@@ -152,12 +172,15 @@
       <p style="margin:8px 0 0"><a href="#" data-goto="coach">Ask your coach →</a></p></section>` : "";
 
     const dateStr = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-    const hello = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (S.name ? ", " + esc(S.name.split(" ")[0]) : "") + "!";
+    const names = [S.name, ...home.map(x => x.d.settings?.name)].map(n => (n || "").trim().split(/\s+/)[0]).filter(Boolean).map(esc);
+    const hello = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (names.length ? ", " + (names.length > 1 ? names.slice(0, -1).join(", ") + " " + T2("and") + " " + names[names.length - 1] : names[0]) : "") + "!";
     loadHome();
     root.innerHTML = `
       <div class="td-hello"><h2>${hello}</h2><span class="muted">${dateStr}</span></div>
-      ${todo.length ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
-      <div class="td-tiles">${weightTile}${stepsTile}${foodTile}${waterTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>
+      ${home.length ? `<div class="td-who" role="group" aria-label="Whose day">${[[null, S], ...home.filter(x => (x.d.settings.name || "").trim()).map(x => [x.id, x.d.settings])].map(([id, s2]) => `<button data-view="${id || ""}" class="${(other ? other.id : null) === id ? "on" : ""}" aria-pressed="${(other ? other.id : null) === id}"><span class="co-ava" aria-hidden="true">${window.COOP_AVA ? COOP_AVA({ photo: s2.walkerPhoto, icon: s2.walkerIcon || "🚶" }) : esc(s2.walkerIcon || "🚶")}</span><span data-notr>${esc((s2.name || "?").trim().split(/\s+/)[0])}</span></button>`).join("")}</div>` : ""}
+      ${other ? `<p class="muted td-viewing">Showing ${esc((other.d.settings.name || "").trim().split(/\s+/)[0])}'s day. To change it, <a href="#" data-switch="${esc(other.id)}">open their profile</a>.</p>` : ""}
+      ${todo.length && !other ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
+      <div class="${other ? "td-ro" : ""}">${tilesHtml}</div>
       ${usHtml()}
       ${window.INSIGHTS?.todayHtml() || ""}
       ${window.CHALLENGES?.cardHtml(true) || ""}
@@ -187,25 +210,40 @@
       steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length };
   }
   const T = x => window.tr ? window.tr(x) : x;
+  // an online friend (K-Fitness or another Weight Tracker) from their card: only what they share
+  function friend(f) {
+    const today = iso(new Date()), sh = f.share || {}, W = sh.health?.weight || [], lw = W[W.length - 1];
+    const ex = sh.date === today ? (sh.exercise || []).length : 0;
+    return { friend: true, name: (f.name || "?").split(/\s+/)[0], icon: f.icon || "🚶", photo: f.photo, color: window.COOP?.colorOf?.(f.id),
+      last: lw ? { date: lw[0], weight: lw[1] } : null, start: W.length > 1 ? W[0][1] : null, hasWeight: !!W.length,
+      steps: f.todayDate === today ? f.todaySteps || 0 : 0, stepGoal: f.stepGoal || 10000, week: f.weekSteps || 0, weekKm: f.weekKm,
+      walksOnly: f.stepsFrom === "walks", ex, exNames: sh.date === today ? (sh.exercise || []).map(e => e.name).filter(Boolean).slice(0, 3) : [],
+      route: f.route, badges: f.badges || 0, lastBadge: f.lastBadge, updated: f.updated };
+  }
   function usHtml() {
-    if ((window.PEOPLE || []).length < 2 || !home.length) return "";
+    const C = DATA.coop || {}, via = C.via || {};
+    const F = Object.values(C.friends || {}).filter(f => via[f.id] !== "home" && !home.some(h => h.id === f.id)).map(friend);
+    if (!home.length && !F.length) return "";
     const me = person(DATA, window.COOP?.card?.(), null);
-    const P = [me, ...home.map(h => person(h.d, h.card, h.id))], today = iso(new Date());
+    me.photo = DATA.settings.walkerPhoto;
+    const P = [me, ...home.map(h => Object.assign(person(h.d, h.card, h.id), { photo: h.d.settings?.walkerPhoto })), ...F], today = iso(new Date());
     const bar = (p, ok) => `<div class="bar ${ok ? "ok" : ""}"><div style="width:${Math.max(0, Math.min(1, p)) * 100}%"></div></div>`;
     const col = p => {
       const w = p.last, lost = w && p.start != null ? p.start - w.weight : null;
       const wl = w ? `<b>${fmt(w.weight, 1)}</b> kg <span class="m">${w.date === today ? T("today") : short(w.date)}${lost != null && Math.abs(lost) >= 0.05 ? ` · ${lost > 0 ? "−" : "+"}${fmt(Math.abs(lost), 1)} kg ${T("since the start")}` : ""}</span>` : `<span class="m">No weigh-in yet</span>`;
       const r = p.route;
-      return `<div><div class="who"><span class="ic" aria-hidden="true">${esc(p.icon)}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : ""}</div>
-        <div class="ln"><span>⚖️</span><span>${wl}</span></div>
-        <div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>
-        <div class="ln"><span>📅</span><span><b>${n0(p.week)}</b> <span class="m">steps this week</span></span></div>
+      const ava = window.COOP_AVA ? window.COOP_AVA({ photo: p.photo, icon: p.icon }) : esc(p.icon);
+      const wk = p.friend && p.walksOnly ? `<b>${fmt(p.weekKm || 0)}</b> <span class="m">km this week</span>` : `<b>${n0(p.week)}</b> <span class="m">steps this week</span>${p.friend && p.weekKm ? ` <span class="m">· ${fmt(p.weekKm)} km</span>` : ""}`;
+      return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
+        ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>` : ""}
+        ${p.friend && p.walksOnly ? "" : `<div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>`}
+        <div class="ln"><span>📅</span><span>${wk}</span></div>
         ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
-        <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>` : `<span class="m">No exercise today</span>`}</span></div>
-        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span></span></div></div>`;
+        <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>${p.exNames?.length ? ` <span class="m" data-notr>· ${esc(p.exNames.join(", "))}</span>` : ""}` : `<span class="m">No exercise today</span>`}</span></div>
+        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span>${p.lastBadge ? ` <span class="m" title="${esc(p.lastBadge.title || "")}">· ${esc(p.lastBadge.icon || "")}</span>` : ""}</span></div></div>`;
     };
-    return `<section class="card"><h2 style="font-size:16px">👥 At a glance</h2><div class="td-us">${P.map(col).join("")}</div>
-      <p class="muted" style="margin:8px 0 0;font-size:12.5px">On this PC: only you see this.</p></section>`;
+    return `<section class="card td-glance"><h2 style="font-size:16px">👥 At a glance</h2><div class="td-us">${P.map(col).join("")}</div>
+      <p class="muted" style="margin:8px 0 0;font-size:12.5px">${F.length ? "🌐 Online friends: only what they share." : "On this PC: only you see this."}</p></section>`;
   }
 
   async function water(delta) {
@@ -220,7 +258,10 @@
   }
 
   root.addEventListener("click", ev => {
-    const sw = ev.target.closest("[data-switch]"); if (sw) { ev.stopPropagation(); return desktop.profileSwitch(sw.dataset.switch); }
+    const vw = ev.target.closest("[data-view]");
+    if (vw) { ev.stopPropagation(); viewWho = localStorage.todayWho = vw.dataset.view; return render(); }
+    if (root.querySelector(".td-ro")?.contains(ev.target)) return;   // another person's tiles: look only
+    const sw = ev.target.closest("[data-switch]"); if (sw) { ev.stopPropagation(); ev.preventDefault(); return desktop.profileSwitch(sw.dataset.switch); }
     const add = ev.target.closest("[data-add]"); if (add) { ev.stopPropagation(); return quickAdd(add.dataset.add); }
     const wt = ev.target.closest("[data-water]"); if (wt) { ev.stopPropagation(); return water(+wt.dataset.water); }
     const il = ev.target.closest("[data-ill]");
