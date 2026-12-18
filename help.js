@@ -34,7 +34,7 @@
         ["🗺️", "Your route", [
           "Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, or the Caminos de Santiago.",
           "Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.",
-          "**〰 Simple | 🗺️ Map** switches between the drawn road and a real map. 🎨 on the map changes the trail colours. The map styles (top right) include three from Spain's IGN: satellite, map and streets. **⬇️** saves the IGN map around your route on this PC, so it shows with no internet (Spain only); the other styles need internet.",
+          "**〰 Simple | 🗺️ Map** switches between the drawn road and a real map. Ctrl + mouse wheel zooms the map (the wheel alone scrolls the page). 🎨 on the map changes the trail colours. The map styles (top right) include three from Spain's IGN: satellite, map and streets. **⬇️** saves the IGN map around your route on this PC, so it shows with no internet (Spain only); the other styles need internet.",
           "After you log steps, the walker walks slowly to where you are now. Click it and it tells you how far to the next stop, steps left today, your next badge, or a few words of encouragement. With others on your route, hover over their walker to see their km, the height there, between which stops they are and how far ahead or behind you. On the map, **👥** (or **👥 Zoom to us**) brings the map close to where you all are; **🗺️** shows the whole route again.",
           "Missed the walk? **🔁 Watch again** plays it once more.",
           "Each stop you reach, and about every 10 km of road (📮 on the route), sends you a **postcard**: a photo and a few lines from Wikipedia about the place, or about something interesting nearby. **📮 Postcards** shows the ones you have; click a stop you've passed to see its own.",
@@ -59,8 +59,8 @@
           "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
         ]],
         ["👫", "Walk together", [
-          "See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never photos; weight and waist only if you switch them on.",
-          "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same.",
+          "See each other's walkers and progress with family or friends, and cheer each other on. Your first name, route, km, steps and badges are shared, and only what you switch on under **📋 What else you share**. Never your progress photos; weight and waist only if you switch them on.",
+          "Put your name first: **Settings → You → Your name (for reports)**. Then pick **Your walker** in **Settings → 👫 Walk together**, so you don't both look the same. Or **📷 Use a photo…**: the others see your photo instead of the emoji.",
           "Online (easiest): in **Settings → 👫 Walk together**, one person clicks **Start a family**, **📋 Copy** the code and sends it on WhatsApp. The others paste it and click **Join**. From then on it shares by itself while the app is open.",
           "Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).",
           "Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.",
@@ -120,7 +120,7 @@
         ["🗺️", "Tu ruta", [
           "Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.",
           "Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.",
-          "**〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real. 🎨 en el mapa cambia los colores del camino. Entre los estilos del mapa (arriba a la derecha) hay tres del IGN: satélite, mapa y calles. **⬇️** guarda en este PC el mapa del IGN alrededor de tu ruta, para verlo sin internet (solo España); los otros estilos necesitan internet.",
+          "**〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real. Ctrl + rueda del ratón acerca o aleja el mapa (la rueda sola mueve la página). 🎨 en el mapa cambia los colores del camino. Entre los estilos del mapa (arriba a la derecha) hay tres del IGN: satélite, mapa y calles. **⬇️** guarda en este PC el mapa del IGN alrededor de tu ruta, para verlo sin internet (solo España); los otros estilos necesitan internet.",
           "Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora. Si lo pulsas, te dice cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro o unas palabras de ánimo. Si hay otros en tu ruta, pasa el ratón por su caminante para ver su kilómetro, la altura, entre qué paradas va y cuánto te lleva o le llevas. En el mapa, **👥** (o **👥 Acercar a nosotros**) acerca el mapa a donde estáis todos; **🗺️** vuelve a enseñar la ruta entera.",
           "¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.",
           "Cada parada a la que llegas, y más o menos cada 10 km de camino (📮 en la ruta), te manda una **postal**: una foto y unas líneas de Wikipedia sobre el lugar, o sobre algo interesante que hay cerca. **📮 Postales** muestra las que tienes; pulsa una parada por la que ya pasaste para ver la suya.",
@@ -145,8 +145,8 @@
           "Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…",
         ]],
         ["👫", "Caminar juntos", [
-          "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca fotos; peso y cintura solo si los activas.",
-          "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales.",
+          "Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.",
+          "Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: los demás ven tu foto en lugar del emoji.",
           "Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.",
           "O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).",
           "O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.",

@@ -385,6 +385,12 @@ async function handle(req) {
       for (const k of NUM_SETTINGS) if (k in b) d.settings[k] = b[k] === "" || b[k] == null ? null : parseFloat(b[k]);
       for (const k of STR_SETTINGS) if (k in b) d.settings[k] = String(b[k]).slice(0, 300);
       for (const k of BOOL_SETTINGS) if (k in b) d.settings[k] = !!b[k];
+      // your avatar picture for walking together: a small inline webp/jpeg/png only (same rule as cleanCard in coop.js), "" removes it
+      if ("walkerPhoto" in b) {
+        const v = String(b.walkerPhoto || "");
+        if (v && !(v.length <= 24000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))) throw new Error("that picture can't be used");
+        d.settings.walkerPhoto = v;
+      }
       if (d.settings.reminderOn) d.settings.trayOn = true; // reminders need the app running in the tray
       setImmediate(() => applyDesktopSettings(d.settings));
 

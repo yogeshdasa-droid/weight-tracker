@@ -359,6 +359,8 @@
   .rm-stop { background: #fff; border: 3px solid #7d8b7f; }
   .rm-stop.on { border-color: #222; background: var(--rm-walked, #ff6a00); }
   .rm-pin .rm-end { width: auto; height: auto; margin: -2px; box-shadow: none; font-size: 22px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .rm-wheel-hint { position: absolute; inset: 0; z-index: 1200; display: grid; place-items: center; background: rgba(0,0,0,.35); color: #fff; font-size: 18px; font-weight: 700; pointer-events: none; }
+  .rm-wheel-hint[hidden] { display: none; }
   .rm-walker { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 3px solid #222; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .rm-walker i { font-style: normal; font-size: 22px; display: block; transform: scaleX(var(--flip, 1)); }
   .walking .rm-walker i { animation: rm-step .6s ease-in-out infinite alternate; }

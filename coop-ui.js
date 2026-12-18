@@ -164,6 +164,7 @@
     const last = [...(DATA.achievements || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const a = last && window.ACH_INFO?.(last.id);
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
+    if (S.walkerPhoto) c.photo = S.walkerPhoto;   // agreed with K-Fitness: "icon" stays the emoji for whoever doesn't show pictures
     const sh = shareOf(today, monday); if (sh) c.share = sh;
     const mr = myRoutes(); if (mr.length) c.myRoutes = mr;
     return c;
@@ -491,6 +492,24 @@
     return L;
   }
 
+  // 📷 a picture → a 128 px square (the middle of it), webp, under 24,000 characters (the card's limit agreed with K-Fitness)
+  async function photoOf(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const n = Math.min(img.naturalWidth, img.naturalHeight); if (!n) throw new Error("not a picture");
+      const cv = document.createElement("canvas"); cv.width = cv.height = 128;
+      cv.getContext("2d").drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 0, 0, 128, 128);
+      for (const q of [0.85, 0.75, 0.6, 0.45, 0.3]) { const d = cv.toDataURL("image/webp", q); if (d.startsWith("data:image/webp") && d.length <= 24000) return d; }
+      for (const q of [0.8, 0.6, 0.4]) { const d = cv.toDataURL("image/jpeg", q); if (d.length <= 24000) return d; }
+      throw new Error("too big");
+    } finally { URL.revokeObjectURL(url); }
+  }
+  document.addEventListener("change", async e => {
+    if (e.target.id !== "coPhoto" || !e.target.files?.[0]) return;
+    try { await refresh(await api("PUT", "/api/settings", { walkerPhoto: await photoOf(e.target.files[0]) })); sync({ force: true }); toast("📷 Photo saved: the people you walk with will see it"); }
+    catch { toast("That picture couldn't be used"); }
+  });
   /* ---------- Settings → Walk together ---------- */
   const ICONS = window.WALKER_ICONS = ["🚶", "🚶‍♀️", "🏃", "🏃‍♀️", "🚴", "🦘", "🐢", "🐕", "🐈", "🦊", "🐻", "🐧", "🦄", "🦸", "🧙", "🤖"];
   const H3 = t => `<h3 style="margin:16px 0 6px;font-size:14.5px">${t}</h3>`;
@@ -501,11 +520,15 @@
     const VIA = { online: "online", folder: "shared folder", file: "file", home: "on this PC" };
     const mine = S.walkerIcon || "🚶";
     box.innerHTML = `<div class="chart-head"><h2 style="margin:0">👫 Walk together</h2><button type="button" class="link" data-co="help">❓ How does it work?</button></div>
-      <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never photos; weight and waist only if you switch them on.</p>
+      <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never your progress photos; weight and waist only if you switch them on.</p>
       ${S.name ? "" : `<p class="hint" style="color:var(--series-2)">Put your name in “You” above first, so the others know who you are.</p>`}
       ${H3("Your walker")}
       <div class="co-icons" role="radiogroup" aria-label="Your walker">${ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === mine}" class="${i === mine ? "on" : ""}" data-co="icon" data-icon="${i}">${i}</button>`).join("")}</div>
       <p class="hint">How you look on your route, and on the routes of the people you walk with.</p>
+      <div class="row" style="align-items:center;gap:10px">${S.walkerPhoto ? `<span class="co-ava" style="width:48px;height:48px" aria-hidden="true"><img class="ava-img" src="${esc(S.walkerPhoto)}" alt=""></span>` : ""}
+        <button type="button" data-co="photo">${S.walkerPhoto ? "📷 Change the photo…" : "📷 Use a photo…"}</button>${S.walkerPhoto ? `<button type="button" class="link danger" data-co="nophoto">Remove the photo</button>` : ""}
+        <input type="file" id="coPhoto" accept="image/*" hidden></div>
+      <p class="hint">Optional: the people you walk with see your photo instead of the emoji (a small square picture; on your own map you're still the emoji).</p>
       ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">${esc(tr("Me (I choose it)"))}</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
         <p class="hint">Whenever they change route, yours changes too, so you walk it together.</p>` : ""}
       <label>🏡 On the family road you start from <select data-co-fam><option value="london" ${mySide() === "london" ? "selected" : ""}>London</option><option value="lanjaron" ${mySide() === "lanjaron" ? "selected" : ""}>Lanjarón</option></select></label>
@@ -538,6 +561,8 @@
     const S = DATA.settings;
     try {
       if (what === "help") return window.HELP?.open(6);
+      if (what === "photo") { document.getElementById("coPhoto")?.click(); return; }
+      if (what === "nophoto") { await refresh(await api("PUT", "/api/settings", { walkerPhoto: "" })); sync({ force: true }); return; }
       if (what === "icon") { await refresh(await api("PUT", "/api/settings", { walkerIcon: el.dataset.icon })); sync({ force: true }); return; }
       if (what === "start") { const r = await desktop.coopStart({ card: card() }); await refresh(); take(r); toast("Family started! Copy the code and send it to the others."); }
       else if (what === "join") {
