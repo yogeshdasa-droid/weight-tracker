@@ -240,7 +240,7 @@
         <div class="ln"><span>📅</span><span>${wk}</span></div>
         ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
         <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>${p.exNames?.length ? ` <span class="m" data-notr>· ${esc(p.exNames.join(", "))}</span>` : ""}` : `<span class="m">No exercise today</span>`}</span></div>
-        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span>${p.lastBadge ? ` <span class="m" title="${esc(p.lastBadge.title || "")}">· ${esc(p.lastBadge.icon || "")}</span>` : ""}</span></div></div>`;
+        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span></span></div>${p.lastBadge ? `<div class="ln"><span aria-hidden="true">${esc(p.lastBadge.icon || "🏅")}</span><span><span class="m">${T("latest:")}</span> <span data-notr>${esc(p.lastBadge.title || "")}</span></span></div>` : ""}</div>`;
     };
     return `<section class="card td-glance"><h2 style="font-size:16px">👥 At a glance</h2><div class="td-us">${P.map(col).join("")}</div>
       <p class="muted" style="margin:8px 0 0;font-size:12.5px">${F.length ? "🌐 Online friends: only what they share." : "On this PC: only you see this."}</p></section>`;
