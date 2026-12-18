@@ -176,7 +176,11 @@
     box.hidden = false;
   }
   try { route(JSON.parse(localStorage.getItem("view") || "null")); } catch {}
-  fetch("/v1/view/" + me.t).then(r => r.ok ? r.json() : null).then(v => { if (v?.route) { localStorage.setItem("view", JSON.stringify(v)); route(v); } }).catch(() => {});
+  const getView = () => fetch("/v1/view/" + me.t, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(v => { if (v?.route) { localStorage.setItem("view", JSON.stringify(v)); route(v); } }).catch(() => {});
+  getView();
+  // a page added to the home screen stays open in the background: look again whenever it's shown, and every minute
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { getView(); flush().then(list, () => {}); } });
+  setInterval(() => { if (!document.hidden) getView(); }, 60000);
   addEventListener("online", () => flush().then(list, list));
   draw(); list(); flush().then(list, () => {});
 })();
