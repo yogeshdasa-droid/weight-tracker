@@ -427,6 +427,20 @@
     window.checkAchievements?.();
     renderCard();
   }
+  // 🥊 a friendly nudge in the evening (17:00–21:00, once a day) when someone is 1 km or more ahead in this week's duel
+  function duelNudge() {
+    const h = new Date().getHours(), day = iso(new Date());
+    if (h < 17 || h >= 21 || DATA.settings.duelNudge === false || !friends().length || localStorage.getItem("duelNudge") === day) return;
+    const L = standings("now"), me = L.find(x => x.me), top = L[0];
+    if (!me || !top || top.me || top.km - me.km < 1) return;
+    localStorage.setItem("duelNudge", day);
+    const gap = top.km - me.km, perKm = 1 / Math.max(1e-4, WALK.stepsToKm(1, DATA)), steps = Math.round(gap * perKm / 100) * 100;
+    const msg = tr("🥊 {} is {} km ahead of you this week (about {} steps). A walk this evening?").replace("{}", top.name).replace("{}", km1(gap)).replace("{}", steps.toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB"));
+    toast(msg, 9000);
+    if (document.hidden && "Notification" in window) try { new Notification("Weight Tracker", { body: msg }); } catch {}
+  }
+  setInterval(duelNudge, 10 * 60e3); setTimeout(duelNudge, 20e3);
+
   // pop-ups for what the others did since we last looked
   function announce(old) {
     const me = C().me, msgs = [];
@@ -713,5 +727,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { myFamKm, standings, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
+  window.COOP = { myFamKm, standings, duelNudge, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
 })();

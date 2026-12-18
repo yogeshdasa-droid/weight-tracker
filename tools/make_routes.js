@@ -1,6 +1,7 @@
 // Builds routes-geo.json: map coordinates for the virtual routes in treadmill.js.
 // For each stop: a place found with Nominatim (OpenStreetMap search); between stops: the walking path
-// from the OSRM foot router (routing.openstreetmap.de). Run with: node tools/make_routes.js
+// from the OSRM foot router (routing.openstreetmap.de). Run with: node tools/make_routes.js --only=<id>,<id>
+// (without --only it rebuilds every route and would replace K-Fitness's official Camino tracks: don't)
 // Results are cached in tools/route-cache.json, so a second run sends nothing.
 const fs = require("fs"), path = require("path");
 const CACHE = path.join(__dirname, "route-cache.json");
@@ -32,6 +33,17 @@ const Q = {
   "Tui": "Tui, Pontevedra", "O Porriño": "O Porriño, Pontevedra", "Redondela": "Redondela, Pontevedra", "Pontevedra": "Pontevedra, Spain", "Caldas de Reis": "Caldas de Reis, Pontevedra", "Padrón": "Padrón, A Coruña",
   "Ferrol": "Ferrol, A Coruña", "Pontedeume": "Pontedeume, A Coruña", "Betanzos": "Betanzos, A Coruña", "Hospital de Bruma": "Bruma, Mesía, A Coruña", "Sigüeiro": "Sigüeiro, Oroso",
   "Negreira": "Negreira, A Coruña", "Olveiroa": "Olveiroa, Dumbría", "Cee": "Cee, A Coruña", "Fisterra": "Fisterra, A Coruña",
+  // added 2026-12-18: Vía Verde del Aceite, Camino del Norte, Los Cahorros
+  "Jaén": "Jaén, Spain", "Torredonjimeno": "Torredonjimeno, Jaén", "Martos": "Martos, Jaén", "Luque": "Luque, Córdoba", "Doña Mencía": "Doña Mencía, Córdoba",
+  "Cabra": "Cabra, Córdoba", "Lucena": "Lucena, Córdoba", "Puente Genil": "Puente Genil, Córdoba",
+  "Irún": "Irun, Gipuzkoa", "San Sebastián": "Donostia, Gipuzkoa", "Zarautz": "Zarautz, Gipuzkoa", "Deba": "Deba, Gipuzkoa", "Markina": "Markina-Xemein, Bizkaia",
+  "Gernika": "Gernika-Lumo, Bizkaia", "Bilbao": "Bilbao, Bizkaia", "Portugalete": "Portugalete, Bizkaia", "Castro Urdiales": "Castro Urdiales, Cantabria",
+  "Laredo": "Laredo, Cantabria", "Güemes": "Güemes, Cantabria", "Santander": "Santander, Cantabria", "Santillana del Mar": "Santillana del Mar, Cantabria",
+  "Comillas": "Comillas, Cantabria", "San Vicente de la Barquera": "San Vicente de la Barquera, Cantabria", "Llanes": "Llanes, Asturias",
+  "Ribadesella": "Ribadesella, Asturias", "Villaviciosa": "Villaviciosa, Asturias", "Gijón": "Gijón, Asturias", "Avilés": "Avilés, Asturias",
+  "Soto de Luiña": "Soto de Luiña, Asturias", "Cadavedo": "Cadavedo, Asturias", "Luarca": "Luarca, Asturias", "La Caridad": "La Caridad, El Franco",
+  "Ribadeo": "Ribadeo, Lugo", "Mondoñedo": "Mondoñedo, Lugo", "Vilalba": "Vilalba, Lugo", "Baamonde": "Baamonde, Lugo", "Sobrado": "Sobrado dos Monxes, A Coruña",
+  "Monachil": [37.13243, -3.53953], "Puente colgante": [37.12764, -3.51821], "Los Cahorros": [37.12535, -3.51884], "Back in Monachil": [37.13243, -3.53953],
 };
 
 async function place(name) {
@@ -50,8 +62,12 @@ async function place(name) {
   if (!(pkey in cache)) {
     const nm = q.split(",")[0].trim(), [la, lo] = cache[key], d = 0.25;
     const ql = `[out:json][timeout:25];node[place~"^(city|town|village|hamlet|suburb|neighbourhood|locality)$"][name="${nm}"](${la - d},${lo - d},${la + d},${lo + d});out;`;
-    await wait(1500);
-    const els = (await getJson("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(ql) })).elements || [];
+    let els = null;
+    for (let i = 0; i < 3 && !els; i++) {   // Overpass is often busy: wait and try again, else keep the search result
+      await wait(1500 + i * 8000);
+      try { els = (await getJson("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(ql) })).elements || []; } catch (e) { console.error("overpass:", e.message.slice(0, 60)); }
+    }
+    if (!els) return cache[key];
     // the closest one to the search result
     els.sort((a, b) => Math.hypot(a.lat - la, a.lon - lo) - Math.hypot(b.lat - la, b.lon - lo));
     cache[pkey] = els[0] ? [+els[0].lat.toFixed(5), +els[0].lon.toFixed(5)] : null;
@@ -91,9 +107,12 @@ function thin(line) {
 (async () => {
   // the ROUTES list from treadmill.js
   const src = fs.readFileSync(path.join(__dirname, "..", "treadmill.js"), "utf8");
-  const ROUTES = eval(src.match(/const ROUTES = (\[[\s\S]*?\n  \]);/)[1]);
-  const out = {};
-  for (const r of ROUTES) {
+  const ROUTES = eval((src.match(/const (?:ROUTES|BUILT_IN) = (\[[\s\S]*?\n  \]);/) || [])[1]);
+  // --only id,id: build just those and merge them into the existing file (the others stay as they are: the Caminos
+  // are the IGN's official tracks from K-Fitness, which this script can't make)
+  const only = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
+  const out = only.length && fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : {};
+  for (const r of ROUTES.filter(r => !only.length || only.includes(r.id))) {
     const stops = []; for (const [name] of r.stops) stops.push(await place(name));
     const legs = []; for (let i = 1; i < stops.length; i++) legs.push(await leg(stops[i - 1], stops[i]));
     out[r.id] = { stops, legs: legs.map(l => thin(l.line)), legKm: legs.map(l => l.km) };
