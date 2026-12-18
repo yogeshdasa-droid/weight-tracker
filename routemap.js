@@ -266,7 +266,13 @@
         .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
     });
-    // the people you walk with, on this route too: their walkers, with their names
+    // the people you walk with, on this route too: what they've walked (a thin line in their colour on top of yours), their walkers, their names
+    const palLines = L.layerGroup().addTo(m.layer);
+    for (const p of pals) if (p.km > 0) {
+      const w = at(path, Math.min(p.km, len)).walked;
+      L.polyline(w, { color: EDGE, weight: 7, opacity: .8, interactive: false }).addTo(palLines);
+      L.polyline(w, { color: p.color, weight: 4, interactive: false }).addTo(palLines);
+    }
     for (const p of pals) {
       L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, icon: L.divIcon({ className: "rm-me", html: `<span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span>`, iconSize: [32, 32], iconAnchor: [16, 24] }) })
         .bindTooltip(`<b style="color:${p.color}">${esc(p.name)}</b> · ${tr(`${(+p.km).toFixed(1)} km`)}`, { direction: "bottom", offset: [0, 8], permanent: true, className: "rm-tip" })

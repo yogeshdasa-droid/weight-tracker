@@ -271,6 +271,8 @@
     });
     // the people you walk with, on this route too: their walkers, under yours
     const pals = (window.COOP?.onRoute(w.r) || []).map(p => ({ ...p, tip: palTip(w.r, p, w.km, len) }));
+    // what each of the others has walked of this route, a thin line in their colour over the road (yours may cover it all)
+    pals.forEach(p => { const k = Math.max(1, Math.round(Math.min(1, p.km / len) * 200)); if (p.km > 0) h += `<path d="M${pts.slice(0, k + 1).map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join("L")}" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M${pts.slice(0, k + 1).map(q => q[0].toFixed(1) + "," + q[1].toFixed(1)).join("L")}" fill="none" stroke="${p.color}" stroke-width="3" stroke-linecap="round"/>`; });
     pals.forEach((p, i) => {
       const [x, y] = at(Math.min(p.km, len) / len);
       h += `<g transform="translate(${x},${y})" data-pal="${i}" style="cursor:help"><circle r="13" fill="transparent"/><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/>${p.photo ? `<clipPath id="palc${i}"><circle r="8"/></clipPath><image href="${esc(p.photo)}" x="-8" y="-8" width="16" height="16" clip-path="url(#palc${i})" preserveAspectRatio="xMidYMid slice"/>` : `<text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>`}
