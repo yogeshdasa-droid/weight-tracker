@@ -21,7 +21,7 @@ Pick a topic. Each one is a few short steps.
 1. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 2. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
 3. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
-4. The app always opens on **Today**: today's weight, steps and water, your route, your next badge and tips from the coach.
+4. The app always opens on **Today**: today's weight, steps and exercise, your route, your next badge and tips from the coach.
 5. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
 6. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
 7. **Weight**, **Body**, **Food** and **Coach** are under **❤️ Health** in the tab bar.

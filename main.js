@@ -724,6 +724,11 @@ ipcMain.handle("person-online", (_e, pid, on) => withProfile(otherPerson(pid), (
 ipcMain.handle("person-photo", (_e, pid, photo) => withProfile(otherPerson(pid), () => { const d = load(); d.settings.walkerPhoto = checkPhoto(photo); save(d); return true; }));
 const otherPerson = (pid) => { if (pid === PROFILE || !readProfiles().ids.includes(pid)) throw new Error("That person isn't on this PC."); return pid; };
 ipcMain.handle("person-day", (_e, pid, date) => withProfile(otherPerson(pid), () => load().activity.find((a) => a.date === date) || null));
+ipcMain.handle("person-weigh", (_e, pid, b) => withProfile(otherPerson(pid), () => {
+  const d = load(), e = cleanEntry({ date: b?.date, time: b?.time, weight: b?.weight });
+  if (e.weight == null || !e.date) throw new Error("date and weight are required");
+  e.id = id(); d.entries.push(e); save(d); return true;
+}));
 ipcMain.handle("person-log-day", (_e, pid, date, b) => withProfile(otherPerson(pid), () => { const d = load(); putActivity(d, date, b || {}); save(d); return true; }));
 ipcMain.handle("person-route", (_e, pid) => withProfile(otherPerson(pid), () => {
   const d = load(), id = d.settings.tmRoute || "";

@@ -22,7 +22,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 2. La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.
 3. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
 4. ¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.
-5. La app siempre se abre en **Hoy**: el peso, los pasos y el agua de hoy, tu ruta, tu próximo logro y consejos del coach.
+5. La app siempre se abre en **Hoy**: el peso, los pasos y el ejercicio de hoy, tu ruta, tu próximo logro y consejos del coach.
 6. **📱 Desde el móvil** (Ajustes → 📱 Tu móvil → Preparar mi móvil): escanea el código QR con la cámara del móvil y añade la página a la pantalla de inicio. Desde ahí puedes apuntar un peso, los pasos del día o un ejercicio desde cualquier sitio; llegan a la app la próxima vez que el PC esté encendido. Cada persona de este PC tiene su propio enlace.
 7. Si hay más de una persona en este PC, **Hoy** os saluda a todos: pulsa un nombre bajo el saludo para ver el día de esa persona (para cambiarlo, abre su perfil). **👥 De un vistazo** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros, y a los amigos con los que camináis en línea (solo lo que comparten). **Abrir** cambia a esa persona.
 8. **Peso**, **Cuerpo**, **Comida** y **Coach** están en **❤️ Salud**, en la barra de pestañas.

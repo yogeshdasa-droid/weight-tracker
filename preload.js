@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld("desktop", {
   profileAdd: () => ipcRenderer.invoke("profile-add"),
   profileRemove: (id) => ipcRenderer.invoke("profile-remove", id),
   personDay: (id, date) => ipcRenderer.invoke("person-day", id, date),
+  personWeigh: (id, b) => ipcRenderer.invoke("person-weigh", id, b),
   personLogDay: (id, date, body) => ipcRenderer.invoke("person-log-day", id, date, body),
   personRoute: (id) => ipcRenderer.invoke("person-route", id),
   personData: (id) => ipcRenderer.invoke("person-data", id),
