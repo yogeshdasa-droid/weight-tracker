@@ -51,7 +51,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 
 1. Tus pasos (o los km de cinta) mueven a un caminante por una ruta real: por Lanjarón y la Alpujarra, o por los Caminos de Santiago.
 2. Pulsa el nombre de la ruta para elegir otra. Cada ruta guarda su propio progreso, así que puedes volver a ella.
-3. **〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real. 🎨 en el mapa cambia los colores del camino. Entre los estilos del mapa (arriba a la derecha) hay tres del IGN: satélite, mapa y calles. **⬇️** guarda en este PC el mapa del IGN alrededor de tu ruta, para verlo sin internet (solo España); los otros estilos necesitan internet.
+3. **〰 Simple | 🗺️ Mapa** cambia entre la carretera dibujada y un mapa real. Ctrl + rueda del ratón acerca o aleja el mapa (la rueda sola mueve la página). 🎨 en el mapa cambia los colores del camino. Entre los estilos del mapa (arriba a la derecha) hay tres del IGN: satélite, mapa y calles. **⬇️** guarda en este PC el mapa del IGN alrededor de tu ruta, para verlo sin internet (solo España); los otros estilos necesitan internet.
 4. Cuando apuntas pasos, el caminante anda despacio hasta donde estás ahora. Si lo pulsas, te dice cuánto falta para la próxima parada, los pasos que te quedan hoy, tu próximo logro o unas palabras de ánimo. Si hay otros en tu ruta, pasa el ratón por su caminante para ver su kilómetro, la altura, entre qué paradas va y cuánto te lleva o le llevas. En el mapa, **👥** (o **👥 Acercar a nosotros**) acerca el mapa a donde estáis todos; **🗺️** vuelve a enseñar la ruta entera.
 5. ¿Te perdiste el paseo? **🔁 Verlo otra vez** lo repite.
 6. Cada parada a la que llegas, y más o menos cada 10 km de camino (📮 en la ruta), te manda una **postal**: una foto y unas líneas de Wikipedia sobre el lugar, o sobre algo interesante que hay cerca. **📮 Postales** muestra las que tienes; pulsa una parada por la que ya pasaste para ver la suya.
@@ -82,8 +82,8 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 <a id="caminar-juntos"></a>
 ## 👫 Caminar juntos
 
-1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca fotos ni medidas.
-2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales.
+1. Veis el caminante y el progreso de los demás, familia o amigos, y podéis animaros. Se comparten tu nombre, ruta, km, pasos y logros, y solo lo que actives en **📋 Qué más compartes**. Nunca tus fotos de progreso; peso y cintura solo si los activas.
+2. Primero pon tu nombre: **Ajustes → Tú → Tu nombre (para los informes)**. Luego elige **Tu caminante** en **Ajustes → 👫 Caminar juntos**, para no ser los dos iguales. O **📷 Usar una foto…**: los demás ven tu foto en lugar del emoji.
 3. Por internet (lo más fácil): en **Ajustes → 👫 Caminar juntos**, uno pulsa **Crear una familia**, **📋 Copiar** el código y lo manda por WhatsApp. Los demás lo pegan y pulsan **Unirme**. Desde entonces se comparte solo mientras la app está abierta.
 4. O una carpeta compartida: crea una carpeta en Google Drive, compártela con la otra persona, y cada uno la elige con **Elegir la carpeta compartida…** (Google Drive para ordenador la pone en la unidad G:).
 5. O por WhatsApp: **📤 Enviar mi progreso** guarda un archivo pequeño y lo copia: pégalo en el chat con Ctrl+V. La otra persona lo guarda y lo abre con **📥 Abrir un archivo de progreso…**, o lo arrastra a la app.

@@ -203,6 +203,25 @@
   const bearing = (a, b) => Math.atan2(-(b[0] - a[0]), (b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)) * 180 / Math.PI;
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches && !document.documentElement.classList.contains("motion-on");
 
+  // the wheel scrolls the page; Ctrl + wheel (or a touchpad pinch) zooms the map (the user asked 2026-12-18)
+  function ctrlWheel(map) {
+    const el = map.getContainer();
+    let acc = 0, t = 0, hintT = 0;
+    const hint = document.createElement("div"); hint.className = "rm-wheel-hint"; hint.hidden = true; el.append(hint);
+    el.addEventListener("wheel", e => {
+      if (!e.ctrlKey) {
+        hint.textContent = tr("Ctrl + wheel to zoom the map"); hint.hidden = false;
+        clearTimeout(hintT); hintT = setTimeout(() => { hint.hidden = true; }, 1400);
+        return;   // the page scrolls
+      }
+      e.preventDefault(); e.stopPropagation(); hint.hidden = true;
+      acc += e.deltaY;
+      if (Math.abs(acc) < 40 && Date.now() - t < 200) return;   // touchpads send many small steps
+      t = Date.now();
+      const step = Math.max(-1, Math.min(1, -acc / 100)) || (acc < 0 ? 0.5 : -0.5); acc = 0;
+      map.setZoomAround(map.mouseEventToContainerPoint(e), Math.round((map.getZoom() + step) * 2) / 2);
+    }, { passive: false });
+  }
   // el: the box for the map; route: { id, stops: [[name, km]], end, geo? }; km: how far along it you are;
   // from: where the walker was last time it was shown (it walks from there to km)
   async function draw(el, route, km, { from = null, pals = [], force = false, icon = "🚶" } = {}) {
@@ -211,7 +230,8 @@
     if (!geo) throw new Error("no map for this route");
     let m = maps.get(el);
     if (!m) {
-      const map = L.map(el, { scrollWheelZoom: true, zoomSnap: 0.5 });
+      const map = L.map(el, { scrollWheelZoom: false, zoomSnap: 0.5 });
+      ctrlWheel(map);
       baseLayers(map).forEach(t => t.on("tileerror", () => { if (m.warned) return; m.warned = true; el.dispatchEvent(new CustomEvent("maperror", { bubbles: true })); }));
       m = { map, layer: L.layerGroup().addTo(map), id: null };
       maps.set(el, m);
