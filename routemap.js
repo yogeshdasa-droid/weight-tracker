@@ -253,17 +253,12 @@
     L.polyline(path.P, { color: C.rest, weight: 6 }).addTo(m.layer);
     const edge = L.polyline([], { color: EDGE, weight: 11, opacity: .9 }).addTo(m.layer);
     const walked = L.polyline([], { color: C.walked, weight: 7 }).addTo(m.layer);
-    const n = Math.max(4, Math.min(14, Math.round(len / 4)));
-    for (let j = 1; j < n; j++) {
-      const a = at(path, len * j / n);
-      L.marker(a.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "rm-arrow", html: `<span style="transform:rotate(${a.dir}deg)">➜</span>`, iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(m.layer);
-    }
     const next = S.findIndex(([, k]) => k > km);
     S.forEach(([name, k], i) => {
       const reached = k <= km, first = i === 0, last = i === S.length - 1;
       const icon = first ? `<span class="rm-start"></span>` : last ? `<span class="rm-end">${route.end || "🏁"}</span>` : `<span class="rm-stop ${reached ? "on" : ""}"></span>`;
       L.marker(geo.stops[i], { keyboard: false, icon: L.divIcon({ className: "rm-pin", html: icon, iconSize: [24, 24], iconAnchor: [12, 12] }) })
-        .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: first || last || i === next, className: "rm-tip" + (reached ? " on" : "") })
+        .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: true, className: "rm-tip" + (reached ? " on" : "") + (i === next ? " next" : "") })
         .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
     });

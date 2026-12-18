@@ -365,10 +365,12 @@
   .su-hero { font-size: 44px; text-align: center; letter-spacing: 6px; }
   .rm-map { height: 420px; border-radius: 10px; border: 1px solid var(--border); margin: 8px 0; background: #e8e4d8; z-index: 0; }
   /* the route map grows with the window: wider than the page column (centred on it) and taller */
-  .rm-map.rm-route { --w: max(100%, min(calc(100vw - 64px), 1800px)); width: var(--w); margin-left: calc((100% - var(--w)) / 2); height: clamp(420px, 68vh, 1000px); }
+  .rm-map.rm-route { width: 100%; height: clamp(420px, 60vh, 760px); }   /* inside the page column (the user asked 2026-12-18) */
   .rm-seg button { padding: 3px 10px; font-size: 13px; }
   .rm-note { font-size: 12.5px; margin: -2px 0 6px; }
   .rm-tip { font-size: 12px; padding: 2px 7px; }
+  .rm-route .rm-tip:not(.rm-say) { font-size: 11.5px; padding: 1px 6px; line-height: 1.25; }
+  .rm-tip.next { border: 2px solid var(--series-1); }
   .rm-tip.on { border-color: var(--rm-walked, #ff6a00); }
   .rm-arrow span { display: block; width: 16px; height: 16px; line-height: 15px; text-align: center; font-size: 10px; color: #222; background: #fff; border: 1.5px solid #222; border-radius: 50%; }
   .rm-colors { background: #fff; }
