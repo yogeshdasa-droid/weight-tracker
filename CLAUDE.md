@@ -2,7 +2,7 @@
 
 Windows desktop app (Electron) for tracking weight loss, activity and vegetarian food. Public repo, installed copies update themselves from GitHub Releases.
 
-**Current version: 1.30.0** (2026-12-18)
+**Current version: 1.31.0** (2026-12-19)
 
 ## Rules
 
@@ -152,6 +152,10 @@ All tested in test copies (`C:/temp/wt-test`, `C:/temp/wt-test2`; co-op also wit
 **End of 2026-12-18:** v1.30.0 released and installed on the user's PC. The user's 18 Dec weigh-in at 09:26 changed from 66.5 to 66.3 kg, they asked (backup `weights.backup-2026-12-18-before-weight-fix.json`); the 12:21 entry of 66.3 is still there too. Told them a second weigh-in in a day doesn't show with "One dot per day (morning)" ticked, and History → Edit changes a weigh-in. `make_routes.js` now retries a busy Overpass (it had stopped the build). Next session: run `leer` in the buzón; ask how the new routes, the evening nudge and the step-goal suggestion feel.
 
 **2026-12-19 (local build, no release):** 🌲 Aventura look, coach and food taken out (see Rules). Next session: ask how the new look feels (light mode only checked by eye in the CSS; the user's Windows is dark). Later the same day the user wanted a whole change of look ("de una bicicleta a una Harley"), chose **🎮 Juego (HUD)** from three: `hud.js` puts a game screen on top of Today (`HUD_AFTER`, called at the end of Today's render): the route map big (`ROUTEMAP.draw` on a kept element so it isn't rebuilt each render, zoomed to `"us"`; a trail if there's no map), glass panels: level and points (`ACH_LEVEL` in `achievements.js`), people chips (`data-view`), to-do chips, rings for steps and the streak, weight with the change in a week, the next stop, big buttons; the old tiles, greeting and route card are hidden (`#tab-today.hud-on`), shown again when viewing another person; 👥 At a glance folds (`localStorage.glanceOpen`). The tab bar is a dock at the bottom (`#tabs` fixed). **🎨 Themes** (Settings → You, `settings.theme`, `setTheme()` in `index.html`, `<html data-theme>`, mirrored in localStorage): aventura (default), limpio (light), noche (dark violet/lime), atardecer; each only sets CSS variables (`--hdr-*`, `--tab-on-*`, `--hills`). Then: panels on the game screen can be dragged (positions in `localStorage.hudPos` as fractions of the map) and minimised with – / + (`hudMini`; a small one shows a pill like "⚖️ 86.4", a click opens it), **↺ Reset layout** puts them back; the 👟 shoe and ⚖️ weight (and the Weigh in / Steps buttons) open a small window (`quick()` in `hud.js`) to type today's steps (the day's total) or a weight, with a button per person on this PC (others saved by `person-weigh` / `person-log-day`); the map style button (layers) shows on the right of the game map; walkers at about the same km stand on taller sticks one above the other with names one under the other (`--row` in `routemap.js`/`index.html`, closer than 1.2% of the route or 150 m). The user liked it ("parece una tablet").
+
+**Released v1.31.0 (2026-12-19, the user asked):** since v1.30.0: 🌲 Aventura look, then the 🎮 game screen on Today (drag and minimise panels, quick steps/weight window for either person, map style button, stacked walkers), four themes, English only, coach and food taken out (code deleted), the slimmer app (no ＋ Add, no Add a person, no treadmill, Your day, water, Body tab or get-up reminder; see Rules), the phone page in the new look. After it, back to no releases unless asked.
+
+**End of 2026-12-19:** buzón chat 1 msg 1 to @koba (has he set his town in 🏠 Your town? the user is setting theirs) unanswered; the user said leave it. Next session: run `leer`; ask how the game screen and the slimmer app feel in daily use, and whether the user set their town.
 
 **Not checked yet with real people:** the user and their brother joining one family for real (the user starts a family and sends the code on WhatsApp). Ask tomorrow how it went.
 
