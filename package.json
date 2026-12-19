@@ -59,6 +59,7 @@
       "weekly.js",
       "homes.js",
       "health.js",
+      "hud.js",
       "build/icon.png",
       "assets/how-to-measure.webp",
       "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
