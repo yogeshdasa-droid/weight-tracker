@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16181d">
+<meta name="theme-color" content="#173a27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="/m/manifest.webmanifest">
@@ -11,50 +11,67 @@
 <link rel="apple-touch-icon" href="/m/icon.svg">
 <title>Weight Tracker</title>
 <style>
-  :root { color-scheme: dark; --bg: #16181d; --card: #20232b; --border: #343844; --text: #eef0f4; --muted: #a2a8b6; --blue: #3b82f6; --green: #22c55e; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 14px 14px calc(30px + env(safe-area-inset-bottom)); }
-  h1 { font-size: 20px; margin: 4px 0 2px; }
+  /* 🌲 the same look as the app on the PC (Aventura, game screen): forest green, sand, orange, round glass cards */
+  :root { color-scheme: dark; --bg: #0e1712; --card: rgba(255,255,255,.06); --card-2: rgba(255,255,255,.1); --border: rgba(255,255,255,.12); --text: #f1efe8; --muted: #a9b8ad;
+    --g1: #173a27; --g2: #24603e; --g3: #2f7048; --accent: #e8891c; --green: #4ade80; --sand: #efe6d6; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: radial-gradient(120% 60% at 50% 0%, #17281e 0%, var(--bg) 60%); background-attachment: fixed; color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 0 14px calc(30px + env(safe-area-inset-bottom)); min-height: 100vh; }
   .muted { color: var(--muted); font-size: 13.5px; }
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
-  .tabs button { padding: 12px 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 15px; }
-  .tabs button.on { background: var(--blue); border-color: var(--blue); }
-  .tabs b { display: block; font-size: 24px; }
-  form { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  [hidden] { display: none !important; }
+  .band { margin: 0 -14px; padding: calc(18px + env(safe-area-inset-top)) 18px 46px; color: #fff; position: relative; overflow: hidden;
+    background: linear-gradient(160deg, var(--g1), var(--g2) 60%, var(--g3)); border-radius: 0 0 28px 28px; }
+  .band::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; opacity: .55; pointer-events: none;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 46' preserveAspectRatio='none'><path d='M0 46 L0 30 Q40 8 80 26 T160 22 T240 14 T320 26 T400 18 L400 46Z' fill='%23123020'/><path d='M0 46 L0 38 Q60 22 120 36 T240 32 T400 34 L400 46Z' fill='%230e1712'/></svg>") bottom / 100% 100% no-repeat; }
+  .band h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; } .band .muted { color: rgba(255,255,255,.78); margin-top: 2px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 14px 16px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  .rt { margin: -30px 0 0; position: relative; z-index: 1; background: rgba(23,40,30,.92); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .rt h2 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; gap: 8px; } .rt h2 small { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .trail { display: block; width: 100%; height: auto; aspect-ratio: 320 / 130; margin: 4px 0 2px; overflow: visible; }
+  .trail .t-bg { fill: none; stroke: rgba(239,230,214,.18); stroke-width: 9; stroke-linecap: round; }
+  .trail .t-dash { fill: none; stroke: rgba(239,230,214,.35); stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; }
+  .trail .t-on { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; }
+  .trail .w circle { stroke: #fff; stroke-width: 2.5; } .trail .w text { font-size: 17px; text-anchor: middle; dominant-baseline: central; }
+  .trail .w .nm { font-size: 10px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.6); stroke-width: 3px; }
+  .next { display: flex; align-items: center; gap: 8px; font-size: 15px; } .next b { color: var(--sand); }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+  .tabs button { padding: 14px 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14.5px; font-weight: 650; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(232,137,28,.35); }
+  .tabs b { display: block; font-size: 28px; line-height: 1.2; }
+  form { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px; }
   label { display: block; margin: 0 0 12px; color: var(--muted); font-size: 14px; }
-  input, select { display: block; width: 100%; margin-top: 4px; padding: 12px; font-size: 20px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+  input, select { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; font-size: 20px; border-radius: 14px; border: 1px solid var(--border); background: rgba(0,0,0,.28); color: var(--text); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .row { display: flex; gap: 10px; } .row > label { flex: 1; }
-  .big { font-size: 34px; text-align: center; font-weight: 650; }
-  button.go { width: 100%; padding: 15px; font-size: 18px; font-weight: 600; border: 0; border-radius: 12px; background: var(--blue); color: #fff; margin-top: 4px; }
+  .big { font-size: 38px; text-align: center; font-weight: 700; padding: 14px; }
+  button.go { width: 100%; padding: 16px; font-size: 18px; font-weight: 700; border: 0; border-radius: 999px; background: var(--accent); color: #fff; margin-top: 6px; box-shadow: 0 6px 18px rgba(232,137,28,.3); }
   button.go:disabled { opacity: .5; }
-  #msg { min-height: 24px; margin: 12px 2px; font-size: 15px; }
+  #msg { min-height: 24px; margin: 12px 4px; font-size: 15px; }
   #msg.ok { color: var(--green); }
+  .hist { margin-top: 4px; }
   ul { list-style: none; padding: 0; margin: 6px 0 0; }
-  li { padding: 8px 0; border-top: 1px solid var(--border); font-size: 14.5px; display: flex; gap: 8px; }
+  li { padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; display: flex; gap: 8px; }
+  li:first-child { border-top: 0; }
   li span:last-child { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
   .pick { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
-  .pick label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: 16px; }
-  .pick input { width: auto; margin: 0; transform: scale(1.3); }
+  .pick label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); font-size: 16px; padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.2); }
+  .pick input { width: auto; margin: 0; transform: scale(1.3); accent-color: var(--accent); }
   .none { padding: 40px 10px; text-align: center; }
-  [hidden] { display: none !important; }
-  .rt { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin: 12px 0 0; }
-  .rt h2 { font-size: 16px; margin: 0 0 6px; }
-  .rt .bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; } .rt .bar div { height: 100%; background: #f59e0b; }
-  .ww { margin-top: 10px; }
-  .ww-r { display: grid; grid-template-columns: 1fr 64px; gap: 4px 10px; align-items: end; padding: 6px 0; border-top: 1px solid var(--border); }
+  .ww { margin-top: 12px; }
+  .ww-r { display: grid; grid-template-columns: 1fr 64px; gap: 4px 10px; align-items: end; padding: 7px 0; border-top: 1px solid var(--border); }
   .ww-r b { font-size: 14.5px; } .ww-r .muted { font-size: 12.5px; }
   .ww-l { grid-column: 1 / -1; position: relative; height: 28px; }
-  .ww-l::before { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--border); }
-  .ww-l i { position: absolute; left: 0; bottom: 1px; height: 4px; border-radius: 2px; }
-  .ww-l span { position: absolute; bottom: 6px; transform: translateX(-50%); font-size: 20px; line-height: 1; }
-  .ww-r .km { text-align: right; font-size: 14px; font-weight: 650; }
+  .ww-l::before { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 4px; border-radius: 2px; background: rgba(239,230,214,.14); }
+  .ww-l i { position: absolute; left: 0; bottom: 2px; height: 4px; border-radius: 2px; }
+  .ww-l span { position: absolute; bottom: 7px; transform: translateX(-50%); font-size: 20px; line-height: 1; }
+  .ww-r .km { text-align: right; font-size: 14px; font-weight: 700; }
+  .upd { margin-top: 8px; font-size: 12px; }
 </style>
 </head>
 <body>
 <div id="app" hidden>
-  <h1 id="hello"></h1>
-  <div class="muted" id="sub"></div>
-  <div class="rt" id="rt" hidden></div>
+  <div class="band"><h1 id="hello"></h1><div class="muted" id="sub"></div></div>
+  <div class="card rt" id="rt" hidden></div>
   <div class="tabs">
     <button type="button" data-k="weight" class="on"><b>⚖️</b><span data-t="Weight"></span></button>
     <button type="button" data-k="steps"><b>👟</b><span data-t="Steps"></span></button>
@@ -62,8 +79,7 @@
   </div>
   <form id="f" autocomplete="off"></form>
   <div id="msg" role="status"></div>
-  <div class="muted" data-t="Sent from this phone"></div>
-  <ul id="sent"></ul>
+  <div class="card hist"><div class="muted" data-t="Sent from this phone"></div><ul id="sent"></ul></div>
 </div>
 <div id="none" class="none" hidden>
   <h1>📱 Weight Tracker</h1>
@@ -167,12 +183,26 @@
     const box = document.getElementById("rt"); if (!v?.route) { box.hidden = true; return; }
     const r = v.route, nf = (x, d = 1) => (+x).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
     const P = [...v.people].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || b.km - a.km);
-    box.innerHTML = `<h2>🗺️ ${esc(r.name)}</h2><div class="bar"><div style="width:${Math.min(100, r.km / r.len * 100)}%"></div></div>
-      <div class="muted" style="margin-top:6px">${esc(tr("{} of {} km").replace("{}", nf(r.km)).replace("{}", nf(r.len)))} · ${esc(r.next ? tr("Next: {} in {} km").replace("{}", r.next[0]).replace("{}", nf(r.next[1])) : tr("Route complete!"))}</div>
-      ${P.length > 1 ? `<div class="ww"><b style="font-size:14px">${esc(tr("🧭 Who's where"))}</b>${P.map(p => { const x = Math.max(0, Math.min(1, p.km / r.len)) * 100;
+    const col = p => /^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : "#e8891c", frac = km => Math.max(0, Math.min(1, km / r.len));
+    const D = "M14,112 C70,112 60,54 118,58 S170,120 214,98 S262,42 306,52";
+    box.innerHTML = `<h2><span>🗺️ ${esc(r.name)}</span><small>${esc(tr("{} of {} km").replace("{}", nf(r.km)).replace("{}", nf(r.len)))}</small></h2>
+      <svg class="trail" viewBox="0 0 320 130" aria-hidden="true"><path class="t-bg" d="${D}"/><path class="t-dash" d="${D}"/><path class="t-on" d="${D}"/>
+        <text x="306" y="36" font-size="18" text-anchor="middle">🏁</text><g class="ws"></g></svg>
+      <div class="next">${r.next ? `📍 <span>${esc(tr("Next: {} in {} km").replace("{}", "\u0000").replace("{}", nf(r.next[1]))).replace("\u0000", `<b>${esc(r.next[0])}</b>`)}</span>` : `🏅 <b>${esc(tr("Route complete!"))}</b>`}</div>
+      ${P.length > 1 ? `<div class="ww"><b style="font-size:14px">${esc(tr("🧭 Who's where"))}</b>${P.map(p => { const x = frac(p.km) * 100;
         return `<div class="ww-r"><div><b>${esc(p.me ? tr("You") : p.name)}</b>${p.steps ? ` <span class="muted">· ${esc(tr("{} steps today").replace("{}", Number(p.steps).toLocaleString(lang === "es" ? "es-ES" : "en-GB")))}</span>` : ""}</div><div class="km">${nf(p.km)} km</div>
-          <div class="ww-l"><i style="width:${x}%;background:${/^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : "#f59e0b"}"></i><span style="left:${Math.max(4, Math.min(96, x))}%">${esc(p.icon || "🚶")}</span></div></div>`; }).join("")}</div>` : ""}
-      ${v.at ? `<div class="muted" style="margin-top:6px;font-size:12px">${esc(tr("Updated {}").replace("{}", new Date(v.at).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })))}</div>` : ""}`;
+          <div class="ww-l"><i style="width:${x}%;background:${col(p)}"></i><span style="left:${Math.max(4, Math.min(96, x))}%">${esc(p.icon || "🚶")}</span></div></div>`; }).join("")}</div>` : ""}
+      ${v.at ? `<div class="muted upd">${esc(tr("Updated {}").replace("{}", new Date(v.at).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })))}</div>` : ""}`;
+    // the walked part of the trail and everyone's walker at their km (those close together stand one above the other)
+    const path = box.querySelector(".t-on"), L = path.getTotalLength(), me = P.find(p => p.me) || P[0];
+    path.style.strokeDasharray = `${L * frac(me.km)} ${L}`;
+    const rows = [], out = [...P].reverse().map(p => {
+      const f = frac(p.km); let row = 0; while (rows.some(q => q.row === row && Math.abs(q.f - f) < .07)) row++; rows.push({ f, row });
+      const pt = path.getPointAtLength(L * f), y = pt.y - 18 - row * 26;
+      return `<g class="w"><line x1="${pt.x}" y1="${pt.y}" x2="${pt.x}" y2="${y}" stroke="${col(p)}" stroke-width="2"/><circle cx="${pt.x}" cy="${y}" r="12" fill="${col(p)}"/><text x="${pt.x}" y="${y + 1}">${esc(p.icon || "🚶")}</text>
+        ${P.length > 1 ? `<text class="nm" x="${pt.x + 16}" y="${y + 4}" text-anchor="start">${esc(p.me ? tr("You") : p.name)}</text>` : ""}</g>`;
+    });
+    box.querySelector(".ws").innerHTML = out.join("");
     box.hidden = false;
   }
   try { route(JSON.parse(localStorage.getItem("view") || "null")); } catch {}
