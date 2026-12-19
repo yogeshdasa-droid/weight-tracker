@@ -12,7 +12,6 @@ Pick a topic. Each one is a few short steps.
 - [💪 Other exercise](#other-exercise)
 - [👫 Walk together](#walk-together)
 - [🏆 Achievements](#achievements)
-- [💬 Coach](#coach)
 - [💾 Backups and updates](#backups-and-updates)
 
 <a id="getting-started"></a>
@@ -22,11 +21,11 @@ Pick a topic. Each one is a few short steps.
 2. **🚶 Get up** (Settings → Reminders): after 50 minutes at the computer (you choose), a notification asks for a short walk. Not at night.
 3. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 4. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
-5. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The coach answers and speaks in that language too.
-6. The app always opens on **Today**: today's weight, steps and exercise, your route, your next badge and tips from the coach.
+5. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The routine's voice speaks it too.
+6. The app always opens on **Today**: today's weight, steps and exercise, your route and your next badge.
 7. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
 8. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
-9. **Weight**, **Body**, **Food** and **Coach** are under **❤️ Health** in the tab bar.
+9. The tabs: **🏠 Today**, **🥾 Activity**, **⚖️ Weight**, **📏 Body**, **🏆 Achievements** and **⚙️ Settings**.
 10. **🔥 Active streak** on **Today** counts the days in a row you exercise, walk on the treadmill or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).
 11. **📅 Your day** on **Today**: **＋ Plan my day** sets times for a walk, your routine, the treadmill or the scale, and the days of the week. 10 minutes before and on time a reminder asks: **💪 Let's go** (opens it), **⏰ Later** (again in 30 minutes) or **Not today**. Logging a weigh-in, a routine or a treadmill walk ticks it by itself. For reminders with the window closed, keep the app in the tray (Settings).
 12. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
@@ -50,7 +49,6 @@ Pick a topic. Each one is a few short steps.
 6. **🎯 A step goal that fits you**: when your last 2 weeks are far from your step goal, the top of Activity offers one a little above what you really walk. **Use** changes it; **Not now** hides it until Monday.
 7. **👣 Steps and your weight** (Weight tab, under the chart): week by week, your average steps and your average weight, and how your weight changed in your more active weeks compared with the others.
 8. **👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.
-9. The **Food** tab is off at first: turn it on in **Settings → 🥗 Show the Food diary**.
 
 <a id="your-route"></a>
 ## 🗺️ Your route
@@ -83,7 +81,7 @@ Pick a topic. Each one is a few short steps.
 2. **Routine** (the big card at the top): your few exercises one after the other. Click **▶ Start the routine** and the app guides you: a drawing shows the movement and its pace, it counts the reps (or the seconds of the plank), rests 30 seconds between sets, and saves it all at the end. **✓ Done** finishes a set early, **✕** stops and keeps what you did. Click one exercise to do just that one.
 3. **✏️ Change it** picks the exercises of your routine, the sets and the reps. 🔊 in the routine talks you through it: what's coming, a tip for each exercise, which set you're on, halfway and the last seconds. The **Today** tab has a **▶ Routine** button too.
 4. To log something by hand, click its card under **Log something else** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
-5. You see what you did today, this week next to last week, your streak of days (it forgives one missed day a week), and all your sessions. The **Today** tab shows it too, and the coach knows about it.
+5. You see what you did today, this week next to last week, your streak of days (it forgives one missed day a week), and all your sessions. The **Today** tab shows it too.
 6. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
 
 <a id="walk-together"></a>
@@ -114,13 +112,6 @@ Pick a topic. Each one is a few short steps.
 2. A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.
 3. **🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, water, other exercise… Finish them for badges; all three is a **Perfect week**.
 4. When you walk with others, the buttons at the top show **Mine**, each person's badges (online friends: the ones they share; people on this PC: only you see theirs) or **All of us**: a table with a column per person, like on Steam.
-
-<a id="coach"></a>
-## 💬 Coach
-
-1. The **Coach** tab gives free tips for today and a summary every week. Ask anything in the chat: it knows your weigh-ins, steps and measurements.
-2. The chat needs a free AI program on your PC: if it isn't there, the Coach tab shows how to install it (Ollama) and downloads the model with one click.
-3. 🔊 reads answers aloud. Choose the voice in **Settings → Coach voice (🔊 Speak)**.
 
 <a id="backups-and-updates"></a>
 ## 💾 Backups and updates

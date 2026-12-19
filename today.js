@@ -29,6 +29,12 @@
   .td-big { font-size: 30px; width: 64px; text-align: center; flex: none; }
   .td-ring { flex: none; }
   .td-ring text { font-size: 20px; }
+  .td-route { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface-1)), var(--surface-1) 70%); }
+  .td-route h2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .td-route h2 .muted { font-weight: 500; font-size: 14px; }
+  .td-trail { position: relative; height: 14px; margin: 26px 34px 8px 6px; border-radius: 99px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text-secondary) 35%, transparent) 0 10px, transparent 10px 16px); }
+  .td-trail > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2, #e8891c)); }
+  .td-tw { position: absolute; top: 50%; transform: translate(-50%, -78%); font-size: 30px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  .td-trail > b { position: absolute; right: -34px; top: 50%; transform: translateY(-58%); font-size: 26px; }
   .td-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 18px; }
   .td-grid .card h2 { font-size: 16px; }
   .td-tips ul { margin: 6px 0 0; padding-left: 18px; } .td-tips li { margin: 5px 0; }
@@ -82,7 +88,7 @@
   function render() {
     if (!root || root.hidden || !DATA?.settings) return;
     const D = DATA, S = D.settings, today = iso(new Date()), h = new Date().getHours();
-    const T = window.COACH_TIPS ? COACH_TIPS() : null;
+    const T = null;   // 💬 the coach was taken out (2026-12-19, the user asked)
 
     // ---- to do ----
     const todo = [];
@@ -162,8 +168,10 @@
     const R = window.TREADMILL;
     if (R) {
       const id = R.currentId(), w = R.where(id, R.kmOn(id));
-      routeHtml = `<section class="card" data-go="activity:steps" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)}</h2>
-        <div class="td-row"><div class="bar"><div style="width:${w.km / w.len * 100}%"></div></div><span class="muted">${fmt(w.km)} of ${fmt(w.len)} km</span></div>
+      const pct = Math.max(0, Math.min(100, w.km / w.len * 100));
+      // 🌲 Aventura look: the route is the hero of Today, a trail with your walker on it
+      routeHtml = `<section class="card td-route" data-go="activity:steps" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)} <span class="muted">${fmt(w.km)} of ${fmt(w.len)} km</span></h2>
+        <div class="td-trail" aria-hidden="true"><i style="width:${pct}%"></i><span class="td-tw" style="left:${pct}%">${esc(S.walkerIcon || "🚶")}</span><b>${esc(w.r.end || "🏁")}</b></div>
         <p class="muted" style="margin:8px 0 0">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Choose your next route on the Activity tab.` : `Next stop: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${fmt(w.toNext)} km${R.source() === "steps" ? `, about ${n0(w.toNext * 1000 / WALK.strideM(D))} steps` : " on the treadmill"}.`}</p>${window.COOP?.todayHtml() || ""}</section>`;
     }
     const nx = window.ACH_NEXT?.();
@@ -186,10 +194,11 @@
       ${todo.length && !other ? `<div class="td-todo">${todo.map(([i, t, b]) => `<div><span class="ico" aria-hidden="true">${i}</span><span class="txt">${t}</span>${b}</div>`).join("")}</div>` : ""}
       ${other ? "" : window.WEEKLY?.todayHtml() || ""}
       <div class="${other ? "td-ro" : ""}">${tilesHtml}</div>
+      ${other ? "" : routeHtml}
       ${usHtml()}
       <div class="td-insights">${window.INSIGHTS?.todayHtml() || ""}</div>
       ${window.CHALLENGES?.cardHtml(true) || ""}
-      <div class="td-grid"><div>${window.PLAN?.todayHtml() || ""}${routeHtml}${achHtml}</div><div>${tipsHtml}</div></div>`;
+      <div class="td-grid"><div>${window.PLAN?.todayHtml() || ""}</div><div>${achHtml}${tipsHtml}</div></div>`;
   }
 
   /* ---------- 👥 At a glance: everyone on this PC side by side (only shown here, never shared) ---------- */
