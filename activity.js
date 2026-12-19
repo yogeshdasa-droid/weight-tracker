@@ -1,4 +1,4 @@
-// Activity tab: daily steps, walking minutes and water.
+// Activity tab: daily steps and walking minutes (water was taken out 2026-12-19; old values stay in the data).
 // Uses helpers from index.html: $, api, toast, esc, fmt, fmtDate, refresh, DATA.
 (() => {
   const root = document.getElementById("tab-activity");
@@ -21,7 +21,7 @@
         <label>Steps <input type="number" name="steps" min="0" step="1" placeholder="8000"></label>
         <label>Walking (min) <input type="number" name="walkMin" min="0" step="1" placeholder="45"></label>
         <span class="muted act-est" id="actEst" aria-live="polite"></span>
-        <label>Water (glasses) <input type="number" name="water" min="0" step="1" placeholder="8"></label>
+        <input type="hidden" name="water">
         <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
         <input type="hidden" name="oldDate">
         <div class="act-has" id="actHas" hidden></div>
@@ -41,7 +41,7 @@
     <section class="card">
       <details class="fold" id="actWeeksBox">
       <summary><h2>Week by week</h2><span class="muted" id="actWeeksSum"></span></summary>
-      <table style="margin-top:10px"><thead><tr><th>Week of</th><th class="num">Total steps</th><th class="num">Avg steps/day</th><th class="num">Walking (min)</th><th class="num" id="actGoalHead">Days at goal</th><th class="num">Avg water</th></tr></thead>
+      <table style="margin-top:10px"><thead><tr><th>Week of</th><th class="num">Total steps</th><th class="num">Avg steps/day</th><th class="num">Walking (min)</th><th class="num" id="actGoalHead">Days at goal</th></tr></thead>
       <tbody id="actWeeks"></tbody></table>
       </details>
     </section>
@@ -82,7 +82,6 @@
     const withSteps = A.filter(a => a.steps != null);
     const avg = arr => arr.length ? arr.reduce((t, x) => t + x, 0) / arr.length : null;
     const avg7 = avg(last7.filter(a => a.steps != null).map(a => a.steps));
-    const water7 = avg(last7.filter(a => a.water != null).map(a => a.water));
     const thisWeek = A.filter(a => a.date >= mondayOf(today) && a.steps >= s.stepGoal).length;
     const best = withSteps.reduce((b, a) => !b || a.steps > b.steps ? a : b, null);
     const latest = withSteps[withSteps.length - 1];
@@ -90,8 +89,7 @@
       <div class="stat"><div class="k">Last logged day</div><div class="v">${n0(latest?.steps)}</div><div class="s">${latest ? "steps on " + fmtDate(latest.date) : "nothing logged yet"}</div></div>
       <div class="stat"><div class="k">Last 7 days</div><div class="v">${n0(avg7)}</div><div class="s">average steps per day</div></div>
       <div class="stat"><div class="k">This week at goal</div><div class="v">${thisWeek} / 7</div><div class="s">days with ${n0(s.stepGoal)}+ steps</div></div>
-      <div class="stat"><div class="k">Best day</div><div class="v">${n0(best?.steps)}</div><div class="s">${best ? fmtDate(best.date) : ""}</div></div>
-      <div class="stat"><div class="k">Water, last 7 days</div><div class="v">${water7 == null ? "–" : fmt(water7)}</div><div class="s">glasses a day (goal ${s.waterGoal})</div></div>`;
+      <div class="stat"><div class="k">Best day</div><div class="v">${n0(best?.steps)}</div><div class="s">${best ? fmtDate(best.date) : ""}</div></div>`;
   }
 
   function renderChart() {
@@ -150,7 +148,7 @@
       const d = days[i], a = byDate[d];
       hov.setAttribute("x", m.l + slot * i); hov.setAttribute("visibility", "visible");
       tip.innerHTML = `<strong>${fmtDate(d)}</strong>` + (a
-        ? `<div>${n0(a.steps)} steps</div>${a.tmSteps ? `<div class="muted">incl. ${n0(a.tmSteps)} on the treadmill</div>` : ""}${a.walkMin != null ? `<div class="muted">${a.walkMin} min walking</div>` : ""}${a.water != null ? `<div class="muted">${a.water} glasses of water</div>` : ""}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ""}`
+        ? `<div>${n0(a.steps)} steps</div>${a.tmSteps ? `<div class="muted">incl. ${n0(a.tmSteps)} on the treadmill</div>` : ""}${a.walkMin != null ? `<div class="muted">${a.walkMin} min walking</div>` : ""}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ""}`
         : `<div class="muted">Nothing logged</div>`);
       tip.style.display = "block";
       const px = (m.l + slot * (i + 0.5)) * r.width / W, tw = tip.offsetWidth;
@@ -166,13 +164,12 @@
     const weeks = {};
     A.forEach(a => (weeks[mondayOf(a.date)] ||= []).push(a));
     const rows = Object.keys(weeks).sort().reverse().map(w => {
-      const L = weeks[w], st = L.filter(a => a.steps != null), wa = L.filter(a => a.water != null);
+      const L = weeks[w], st = L.filter(a => a.steps != null);
       const total = st.reduce((t, a) => t + a.steps, 0);
       return `<tr><td>${fmtDate(w)}</td><td class="num">${n0(total)}</td><td class="num">${st.length ? n0(total / st.length) : "–"}</td>
-        <td class="num">${n0(L.reduce((t, a) => t + (a.walkMin || 0), 0))}</td><td class="num">${st.filter(a => a.steps >= goal).length} / ${L.length}</td>
-        <td class="num">${wa.length ? fmt(wa.reduce((t, a) => t + a.water, 0) / wa.length) : "–"}</td></tr>`;
+        <td class="num">${n0(L.reduce((t, a) => t + (a.walkMin || 0), 0))}</td><td class="num">${st.filter(a => a.steps >= goal).length} / ${L.length}</td></tr>`;
     });
-    root.querySelector("#actWeeks").innerHTML = rows.join("") || `<tr><td colspan="6" class="muted">Nothing logged yet.</td></tr>`;
+    root.querySelector("#actWeeks").innerHTML = rows.join("") || `<tr><td colspan="5" class="muted">Nothing logged yet.</td></tr>`;
     const wk = weeks[mondayOf(iso(new Date()))]?.filter(a => a.steps != null) || [];
     root.querySelector("#actWeeksSum").textContent = rows.length ? `${rows.length} week${rows.length === 1 ? "" : "s"} · this week ${n0(wk.reduce((t, a) => t + a.steps, 0))} steps` : "nothing logged yet";
   }
@@ -199,7 +196,7 @@
   }
   function dayCard(a, { goal, mine }) {
     const d = new Date(a.date + "T00:00"), c = DL_COLORS[d.getDay()], es = window.LANG === "es";
-    const extra = [a.walkMin ? `⏱ ${a.walkMin} min` : "", a.water ? `💧 ${a.water}` : "", a.tmSteps ? `${tr("incl.")} ${n0(a.tmSteps)} ${tr("treadmill")}` : ""].filter(Boolean).join(" · ");
+    const extra = [a.walkMin ? `⏱ ${a.walkMin} min` : "", a.tmSteps ? `${tr("incl.")} ${n0(a.tmSteps)} ${tr("treadmill")}` : ""].filter(Boolean).join(" · ");
     return `<div class="dl-day" data-date="${a.date}" style="--c:${c}">
       <div class="dl-date"><b>${d.getDate()}</b><span>${d.toLocaleDateString(es ? "es-ES" : "en-GB", { month: "short" }).replace(".", "").toUpperCase()}</span></div>
       <div class="dl-body"><div class="dl-when">${esc(dayLabel(a.date))}</div>
@@ -319,7 +316,7 @@
     const who = form.oldDate.value ? "" : form.who.value;
     if (who && otherKey !== who + "|" + form.date.value) loadOther();
     const box = root.querySelector("#actHas"), had = !form.oldDate.value && (who ? otherHad : (DATA?.activity || []).find(a => a.date === form.date.value));
-    const parts = had ? [had.steps != null && `${(+had.steps).toLocaleString()} steps`, had.walkMin && `${had.walkMin} min walking`, had.water && `${had.water} glasses of water`].filter(Boolean) : [];
+    const parts = had ? [had.steps != null && `${(+had.steps).toLocaleString()} steps`, had.walkMin && `${had.walkMin} min walking`].filter(Boolean) : [];
     box.hidden = !parts.length;
     if (!parts.length) return;
     const mode = form.querySelector("[name=mode]:checked")?.value || "add";
@@ -393,7 +390,7 @@
     const msg = `Samsung Health: ${r.days.length} days of steps, ${fmtDate(r.days[0].date)} to ${fmtDate(r.days[r.days.length - 1].date)}.\n\n`
       + `• ${fresh} new day${fresh === 1 ? "" : "s"}\n• ${changed} day${changed === 1 ? "" : "s"} where the steps change\n• ${r.days.length - fresh - changed} already the same\n`
       + (setH ? `• Your height, ${r.height} cm, goes into Settings (for your BMI)\n` : "")
-      + `\nWater and notes you typed stay as they are. Import?`;
+      + `\nNotes you typed stay as they are. Import?`;
     if (!confirm(msg)) return;
     try {
       await refresh(await api("POST", "/api/activity/import", { days: r.days, heightCm: setH ? r.height : null }));

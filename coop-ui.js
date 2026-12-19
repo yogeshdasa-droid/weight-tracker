@@ -641,7 +641,7 @@
   async function act(what, el) {
     const S = DATA.settings;
     try {
-      if (what === "help") return window.HELP?.open(6);
+      if (what === "help") return window.HELP?.open(5);
       if (what === "photo") { document.getElementById("coPhoto")?.click(); return; }
       if (what === "nophoto") { await refresh(await api("PUT", "/api/settings", { walkerPhoto: "" })); sync({ force: true }); return; }
       if (what === "icon") { await refresh(await api("PUT", "/api/settings", { walkerIcon: el.dataset.icon })); sync({ force: true }); return; }

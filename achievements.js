@@ -310,7 +310,10 @@
     return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.custom || r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
   }
   const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }))
-    .filter(a => FOOD_ON || (a.cat !== "Food" && a.ladder !== "food"));   // food badges only while the Food section is on
+    .filter(a => FOOD_ON || (a.cat !== "Food" && a.ladder !== "food"))   // food badges only while the Food section is on
+    .filter(a => !GONE(a) || (DATA.achievements || []).some(x => x.id === a.id));   // badges for what was taken out stay only if earned
+  // taken out on 2026-12-19 (the user asked): the treadmill, the Body tab (measurements, progress photos) and water
+  const GONE = a => a.cat === "Treadmill" || a.cat === "Body" || a.id === "water-7" || /^tm-/.test(a.id) || a.ladder === "tmkm" || a.ladder === "tmn";
 
   /* ---------- checking ---------- */
   let checking = false, queue = [], showing = false;

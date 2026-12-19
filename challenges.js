@@ -50,7 +50,8 @@
       text: c => say("Reach {} steps 3 days in a row", n0(c.g)), value: (w, c) => { let r = 0, b = 0; for (const s of w.steps) { r = s >= c.g ? r + 1 : 0; b = Math.max(b, r); } return b; } },
     weigh: { icon: "⚖️", fits: u => u.weighs, make: () => ({ t: 3 }),
       text: c => say("Weigh yourself on {} days", c.t), value: w => w.weighDays },
-    water: { icon: "💧", fits: (u, S) => u.water && S.waterGoal, make: (u, S) => ({ t: 4, g: S.waterGoal }),
+    water: { icon: "💧", fits: () => false,   // water was taken out (2026-12-19)
+      make: (u, S) => ({ t: 4, g: S.waterGoal }),
       text: c => say("Drink {} glasses of water on {} days", c.g, c.t), value: w => w.waterDays },
     exercise: { icon: "💪", fits: () => true, make: u => ({ t: u.exAny ? clamp(Math.round(u.ex) + 1, 2, 5) : 1 }),
       text: c => c.t === 1 ? say("Try some other exercise once: squats, push-ups, a plank…") : say("Do other exercise on {} days", c.t), value: w => w.exDays },

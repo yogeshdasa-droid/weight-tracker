@@ -744,8 +744,6 @@
   .top-actions button:not(.primary):hover:not(:disabled) { filter: brightness(1.15); }
   .top-actions .qa-menu button, .top-actions .qa-menu button:not(.primary) { background: none; border: none; color: var(--text-primary); }
   .top-actions .qa-menu button:hover { background: var(--surface-2); }
-  #qaBtn { background: var(--accent-2); border-color: var(--accent-2); color: #fff; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
-  html[data-theme="noche"] #qaBtn { color: #14101f; }
   #updBtn.ready { background: #fff; color: var(--hdr-2); border-color: #fff; }
   .tabs { border-bottom: none; gap: 6px; padding: 8px 14px 14px; margin-top: 2px; }
   .tabs button { color: var(--hdr-ink); opacity: .85; border: none; border-radius: 999px; padding: 8px 16px; margin: 0; display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
@@ -804,18 +802,6 @@
     <div class="top-row">
       <h1>Weight Tracker</h1>
       <div class="top-actions">
-        <div class="qa">
-          <button class="primary" id="qaBtn" aria-haspopup="true" aria-expanded="false">＋ Add</button>
-          <div class="qa-menu" id="qaMenu" role="menu" hidden>
-            <button role="menuitem" data-add="weight">⚖️ Weigh-in</button>
-            <button role="menuitem" data-add="meal" data-food>🥗 Food</button>
-            <button role="menuitem" data-add="steps">👟 Steps, walking or water</button>
-            <button role="menuitem" data-add="treadmill">🏃 Treadmill session</button>
-            <button role="menuitem" data-add="exercise">💪 Other exercise</button>
-            <button role="menuitem" data-add="measure">📏 Body measurement</button>
-            <button role="menuitem" data-add="photo">🪞 Progress photo</button>
-          </div>
-        </div>
         <button id="reportBtn" title="Make a PDF progress report">📄 Report</button>
         <button id="helpBtn" title="How to use the app">❓ Help</button>
         <button id="updBtn" title="Check for a new version">Check for updates</button>
@@ -825,7 +811,6 @@
       <button data-tab="today" class="on"><i>🏠</i><span>Today</span></button>
       <button data-tab="activity"><i>🥾</i><span>Activity</span></button>
       <button data-tab="weight"><i>⚖️</i><span>Weight</span></button>
-      <button data-tab="body"><i>📏</i><span>Body</span></button>
       <button data-tab="achievements"><i>🏆</i><span>Achievements</span></button>
       <button data-tab="settings"><i>⚙️</i><span>Settings</span></button>
       <button id="healthBtn" hidden><span id="healthLbl"></span></button>
@@ -988,7 +973,7 @@
           <label>Height (cm) <input type="number" name="heightCm" step="0.5" min="100" max="250"></label>
           
         </div>
-        <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
+        <p class="hint">Height is used for your BMI and your stride (steps to km).</p>
         <input type="hidden" name="foodOn">
         <div style="margin:10px 0 6px"><b>🎨 Theme</b><input type="hidden" name="theme"><div class="th-pick" id="themePick"></div></div>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>
@@ -1005,25 +990,12 @@
         <h2>Daily goals</h2>
         <div class="row">
           <label>Steps <input type="number" name="stepGoal" step="500"></label>
-          <label>Water (glasses) <input type="number" name="waterGoal" step="1"></label>
-          <label>Treadmill session (min) <input type="number" name="treadmillGoalMin" step="5" min="5"></label>
-          <label>Treadmill per week (km) <input type="number" name="treadmillWeekKm" step="1" min="1"></label>
-          <label data-food>Calories (kcal) <input type="number" name="kcalGoal" step="50"></label>
-          <label data-food>Protein (g) <input type="number" name="proteinGoal" step="5"></label>
-          <label data-food>Fiber (g) <input type="number" name="fiberGoal" step="1"></label>
         </div>
-        <p class="hint">Not sure what to aim for? Ask your coach; these are starting points.</p>
       </section>
       <section class="card">
         <h2>Scale photos folder</h2>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
         <p class="hint">"Check folder for new photos" on the Weight tab looks here.</p>
-      </section>
-      <section class="card">
-        <h2>Walking</h2>
-        <label class="check"><input type="checkbox" name="treadmillOn"> I use a treadmill (show the Treadmill card on the Activity tab)</label>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="treadmillSteps"> Add treadmill steps to my daily steps</label>
-        <p class="hint">Turn this on if no phone app (like Samsung Health) counts your steps. If it does, leave it off so treadmill steps aren't counted twice.</p>
       </section>
       <section class="card">
         <h2>Animations</h2>
@@ -1036,25 +1008,8 @@
         <p class="hint">Shows a Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the system tray (next to the clock) when you close the window.</p>
         <label class="check"><input type="checkbox" name="trayOn"> Keep running in the tray when I close the window</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="startWithWindows"> Start with Windows (in the tray)</label>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="weeklyReminder"> Once a week: my week in review<span data-food> and the nutrients I was low on</span></label>
-        <p class="hint">Shown on Monday, or the first time you open the app that week.</p>
-        <div data-food><label class="check" style="margin-top:8px"><input type="checkbox" name="mealReminder"> In the evening, if I've logged only one meal today, remind me at <input type="time" name="mealReminderTime" style="margin-left:6px"></label>
-        <p class="hint">Half-logged days make the nutrient averages look worse than they are. Needs the app open or in the tray.</p></div>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="duelNudge"> 🥊 In the evening, tell me if someone is ahead of me in this week's duel</label>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="getUpOn"> 🚶 Remind me to get up after <input type="number" name="getUpMin" min="20" max="180" step="5" placeholder="50" style="width:70px;margin:0 6px"> minutes at the computer</label>
-        <p class="hint">Counts while you use the keyboard or mouse; a 5-minute break starts it again. Not between 22:00 and 08:00. Needs the app open or in the tray.</p>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to import my Samsung Health steps if I haven't for 7 days</label>
-      </section>
-      <section class="card" hidden>
-        <h2>Coach AI</h2>
-        <label class="check"><input type="radio" name="coachEngine" value="local"> Local AI on this PC or your network: free and private</label>
-        <label class="check" style="margin-top:6px"><input type="radio" name="coachEngine" value="claude"> Claude (Anthropic): better answers, about 2–4 US cents a question</label>
-        <div class="row" style="margin-top:12px">
-          <label style="flex:1;min-width:200px">Local AI address <input type="text" name="localUrl" placeholder="http://localhost:11434/v1"></label>
-          <label>Model <select name="localModel" id="localModel" style="min-width:160px"><option value="">(first one found)</option></select></label>
-          <button type="button" id="findModels">Find models</button>
-        </div>
-        <p class="hint" id="localStatus">Works with Ollama (<code>http://localhost:11434/v1</code>), llama-swap or llama.cpp (<code>http://&lt;address&gt;:&lt;port&gt;/v1</code>) and LM Studio (<code>http://localhost:1234/v1</code>). Small local models give simpler answers and can get numbers wrong.</p>
       </section>
       <section class="card">
         <h2>🔊 Voice (for the routine)</h2>
@@ -1071,7 +1026,7 @@
 
     <div class="settings-grid">
       <section class="card">
-        <h2>Claude (reading a scale or treadmill photo)</h2>
+        <h2>Claude (reading a scale photo)</h2>
         <p class="hint">"✨ Read weight" (and the coach, if you pick Claude above) uses Claude, Anthropic's AI, on your own Anthropic account: about 1–2 US cents per photo and 2–4 cents per coach question. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.</p>
         <p id="keyStatus" style="margin:0 0 10px"></p>
         <div class="row">
@@ -1118,7 +1073,7 @@
 <!-- coach report dialog -->
 <div id="reportDlg" class="overlay"><div class="sheet" role="dialog" aria-modal="true" style="max-width:620px">
   <div class="chart-head"><h3 style="margin:0">Coach report</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
-  <p class="muted" style="margin:4px 0 14px">A PDF summary of your progress (weight, steps, water<span data-food>, food</span> and measurements) like the one you made for your coach.</p>
+  <p class="muted" style="margin:4px 0 14px">A PDF summary of your progress (weight, steps and exercise) to keep or share.</p>
   <form id="reportForm">
     <div class="row">
       <label>From <input type="date" name="from" required></label>
@@ -1813,40 +1768,13 @@ $("#setForm").addEventListener("submit", async ev => {
   } catch (err) { toast(err.message); }
 });
 
-$("#findModels").addEventListener("click", async () => {
-  const st = $("#localStatus"), sel = $("#localModel"), url = $("#setForm").localUrl.value;
-  if (!window.desktop?.localModels) return;
-  st.textContent = "Looking…";
-  const r = await window.desktop.localModels(url);
-  if (!r.ok) { st.textContent = r.message; return; }
-  const keep = sel.value;
-  sel.innerHTML = `<option value="">(first one found)</option>` + r.models.map(m => `<option>${esc(m)}</option>`).join("");
-  sel.value = r.models.includes(keep) ? keep : (r.models[0] || "");
-  st.textContent = r.models.length ? `Found ${r.models.length} model${r.models.length > 1 ? "s" : ""}. Pick one and click Save settings.` : "The server has no chat models yet.";
-});
-
 /* ---------- Excel export (built here, written by the desktop side) ---------- */
 async function excelSheets() {
-  await NUTRITION.loadFoods();
-  const D = DATA, r1 = v => v == null ? null : Math.round(v * 10) / 10;
-  const diaryRows = D.diary.map(e => {
-    const n = NUTRITION.forDiary(e, D.recipes);
-    const name = e.kind === "recipe" ? (D.recipes.find(r => r.id === e.ref)?.name || e.name) : (NUTRITION.food(e.ref)?.short || e.name);
-    return [e.date, e.meal, name, e.kind === "recipe" ? `${e.servings} serving(s)` : (e.label || `${e.grams} g`), r1(n.kcal), r1(n.protein), r1(n.carbs), r1(n.fat), r1(n.fiber)];
-  });
-  const days = [...new Set(D.diary.map(e => e.date))].sort();
-  const micro = ["calcium", "iron", "magnesium", "potassium", "zinc", "vitB12", "vitD", "folate", "vitC", "ala"];
-  const dayRows = days.map(d => { const t = NUTRITION.forDay(D.diary, D.recipes, d); return [d, r1(t.kcal), r1(t.protein), r1(t.carbs), r1(t.fat), r1(t.fiber), ...micro.map(k => r1(t[k]))]; });
+  const D = DATA;
   return [
     { name: "Weigh-ins", rows: [["Date", "Time", "Weight (kg)", "Note", "Photo"], ...D.entries.map(e => [e.date, e.time || "", e.weight, e.note || "", e.photo ? "yes" : ""])] },
-    { name: "Activity", rows: [["Date", "Steps", "Walking (min)", "Water (glasses)", "Note"], ...D.activity.map(a => [a.date, a.steps, a.walkMin, a.water, a.note || ""])] },
-    { name: "Treadmill", rows: [["Date", "Start", "Minutes", "Distance (km)", "Avg speed (km/h)", "Incline", "kcal", "Steps", "Heart rate", "How", "Note"], ...(D.treadmill || []).map(t => [t.date, t.time || "", t.minutes, t.km, t.speed, t.incline, t.kcal, t.steps, t.hr, t.source || "", t.note || ""])] },
+    { name: "Activity", rows: [["Date", "Steps", "Walking (min)", "Note"], ...D.activity.map(a => [a.date, a.steps, a.walkMin, a.note || ""])] },
     ...(window.EXERCISE ? [EXERCISE.sheet()] : []),
-    { name: "Measurements", rows: [["Date", "Waist (cm)", "Hips (cm)", "Chest (cm)", "Note"], ...D.measures.map(m => [m.date, m.waist, m.hips, m.chest, m.note || ""])] },
-    { name: "Food diary", rows: [["Date", "Meal", "Food", "Amount", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)"], ...diaryRows] },
-    { name: "Daily nutrition", rows: [["Date", "kcal", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", ...micro.map(k => `${NUTRITION.META[k].label} (${NUTRITION.META[k].unit})`)], ...dayRows] },
-    { name: "My foods", rows: [["Food", "Brand", "Source", "Barcode", "kcal /100 g", "Protein (g)", "Carbs (g)", "Fat (g)", "Fiber (g)", "Serving"], ...(D.myFoods || []).map(f => [f.name, f.brand || "", f.source === "off" ? "Open Food Facts" : "Own label", f.code || "", f.kcal, f.protein, f.carbs, f.fat, f.fiber, f.portion ? `${f.portion[0]} (${f.portion[1]} g)` : ""])] },
-    { name: "Recipes", rows: [["Recipe", "Servings", "Ingredient", "Grams"], ...D.recipes.flatMap(r => r.items.map(i => [r.name, r.servings, NUTRITION.food(i.foodId)?.short || i.foodId, i.grams]))] },
   ];
 }
 
@@ -2091,6 +2019,7 @@ window.addEventListener("scroll", () => healthMenu(false), { passive: true });
 function showTab(name) {
   let sub; [name, sub] = String(name).split(":");   // "activity:exercise": a tab and one of its own tabs
   if (name === "diary" || name === "foods" || name === "coach") name = "today";   // Food and the coach were taken out (2026-12-19)
+  if (name === "body") name = "weight";   // Body (measurements, progress photos) was taken out too
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
   const top = name === "foods" ? "diary" : name;   // Browse foods lives under the Food tab
   document.querySelectorAll("#tabs button, #healthMenu button").forEach(b => b.classList.toggle("on", b.dataset.tab === top));
@@ -2110,15 +2039,6 @@ function showTab(name) {
   window.scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", ev => { const b = ev.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
-/* ---------- ＋ Add: one menu for everything you can log ---------- */
-function quickMenu(open) {
-  const m = $("#qaMenu");
-  m.hidden = !open; $("#qaBtn").setAttribute("aria-expanded", open);
-  if (open) {
-    m.querySelector("[data-add=treadmill]").hidden = DATA.settings.treadmillOn === false;
-    m.querySelector("button:not([hidden])").focus();
-  }
-}
 function focusField(el) {
   if (!el) return;
   el.scrollIntoView({ block: "center" });
@@ -2127,7 +2047,6 @@ function focusField(el) {
   if (card) { card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); }
 }
 function quickAdd(what) {
-  quickMenu(false);
   if (what === "weight") { showTab("weight"); focusField($("#addForm").weight); }
   if (what === "steps") { showTab("activity:steps"); focusField(document.querySelector("#actForm [name=steps]")); }
   if (what === "measure") gotoMeasures();
@@ -2136,18 +2055,6 @@ function quickAdd(what) {
   if (what === "treadmill") { showTab("activity:treadmill"); $("#tmAdd")?.click(); }
   if (what === "exercise") window.EXERCISE?.open();
 }
-$("#qaBtn").addEventListener("click", ev => { ev.stopPropagation(); quickMenu($("#qaMenu").hidden); });
-$("#qaMenu").addEventListener("click", ev => { const b = ev.target.closest("[data-add]"); if (b) quickAdd(b.dataset.add); });
-document.addEventListener("click", ev => { if (!ev.target.closest(".qa")) quickMenu(false); });
-document.addEventListener("keydown", ev => {
-  if ($("#qaMenu").hidden) return;
-  if (ev.key === "Escape") { quickMenu(false); $("#qaBtn").focus(); }
-  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-    ev.preventDefault();
-    const items = [...$("#qaMenu").querySelectorAll("button:not([hidden])")], i = items.indexOf(document.activeElement);
-    items[(i + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
-  }
-});
 $("#foodNav").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
 
 /* ---------- photos: shrink to 1600px JPEG before saving or sending ---------- */
@@ -2176,10 +2083,8 @@ refresh().catch(err => toast("Couldn't load your data: " + err.message));
 // the app always opens on Today
 window.addEventListener("DOMContentLoaded", () => showTab("today"));
 </script>
-<script src="nutrition.js"></script>
 <script src="walk.js"></script>
 <script src="streak.js"></script>
-<script src="schedule.js"></script>
 <script src="activity.js" defer></script>
 <script src="together.js" defer></script>
 <script src="weekly.js" defer></script>
@@ -2193,8 +2098,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="weight-insights.js" defer></script>
 <script src="challenges.js" defer></script>
 <script src="routemap.js" defer></script>
-<script>if (window.FOOD_ON) document.write('<script src="foods.js"><\/script><script src="diary.js"><\/script>'); else document.documentElement.classList.add("no-food");</script>
-<script src="coach-ui.js" defer></script>
+<script>document.documentElement.classList.add("no-food");</script>
 <script src="achievements.js" defer></script>
 <script src="coop-ui.js" defer></script>
 <script src="help.js" defer></script>

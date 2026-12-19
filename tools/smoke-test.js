@@ -65,7 +65,7 @@ function cdp(url, onEvent) {
 // every tab, every fold opened, plus the Help guide; then (in Spanish) the visible texts left in English
 const VISIT = `(async () => {
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  const tabs = ["today", "weight", "body", "activity:steps", "activity:treadmill", "activity:exercise", "achievements", "settings"];
+  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "achievements", "settings"];
   for (const t of tabs) {
     showTab(t); await pause(700);
     document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
@@ -94,7 +94,7 @@ const LEFTOVERS = words => `(() => {
       else if (!skip(n)) for (const a of ["placeholder", "title", "aria-label", "alt"]) if (n.getAttribute(a)) check(n.getAttribute(a), (n.closest("[id]")?.id || "") + " @" + a);
     }
   };
-  const tabs = ["today", "weight", "body", "activity:steps", "activity:treadmill", "activity:exercise", "achievements", "settings"];
+  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "achievements", "settings"];
   return (async () => {
     for (const t of tabs) {
       showTab(t); await new Promise(r => setTimeout(r, 500));
@@ -139,7 +139,7 @@ function toastsWithoutSpanish() {
   const known1 = t => exact.has(t) || pats.some(re => re.test(t));
   const known = t => known1(t) || known1(t + " x") || known1("x " + t) || known1(t + "x");   // a piece of a longer message ("Saved: " + file)
   const missing = [];
-  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith(".js") && !["main.js", "preload.js", "i18n.js", "help.js", "coach.js", "coop.js", "voice-worker.js", "es-phonemes.js", "scale-reader.js", "xlsx.js", "diary.js", "foods.js", "off.js", "nutrition.js"].includes(f))   // food is hidden
+  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith(".js") && !["main.js", "preload.js", "i18n.js", "help.js", "coop.js", "voice-worker.js", "es-phonemes.js", "scale-reader.js", "xlsx.js"].includes(f))
     .concat("index.html")) {
     fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => {
       if (!/\btoast\(/.test(line)) return;
@@ -217,8 +217,8 @@ async function forms(lang) {
     await click(".sheet [data-act=next]");
     await type("#suG", "65"); await expect("setup goal box", "document.querySelector('#suG').value", "65");
     await click(".sheet [data-act=next]");
-    await click("[data-k=treadmill][data-v=no]"); await click("[data-k=phone][data-v=yes]"); await click(".sheet [data-act=next]");
-    await type("#suWa", "8"); await click(".sheet [data-act=finish]"); await wait(1500);
+    await click("[data-k=phone][data-v=yes]"); await click(".sheet [data-act=next]");
+    await click(".sheet [data-act=finish]"); await wait(1500);
     await expect("setup: height saved", "DATA.settings.heightCm", 165);
     await expect("setup: weight saved", "DATA.entries[0]?.weight", 72.5);
     await expect("setup: goal saved", "DATA.settings.goal", 65);
@@ -234,17 +234,9 @@ async function forms(lang) {
 
     // Log a day
     await ev(`showTab("activity:steps"); 1`); await wait(300);
-    await type("#actForm [name=steps]", "8500"); await type("#actForm [name=water]", "6");
+    await type("#actForm [name=steps]", "8500");
     await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
     await expect("Log a day: steps saved", `DATA.activity.find(a => a.date === "${today}")?.steps`, 8500);
-    await expect("Log a day: water saved", `DATA.activity.find(a => a.date === "${today}")?.water`, 6);
-
-    // a body measurement
-    await ev(`showTab("body"); 1`); await wait(300);
-    await type("#msForm [name=waist]", dec("88.5")); await type("#msForm [name=hips]", "101");
-    await ev(`document.querySelector("#msForm").requestSubmit(); 1`); await wait(1500);
-    await expect("measurement: waist saved", "DATA.measures[DATA.measures.length - 1]?.waist", 88.5);
-    await expect("measurement: hips saved", "DATA.measures[DATA.measures.length - 1]?.hips", 101);
 
     // other exercise
     await ev(`showTab("activity:exercise"); 1`); await wait(300);

@@ -59,27 +59,25 @@
         <div class="su-nav"><button data-act="back">← Back</button><button class="primary" data-act="next" ${ok ? "" : "disabled"}>Next →</button></div>`;
     }
     if (s === "walking") {
-      ok = v.treadmill != null && v.phone != null;
+      v.treadmill = "no";   // the treadmill was taken out (2026-12-19)
+      ok = v.phone != null;
       h = `${dots()}<h2 id="suTitle">How do you walk?</h2>
-        <p class="su-q">Do you use a treadmill at home?</p>
-        <div class="su-choices">${choice("treadmill", "yes", "🏃", "Yes", "I walk on a treadmill")}${choice("treadmill", "no", "🌳", "No", "I walk outside or around")}</div>
         <p class="su-q">Does your phone or watch count your steps?</p>
-        <div class="su-choices">${choice("phone", "yes", "📱", "Yes", "Samsung Health, Google Fit…")}${choice("phone", "no", "✏️", "No", "I'll type them or use the treadmill")}</div>
+        <div class="su-choices">${choice("phone", "yes", "📱", "Yes", "Samsung Health, Google Fit…")}${choice("phone", "no", "✏️", "No", "I'll type them")}</div>
         <label class="su-f" style="margin-top:12px">Daily step goal
           <div class="seg su-seg">${[6000, 8000, 10000, 12000].map(n => `<button type="button" data-steps="${n}" class="${v.stepGoal === n ? "on" : ""}">${n.toLocaleString()}</button>`).join("")}</div></label>
-        <div class="su-note">${v.treadmill === "yes" && v.phone === "no" ? "Your treadmill steps will count as your daily steps." : v.treadmill === "yes" && v.phone === "yes" ? "Your phone already counts your treadmill steps, so they won't be counted twice." : "Your steps will move you along a virtual walk, like the Camino de Santiago."}</div>
+        <div class="su-note">Your steps will move you along a virtual walk, like the Camino de Santiago.</div>
         <div class="su-nav"><button data-act="back">← Back</button><button class="primary" data-act="next" ${ok ? "" : "disabled"}>Next →</button></div>`;
     }
     if (s === "food") {
       const W = num(v.weight, 20, 400), G = num(v.goal, 20, 400);
       if (v.protein === "" && (G || W)) v.protein = String(Math.round(1.2 * (G || W) / 5) * 5);
       ok = !FOOD_ON || (num(v.kcal, 800, 6000) != null && num(v.protein, 10, 400) != null);
-      h = `${dots()}<h2 id="suTitle">Daily goals</h2>
-        <p class="muted" style="margin-top:0">Good starting points. Change them any time in Settings, or ask the coach.</p>
+      h = `${dots()}<h2 id="suTitle">${FOOD_ON ? "Daily goals" : "A morning reminder"}</h2>
+        <p class="muted" style="margin-top:0">Change it any time in Settings.</p>
         <div class="su-row">
           ${FOOD_ON ? `<label class="su-f">Calories (kcal)<input id="suK" type="number" min="800" max="6000" step="50" value="${esc(v.kcal)}"></label>
           <label class="su-f">Protein (g)<input id="suP" type="number" min="10" max="400" step="5" value="${esc(v.protein)}"></label>` : ""}
-          <label class="su-f">Water (glasses)<input id="suWa" type="number" min="1" max="30" step="1" value="${esc(v.water)}"></label>
         </div>
         ${FOOD_ON ? `<div class="su-note">Protein: about 1.2 g for each kilo of your goal weight helps keep muscle while you lose fat.</div>` : ""}
         <label class="check" style="margin-top:12px"><input type="checkbox" id="suRem" ${v.reminder ? "checked" : ""}> Remind me to weigh in every morning at <input type="time" id="suRemAt" value="${v.remindAt}" style="margin-left:6px"></label>
@@ -91,9 +89,8 @@
         <p class="muted">Here's how to get going:</p>
         <ul class="su-tips">
           <li>⚖️ <b>Weight</b>: weigh in each morning, before breakfast. A photo of the scale works too.</li>
-          <li>${v.treadmill === "yes" ? "🏃 <b>Activity</b>: press ▶ Start walking when you step on the treadmill." : "👟 <b>Activity</b>: add your steps each day, or import them from your phone's health app."}</li>
+          <li>👟 <b>Steps</b>: tap the shoe on Today to type your steps, or import them from your phone's health app.</li>
           ${FOOD_ON ? `<li>🥗 <b>Food diary</b>: log what you eat to see your calories, protein and nutrients.</li>` : ""}
-          <li>💬 <b>Coach</b>: ask anything about your progress. It runs on a free AI program; the Coach tab shows you how to set it up.</li>
           <li>🏆 <b>Achievements</b>: badges unlock as you go. Some are secret…</li>
         </ul>
         <div class="su-nav" style="justify-content:center"><button class="primary" data-act="close">Start ✓</button></div>`;
