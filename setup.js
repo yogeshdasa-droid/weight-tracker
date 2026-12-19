@@ -24,7 +24,7 @@
     const s = STEPS[step];
     let h = "", ok = true;
     if (s === "welcome") {
-      h = `<div class="su-lang" data-notr>${[["en", "English"], ["es", "Español"]].map(([l, n]) => `<button type="button" class="${window.LANG === l ? "on" : ""}" data-lang="${l}">${n}</button>`).join("")}</div>
+      h = `
         <div class="su-hero" aria-hidden="true">⚖️${esc(v.icon)}</div>
         <h2 id="suTitle">Welcome to Weight Tracker!</h2>
         <p class="muted">A minute of setup and you're ready: your height, weight and goal, how you walk, and your daily goals. You can change everything later in Settings.</p>

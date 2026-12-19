@@ -1,7 +1,5 @@
 # How to use Weight Tracker
 
-Versión en español: [GUIA.md](GUIA.md)
-
 Pick a topic. Each one is a few short steps.
 
 - [🚀 Getting started](#getting-started)
@@ -21,8 +19,8 @@ Pick a topic. Each one is a few short steps.
 2. **🚶 Get up** (Settings → Reminders): after 50 minutes at the computer (you choose), a notification asks for a short walk. Not at night.
 3. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 4. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
-5. To see the app in Spanish: **Settings → You → Language → Español**, then **Save settings**. The routine's voice speaks it too.
-6. The app always opens on **Today**, a game screen: your route's map with everyone walking on it, your level and points (top left), rings for today's steps and your streak, your weight, the next stop, and big buttons to weigh in, add steps or exercise. **👥 At a glance**, your challenges and your day are below it; click **At a glance** to open it.
+5. The app always opens on **Today**, a game screen: your route's map with everyone walking on it, your level and points (top left), rings for today's steps and your streak, your weight, the next stop, and big buttons to weigh in, add steps or exercise. **👥 At a glance**, your challenges and your day are below it; click **At a glance** to open it.
+6. On the game screen, click the 👟 shoe or the ⚖️ weight: a small window asks for today's steps or your weight, for you or anyone on this PC (the buttons at its top). Drag any panel to move it; **–** makes it small and **+** opens it again; **↺ Reset layout** puts them back. The 🗺️ button on the right of the map changes the map style (satellite, topo, streets…); the route itself is chosen on the Activity tab.
 7. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
 8. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
 9. The tabs are the dock at the bottom: **🏠 Today**, **🥾 Activity**, **⚖️ Weight**, **📏 Body**, **🏆 Achievements** and **⚙️ Settings**. **Settings → You → 🎨 Theme** changes the colours: 🌲 Adventure, ☀️ Clean, 🌌 Night or 🌅 Sunset.

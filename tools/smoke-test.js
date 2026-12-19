@@ -271,10 +271,10 @@ async function forms(lang) {
   }
   for (const lang of ["en", "es"]) {
     const f = await forms(lang);
-    console.log(`\n=== Typing into the forms (${lang === "en" ? "English" : "Spanish, comma decimals"}) ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));
+    console.log(`\n=== Typing into the forms (${lang === "en" ? "English PC" : "Spanish PC, comma decimals"}) ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));
     bad += f.length;
   }
-  for (const lang of ["en", "es"]) {
+  for (const lang of ["en"]) {   // the app is English only since 2026-12-19
     const { errors, left } = await run(lang);
     console.log(`\n=== ${lang === "en" ? "English" : "Spanish"} ===`);
     // offline services in the test (co-op, local AI) are expected to fail: only page errors count
@@ -283,9 +283,6 @@ async function forms(lang) {
     if (lang === "es") console.log(left.length ? `  ✗ ${left.length} texts still in English:\n` + left.map(t => "    · " + t).join("\n") : "  ✓ everything translated");
     bad += real.length + left.length;
   }
-  const toasts = toastsWithoutSpanish();
-  console.log("\n=== Messages (toast) ===\n" + (toasts.length ? `  ✗ ${toasts.length} without Spanish:\n` + toasts.map(t => "    · " + t).join("\n") : "  ✓ all have Spanish"));
-  bad += toasts.length;
   if (!KEEP) fs.rmSync(DIR, { recursive: true, force: true }); else console.log("\nTest folder kept: " + DIR);
   console.log(bad ? `\n${bad} problems` : "\nAll good");
   process.exit(bad ? 1 : 0);

@@ -18,6 +18,20 @@
     border: 1px solid var(--border); box-shadow: var(--shadow); background: linear-gradient(160deg, var(--hdr-1), var(--hdr-2)); }
   .hud-map { position: absolute; inset: 0; }
   .hud-map .leaflet-top { display: none; }
+  .hud-map .leaflet-top.leaflet-right { display: block; top: 74px; }   /* 🗺️ the map style button (satellite, topo, streets…) */
+  .hud-map .leaflet-top.leaflet-right .leaflet-control:not(.leaflet-control-layers) { display: none; }
+  .hq-ov { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.45); display: grid; place-items: center; backdrop-filter: blur(2px); }
+  .hq { background: var(--surface-1); border: 1px solid var(--border); border-radius: 24px; padding: 22px 24px 18px; width: 320px; box-shadow: 0 20px 60px rgba(0,0,0,.5); text-align: center; }
+  .hq h3 { margin: 0 0 4px; font-size: 20px; }
+  .hq .muted { margin: 0 0 14px; }
+  .hq input { width: 100% !important; font-size: 34px; font-weight: 800; text-align: center; padding: 10px; border-radius: 16px; font-variant-numeric: tabular-nums; }
+  .hq .row { justify-content: center; margin-top: 14px; }
+  .hq-who { display: flex; justify-content: center; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; }
+  .hq-who button { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; font-weight: 700; }
+  .hq-who button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hq-who .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); overflow: hidden; font-size: 16px; }
+  .hq-who .av img { width: 100%; height: 100%; object-fit: cover; }
+  .hq .row button { min-width: 110px; }
   .hud-map .rm-tip { font-size: 11px; }
   .hud-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 60px; }
   .hud-fallback .td-trail { width: 100%; }
@@ -56,6 +70,18 @@
   .hud-act button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px; border-radius: 16px; font-size: 12px; font-weight: 700; min-width: 78px; }
   .hud-act button i { font-style: normal; font-size: 22px; }
   .hud-act button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hud-over > .hud-g { cursor: grab; user-select: none; touch-action: none; }
+  .hud-over > .hud-g.dragging { cursor: grabbing; opacity: .92; box-shadow: 0 16px 40px rgba(0,0,0,.4); z-index: 900; }
+  .hud-g > .hud-min { position: absolute; top: 6px; right: 6px; width: 22px !important; min-width: 0 !important; height: 22px; padding: 0 !important; border-radius: 50% !important; font-size: 14px !important; line-height: 1; font-weight: 800; box-shadow: none; border: 1px solid var(--border);
+    display: grid; place-items: center; opacity: 0; transition: opacity .15s; background: var(--surface-2); color: var(--text-primary); z-index: 2; }
+  .hud-g:hover > .hud-min, .hud-g.mini > .hud-min, .hud-min:focus-visible { opacity: 1; }
+  .hud-m { display: none; }
+  .hud-g.mini { min-width: 0 !important; padding: 9px 36px 9px 14px !important; display: block !important; cursor: pointer; }
+  .hud-g.mini > :not(.hud-m):not(.hud-min) { display: none !important; }
+  .hud-g.mini > .hud-m { display: block; font-weight: 800; font-size: 17px; white-space: nowrap; }
+  .hud-g.mini > .hud-min { top: 50%; transform: translateY(-50%); }
+  .hud-reset { position: absolute; z-index: 850; left: 50%; top: 10px; transform: translateX(-50%); font-size: 12px; padding: 4px 12px;
+    background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); }
   .hud-fold > h2 { cursor: pointer; margin: 0; } .hud-fold > h2::after { content: " ▾"; color: var(--text-secondary); font-size: 14px; }
   .hud-fold.shut > h2::after { content: " ▸"; } .hud-fold:not(.shut) > h2 { margin-bottom: 12px; }
   .hud-fold.shut > :not(h2) { display: none !important; }
@@ -64,6 +90,11 @@
   document.head.appendChild(css);
 
   let hud = null, lastKey = "";
+  const MINI = {};   // what a minimised panel shows, by panel
+  // ✋ panels can be dragged anywhere on the map and minimised (the user asked 2026-12-19); kept per person
+  const POS = () => { try { return JSON.parse(localStorage.getItem("hudPos") || "{}"); } catch { return {}; } };
+  const MIN = () => { try { return JSON.parse(localStorage.getItem("hudMini") || "[]"); } catch { return []; } };
+  const keyOf = el => (el.className.match(/hud-(lv|who|steps|streak|w|next|act|todo)\b/) || [])[1];
   const mapFocusKeep = () => localStorage.getItem("mapFocus");
 
   function ring(p, color, inner) {
@@ -77,6 +108,7 @@
     const S = DATA.settings, today = iso(new Date());
     // level and points
     const L = window.ACH_LEVEL?.() || { level: 1, pts: 0, lo: 0, hi: 20 };
+    MINI.lv = `⭐ ${L.level}`; MINI.who = "👥"; MINI.act = "⚡";
     const hello = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening";
     const first = (S.name || "").trim().split(/\s+/)[0];
     let h = `<div class="hud-g hud-lv" data-go="achievements"><div class="lv"><span><small>${esc(tr("Level"))}</small>${L.level}</span></div>
@@ -93,11 +125,13 @@
     if (todo.length) h += `<div class="hud-g hud-todo">${todo.join("")}</div>`;
     // steps ring
     const A = WALK.activity(DATA), st = A.find(a => a.date === today)?.steps || 0, goal = S.stepGoal || 10000;
-    h += `<div class="hud-g hud-ring hud-steps" data-go="activity:steps">${ring(st / goal, "var(--accent)", st >= goal ? "✓" : "👟")}
+    MINI.steps = `👟 ${n0(st)}`;
+    h += `<div class="hud-g hud-ring hud-steps" data-quick="steps" title="${esc(tr("Type today's steps"))}">${ring(st / goal, "var(--accent)", st >= goal ? "✓" : "👟")}
       <div class="big">${n0(st)}</div><div class="lbl">${esc(say("of {} steps", n0(goal)))}</div></div>`;
     // streak ring (a week of active days fills it)
     if (window.STREAK) {
       const K = STREAK.kind(STREAK.activeDays(DATA));
+      MINI.streak = `🔥 ${K.cur}`;
       h += `<div class="hud-g hud-ring hud-streak" data-go="activity:exercise">${ring(Math.min(1, K.cur / 7), "var(--accent-2)", "🔥")}
         <div class="big">${K.cur}</div><div class="lbl">${esc(tr(K.cur === 1 ? "day in a row" : "days in a row"))}${K.doneToday ? " ✓" : ""}</div></div>`;
     }
@@ -106,12 +140,14 @@
     const wk = DV.filter(e => e.date <= iso(new Date(Date.now() - 7 * 864e5))).pop();
     const now = tw || DV[DV.length - 1];
     const ch = now && wk ? now.weight - wk.weight : null;
-    h += `<div class="hud-g hud-w" data-go="weight"><span class="ico">⚖️</span><div>${now ? `<div class="big">${fmt(now.weight, 1)} <small>kg</small></div>
+    MINI.w = now ? `⚖️ ${fmt(now.weight, 1)}` : "⚖️";
+    h += `<div class="hud-g hud-w" data-quick="weight" title="${esc(tr("Type your weight"))}"><span class="ico">⚖️</span><div>${now ? `<div class="big">${fmt(now.weight, 1)} <small>kg</small></div>
       <div class="sub">${tw ? esc(tr("today")) : esc(say("last: {}", new Date(now.date + "T12:00").toLocaleDateString(loc(), { day: "numeric", month: "short" })))}${ch != null ? ` · <span class="${ch <= 0 ? "down" : "up"}">${ch <= 0 ? "▼" : "▲"} ${n1(Math.abs(ch))}</span> ${esc(tr("in a week"))}` : ""}</div>` : `<div class="big">–</div><div class="sub">${esc(tr("No weigh-in yet"))}</div>`}</div></div>`;
     // the next stop
     const R = window.TREADMILL;
     if (R) {
       const w = R.where(R.currentId(), R.kmOn(R.currentId()));
+      MINI.next = w.done ? "🏅" : `📍 ${n1(w.toNext)} km`;
       const steps = R.source() === "steps" ? Math.round(w.toNext * 1000 / (WALK.strideM(DATA) || 0.75)) : null;
       h += `<div class="hud-g hud-next" data-go="activity:steps"><div class="rt">🗺️ ${esc(w.r.name)} · ${esc(say("{} of {} km", n1(w.km), n1(w.len)))}</div>
         <div class="stop">${w.done ? "🏅 " + esc(tr("Route complete!")) : `📍 ${esc(w.next[0])} · ${n1(w.toNext)} km`}</div>
@@ -121,8 +157,8 @@
     // big buttons
     const routine = window.EXERCISE?.plan?.().length;
     h += `<div class="hud-g hud-act">
-      <button class="${tw ? "" : "go"}" data-add="weight"><i>⚖️</i>${esc(tr("Weigh in"))}</button>
-      <button data-add="steps"><i>👟</i>${esc(tr("Steps"))}</button>
+      <button class="${tw ? "" : "go"}" data-quick="weight"><i>⚖️</i>${esc(tr("Weigh in"))}</button>
+      <button data-quick="steps"><i>👟</i>${esc(tr("Steps"))}</button>
       ${routine ? `<button data-ex-routine><i>▶️</i>${esc(tr("Routine"))}</button>` : ""}
       <button data-add="exercise"><i>💪</i>${esc(tr("Exercise"))}</button></div>`;
     return h;
@@ -155,11 +191,135 @@
     const g = h.parentElement, shut = !g.classList.toggle("shut");
     localStorage.setItem("glanceOpen", shut ? "1" : "0");
   }, true);
+  // put each panel where it was left, minimised or not, and give it its – / + button
+  function layout() {
+    const pos = POS(), mini = new Set(MIN());
+    for (const el of hud.querySelectorAll(".hud-over > .hud-g")) {
+      const k = keyOf(el); if (!k) continue;
+      el.dataset.p = k;
+      el.querySelectorAll(":scope > .hud-m, :scope > .hud-min").forEach(x => x.remove());
+      if (k !== "todo") {
+        el.insertAdjacentHTML("afterbegin", `<span class="hud-m">${esc(MINI[k] || "•")}</span>`);
+        el.insertAdjacentHTML("beforeend", `<button class="hud-min" data-hud-min title="${esc(tr(mini.has(k) ? "Expand" : "Minimise"))}" aria-label="${esc(tr(mini.has(k) ? "Expand" : "Minimise"))}">${mini.has(k) ? "+" : "–"}</button>`);
+        el.classList.toggle("mini", mini.has(k));
+      }
+      const p = pos[k];
+      if (p) Object.assign(el.style, { left: (p[0] * 100).toFixed(2) + "%", top: (p[1] * 100).toFixed(2) + "%", right: "auto", bottom: "auto", transform: "none" });
+    }
+    const custom = Object.keys(pos).length || mini.size;
+    hud.querySelector(".hud-reset")?.remove();
+    if (custom) hud.querySelector(".hud-over").insertAdjacentHTML("beforeend", `<button class="hud-reset" data-hud-reset title="${esc(tr("Put the panels back where they were"))}">↺ ${esc(tr("Reset layout"))}</button>`);
+  }
+  let drag = null, dragged = false;
+  document.addEventListener("pointerdown", ev => {
+    const el = ev.target.closest(".hud-over > .hud-g"); if (!el || ev.button !== 0 || ev.target.closest("button, a, input")) return;
+    const box = hud.getBoundingClientRect(), r = el.getBoundingClientRect();
+    drag = { el, box, dx: ev.clientX - r.left, dy: ev.clientY - r.top, x0: ev.clientX, y0: ev.clientY, on: false };
+  });
+  document.addEventListener("pointermove", ev => {
+    if (!drag) return;
+    if (!drag.on && Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) < 6) return;
+    drag.on = true; drag.el.classList.add("dragging");
+    const { el, box } = drag, w = el.offsetWidth, h = el.offsetHeight;
+    const x = Math.max(0, Math.min(box.width - w, ev.clientX - box.left - drag.dx)), y = Math.max(0, Math.min(box.height - h, ev.clientY - box.top - drag.dy));
+    Object.assign(el.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto", transform: "none" });
+  });
+  document.addEventListener("pointerup", () => {
+    if (!drag) return;
+    const { el, box, on } = drag; drag = null;
+    if (!on) return;
+    el.classList.remove("dragging"); dragged = true; setTimeout(() => dragged = false, 0);
+    const pos = POS(); pos[el.dataset.p] = [el.offsetLeft / box.width, el.offsetTop / box.height];
+    localStorage.setItem("hudPos", JSON.stringify(pos));
+    layout();   // the reset button shows up
+  });
+  document.addEventListener("click", ev => {
+    if (dragged && ev.target.closest(".hud")) { ev.stopPropagation(); ev.preventDefault(); return; }   // a drag is not a click
+    const m = ev.target.closest("[data-hud-min]");
+    if (m) {
+      ev.stopPropagation();
+      const k = m.closest(".hud-g").dataset.p, mini = new Set(MIN());
+      mini.has(k) ? mini.delete(k) : mini.add(k);
+      localStorage.setItem("hudMini", JSON.stringify([...mini]));
+      return layout();
+    }
+    const mini = ev.target.closest(".hud-g.mini");
+    if (mini && !ev.target.closest("button")) { ev.stopPropagation(); mini.querySelector("[data-hud-min]")?.click(); return; }   // a click on a small one opens it
+    if (ev.target.closest("[data-hud-reset]")) {
+      ev.stopPropagation(); localStorage.removeItem("hudPos"); localStorage.removeItem("hudMini");
+      window.renderToday?.();
+    }
+  }, true);
+  // ⚡ quick boxes: the shoe and the weight open a small window to type one number, without leaving the screen
+  function quick(kind) {
+    const today = iso(new Date()), isW = kind === "weight";
+    const people = (window.PEOPLE || []).filter(p => p.name);
+    let who = window.PROFILE_ID, D = DATA;   // whose data the window is for: me, or another person on this PC
+    const first = p => esc((p.name || "").trim().split(/\s+/)[0]);
+    const ov = document.createElement("div");
+    ov.className = "hq-ov";
+    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>${isW ? "⚖️ " + esc(tr("Your weight")) : "👟 " + esc(tr("Steps today"))}</h3>
+      ${people.length > 1 ? `<div class="hq-who" role="radiogroup">${people.map(p => `<button type="button" role="radio" data-hq-who="${esc(p.id)}"><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>${first(p)}</button>`).join("")}</div>` : ""}
+      <p class="muted"></p>
+      <input name="v" inputmode="decimal" aria-label="${esc(isW ? tr("Weight (kg)") : tr("Steps"))}">
+      <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
+    document.body.appendChild(ov);
+    const f = ov.querySelector("form"), inp = f.v, close = () => ov.remove();
+    const show = () => {
+      ov.querySelectorAll("[data-hq-who]").forEach(b => { const on = b.dataset.hqWho === who; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+      const a = (D.activity || []).find(x => x.date === today) || {}, DV = dailyValues(D.entries || []), last = DV[DV.length - 1];
+      f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : tr("Today's total (it replaces what's there)");
+      inp.placeholder = isW ? (last ? fmt(last.weight, 1) : "70.0") : "8000";
+      inp.value = !isW && a.steps != null ? a.steps : "";
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    };
+    show();
+    ov.addEventListener("click", async ev => {
+      if (ev.target === ov || ev.target.closest("[data-hq-x]")) return close();
+      const b = ev.target.closest("[data-hq-who]"); if (!b) return;
+      who = b.dataset.hqWho;
+      D = who === window.PROFILE_ID ? DATA : await desktop.personData(who).catch(() => null) || DATA;
+      show();
+    });
+    ov.addEventListener("keydown", ev => { if (ev.key === "Escape") close(); });
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const mine = who === window.PROFILE_ID, name = first(people.find(p => p.id === who) || {});
+      const a = (D.activity || []).find(x => x.date === today) || {};
+      const keep = { date: today, walkMin: a.walkMin ?? "", water: a.water ?? "", note: a.note || "" };
+      try {
+        if (isW) {
+          const v = parseFloat(String(inp.value).replace(/\s/g, "").replace(",", "."));
+          if (!(v >= 20 && v <= 400)) return inp.focus();
+          const time = new Date().toTimeString().slice(0, 5);
+          if (mine) {
+            if (typeof okToAdd === "function" && !okToAdd(today, time)) return;
+            await refresh(await api("POST", "/api/entries", { date: today, time, weight: v, note: "" }));
+          } else await desktop.personWeigh(who, { date: today, time, weight: v });
+          toast(mine ? say("Saved: {} kg ✓", fmt(v, 1)) : say("Saved for {}: {} kg ✓", name, fmt(v, 1)));
+        } else {
+          const n = Math.round(String(inp.value).replace(/[\s.,]/g, "") * 1);
+          if (!(n >= 0 && n <= 150000)) return inp.focus();
+          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, steps: n }));
+          else await desktop.personLogDay(who, today, { ...keep, steps: n });
+          toast(mine ? say("Saved: {} steps ✓", n0(n)) : say("Saved for {}: {} steps ✓", name, n0(n)));
+        }
+        close();
+        if (!mine) { window.COOP?.sync?.({ force: true }); window.renderToday?.(); }
+      } catch (err) { toast(err.message); }
+    });
+  }
+  document.addEventListener("click", ev => {
+    const q = ev.target.closest(".hud [data-quick]");
+    if (!q || dragged || ev.target.closest("[data-hud-min]") || q.classList.contains("mini")) return;
+    ev.stopPropagation(); quick(q.dataset.quick);
+  }, true);
   window.HUD_AFTER = (root, other) => {
     root.classList.toggle("hud-on", !other);
     if (other) { hud?.remove(); return; }
     if (!hud) { hud = document.createElement("section"); hud.className = "hud"; hud.innerHTML = `<div class="hud-map"></div><div class="hud-over"></div>`; }
     hud.querySelector(".hud-over").innerHTML = overlay(root);
+    layout();
     root.prepend(hud);
     // 👥 At a glance folds (closed at first) so the page stays short
     const g = root.querySelector(".td-glance");
