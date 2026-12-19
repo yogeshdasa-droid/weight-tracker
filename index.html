@@ -405,10 +405,10 @@
   .rm-name { color: var(--c, #fff) !important; font-size: 14px !important; font-weight: 800 !important; -webkit-text-stroke: 4px #17242c; paint-order: stroke fill; text-shadow: none !important; letter-spacing: .2px; }
   /* a walker stands above the path on a short stick; the dot is where they are (like K-Fitness's map, the user asked) */
   .rm-lift { overflow: visible; }
-  .rm-lift > .rm-walker { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); }
-  .rm-stem { position: absolute; left: 50%; bottom: 1px; width: 3px; height: 21px; transform: translateX(-50%); background: var(--c, #222); box-shadow: 0 0 0 1px #17242c; border-radius: 2px; }
+  .rm-lift > .rm-walker { position: absolute; left: 50%; bottom: calc(20px + var(--row, 0) * 46px); transform: translateX(-50%); }
+  .rm-stem { position: absolute; left: 50%; bottom: 1px; width: 3px; height: calc(21px + var(--row, 0) * 46px); transform: translateX(-50%); background: var(--c, #222); box-shadow: 0 0 0 1px #17242c; border-radius: 2px; }
   .rm-dot { position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; border: 3px solid var(--c, #222); box-sizing: border-box; }
-  .rm-lift .rm-you { top: 9px; }
+  .rm-lift .rm-you { top: calc(9px + var(--row, 0) * 17px); }
   .rm-you { position: absolute; left: 50%; top: 42px; transform: translateX(-50%); font-style: normal; font-weight: 700; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); white-space: nowrap; }
   .tm-say { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 22px)); width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 12px;
     background: var(--surface-1); color: var(--text-primary); border: 1.5px solid var(--series-2); box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 13px; line-height: 1.35; cursor: pointer; animation: tmSayIn .35s ease-out; }
@@ -986,10 +986,9 @@
           <label style="flex:1;min-width:180px">Your name (for reports) <input type="text" name="name"></label>
           <button type="button" class="link" onclick="window.SETUP?.open()" style="align-self:end">✨ Run the first-time setup again</button>
           <label>Height (cm) <input type="number" name="heightCm" step="0.5" min="100" max="250"></label>
-          <label>Language <select name="lang"><option value="en">English</option><option value="es">Español</option></select></label>
+          
         </div>
         <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
-        <p class="hint">The app's language, and the coach's answers and voice.</p>
         <input type="hidden" name="foodOn">
         <div style="margin:10px 0 6px"><b>🎨 Theme</b><input type="hidden" name="theme"><div class="th-pick" id="themePick"></div></div>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>
@@ -1182,7 +1181,6 @@ async function api(method, url, body) {
 
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
-  if ((DATA.settings.lang || "en") !== window.LANG) { localStorage.setItem("lang", DATA.settings.lang || "en"); location.reload(); return; }
   document.body.classList.toggle("simple", !!DATA.settings.simpleMode);
   setTheme(DATA.settings.theme);   // 🎨 each person's theme   // 🧸 simple mode (each person's choice)
   window.NUTRITION?.setMyFoods(DATA.myFoods);

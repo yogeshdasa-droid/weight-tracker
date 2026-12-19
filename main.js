@@ -764,7 +764,7 @@ ipcMain.handle("person-card", (_e, pid, card) => withProfile(otherPerson(pid), (
 ipcMain.handle("profile-remove", async (_e, pid) => {
   const p = readProfiles();
   if (pid === "main" || pid === PROFILE || !p.ids.includes(pid)) throw new Error("This person can't be removed");
-  const es = load().settings.lang === "es", who = nameOfProfile(pid).name || (es ? "a esta persona" : "this person");
+  const es = false, who = nameOfProfile(pid).name || (es ? "a esta persona" : "this person");
   const ok = await dialog.showMessageBox(win, { type: "warning", buttons: es ? ["Quitar", "Cancelar"] : ["Remove", "Cancel"], defaultId: 1, cancelId: 1,
     message: es ? `¿Quitar a ${who} de este PC?` : `Take ${who} off this PC?`,
     detail: es ? `Sus datos se guardan en la carpeta "people-removed" dentro de la carpeta de datos, así que se pueden recuperar.` : `Their data is kept in the "people-removed" folder inside the data folder, so it can be brought back.` });
@@ -1027,7 +1027,7 @@ ipcMain.handle("maps-stop", () => { if (mapsJob) mapsJob.stop = true; });
    Settings → 📱 Your phone makes a token (settings.phoneToken) and shows a link and QR code with it. What the person
    types on the phone waits in "in:<token>" until this PC takes it, adds it to that person's data and empties the inbox. */
 const QR = require("qrcode");
-const phoneUrl = (s) => `${coop.DEFAULT_SERVER}/m#t=${s.phoneToken}&n=${encodeURIComponent((s.name || "").trim().split(/\s+/)[0] || "")}&l=${s.lang === "es" ? "es" : "en"}`;
+const phoneUrl = (s) => `${coop.DEFAULT_SERVER}/m#t=${s.phoneToken}&n=${encodeURIComponent((s.name || "").trim().split(/\s+/)[0] || "")}&l=en`;
 async function phoneInfo() {
   const s = load().settings;
   if (!s.phoneToken) return { on: false };
@@ -1274,7 +1274,7 @@ function applyDesktopSettings(s) {
     tray.on("click", showWindow);
   } else if (!s.trayOn && tray) { tray.destroy(); tray = null; }
   if (tray) {
-    const es = s.lang === "es";
+    const es = false;
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: es ? "Abrir Weight Tracker" : "Open Weight Tracker", click: showWindow },
       { type: "separator" },
@@ -1316,7 +1316,7 @@ function checkSchedule() {
     planTold.add(key);
     win.webContents.send("plan-due", { id: x.id, when });
     if ((!win.isVisible() || !win.isFocused()) && Notification.isSupported()) {
-      const es = s.lang === "es", name = x.name || (es ? { walk: "tu paseo", routine: "tu tabla", treadmill: "la cinta", weigh: "pesarte", other: "tu plan" } : { walk: "your walk", routine: "your routine", treadmill: "the treadmill", weigh: "weighing in", other: "your plan" })[x.kind];
+      const es = false, name = x.name || (es ? { walk: "tu paseo", routine: "tu tabla", treadmill: "la cinta", weigh: "pesarte", other: "tu plan" } : { walk: "your walk", routine: "your routine", treadmill: "the treadmill", weigh: "weighing in", other: "your plan" })[x.kind];
       const n = new Notification({
         title: `📅 ${x.time}${ans ? (es ? ` (aplazado a ${ans.until})` : ` (moved to ${ans.until})`) : ""}`,
         body: when === "soon" ? (es ? `En 10 minutos: ${name}.` : `In 10 minutes: ${name}.`) : (es ? `¡Es la hora! ${name[0].toUpperCase() + name.slice(1)}. ¿Vamos?` : `It's time! ${name[0].toUpperCase() + name.slice(1)}. Shall we?`),
@@ -1341,7 +1341,7 @@ function checkReminder() {
   if (weighed && logged) return;
   const n = new Notification({
     title: "Weight Tracker",
-    body: s.lang === "es"
+    body: false
       ? (!weighed ? "¡Hora de pesarte! Toca para apuntar el peso de hoy." : "No olvides apuntar los pasos y el agua de hoy.")
       : (!weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps and water."),
     icon: path.join(__dirname, "build", "icon.png"),
@@ -1361,7 +1361,7 @@ function checkGetUp() {
   const h = new Date().getHours(), quiet = h >= 22 || h < 8;
   if (sitMin < (Number(s.getUpMin) || 50) || quiet) return;
   sitMin = 0;
-  const es = s.lang === "es", n = new Notification({ title: es ? "🚶 Hora de levantarse" : "🚶 Time to get up",
+  const es = false, n = new Notification({ title: es ? "🚶 Hora de levantarse" : "🚶 Time to get up",
     body: es ? `Llevas ${Number(s.getUpMin) || 50} minutos en el ordenador. ¿Un paseo de 5 minutos? Tus pasos cuentan en la ruta.` : `You've been at the computer for ${Number(s.getUpMin) || 50} minutes. A 5-minute walk? Your steps count on the route.`,
     icon: path.join(__dirname, "build", "icon.png") });
   n.on("click", showWindow); n.show();
@@ -1403,8 +1403,8 @@ function checkImportReminder() {
   if (Date.now() - (Date.parse(s.importNoticeAt || "") || 0) < 7 * 864e5) return;
   d.settings.importNoticeAt = new Date().toISOString(); save(d);
   const n = new Notification({
-    title: s.lang === "es" ? "Importa tus pasos" : "Import your steps",
-    body: s.lang === "es" ? `Importaste los pasos de Samsung Health hace ${age} días. Expórtalos en el móvil y luego haz clic aquí para importarlos.`
+    title: false ? "Importa tus pasos" : "Import your steps",
+    body: false ? `Importaste los pasos de Samsung Health hace ${age} días. Expórtalos en el móvil y luego haz clic aquí para importarlos.`
       : `Your Samsung Health steps were last imported ${age} days ago. Export them on your phone, then click here to import.`,
     icon: path.join(__dirname, "build", "icon.png"),
   });

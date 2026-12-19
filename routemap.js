@@ -275,8 +275,11 @@
     for (const p of byKm.filter(p => p.km <= km)) { const w = at(path, Math.min(p.km, len)).walked;
       L.polyline(w, { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(over);
       L.polyline(w, { color: p.color, weight: 7, interactive: false }).addTo(over); }
+    // walkers at about the same place stand on taller sticks, one above the other, names one under the other (they overlapped)
+    const thr = Math.max(0.15, len * 0.012), placed = [Math.min(km, len)], rowOf = new Map();
+    for (const p of [...pals].sort((x, y) => x.km - y.km)) { const k = Math.min(p.km, len); rowOf.set(p, placed.filter(x => Math.abs(x - k) < thr).length); placed.push(k); }
     for (const p of pals) {
-      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
+      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color};--row:${rowOf.get(p) || 0}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color};--row:${rowOf.get(p) || 0}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color};--row:${rowOf.get(p) || 0}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
         .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -56], className: "rm-pal" })
         .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
         .addTo(m.layer);
