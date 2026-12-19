@@ -20,8 +20,8 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === "/") return json({ ok: true, app: "weight-tracker-coop" });
     if (url.pathname === "/m" || url.pathname === "/m/") return new Response(PHONE, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" } });
-    if (url.pathname === "/m/manifest.webmanifest") return new Response(JSON.stringify({ name: "Weight Tracker", short_name: "Weight", start_url: "/m", display: "standalone", background_color: "#16181d", theme_color: "#16181d", icons: [{ src: "/m/icon.svg", sizes: "any", type: "image/svg+xml" }] }), { headers: { "Content-Type": "application/manifest+json" } });
-    if (url.pathname === "/m/icon.svg") return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#3b82f6"/><text x="50" y="68" font-size="56" text-anchor="middle">⚖️</text></svg>`, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "max-age=86400" } });
+    if (url.pathname === "/m/manifest.webmanifest") return new Response(JSON.stringify({ name: "Weight Tracker", short_name: "Weight", start_url: "/m", display: "standalone", background_color: "#0e1712", theme_color: "#173a27", icons: [{ src: "/m/icon.svg", sizes: "any", type: "image/svg+xml" }] }), { headers: { "Content-Type": "application/manifest+json" } });
+    if (url.pathname === "/m/icon.svg") return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#24603e"/><text x="50" y="68" font-size="56" text-anchor="middle">⚖️</text></svg>`, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "max-age=86400" } });
     const inb = url.pathname.match(/^\/v1\/in\/([a-f0-9]{32})$/);
     if (inb) return inbox(req, env, "in:" + inb[1], url);
     const vw = url.pathname.match(/^\/v1\/view\/([a-f0-9]{32})$/);
