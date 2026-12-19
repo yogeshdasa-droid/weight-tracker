@@ -34,6 +34,9 @@
   .td-trail { position: relative; height: 14px; margin: 26px 34px 8px 6px; border-radius: 99px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text-secondary) 35%, transparent) 0 10px, transparent 10px 16px); }
   .td-trail > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2, #e8891c)); }
   .td-tw { position: absolute; top: 50%; transform: translate(-50%, -78%); font-size: 30px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  .td-pal { position: absolute; top: calc(100% + 6px); transform: translateX(-50%); width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid; background: var(--surface-1); display: grid; place-items: center; font-size: 15px; z-index: 1; }
+  .td-pal .ava-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .td-pal small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); font-size: 11.5px; font-weight: 700; white-space: nowrap; margin-top: 1px; }
   .td-trail > b { position: absolute; right: -34px; top: 50%; transform: translateY(-58%); font-size: 26px; }
   .td-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 18px; }
   .td-grid .card h2 { font-size: 16px; }
@@ -169,9 +172,15 @@
     if (R) {
       const id = R.currentId(), w = R.where(id, R.kmOn(id));
       const pct = Math.max(0, Math.min(100, w.km / w.len * 100));
+      // the others on this route (on this PC and online): a face under the trail at their km, in their colour
+      const rows = [];   // faces close together go a row lower: each takes the first row with room
+      const pals = (window.COOP?.onRoute?.(w.r) || []).sort((a, b) => a.km - b.km).map(f => {
+        const p = Math.max(0, Math.min(100, f.km / w.len * 100));
+        let row = rows.findIndex(x => p - x >= 6); if (row < 0) row = rows.length; rows[row] = p;
+        return `<span class="td-pal" style="left:${p}%;top:calc(100% + ${6 + row * 46}px);border-color:${f.color}" title="${esc(f.name)}: ${fmt(f.km)} km">${window.COOP_AVA ? COOP_AVA(f) : esc(f.icon)}<small style="color:${f.color}">${esc(f.name)}</small></span>`; }).join("");
       // 🌲 Aventura look: the route is the hero of Today, a trail with your walker on it
       routeHtml = `<section class="card td-route" data-go="activity:steps" style="cursor:pointer"><h2>🗺️ ${esc(w.r.name)} <span class="muted">${fmt(w.km)} of ${fmt(w.len)} km</span></h2>
-        <div class="td-trail" aria-hidden="true"><i style="width:${pct}%"></i><span class="td-tw" style="left:${pct}%">${esc(S.walkerIcon || "🚶")}</span><b>${esc(w.r.end || "🏁")}</b></div>
+        <div class="td-trail" aria-hidden="true" style="margin-bottom:${rows.length ? 8 + rows.length * 46 : 8}px"><i style="width:${pct}%"></i>${pals}<span class="td-tw" style="left:${pct}%">${esc(S.walkerIcon || "🚶")}</span><b>${esc(w.r.end || "🏁")}</b></div>
         <p class="muted" style="margin:8px 0 0">${w.done ? `<b style="color:var(--goal)">Finished! 🏅</b> Choose your next route on the Activity tab.` : `Next stop: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${fmt(w.toNext)} km${R.source() === "steps" ? `, about ${n0(w.toNext * 1000 / WALK.strideM(D))} steps` : " on the treadmill"}.`}</p>${window.COOP?.todayHtml() || ""}</section>`;
     }
     const nx = window.ACH_NEXT?.();
