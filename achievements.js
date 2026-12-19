@@ -494,6 +494,13 @@
 
   window.renderAchievements = render;
   // the locked achievement you're closest to (not secret ones), for the Today tab
+  // 🎮 the game screen (hud.js): your level and points, worked out like the Achievements tab
+  window.ACH_LEVEL = () => {
+    const got = new Set((DATA?.achievements || []).map(a => a.id));
+    const pts = all().filter(a => got.has(a.id)).reduce((t, a) => t + TIER[a.tier].pts, 0);
+    const level = Math.floor(Math.sqrt(pts / 20)) + 1;
+    return { pts, level, lo: 20 * (level - 1) ** 2, hi: 20 * level ** 2, badges: got.size };
+  };
   window.ACH_NEXT = () => {
     if (!DATA?.settings) return null;
     const f = facts(DATA), got = new Set((DATA.achievements || []).map(a => a.id));

@@ -668,20 +668,62 @@
   .howto ul { margin: 0; padding-left: 18px; } .howto li { margin: 4px 0; }
 </style>
 <style id="theme-adventure">
-  /* 🌲 Aventura look (2026-12-19, the user chose it): forest green and sand, an orange trail colour, round friendly cards,
-     a green header band with hills, tabs as pills with icons. Only looks: every id and class stays the same. */
+  /* Themes (2026-12-19, the user asked): Settings → You → Theme (`settings.theme`, mirrored in localStorage.theme, set on
+     <html data-theme> before the page draws). 🌲 aventura (the default, follows Windows light/dark), ☀️ limpio (always light),
+     🌌 noche (always dark), 🌅 atardecer (follows Windows). Each theme only sets colours: the shapes are shared. */
   :root {
     --bg: #f2ecdf; --surface-1: #fffcf4; --surface-2: #f7f1e4; --border: #e4d9c3;
     --text-primary: #24302a; --text-secondary: #6e6a5c; --grid: #ebe2cf;
     --series-1: #2f7d4f; --series-2: #e8891c; --goal: #2f7d4f; --accent: #2f7d4f; --accent-2: #e8891c;
-    --forest-1: #1f4d34; --forest-2: #2f7d4f; --shadow: 0 1px 0 rgba(90,70,30,.06), 0 6px 18px rgba(90,70,30,.08);
+    --hdr-1: #1f4d34; --hdr-2: #2f7d4f; --hdr-3: #3c8c58; --hdr-ink: #fff; --hdr-btn: rgba(255,255,255,.14); --hdr-btn-line: rgba(255,255,255,.22);
+    --tab-on-bg: var(--bg); --tab-on-ink: #1f4d34; --hills: 1;
+    --shadow: 0 1px 0 rgba(90,70,30,.06), 0 6px 18px rgba(90,70,30,.08);
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #111813; --surface-1: #19231c; --surface-2: #1f2b22; --border: #2a3a2e;
       --text-primary: #eef1e8; --text-secondary: #a4ac9d; --grid: #243128;
       --series-1: #5cbf7e; --series-2: #f0a040; --goal: #5cbf7e; --accent: #3f9e63; --accent-2: #f0a040;
-      --forest-1: #173a27; --forest-2: #24603e; --shadow: 0 1px 0 rgba(0,0,0,.25), 0 8px 22px rgba(0,0,0,.25);
+      --hdr-1: #173a27; --hdr-2: #24603e; --hdr-3: #2f7048; --tab-on-bg: var(--surface-2); --tab-on-ink: #e9f5ec;
+      --shadow: 0 1px 0 rgba(0,0,0,.25), 0 8px 22px rgba(0,0,0,.25);
+    }
+  }
+  /* ☀️ Limpio: white, quiet, one teal colour; no hills, a light header */
+  html[data-theme="limpio"] {
+    color-scheme: light;
+    --bg: #f5f6f8; --surface-1: #ffffff; --surface-2: #f3f5f7; --border: #e3e6ea;
+    --text-primary: #1c2430; --text-secondary: #687385; --grid: #eceff3;
+    --series-1: #0f9488; --series-2: #f08a3c; --goal: #0f9488; --accent: #0f9488; --accent-2: #f08a3c;
+    --hdr-1: #ffffff; --hdr-2: #ffffff; --hdr-3: #ffffff; --hdr-ink: #1c2430; --hdr-btn: #f3f5f7; --hdr-btn-line: #e3e6ea;
+    --tab-on-bg: #0f9488; --tab-on-ink: #fff; --hills: 0;
+    --shadow: 0 1px 2px rgba(20,30,50,.06);
+  }
+  /* 🌌 Noche: dark with violet and lime */
+  html[data-theme="noche"] {
+    color-scheme: dark;
+    --bg: #0e0c15; --surface-1: #17141f; --surface-2: #1e1a29; --border: #2b2540;
+    --text-primary: #f1eefa; --text-secondary: #a59fbd; --grid: #241f33;
+    --series-1: #a78bfa; --series-2: #a3e635; --goal: #a3e635; --accent: #7c4dff; --accent-2: #a3e635;
+    --hdr-1: #1e1240; --hdr-2: #4a24b0; --hdr-3: #7c4dff; --hdr-ink: #fff; --hdr-btn: rgba(255,255,255,.1); --hdr-btn-line: rgba(255,255,255,.18);
+    --tab-on-bg: #a3e635; --tab-on-ink: #14101f; --hills: 1;
+    --shadow: 0 1px 0 rgba(0,0,0,.4), 0 10px 26px rgba(0,0,0,.4);
+  }
+  /* 🌅 Atardecer: coral and gold, warm */
+  html[data-theme="atardecer"] {
+    --bg: #fbf0e8; --surface-1: #fffaf6; --surface-2: #fcefe6; --border: #f0d9c8;
+    --text-primary: #3a2621; --text-secondary: #85665b; --grid: #f3e2d6;
+    --series-1: #d9573b; --series-2: #e9a23b; --goal: #2f8f6b; --accent: #d9573b; --accent-2: #e9a23b;
+    --hdr-1: #8e2f3b; --hdr-2: #d0573a; --hdr-3: #ec9a43; --hdr-ink: #fff; --hdr-btn: rgba(255,255,255,.16); --hdr-btn-line: rgba(255,255,255,.26);
+    --tab-on-bg: var(--bg); --tab-on-ink: #8e2f3b; --hills: 1;
+    --shadow: 0 1px 0 rgba(120,60,30,.06), 0 6px 18px rgba(120,60,30,.09);
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="atardecer"] {
+      --bg: #1a1211; --surface-1: #241917; --surface-2: #2c1f1c; --border: #3d2a25;
+      --text-primary: #f6ebe6; --text-secondary: #bba39a; --grid: #33241f;
+      --series-1: #f07a5a; --series-2: #f2b552; --goal: #5cc59a; --accent: #d9573b; --accent-2: #f2b552;
+      --hdr-1: #5a1d26; --hdr-2: #9c3e2c; --hdr-3: #c9773a; --tab-on-bg: var(--surface-2); --tab-on-ink: #ffd9c7;
+      --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.3);
     }
   }
   body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
@@ -690,53 +732,71 @@
   h4 { color: var(--accent); }
 
   /* header band */
-  .top { background: var(--bg); padding-top: 12px; margin-bottom: 20px; }
-  .top::before { content: ""; position: absolute; inset: 12px 0 0; border-radius: 22px; z-index: -1; box-shadow: 0 8px 24px rgba(20,60,35,.25);
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V78l90-38 70 26 110-52 90 44 80-30 120 56 90-40 100 34 90-46 80 30 80-18v74z' fill='%23ffffff' fill-opacity='.07'/%3E%3Cpath d='M0 120V96l120-30 90 22 140-40 110 38 100-24 130 34 110-28 100 20 100-14v46z' fill='%23000000' fill-opacity='.12'/%3E%3C/svg%3E") bottom / 100% 70% no-repeat,
-      linear-gradient(135deg, var(--forest-1), var(--forest-2) 65%, #3c8c58); }
-  .top { isolation: isolate; }
+  .top { background: var(--bg); padding-top: 12px; margin-bottom: 20px; isolation: isolate; }
+  .top::before { content: ""; position: absolute; inset: 12px 0 0; border-radius: 22px; z-index: -1; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    background: linear-gradient(135deg, var(--hdr-1), var(--hdr-2) 65%, var(--hdr-3)); border: 1px solid var(--hdr-btn-line); }
+  .top::after { content: ""; position: absolute; inset: 12px 0 0; border-radius: 22px; z-index: -1; pointer-events: none; opacity: var(--hills);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V78l90-38 70 26 110-52 90 44 80-30 120 56 90-40 100 34 90-46 80 30 80-18v74z' fill='%23ffffff' fill-opacity='.07'/%3E%3Cpath d='M0 120V96l120-30 90 22 140-40 110 38 100-24 130 34 110-28 100 20 100-14v46z' fill='%23000000' fill-opacity='.12'/%3E%3C/svg%3E") bottom / 100% 70% no-repeat; }
   .top-row { padding: 12px 18px 4px; }
-  .top h1 { color: #fff; font-size: 23px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .top h1 { color: var(--hdr-ink); font-size: 23px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
   .top h1::before { content: "🥾"; font-size: 24px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
-  .top-actions button:not(.primary) { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); color: #fff; }
-  .top-actions button:not(.primary):hover:not(:disabled) { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.4); }
+  .top-actions button:not(.primary) { background: var(--hdr-btn); border-color: var(--hdr-btn-line); color: var(--hdr-ink); }
+  .top-actions button:not(.primary):hover:not(:disabled) { filter: brightness(1.15); }
   .top-actions .qa-menu button, .top-actions .qa-menu button:not(.primary) { background: none; border: none; color: var(--text-primary); }
   .top-actions .qa-menu button:hover { background: var(--surface-2); }
-  #qaBtn { background: var(--accent-2); border-color: var(--accent-2); color: #fff; font-weight: 700; box-shadow: 0 3px 10px rgba(232,137,28,.35); }
-  #updBtn.ready { background: #fff; color: var(--forest-2); border-color: #fff; }
+  #qaBtn { background: var(--accent-2); border-color: var(--accent-2); color: #fff; font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.2); }
+  html[data-theme="noche"] #qaBtn { color: #14101f; }
+  #updBtn.ready { background: #fff; color: var(--hdr-2); border-color: #fff; }
   .tabs { border-bottom: none; gap: 6px; padding: 8px 14px 14px; margin-top: 2px; }
-  .tabs button { color: rgba(255,255,255,.82); border: none; border-radius: 999px; padding: 8px 16px; margin: 0; display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
+  .tabs button { color: var(--hdr-ink); opacity: .85; border: none; border-radius: 999px; padding: 8px 16px; margin: 0; display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
   .tabs button i { font-style: normal; font-size: 16px; }
-  .tabs button:hover { color: #fff; background: rgba(255,255,255,.12); }
-  .tabs button.on { color: var(--forest-1); background: var(--bg); border-bottom-color: transparent; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-  @media (prefers-color-scheme: dark) { .tabs button.on { color: #e9f5ec; background: var(--surface-2); } }
+  .tabs button:hover { opacity: 1; background: var(--hdr-btn); color: var(--hdr-ink); }
+  .tabs button.on { opacity: 1; color: var(--tab-on-ink); background: var(--tab-on-bg); border-bottom-color: transparent; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 
   /* cards, tiles, controls */
   .card { border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; box-shadow: var(--shadow); }
   .stat { border-radius: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
   .stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--accent); opacity: .85; }
-  .stat:nth-child(3n+2)::before { background: var(--accent-2); }
-  .stat:nth-child(3n)::before { background: #7aa7c7; }
+  .stat:nth-child(2n)::before { background: var(--accent-2); }
   .stat .v { font-size: 27px; font-weight: 800; }
-  .bar { height: 10px; border-radius: 99px; } .bar > div { border-radius: 99px; background: linear-gradient(90deg, var(--accent), #6cc28b); }
+  .bar { height: 10px; border-radius: 99px; } .bar > div { border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--series-1)); }
   button { border-radius: 999px; padding: 7px 16px; transition: transform .08s, box-shadow .15s, background .15s; }
   button:active:not(:disabled) { transform: translateY(1px); }
-  button.primary { font-weight: 700; box-shadow: 0 3px 10px rgba(47,125,79,.28); }
+  button.primary { font-weight: 700; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
   button.link { border-radius: 8px; }
   input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], select, textarea { border-radius: 12px; background: var(--surface-2); padding: 8px 11px; }
   input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   .seg { border-radius: 999px; background: var(--surface-2); }
   .seg button { border-radius: 999px; }
-  .qa-menu { border-radius: 16px; box-shadow: 0 12px 32px rgba(40,30,10,.22); }
+  .qa-menu { border-radius: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.22); }
   .qa-menu button { border-radius: 10px; }
-  #toast { background: var(--forest-1); border-radius: 999px; padding: 10px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
-  details.fold > summary, details summary { list-style-position: inside; }
+  #toast { background: var(--hdr-2); color: #fff; border-radius: 999px; padding: 10px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  html[data-theme="limpio"] #toast { background: #1c2430; }
   .muted, .hint { color: var(--text-secondary); }
   main { max-width: 1100px; }
   #healthBtn, #healthMenu { display: none !important; }
+  /* 🎮 game look: the tabs are a dock at the bottom, big icons with a small label */
+  .tabs { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1200; margin: 0; padding: 8px 10px; gap: 4px; overflow: visible;
+    background: color-mix(in srgb, var(--hdr-1) 88%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--hdr-btn-line); border-radius: 24px; box-shadow: 0 12px 34px rgba(0,0,0,.4); }
+  .tabs button { flex-direction: column; gap: 2px; padding: 7px 14px 6px; border-radius: 16px; font-size: 11.5px; min-width: 76px; }
+  .tabs button i { font-size: 24px; line-height: 1.1; transition: transform .15s; }
+  .tabs button:hover i { transform: translateY(-2px) scale(1.08); }
+  html[data-theme="limpio"] .tabs { background: rgba(255,255,255,.92); }
+  main { padding-bottom: 120px; }
+  .top-row { padding: 8px 16px 8px; }
+  .top::before, .top::after { inset: 10px 0 0; }
+  .top { padding-top: 10px; margin-bottom: 16px; }
+  .top h1 { font-size: 20px; }
+  /* the theme picker */
+  .th-pick { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .th-pick button { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; border-radius: 16px; width: 138px; text-align: left; }
+  .th-pick button.on { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .th-pick .sw { height: 42px; border-radius: 10px; display: flex; overflow: hidden; }
+  .th-pick .sw i { flex: 1; }
+  .th-pick b { font-size: 13.5px; }
 </style>
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || "aventura";</script>
 </head>
 <body>
 <main>
@@ -931,6 +991,7 @@
         <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
         <p class="hint">The app's language, and the coach's answers and voice.</p>
         <input type="hidden" name="foodOn">
+        <div style="margin:10px 0 6px"><b>🎨 Theme</b><input type="hidden" name="theme"><div class="th-pick" id="themePick"></div></div>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>
       </section>
       <section class="card">
@@ -1122,7 +1183,8 @@ async function api(method, url, body) {
 async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
   if ((DATA.settings.lang || "en") !== window.LANG) { localStorage.setItem("lang", DATA.settings.lang || "en"); location.reload(); return; }
-  document.body.classList.toggle("simple", !!DATA.settings.simpleMode);   // 🧸 simple mode (each person's choice)
+  document.body.classList.toggle("simple", !!DATA.settings.simpleMode);
+  setTheme(DATA.settings.theme);   // 🎨 each person's theme   // 🧸 simple mode (each person's choice)
   window.NUTRITION?.setMyFoods(DATA.myFoods);
   window.NUTRITION?.setMatches(DATA.foodMatches);
   document.documentElement.classList.toggle("motion-on", !!DATA.settings.animationsOn);
@@ -1999,6 +2061,21 @@ $("#range").addEventListener("click", ev => {
 $("#resetZoom").addEventListener("click", () => { VIEW = null; renderChart(); });
 window.addEventListener("resize", () => { renderChart(); renderMeasures(); window.renderActivity?.(); });
 
+/* ---------- 🎨 themes (the colours are in <style id="theme-adventure">) ---------- */
+const THEMES = [["aventura", "🌲 Adventure", ["#1f4d34", "#2f7d4f", "#f2ecdf", "#e8891c"]], ["limpio", "☀️ Clean", ["#ffffff", "#f5f6f8", "#0f9488", "#f08a3c"]],
+  ["noche", "🌌 Night", ["#0e0c15", "#4a24b0", "#7c4dff", "#a3e635"]], ["atardecer", "🌅 Sunset", ["#8e2f3b", "#d0573a", "#ec9a43", "#fbf0e8"]]];
+function setTheme(t) {
+  t = THEMES.some(([k]) => k === t) ? t : "aventura";
+  document.documentElement.dataset.theme = t; localStorage.setItem("theme", t);
+  const box = $("#themePick");
+  if (box) box.innerHTML = THEMES.map(([k, n, c]) => `<button type="button" data-theme-pick="${k}" class="${k === t ? "on" : ""}" aria-pressed="${k === t}"><span class="sw">${c.map(x => `<i style="background:${x}"></i>`).join("")}</span><b>${n}</b></button>`).join("");
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-theme-pick]"); if (!b) return;
+  setTheme(b.dataset.themePick);
+  try { DATA = await api("PUT", "/api/settings", { theme: b.dataset.themePick }); } catch (e) { toast(e.message); }
+});
+
 /* ---------- tabs ---------- */
 // ❤️ Health menu: lives outside the tab bar (which scrolls sideways and would cut it off)
 const HEALTH = {};   // the ❤️ Health menu went with the coach and the food (2026-12-19): Weight and Body are tabs again
@@ -2110,6 +2187,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="weekly.js" defer></script>
 <script src="homes.js" defer></script>
 <script src="health.js" defer></script>
+<script src="hud.js" defer></script>
 <script src="route-extras.js" defer></script>
 <script src="treadmill.js" defer></script>
 <script src="figures.js" defer></script>

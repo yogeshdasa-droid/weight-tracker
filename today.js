@@ -208,6 +208,7 @@
       <div class="td-insights">${window.INSIGHTS?.todayHtml() || ""}</div>
       ${window.CHALLENGES?.cardHtml(true) || ""}
       <div class="td-grid"><div>${window.PLAN?.todayHtml() || ""}</div><div>${achHtml}${tipsHtml}</div></div>`;
+    window.HUD_AFTER?.(root, other);   // 🎮 the game screen goes on top (hud.js)
   }
 
   /* ---------- 👥 At a glance: everyone on this PC side by side (only shown here, never shared) ---------- */
