@@ -1372,6 +1372,7 @@ let mealRemindedOn = "";
 const ONLY_MEAL = { breakfast: "breakfast is", lunch: "lunch is", dinner: "dinner is", snacks: "snacks are" };
 function checkMealReminder() {
   const d = load(), s = d.settings;
+  return;   // the Food diary was taken out (2026-12-19), so no meal reminder
   if (!s.foodOn || !s.mealReminder || !Notification.isSupported()) return;
   const now = new Date(), today = now.toLocaleDateString("en-CA");
   if (mealRemindedOn === today || now.toTimeString().slice(0, 5) < (s.mealReminderTime || "20:00")) return;

@@ -4,7 +4,7 @@
 //   (setting treadmillSteps); the stored activity is never changed.
 // The Food section (diary, foods, nutrients) is each person's choice: Settings → "Show the Food diary"
 // (settings.foodOn, mirrored in localStorage.foodOn so it's known before the data loads; a change reloads the page).
-window.FOOD_ON = localStorage.getItem("foodOn") === "1";
+window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the user asked); its data stays in the file and backups
 
 (() => {
   const strideM = D => D.settings?.heightCm ? D.settings.heightCm * 0.415 / 100 : 0.7;

@@ -12,7 +12,6 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 - [💪 Otro ejercicio](#otro-ejercicio)
 - [👫 Caminar juntos](#caminar-juntos)
 - [🏆 Logros](#logros)
-- [💬 Coach](#coach)
 - [💾 Copias de seguridad y actualizaciones](#copias-de-seguridad-y-actualizaciones)
 
 <a id="primeros-pasos"></a>
@@ -22,12 +21,12 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 2. **🚶 Levántate** (Ajustes → Recordatorios): tras 50 minutos en el ordenador (lo eliges tú), un aviso te propone un paseo corto. De noche no.
 3. Descarga **Weight-Tracker-Setup-x.y.z.exe** de la página de Releases de la app en GitHub y ábrelo. Si Windows dice "Windows protegió su PC", pulsa **Más información** y luego **Ejecutar de todas formas**.
 4. La primera vez, una configuración de un minuto te pregunta tu nombre, altura, peso de hoy, tu objetivo, si usas cinta o un móvil que cuenta pasos, y tus objetivos diarios.
-5. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. El coach también contesta y habla en ese idioma.
+5. Para cambiar el idioma: **Ajustes → Tú → Idioma**, elige el idioma y pulsa **Guardar ajustes**. La voz de la tabla también habla en ese idioma.
 6. ¿Dos personas en un PC? El botón con tu nombre arriba (junto a **＋ Añadir**) tiene **＋ Añadir una persona**: tiene su propia configuración, peso, pasos, ruta y logros. Pulsa un nombre para cambiar. Dos o más personas caminan juntas solas: el caminante del otro, el **🥊 Duelo de esta semana** y el **🏡 Camino en familia**.
-7. La app siempre se abre en **Hoy**: el peso, los pasos y el ejercicio de hoy, tu ruta, tu próximo logro y consejos del coach.
+7. La app siempre se abre en **Hoy**: el peso, los pasos y el ejercicio de hoy, tu ruta y tu próximo logro.
 8. **📱 Desde el móvil** (Ajustes → 📱 Tu móvil → Preparar mi móvil): escanea el código QR con la cámara del móvil y añade la página a la pantalla de inicio. Desde ahí puedes apuntar un peso, los pasos del día o un ejercicio desde cualquier sitio; llegan a la app la próxima vez que el PC esté encendido. Cada persona de este PC tiene su propio enlace.
 9. Si hay más de una persona en este PC, **Hoy** os saluda a todos: pulsa un nombre bajo el saludo para ver el día de esa persona (para cambiarlo, abre su perfil). **👥 De un vistazo** os enseña a todos juntos: peso, pasos de hoy y de la semana, ruta, ejercicio y logros, y a los amigos con los que camináis en línea (solo lo que comparten). **Abrir** cambia a esa persona.
-10. **Peso**, **Cuerpo**, **Comida** y **Coach** están en **❤️ Salud**, en la barra de pestañas.
+10. Las pestañas: **🏠 Hoy**, **🥾 Actividad**, **⚖️ Peso**, **📏 Cuerpo**, **🏆 Logros** y **⚙️ Ajustes**.
 11. **🔥 Racha activa** en **Hoy** cuenta los días seguidos que haces ejercicio, caminas en la cinta o llegas a la mitad de tu meta de pasos. Es amable: un día sin nada a la semana no la rompe, y si un día estás malo, **🤒 No me encuentro bien** también la guarda (2 días de cada 14 como mucho).
 12. **📅 Tu día** en **Hoy**: **＋ Organizar mi día** pone horas para un paseo, tu tabla, la cinta o la báscula, y los días de la semana. 10 minutos antes y a la hora te pregunta: **💪 Vamos** (lo abre), **⏰ Luego** (otra vez en 30 minutos) u **Hoy no**. Si apuntas una pesada, una tabla o una caminata en la cinta, se marca sola. Para recibir avisos con la ventana cerrada, deja la app en la bandeja (Ajustes).
 
@@ -50,7 +49,6 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 6. **🎯 Una meta de pasos a tu medida**: si tus 2 últimas semanas quedan lejos de tu meta, arriba en Actividad te propone una un poco por encima de lo que andas de verdad. **Usar** la cambia; **Ahora no** la esconde hasta el lunes.
 7. **👣 Pasos y tu peso** (pestaña Peso, bajo el gráfico): semana a semana, tus pasos medios y tu peso medio, y cuánto cambió tu peso en tus semanas más activas comparado con las demás.
 8. **👥 Juntos, semana a semana** (si hay alguien más en este PC o camináis juntos): una barra por persona en cada una de las 8 últimas semanas, en **Kilómetros**, **Pasos** o **Minutos**. Pulsa una semana para ver sus días lado a lado.
-9. La pestaña **Comida** está apagada al principio: enciéndela en **Ajustes → 🥗 Mostrar el diario de comidas**.
 
 <a id="tu-ruta"></a>
 ## 🗺️ Tu ruta
@@ -83,7 +81,7 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 2. **Tabla** (la tarjeta grande de arriba): tus ejercicios, uno detrás de otro. Pulsa **▶ Empezar la tabla** y la app te guía: un dibujo enseña el movimiento y su ritmo, cuenta las repeticiones (o los segundos de la plancha), descansa 30 segundos entre series y lo guarda todo al final. **✓ Hecho** termina una serie antes, **✕** para y guarda lo que hayas hecho. Pulsa un ejercicio para hacer solo ese.
 3. **✏️ Cambiarla** elige los ejercicios de tu tabla, las series y las repeticiones. 🔊 en la tabla te acompaña en voz alta: lo que viene, un consejo para cada ejercicio, en qué serie vas, la mitad y los últimos segundos. La pestaña **Hoy** también tiene un botón **▶ Tabla**.
 4. Para apuntar algo a mano, pulsa su tarjeta en **Apuntar otra cosa** y escribe lo que hiciste: **Series** y **Repeticiones por serie** (3 × 12), los segundos de cada plancha, o los minutos y la distancia en una máquina. Se rellena con lo de la última vez, así que normalmente solo pulsas **Guardar**.
-5. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días (perdona un día sin nada a la semana) y todas tus sesiones. La pestaña **Hoy** también lo muestra, y el coach lo sabe.
+5. Ves lo que has hecho hoy, esta semana junto a la anterior, tu racha de días (perdona un día sin nada a la semana) y todas tus sesiones. La pestaña **Hoy** también lo muestra.
 6. Tiene sus logros: 100 y 1.000 sentadillas o flexiones, una plancha de tres minutos, remar un maratón…
 
 <a id="caminar-juntos"></a>
@@ -114,13 +112,6 @@ Elige un tema. Cada uno son unos pocos pasos cortos.
 2. Un logro que aún no tienes muestra **Ir allí →**, que te lleva a donde puedes conseguirlo.
 3. **🎯 Retos de esta semana** (en **Hoy** y aquí): tres nuevos cada lunes, elegidos según lo que hiciste las semanas anteriores: algunos pasos más de lo normal, pesarte, agua, otro ejercicio… Complétalos para ganar logros; los tres son una **Semana perfecta**.
 4. Si caminas con otros, los botones de arriba enseñan **Míos**, los logros de cada persona (amigos por internet: los que comparten; personas de este PC: solo los ves tú) o **Todos**: una tabla con una columna por persona, como en Steam.
-
-<a id="coach"></a>
-## 💬 Coach
-
-1. La pestaña **Coach** te da consejos gratis para hoy y un resumen cada semana. Pregúntale lo que quieras en el chat: conoce tus pesadas, pasos y medidas.
-2. El chat necesita un programa de IA gratuito en tu PC: si no está, la pestaña Coach te explica cómo instalarlo (Ollama) y descarga el modelo con un clic.
-3. 🔊 lee las respuestas en voz alta. Elige la voz en **Ajustes → Voz del coach (🔊 Hablar)**.
 
 <a id="copias-de-seguridad-y-actualizaciones"></a>
 ## 💾 Copias de seguridad y actualizaciones

@@ -500,7 +500,7 @@
   .ww-ava img { width: 100%; height: 100%; object-fit: cover; }
   .ww-km { text-align: right; font-size: 13.5px; font-variant-numeric: tabular-nums; }
   /* 🧸 simple mode: Health menu, coach report, treadmill and backpack out of sight (their data stays) */
-  body.simple #healthBtn, body.simple #reportBtn, body.simple [data-bag], body.simple #tmBag, body.simple #actNav [data-sub="treadmill"],
+  body.simple #tabs [data-tab="weight"], body.simple #tabs [data-tab="body"], body.simple #reportBtn, body.simple [data-bag], body.simple #tmBag, body.simple #actNav [data-sub="treadmill"],
   body.simple .td-insights, body.simple .td-tips { display: none !important; }
   .el-plot { position: relative; padding-top: 30px; }
   .el-ava { position: absolute; transform: translate(-50%, -100%); margin-top: -2px; width: 28px; height: 28px; border-radius: 50%; border: 3px solid; background: var(--surface-1); display: grid; place-items: center; font-size: 15px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
@@ -667,6 +667,76 @@
   .no-food [data-food] { display: none !important; }
   .howto ul { margin: 0; padding-left: 18px; } .howto li { margin: 4px 0; }
 </style>
+<style id="theme-adventure">
+  /* 🌲 Aventura look (2026-12-19, the user chose it): forest green and sand, an orange trail colour, round friendly cards,
+     a green header band with hills, tabs as pills with icons. Only looks: every id and class stays the same. */
+  :root {
+    --bg: #f2ecdf; --surface-1: #fffcf4; --surface-2: #f7f1e4; --border: #e4d9c3;
+    --text-primary: #24302a; --text-secondary: #6e6a5c; --grid: #ebe2cf;
+    --series-1: #2f7d4f; --series-2: #e8891c; --goal: #2f7d4f; --accent: #2f7d4f; --accent-2: #e8891c;
+    --forest-1: #1f4d34; --forest-2: #2f7d4f; --shadow: 0 1px 0 rgba(90,70,30,.06), 0 6px 18px rgba(90,70,30,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111813; --surface-1: #19231c; --surface-2: #1f2b22; --border: #2a3a2e;
+      --text-primary: #eef1e8; --text-secondary: #a4ac9d; --grid: #243128;
+      --series-1: #5cbf7e; --series-2: #f0a040; --goal: #5cbf7e; --accent: #3f9e63; --accent-2: #f0a040;
+      --forest-1: #173a27; --forest-2: #24603e; --shadow: 0 1px 0 rgba(0,0,0,.25), 0 8px 22px rgba(0,0,0,.25);
+    }
+  }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, .stat .v { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+  h2 { font-size: 18px; font-weight: 750; letter-spacing: -.01em; }
+  h4 { color: var(--accent); }
+
+  /* header band */
+  .top { background: var(--bg); padding-top: 12px; margin-bottom: 20px; }
+  .top::before { content: ""; position: absolute; inset: 12px 0 0; border-radius: 22px; z-index: -1; box-shadow: 0 8px 24px rgba(20,60,35,.25);
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 120' preserveAspectRatio='none'%3E%3Cpath d='M0 120V78l90-38 70 26 110-52 90 44 80-30 120 56 90-40 100 34 90-46 80 30 80-18v74z' fill='%23ffffff' fill-opacity='.07'/%3E%3Cpath d='M0 120V96l120-30 90 22 140-40 110 38 100-24 130 34 110-28 100 20 100-14v46z' fill='%23000000' fill-opacity='.12'/%3E%3C/svg%3E") bottom / 100% 70% no-repeat,
+      linear-gradient(135deg, var(--forest-1), var(--forest-2) 65%, #3c8c58); }
+  .top { isolation: isolate; }
+  .top-row { padding: 12px 18px 4px; }
+  .top h1 { color: #fff; font-size: 23px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .top h1::before { content: "🥾"; font-size: 24px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+  .top-actions button:not(.primary) { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); color: #fff; }
+  .top-actions button:not(.primary):hover:not(:disabled) { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.4); }
+  .top-actions .qa-menu button, .top-actions .qa-menu button:not(.primary) { background: none; border: none; color: var(--text-primary); }
+  .top-actions .qa-menu button:hover { background: var(--surface-2); }
+  #qaBtn { background: var(--accent-2); border-color: var(--accent-2); color: #fff; font-weight: 700; box-shadow: 0 3px 10px rgba(232,137,28,.35); }
+  #updBtn.ready { background: #fff; color: var(--forest-2); border-color: #fff; }
+  .tabs { border-bottom: none; gap: 6px; padding: 8px 14px 14px; margin-top: 2px; }
+  .tabs button { color: rgba(255,255,255,.82); border: none; border-radius: 999px; padding: 8px 16px; margin: 0; display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
+  .tabs button i { font-style: normal; font-size: 16px; }
+  .tabs button:hover { color: #fff; background: rgba(255,255,255,.12); }
+  .tabs button.on { color: var(--forest-1); background: var(--bg); border-bottom-color: transparent; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  @media (prefers-color-scheme: dark) { .tabs button.on { color: #e9f5ec; background: var(--surface-2); } }
+
+  /* cards, tiles, controls */
+  .card { border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; box-shadow: var(--shadow); }
+  .stat { border-radius: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--accent); opacity: .85; }
+  .stat:nth-child(3n+2)::before { background: var(--accent-2); }
+  .stat:nth-child(3n)::before { background: #7aa7c7; }
+  .stat .v { font-size: 27px; font-weight: 800; }
+  .bar { height: 10px; border-radius: 99px; } .bar > div { border-radius: 99px; background: linear-gradient(90deg, var(--accent), #6cc28b); }
+  button { border-radius: 999px; padding: 7px 16px; transition: transform .08s, box-shadow .15s, background .15s; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button.primary { font-weight: 700; box-shadow: 0 3px 10px rgba(47,125,79,.28); }
+  button.link { border-radius: 8px; }
+  input[type=text], input[type=number], input[type=date], input[type=time], input[type=password], select, textarea { border-radius: 12px; background: var(--surface-2); padding: 8px 11px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+  .seg { border-radius: 999px; background: var(--surface-2); }
+  .seg button { border-radius: 999px; }
+  .qa-menu { border-radius: 16px; box-shadow: 0 12px 32px rgba(40,30,10,.22); }
+  .qa-menu button { border-radius: 10px; }
+  #toast { background: var(--forest-1); border-radius: 999px; padding: 10px 20px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  details.fold > summary, details summary { list-style-position: inside; }
+  .muted, .hint { color: var(--text-secondary); }
+  main { max-width: 1100px; }
+  #healthBtn, #healthMenu { display: none !important; }
+</style>
 </head>
 <body>
 <main>
@@ -686,17 +756,19 @@
             <button role="menuitem" data-add="photo">🪞 Progress photo</button>
           </div>
         </div>
-        <button id="reportBtn" title="Make a PDF progress report for your coach">📄 Coach report</button>
+        <button id="reportBtn" title="Make a PDF progress report">📄 Report</button>
         <button id="helpBtn" title="How to use the app">❓ Help</button>
         <button id="updBtn" title="Check for a new version">Check for updates</button>
       </div>
     </div>
     <nav class="tabs" id="tabs">
-      <button data-tab="today" class="on">Today</button>
-      <button data-tab="activity">Activity</button>
-      <button id="healthBtn" aria-haspopup="true" aria-expanded="false" aria-controls="healthMenu"><span id="healthLbl">❤️ Health</span> ▾</button>
-      <button data-tab="achievements">🏆 Achievements</button>
-      <button data-tab="settings">Settings</button>
+      <button data-tab="today" class="on"><i>🏠</i><span>Today</span></button>
+      <button data-tab="activity"><i>🥾</i><span>Activity</span></button>
+      <button data-tab="weight"><i>⚖️</i><span>Weight</span></button>
+      <button data-tab="body"><i>📏</i><span>Body</span></button>
+      <button data-tab="achievements"><i>🏆</i><span>Achievements</span></button>
+      <button data-tab="settings"><i>⚙️</i><span>Settings</span></button>
+      <button id="healthBtn" hidden><span id="healthLbl"></span></button>
     </nav>
   </header>
 
@@ -858,7 +930,7 @@
         </div>
         <p class="hint">Height is used for your BMI and waist-to-height ratio.</p>
         <p class="hint">The app's language, and the coach's answers and voice.</p>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="foodOn"> 🥗 Show the Food diary (meals, foods and nutrients)</label>
+        <input type="hidden" name="foodOn">
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>
       </section>
       <section class="card">
@@ -913,7 +985,7 @@
         <p class="hint">Counts while you use the keyboard or mouse; a 5-minute break starts it again. Not between 22:00 and 08:00. Needs the app open or in the tray.</p>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to import my Samsung Health steps if I haven't for 7 days</label>
       </section>
-      <section class="card">
+      <section class="card" hidden>
         <h2>Coach AI</h2>
         <label class="check"><input type="radio" name="coachEngine" value="local"> Local AI on this PC or your network: free and private</label>
         <label class="check" style="margin-top:6px"><input type="radio" name="coachEngine" value="claude"> Claude (Anthropic): better answers, about 2–4 US cents a question</label>
@@ -925,7 +997,7 @@
         <p class="hint" id="localStatus">Works with Ollama (<code>http://localhost:11434/v1</code>), llama-swap or llama.cpp (<code>http://&lt;address&gt;:&lt;port&gt;/v1</code>) and LM Studio (<code>http://localhost:1234/v1</code>). Small local models give simpler answers and can get numbers wrong.</p>
       </section>
       <section class="card">
-        <h2>Coach voice (🔊 Speak)</h2>
+        <h2>🔊 Voice (for the routine)</h2>
         <p class="hint">A natural voice (Paradee) that runs on this PC: free and private.</p>
         <div class="row" style="margin-top:12px">
           <label>Voice <select name="voiceName" id="voiceName"></select></label>
@@ -939,7 +1011,7 @@
 
     <div class="settings-grid">
       <section class="card">
-        <h2>Claude (photo reading, and the coach if you pick Claude)</h2>
+        <h2>Claude (reading a scale or treadmill photo)</h2>
         <p class="hint">"✨ Read weight" (and the coach, if you pick Claude above) uses Claude, Anthropic's AI, on your own Anthropic account: about 1–2 US cents per photo and 2–4 cents per coach question. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.</p>
         <p id="keyStatus" style="margin:0 0 10px"></p>
         <div class="row">
@@ -1051,7 +1123,6 @@ async function refresh(d) {
   DATA = d || await api("GET", "/api/data");
   if ((DATA.settings.lang || "en") !== window.LANG) { localStorage.setItem("lang", DATA.settings.lang || "en"); location.reload(); return; }
   document.body.classList.toggle("simple", !!DATA.settings.simpleMode);   // 🧸 simple mode (each person's choice)
-  if (!!DATA.settings.foodOn !== !!window.FOOD_ON) { localStorage.setItem("foodOn", DATA.settings.foodOn ? "1" : "0"); location.reload(); return; }   // 🥗 Food diary on or off
   window.NUTRITION?.setMyFoods(DATA.myFoods);
   window.NUTRITION?.setMatches(DATA.foodMatches);
   document.documentElement.classList.toggle("motion-on", !!DATA.settings.animationsOn);
@@ -1930,7 +2001,7 @@ window.addEventListener("resize", () => { renderChart(); renderMeasures(); windo
 
 /* ---------- tabs ---------- */
 // ❤️ Health menu: lives outside the tab bar (which scrolls sideways and would cut it off)
-const HEALTH = { weight: "⚖️ Weight", body: "📏 Body", diary: "🥗 Food", coach: "💬 Coach" };
+const HEALTH = {};   // the ❤️ Health menu went with the coach and the food (2026-12-19): Weight and Body are tabs again
 document.body.insertAdjacentHTML("beforeend", `<div class="qa-menu tab-menu" id="healthMenu" role="menu" hidden>${Object.entries(HEALTH).map(([k, t]) => `<button role="menuitem" data-tab="${k}" ${k === "diary" ? "data-food" : ""}>${t}</button>`).join("")}</div>`);
 function healthMenu(open) {
   const m = $("#healthMenu"), b = $("#healthBtn");
@@ -1944,7 +2015,7 @@ document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#hea
 window.addEventListener("scroll", () => healthMenu(false), { passive: true });
 function showTab(name) {
   let sub; [name, sub] = String(name).split(":");   // "activity:exercise": a tab and one of its own tabs
-  if (!window.FOOD_ON && (name === "diary" || name === "foods")) name = "today";   // the Food section is switched off
+  if (name === "diary" || name === "foods" || name === "coach") name = "today";   // Food and the coach were taken out (2026-12-19)
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);
   const top = name === "foods" ? "diary" : name;   // Browse foods lives under the Food tab
   document.querySelectorAll("#tabs button, #healthMenu button").forEach(b => b.classList.toggle("on", b.dataset.tab === top));
@@ -1963,7 +2034,7 @@ function showTab(name) {
   if (name === "today") window.renderToday?.();
   window.scrollTo(0, 0);
 }
-$("#tabs").addEventListener("click", ev => { if (ev.target.dataset.tab) showTab(ev.target.dataset.tab); });
+$("#tabs").addEventListener("click", ev => { const b = ev.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
 /* ---------- ＋ Add: one menu for everything you can log ---------- */
 function quickMenu(open) {
   const m = $("#qaMenu");
