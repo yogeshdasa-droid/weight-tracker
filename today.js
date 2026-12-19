@@ -100,9 +100,6 @@
       const lastDay = (D.activity || []).filter(a => a.source === "samsung").map(a => a.date).sort().pop();
       todo.push(["📲", `<b>Import your steps.</b> Your Samsung Health steps were last imported ${age} days ago (they reach ${fmtDate(lastDay)}). On your phone: Samsung Health → Settings → Download personal data, copy the folder to this PC, then import it.`, `<button class="primary" data-do="import">⇪ Import…</button>`]);
     }
-    const lastM = D.measures.filter(m => m.waist != null).pop();
-    if (D.entries.length && (!lastM || lastM.date < iso(new Date(Date.now() - 14 * DAY))))
-      todo.push(["📏", lastM ? `<b>Measure your waist.</b> The last time was ${fmtDate(lastM.date)}. It shows progress the scale can miss.` : `<b>Measure your waist</b> once. It shows fat loss even when the scale is stuck.`, `<button data-do="measure">Measure</button>`]);
 
     // ---- tiles (for me, or for another person on this PC: their data, read-only) ----
     const tilesOf = (D, S) => {
@@ -126,39 +123,20 @@
           <div class="s">${lastA ? `last logged: ${n0(lastA.steps)} on ${short(lastA.date)}` : "nothing logged yet"}</div>
           <div class="act">${age != null ? `<button data-do="import">⇪ Import</button>` : ""}<button data-add="steps">Log steps</button></div></div></div>`;
 
-    const FOOD = D === window.DATA_ME ? FOOD_ON : !!S.foodOn;
-    let foodTile = !FOOD ? "" : `<div class="td-tile" data-go="diary"><div class="td-big">🥗</div><div><div class="k">Food today</div><div class="v">…</div></div></div>`;
-    if (FOOD && window.NUTRITION?.foods().length) {
-      const logged = D.diary.some(e => e.date === today);
-      const t = logged ? NUTRITION.forDay(D.diary, D.recipes, today) : {};
-      const kc = t.kcal || 0, pr = t.protein || 0, kg = S.kcalGoal || 1800, pg = S.proteinGoal || 80;
-      foodTile = logged
-        ? `<div class="td-tile" data-go="diary">${ring(kc / kg, Math.round(kc / kg * 100) + "%", kc > kg * 1.05 ? "var(--series-2)" : "var(--series-1)")}<div><div class="k">Food today</div><div class="v">${n0(kc)} <small>/ ${n0(kg)} kcal</small></div>
-            <div class="s">protein ${n0(pr)} of ${pg} g${pr >= pg ? " ✓" : ""} · ${new Set(D.diary.filter(e => e.date === today).map(e => e.meal)).size} meal(s)</div>
-            <div class="act"><button data-add="meal">+ Add food</button></div></div></div>`
-        : `<div class="td-tile" data-go="diary">${ring(0, "🥗")}<div><div class="k">Food today</div><div class="v">Nothing yet</div>
-            <div class="s">goal ${n0(kg)} kcal · ${pg} g protein</div><div class="act"><button data-add="meal">+ Add food</button></div></div></div>`;
-    }
-
-    const raw = (D.activity || []).find(a => a.date === today), water = raw?.water || 0, wg = S.waterGoal || 8;
-    const waterTile = `<div class="td-tile ${water >= wg ? "done" : ""}" data-go="activity:steps">${ring(water / wg, water >= wg ? "✓" : String(water), "var(--series-1)")}<div><div class="k">Water today</div><div class="v">${water} <small>/ ${wg} glasses</small></div>
-        <div class="s">${water >= wg ? "well done 💧" : `${wg - water} more to go`}</div>
-        <div class="act"><button class="primary" data-water="1" title="I drank a glass">+1 glass</button>${water ? `<button data-water="-1" title="Take one off">−1</button>` : ""}</div></div></div>`;
-
     // ---- 🔥 kind streak: active days in a row; one free day a week, and "I don't feel well" days, don't break it (streak.js) ----
     let streakTile = "";
     if (window.STREAK) {
       const K = STREAK.kind(STREAK.activeDays(D)), ill = (D.sickDays || []).includes(today);
       const canIll = !K.doneToday && !ill && STREAK.illLeft(today) > 0;
-      const sub = K.doneToday ? "today counts ✓" : ill ? "🤒 resting today: the streak waits for you" : K.cur ? "do something today to keep it" : "exercise, the treadmill or half your step goal";
+      const sub = K.doneToday ? "today counts ✓" : ill ? "🤒 resting today: the streak waits for you" : K.cur ? "do something today to keep it" : "exercise or half your step goal";
       const pass = K.freeLeft ? "This week's free day: still yours" : "This week's free day: used";
-      streakTile = `<div class="td-tile ${K.doneToday ? "done" : ""}" data-go="activity:exercise" title="A day counts with exercise, a treadmill walk or half your step goal. One missed day a week is let off, and so are days you don't feel well (2 in 14 at most).">
+      streakTile = `<div class="td-tile ${K.doneToday ? "done" : ""}" data-go="activity:exercise" title="A day counts with exercise or half your step goal. One missed day a week is let off, and so are days you don't feel well (2 in 14 at most).">
         <div class="td-big ${K.cur ? "tm-flame" : ""}" aria-hidden="true">🔥</div><div><div class="k">Active streak</div><div class="v">${K.cur} <small>${K.cur === 1 ? "day" : "days"}</small></div>
         <div class="s">${sub}</div><div class="s">${pass}</div>
         ${canIll ? `<div class="act"><button data-ill="1" title="A day off that doesn't break your streak (2 in 14 days at most)">🤒 I don't feel well</button></div>` : ill ? `<div class="act"><button data-ill="0">Undo 🤒</button></div>` : ""}</div></div>`;
     }
 
-    return `<div class="td-tiles">${weightTile}${stepsTile}${foodTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>`;
+    return `<div class="td-tiles">${weightTile}${stepsTile}${window.EXERCISE?.todayTile() || ""}${streakTile}</div>`;
     };
     const other = home.find(x => x.id === viewWho && x.d?.settings);
     let tilesHtml;
@@ -207,7 +185,7 @@
       ${usHtml()}
       <div class="td-insights">${window.INSIGHTS?.todayHtml() || ""}</div>
       ${window.CHALLENGES?.cardHtml(true) || ""}
-      <div class="td-grid"><div>${window.PLAN?.todayHtml() || ""}</div><div>${achHtml}${tipsHtml}</div></div>`;
+      <div class="td-grid"><div></div><div>${achHtml}${tipsHtml}</div></div>`;
     window.HUD_AFTER?.(root, other);   // 🎮 the game screen goes on top (hud.js)
   }
 
@@ -349,7 +327,6 @@
     if (d) {
       ev.stopPropagation();
       if (d.dataset.do === "import") document.getElementById("shImport")?.click();
-      if (d.dataset.do === "measure") gotoMeasures();
       return;
     }
     if (ev.target.closest("a")) return;
@@ -360,6 +337,6 @@
     if (ev.key === "Enter" && ev.target.matches(".td-ro .act input")) ev.target.closest(".act").querySelector("[data-ro-save]")?.click();
     if (ev.key === "Escape" && ev.target.matches(".td-ro .act input")) render();
   });
-  window.renderToday = () => { if (!root.hidden) NUTRITION.loadFoods().then(render, render); };
+  window.renderToday = () => { if (!root.hidden) render(); };
   window.renderToday();
 })();

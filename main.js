@@ -10,8 +10,6 @@ const fs = require("fs");
 const crypto = require("crypto");
 const { writeXlsx } = require("./xlsx");
 const scale = require("./scale-reader");
-const coach = require("./coach");
-const off = require("./off");
 const coop = require("./coop");
 // testing with no internet: WT_OFFLINE=1 makes every fetch of the main process fail (the page is cut off over the debugger)
 if (process.env.WT_OFFLINE) globalThis.fetch = () => Promise.reject(new Error("no internet (WT_OFFLINE)"));
@@ -87,7 +85,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "foods.js", "foods.json", "nutrition.js", "diary.js", "report.html", "report.js", "coach-ui.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", "schedule.js",
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -103,6 +101,7 @@ function load() {
   const d = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) : structuredClone(DEFAULT);
   for (const k of Object.keys(DEFAULT)) if (k !== "settings") d[k] ||= [];
   d.settings = { ...DEFAULT.settings, ...d.settings };
+  d.settings.treadmillOn = false; d.settings.getUpOn = false;   // the treadmill and the get-up reminder were taken out (2026-12-19); their data stays
   return d;
 }
 function save(d) {
@@ -870,8 +869,6 @@ ipcMain.handle("open-motion-settings", () => shell.openExternal("ms-settings:eas
 // ---------- scale photo reading (Claude) ----------
 ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
 ipcMain.handle("read-treadmill", (_e, dataUrl) => scale.readTreadmill(dataUrl));
-ipcMain.handle("coach-ask", (e, req) => coach.ask(e.sender, req, load().settings));
-ipcMain.handle("local-models", (_e, url) => coach.localModels(url));
 /* ---------- maps kept on this PC, to see them with no internet ----------
    Raster tiles come through the app as app://x/tiles/<layer>/<z>/<x>/<y> and are kept in <userData>/maps once fetched:
    - Spain's IGN (CC BY 4.0, free, no key): pnoa satellite, mtn map, base streets
@@ -1117,9 +1114,6 @@ async function phoneCheck() {
 }
 ipcMain.handle("phone-check", () => phoneCheck());
 
-ipcMain.handle("coach-pull", (e, req) => coach.pullModel(e.sender, req.url, String(req.model || "").slice(0, 100)));
-ipcMain.handle("off-search", (_e, q) => off.search(q));
-ipcMain.handle("coach-stop", () => coach.stop());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
 
@@ -1292,42 +1286,6 @@ function cleanPlan(x) {
 }
 const hmMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 // already done today? (a weigh-in, a workout or a treadmill walk logged from 2 hours before its time on)
-function planDone(d, x, today) {
-  const after = (r) => r.date === today && (!r.time || hmMin(r.time) >= hmMin(x.time) - 120);
-  if (x.kind === "weigh") return d.entries.some(after);
-  if (x.kind === "routine") return d.workouts.some(after);
-  if (x.kind === "treadmill") return d.treadmill.some(after);
-  return false;
-}
-const planTold = new Set();
-function checkSchedule() {
-  if (!win || win.isDestroyed()) return;
-  const d = load(), s = d.settings;
-  if (!d.schedule.length || !s.setupDone) return;
-  const now = new Date(), today = now.toLocaleDateString("en-CA"), dow = String((now.getDay() + 6) % 7 + 1), mins = now.getHours() * 60 + now.getMinutes();
-  for (const x of d.schedule) {
-    if (!x.days.includes(dow) || planDone(d, x, today)) continue;
-    const ans = d.scheduleLog.find((a) => a.date === today && a.id === x.id);
-    if (ans && ans.answer !== "later") continue;
-    const at = hmMin(ans?.until || x.time);
-    const when = !ans && mins >= at - 10 && mins < at ? "soon" : mins >= at && mins < at + 60 ? "now" : null;
-    const key = `${PROFILE}:${today}:${x.id}:${when}:${at}`;
-    if (!when || planTold.has(key)) continue;
-    planTold.add(key);
-    win.webContents.send("plan-due", { id: x.id, when });
-    if ((!win.isVisible() || !win.isFocused()) && Notification.isSupported()) {
-      const es = false, name = x.name || (es ? { walk: "tu paseo", routine: "tu tabla", treadmill: "la cinta", weigh: "pesarte", other: "tu plan" } : { walk: "your walk", routine: "your routine", treadmill: "the treadmill", weigh: "weighing in", other: "your plan" })[x.kind];
-      const n = new Notification({
-        title: `📅 ${x.time}${ans ? (es ? ` (aplazado a ${ans.until})` : ` (moved to ${ans.until})`) : ""}`,
-        body: when === "soon" ? (es ? `En 10 minutos: ${name}.` : `In 10 minutes: ${name}.`) : (es ? `¡Es la hora! ${name[0].toUpperCase() + name.slice(1)}. ¿Vamos?` : `It's time! ${name[0].toUpperCase() + name.slice(1)}. Shall we?`),
-        icon: path.join(__dirname, "build", "icon.png"),
-      });
-      n.on("click", () => { showWindow(); win.webContents.send("plan-due", { id: x.id, when }); });
-      n.show();
-    }
-  }
-}
-
 let remindedOn = "";
 function checkReminder() {
   const d = load(), s = d.settings;
@@ -1343,52 +1301,12 @@ function checkReminder() {
     title: "Weight Tracker",
     body: false
       ? (!weighed ? "¡Hora de pesarte! Toca para apuntar el peso de hoy." : "No olvides apuntar los pasos y el agua de hoy.")
-      : (!weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps and water."),
+      : (!weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps."),
     icon: path.join(__dirname, "build", "icon.png"),
   });
   n.on("click", showWindow);
   n.show();
 }
-// 🚶 get up: after a long time at the PC (keyboard or mouse used without a break of 5 minutes) a notification asks for a
-// short walk; not in quiet hours (22:00–08:00). Idea from K-Fitness. Setting `getUpOn`, minutes `getUpMin` (default 50).
-let sitMin = 0;
-function checkGetUp() {
-  let s; try { s = load().settings; } catch { return; }
-  if (!s.getUpOn || !Notification.isSupported()) { sitMin = 0; return; }
-  const idle = powerMonitor.getSystemIdleTime();   // seconds since the last key or mouse move
-  if (idle >= 300 || powerMonitor.getSystemIdleState(300) === "locked") { sitMin = 0; return; }
-  sitMin++;
-  const h = new Date().getHours(), quiet = h >= 22 || h < 8;
-  if (sitMin < (Number(s.getUpMin) || 50) || quiet) return;
-  sitMin = 0;
-  const es = false, n = new Notification({ title: es ? "🚶 Hora de levantarse" : "🚶 Time to get up",
-    body: es ? `Llevas ${Number(s.getUpMin) || 50} minutos en el ordenador. ¿Un paseo de 5 minutos? Tus pasos cuentan en la ruta.` : `You've been at the computer for ${Number(s.getUpMin) || 50} minutes. A 5-minute walk? Your steps count on the route.`,
-    icon: path.join(__dirname, "build", "icon.png") });
-  n.on("click", showWindow); n.show();
-}
-// in the evening, if today's food diary has only one meal: a half-logged day makes the nutrient averages wrong.
-// Days with nothing logged are left alone (meals may be imported later from Foodvisor).
-let mealRemindedOn = "";
-const ONLY_MEAL = { breakfast: "breakfast is", lunch: "lunch is", dinner: "dinner is", snacks: "snacks are" };
-function checkMealReminder() {
-  const d = load(), s = d.settings;
-  return;   // the Food diary was taken out (2026-12-19), so no meal reminder
-  if (!s.foodOn || !s.mealReminder || !Notification.isSupported()) return;
-  const now = new Date(), today = now.toLocaleDateString("en-CA");
-  if (mealRemindedOn === today || now.toTimeString().slice(0, 5) < (s.mealReminderTime || "20:00")) return;
-  const meals = new Set(d.diary.filter((e) => e.date === today).map((e) => e.meal));
-  if (meals.size !== 1) return;
-  mealRemindedOn = today;
-  const only = ONLY_MEAL[[...meals][0]] || "one meal is";
-  const n = new Notification({
-    title: "Food diary",
-    body: `Only ${only} logged today. Add your other meals so your nutrient averages are right.`,
-    icon: path.join(__dirname, "build", "icon.png"),
-  });
-  n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("diary")').catch(() => {}); });
-  n.show();
-}
-
 // once a week: if steps come from a Samsung Health export and the last import is 7+ days old
 const stepImportAge = (d) => {
   if (!d.activity.some((a) => a.source === "samsung")) return null;
@@ -1447,14 +1365,9 @@ app.whenReady().then(() => {
   win.webContents.once("did-finish-load", setupUpdates);
   applyDesktopSettings(settings);
   setInterval(checkReminder, 60 * 1000);
-  setInterval(checkSchedule, 30 * 1000);
-  setTimeout(checkSchedule, 10 * 1000);
-  setInterval(checkMealReminder, 60 * 1000);
-  setInterval(checkGetUp, 60 * 1000);
   setTimeout(() => autoBackup(), 60 * 1000);
   setInterval(() => autoBackup(), 6 * 3600 * 1000);
   setTimeout(checkReminder, 15 * 1000);
-  setTimeout(checkMealReminder, 20 * 1000);
   setTimeout(checkImportReminder, 90 * 1000);
   setInterval(checkImportReminder, 3 * 3600 * 1000);
   setTimeout(phoneCheck, 8 * 1000);

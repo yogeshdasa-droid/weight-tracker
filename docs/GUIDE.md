@@ -6,7 +6,6 @@ Pick a topic. Each one is a few short steps.
 - [⚖️ Weigh in](#weigh-in)
 - [👟 Steps and Log a day](#steps-and-log-a-day)
 - [🗺️ Your route](#your-route)
-- [🚶 Treadmill](#treadmill)
 - [💪 Other exercise](#other-exercise)
 - [👫 Walk together](#walk-together)
 - [🏆 Achievements](#achievements)
@@ -16,31 +15,29 @@ Pick a topic. Each one is a few short steps.
 ## 🚀 Getting started
 
 1. **🧸 Simple mode** (Settings → You): only Today, steps and your route, exercise and badges; good for someone who just wants to walk. Each person chooses. The sections of **Settings** open and close with their title.
-2. **🚶 Get up** (Settings → Reminders): after 50 minutes at the computer (you choose), a notification asks for a short walk. Not at night.
-3. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
-4. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals.
-5. The app always opens on **Today**, a game screen: your route's map with everyone walking on it, your level and points (top left), rings for today's steps and your streak, your weight, the next stop, and big buttons to weigh in, add steps or exercise. **👥 At a glance**, your challenges and your day are below it; click **At a glance** to open it.
-6. On the game screen, click the 👟 shoe or the ⚖️ weight: a small window asks for today's steps or your weight, for you or anyone on this PC (the buttons at its top). Drag any panel to move it; **–** makes it small and **+** opens it again; **↺ Reset layout** puts them back. The 🗺️ button on the right of the map changes the map style (satellite, topo, streets…); the route itself is chosen on the Activity tab.
-7. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
-8. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
-9. The tabs are the dock at the bottom: **🏠 Today**, **🥾 Activity**, **⚖️ Weight**, **📏 Body**, **🏆 Achievements** and **⚙️ Settings**. **Settings → You → 🎨 Theme** changes the colours: 🌲 Adventure, ☀️ Clean, 🌌 Night or 🌅 Sunset.
-10. **🔥 Active streak** on **Today** counts the days in a row you exercise, walk on the treadmill or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).
-11. **📅 Your day** on **Today**: **＋ Plan my day** sets times for a walk, your routine, the treadmill or the scale, and the days of the week. 10 minutes before and on time a reminder asks: **💪 Let's go** (opens it), **⏰ Later** (again in 30 minutes) or **Not today**. Logging a weigh-in, a routine or a treadmill walk ticks it by itself. For reminders with the window closed, keep the app in the tray (Settings).
-12. Two people on one PC? The button with your name at the top (next to **＋ Add**) has **＋ Add a person**: they get their own setup, weight, steps, route and badges. Click a name to switch. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
+2. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
+3. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether a phone counts your steps, your step goal and a morning reminder.
+4. The app always opens on **Today**, a game screen: your route's map with everyone walking on it, your level and points (top left), rings for today's steps and your streak, your weight, the next stop, and big buttons to weigh in, add steps or exercise. **👥 At a glance** and your challenges are below it; click **At a glance** to open it.
+5. On the game screen, click the 👟 shoe or the ⚖️ weight: a small window asks for today's steps or your weight, for you or anyone on this PC (the buttons at its top). Drag any panel to move it; **–** makes it small and **+** opens it again; **↺ Reset layout** puts them back. The 🗺️ button on the right of the map changes the map style (satellite, topo, streets…); the route itself is chosen on the Activity tab.
+6. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
+7. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
+8. The tabs are the dock at the bottom: **🏠 Today**, **🥾 Activity**, **⚖️ Weight**, **🏆 Achievements** and **⚙️ Settings**. **Settings → You → 🎨 Theme** changes the colours: 🌲 Adventure, ☀️ Clean, 🌌 Night or 🌅 Sunset.
+9. **🔥 Active streak** on **Today** counts the days in a row you exercise or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).
+10. Two people on one PC: the button with your name at the top lists both; click a name to switch. Each has their own weight, steps, route and badges. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
 
 <a id="weigh-in"></a>
 ## ⚖️ Weigh in
 
 1. Weigh yourself in the morning, after the bathroom and before breakfast.
-2. **＋ Add → ⚖️ Weigh-in**, type the weight and **Save**. You can add a photo of the scale (click the photo box, drag a photo onto it or paste it with Ctrl+V).
+2. On **Today**, click **⚖️** (your weight) or **Weigh in**, choose who, type the weight and **Save**. Or on the **Weight** tab, **Add a weigh-in**, type it and **Save**. You can add a photo of the scale (click the photo box, drag a photo onto it or paste it with Ctrl+V).
 3. The **Weight** tab shows the chart: the orange line is your 7-day average, which matters more than any single day. Drag across the chart to zoom.
 4. Under the numbers, **💡 What your weight is telling you** explains what you see: a jump that is only water, a plateau (and what helps), or whether your pace is good or too fast. The most useful one shows on **Today** too.
 
 <a id="steps-and-log-a-day"></a>
 ## 👟 Steps and Log a day
 
-1. The **Activity** tab has three tabs of its own: **👟 Steps and route**, **🏃 Treadmill** and **💪 Exercise**.
-2. **Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you), and glasses of water.
+1. The **Activity** tab has two tabs of its own: **👟 Steps and route** and **💪 Exercise**.
+2. **Activity → Log a day**: type your steps, or only the minutes you walked (the steps are worked out for you).
 3. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
 4. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
 5. **Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.
@@ -51,7 +48,7 @@ Pick a topic. Each one is a few short steps.
 <a id="your-route"></a>
 ## 🗺️ Your route
 
-1. Your steps (or treadmill km) move a walker along a real route: around Lanjarón and the Alpujarra, the Caminos de Santiago (the Camino del Norte too), the Vía Verde del Aceite or Los Cahorros de Monachil.
+1. Your steps move a walker along a real route: around Lanjarón and the Alpujarra, the Caminos de Santiago (the Camino del Norte too), the Vía Verde del Aceite or Los Cahorros de Monachil.
 2. Click the route's name to choose another. Each route keeps its own progress, so you can come back to it.
 3. **〰 Simple | 🗺️ Map** switches between the drawn road and a real map. Ctrl + mouse wheel zooms the map (the wheel alone scrolls the page). 🎨 on the map changes the trail colours. The map styles (top right) include three from Spain's IGN: satellite, map and streets. **⬇️** saves the IGN map around your route on this PC, so it shows with no internet (Spain only); the other styles need internet.
 4. After you log steps, the walker walks slowly to where you are now. Click it and it tells you how far to the next stop, steps left today, your next badge, or a few words of encouragement. With others on your route, hover over their walker to see their km, the height there, between which stops they are and how far ahead or behind you. On the map, **👥** (or **👥 Zoom to us**) brings the map close to where you all are; **🗺️** shows the whole route again.
@@ -64,18 +61,10 @@ Pick a topic. Each one is a few short steps.
 11. **＋ Create a route** (in the route list): click places on a map, or import a GPX file from Wikiloc or AllTrails. 📤 shares your route as a GPX file, copied so you can paste it into WhatsApp.
 12. **👫** next to one of your routes shares it with the people you walk with (off at first). They get a notice on their route card, **Add** or **No**; if you change the route, they can **Update** it. A route someone shared with you says **from** and their name. Deleting it keeps the km you walked.
 
-<a id="treadmill"></a>
-## 🚶 Treadmill
-
-1. Turn it on: **Settings → Walking → I use a treadmill**, then **Save settings**. If no phone app counts your steps, also tick **Add treadmill steps to my daily steps**.
-2. **Activity → 🏃 Treadmill → ▶ Start walking** when you step on: an animated walker, a timer and a ring to your session goal. Stop it at the end and save the session.
-3. Forgot to start it? **+ Log a session** and type the minutes and km from the treadmill's display.
-4. To move your route with the treadmill, choose **🚶 Only the treadmill** at the top of **Your route** (with **👟 All my steps**, every step counts: Log a day, the phone and, if you add them, the treadmill).
-
 <a id="other-exercise"></a>
 ## 💪 Other exercise
 
-1. **Activity → 💪 Exercise**, or **＋ Add → 💪 Other exercise**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
+1. **Activity → 💪 Exercise**, or **💪 Exercise** on **Today**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
 2. **Routine** (the big card at the top): your few exercises one after the other. Click **▶ Start the routine** and the app guides you: a drawing shows the movement and its pace, it counts the reps (or the seconds of the plank), rests 30 seconds between sets, and saves it all at the end. **✓ Done** finishes a set early, **✕** stops and keeps what you did. Click one exercise to do just that one.
 3. **✏️ Change it** picks the exercises of your routine, the sets and the reps. 🔊 in the routine talks you through it: what's coming, a tip for each exercise, which set you're on, halfway and the last seconds. The **Today** tab has a **▶ Routine** button too.
 4. To log something by hand, click its card under **Log something else** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
@@ -96,7 +85,7 @@ Pick a topic. Each one is a few short steps.
 9. Or a shared folder: make a folder in Google Drive, share it with the other person, and each of you picks it with **Choose the shared folder…** (Google Drive for desktop puts it on drive G:).
 10. Or by WhatsApp: **📤 Send my progress** saves a small file and copies it: paste it into the chat with Ctrl+V. The other person saves it and opens it with **📥 Open a progress file…**, or drags it onto the app.
 11. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
-12. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride, plus the treadmill). Last week's winner gets the 🏆 next to their name, and a badge.
+12. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride). Last week's winner gets the 🏆 next to their name, and a badge.
 13. **🌙 Evening nudge** (Settings → Reminders, on): between 5 and 9 pm, if someone is 1 km or more ahead of you in the duel, a friendly note says by how much and how many steps that is. Once a day.
 14. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
 15. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
@@ -106,9 +95,9 @@ Pick a topic. Each one is a few short steps.
 <a id="achievements"></a>
 ## 🏆 Achievements
 
-1. Badges for weigh-ins, kilos lost, steps, treadmill walks, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…
+1. Badges for weigh-ins, kilos lost, steps, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…
 2. A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.
-3. **🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, water, other exercise… Finish them for badges; all three is a **Perfect week**.
+3. **🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, other exercise… Finish them for badges; all three is a **Perfect week**.
 4. When you walk with others, the buttons at the top show **Mine**, each person's badges (online friends: the ones they share; people on this PC: only you see theirs) or **All of us**: a table with a column per person, like on Steam.
 
 <a id="backups-and-updates"></a>
