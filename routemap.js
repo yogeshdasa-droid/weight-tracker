@@ -66,9 +66,22 @@
     } });
     new C().addTo(map);
   }
+  // a map in a hidden tab is 0 × 0: moving it then gives NaN (Leaflet "Invalid LatLng"). Wait until it shows again,
+  // and stop a flight if the tab is hidden halfway through.
+  const shown = el => el.offsetWidth > 0 && el.offsetHeight > 0;
+  function watchSize(el, m) {
+    if (m.ro || !window.ResizeObserver) return;
+    m.ro = new ResizeObserver(() => {
+      if (!shown(el)) { m.map.stop(); return; }
+      m.map.invalidateSize();
+      if (m.pending) { const w = m.pending; m.pending = null; w === "fit" ? m.map.fitBounds(m.all, { padding: [36, 36] }) : focus(el, w); }
+    });
+    m.ro.observe(el);
+  }
   function focus(el, what) {
     const m = maps.get(el); if (!m?.all) return;
     localStorage.setItem("mapFocus", what === "us" && m.us ? "us" : "all");
+    if (!shown(el)) { m.pending = what; return; }
     if (what === "us" && m.us) {
       const b = L.latLngBounds(m.us);
       // all in one place: not closer than a village street; far apart: enough to see each one
@@ -240,6 +253,7 @@
       usControl(map, m, el);
       offlineControl(map, m);
     }
+    watchSize(el, m);
     cancelAnimationFrame(m.raf);
     m.map.invalidateSize();
     m.layer.clearLayers();
@@ -300,7 +314,7 @@
     if (m.usBtn) m.usBtn.style.display = m.us ? "" : "none";
     if (m.id !== route.id) {   // a new route: show all of it (or just us, if that was the last choice)
       m.id = route.id;
-      if (m.us && localStorage.getItem("mapFocus") === "us") focus(el, "us"); else m.map.fitBounds(m.all, { padding: [36, 36] });
+      if (m.us && localStorage.getItem("mapFocus") === "us") focus(el, "us"); else if (shown(el)) m.map.fitBounds(m.all, { padding: [36, 36] }); else m.pending = "fit";
     }
     const k0 = from == null ? km : Math.max(0, Math.min(from, km));
     const arrived = () => { el.classList.remove("walking"); el.dispatchEvent(new CustomEvent("walkdone")); };
