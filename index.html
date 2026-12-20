@@ -933,8 +933,9 @@
         <div class="row">
           <label style="flex:1;min-width:180px">Your name (for reports) <input type="text" name="name"></label>
           <label>Height (cm) <input type="number" name="heightCm" step="0.5" min="100" max="250"></label>
+          <label>Stride (cm) <input type="number" name="strideCm" step="1" min="30" max="150" placeholder="from height"></label>
         </div>
-        <p class="hint">Height is used for your BMI and your stride (steps to km).</p>
+        <p class="hint">Height is used for your BMI. Stride turns steps into km and walking time: leave it empty to work it out from your height.</p>
         <input type="hidden" name="foodOn">
         <div style="margin:10px 0 6px"><b>🎨 Theme</b><input type="hidden" name="theme"><div class="th-pick" id="themePick"></div></div>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>

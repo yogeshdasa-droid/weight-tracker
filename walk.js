@@ -7,7 +7,8 @@
 window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the user asked); its data stays in the file and backups
 
 (() => {
-  const strideM = D => D.settings?.heightCm ? D.settings.heightCm * 0.415 / 100 : 0.7;
+  // a stride set by hand (Settings → You, cm) wins over the one from height (the user set 75 cm, 2026-12-20)
+  const strideM = D => { const s = D.settings || {}; return s.strideCm >= 30 && s.strideCm <= 150 ? s.strideCm / 100 : s.heightCm ? s.heightCm * 0.415 / 100 : 0.7; };
   // steps of one session: what the display showed, or worked out from the distance
   const sessionSteps = (t, D) => t.steps != null ? t.steps : Math.round(t.km * 1000 / strideM(D));
   function activity(D) {
