@@ -19,7 +19,8 @@
         <label id="actWhoL" hidden>Who <select name="who"></select></label>
         <label>Date <input type="date" name="date" required></label>
         <label>Steps <input type="number" name="steps" min="0" step="1" placeholder="8000"></label>
-        <label>Walking (min) <input type="number" name="walkMin" min="0" step="1" placeholder="45"></label>
+        <label>Km <input type="number" name="km" min="0" max="200" step="0.01" placeholder="5.5"></label>
+        <input type="hidden" name="walkMin">
         <span class="muted act-est" id="actEst" aria-live="polite"></span>
         <input type="hidden" name="water">
         <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
@@ -28,7 +29,7 @@
         <button class="primary" type="submit" id="actSave">Save day</button>
         <button type="button" class="link" id="actCancel" hidden>Cancel edit</button>
       </form>
-      <p class="muted" style="margin:8px 0 0">Only minutes? The steps are worked out from them. For a day that already has data, you choose whether what you type adds to it or replaces it.</p>
+      <p class="muted" style="margin:8px 0 0">Type the steps, the km, or both: the other one and the time are worked out (your stride from your height, walking at 4.8 km/h). For a day that already has data, you choose whether what you type adds to it or replaces it.</p>
     </section>
     <section class="card">
       <div class="chart-head">
@@ -220,11 +221,11 @@
     nav.innerHTML = L.map(w => `<button data-who="${esc(w.key)}" class="${w.key === WHO ? "on" : ""}">${esc(w.icon)} <span data-notr>${esc(w.name)}</span></button>`).join("");
     let days = [], goal = DATA.settings.stepGoal, mine = !WHO, note = "", weekLine = "";
     const monday = mondayOf(iso(new Date()));
-    if (!WHO) days = WALK.activity(DATA).map(a => ({ ...a, km: a.steps != null ? WALK.stepsToKm(a.steps, DATA) : null }));
+    if (!WHO) days = WALK.activity(DATA).map(a => ({ ...a, km: WALK.dayKm(a, DATA) }));
     else if (WHO.startsWith("p:")) {
       const id = WHO.slice(2), d = others[id]?.d;
       loadPerson(id);
-      if (d) { goal = d.settings?.stepGoal; days = WALK.activity(d).map(a => ({ ...a, km: a.steps != null ? WALK.stepsToKm(a.steps, d) : null })); }
+      if (d) { goal = d.settings?.stepGoal; days = WALK.activity(d).map(a => ({ ...a, km: WALK.dayKm(a, d) })); }
       else note = tr("Loading…");
     } else {
       const f = (DATA.coop?.friends || {})[WHO.slice(2)];
@@ -275,9 +276,13 @@
     ev.preventDefault();
     const b = Object.fromEntries(new FormData(form).entries()), add = b.mode !== "replace", who = b.oldDate ? "" : b.who;
     delete b.mode; delete b.who;
-    // only minutes typed: count the steps from them
-    const est = b.steps === "" && +b.walkMin > 0 ? WALK.minutesToSteps(+b.walkMin, DATA) : null;
+    // steps and/or km typed (the user asked 2026-12-20): only km → steps from the stride; the time from the km (typed, or from the steps) at 4.8 km/h
+    const PD = who ? await desktop.personData(who).catch(() => null) || DATA : DATA;   // their height, their stride
+    const km = parseFloat(String(b.km || "").replace(",", "."));
+    b.km = km > 0 ? String(km) : "";   // kept as typed: the phone's km
+    const est = b.steps === "" && km > 0 ? WALK.kmToSteps(km, PD) : null;
     if (est) b.steps = String(est);
+    b.walkMin = km > 0 ? String(WALK.kmToMin(km)) : b.steps !== "" ? String(WALK.stepsToMin(+b.steps, PD)) : "";
     // a day that has something already (water from Today's +1 glass, steps from earlier…):
     // add what's typed to it (the default), or replace; boxes left empty keep what it had
     // the other person's day read again now, so the sum is never made on old numbers
@@ -285,9 +290,15 @@
     const had = !b.oldDate && (who ? otherHad : DATA.activity.find(a => a.date === b.date));
     // the same steps typed again for a day that has them: most likely the same walk twice, not a second walk
     if (had && add && b.steps !== "" && +b.steps === +had.steps && !confirm(tr(`This day already has ${(+had.steps).toLocaleString()} steps. Add another ${(+b.steps).toLocaleString()} (OK), or keep the day as it is (Cancel)?`))) return;
-    let msg = est ? `Day saved: about ${est.toLocaleString()} steps from ${b.walkMin} min walking` : "Day saved";
-    if (had) for (const k of ["steps", "walkMin", "water", "note"]) {
-      const old = had[k] == null || had[k] === "" ? null : had[k];
+    let msg = est ? `Day saved: about ${est.toLocaleString()} steps from ${fmt(km, 2)} km` : "Day saved";
+    // an older day with steps but no minutes: its time from its steps, so adding to it gives the whole day's time
+    // likewise its km: a day with km typed and steps added without km gets the km of those steps added
+    const H = had && { ...had, walkMin: had.walkMin ?? (had.steps ? WALK.stepsToMin(had.steps, PD) : null) };
+    if (H && add && b.steps !== "" && b.km === "" && had.km != null) b.km = String(WALK.stepsToKm(est || +b.steps, PD));
+    if (H && add && b.km !== "" && had.km == null && had.steps) H.km = WALK.stepsToKm(had.steps, PD);
+    if (H) for (const k of ["steps", "walkMin", "water", "note", "km"]) {
+      if (k === "km" && !add && b.steps !== "" && b.km === "") continue;   // new steps replace the day: its old km go too
+      const old = H[k] == null || H[k] === "" ? null : H[k];
       if (b[k] === "") { if (old != null) b[k] = String(old); }
       else if (add && k !== "note" && old != null) b[k] = String(+old + +b[k]);
     }
@@ -310,8 +321,11 @@
   form.addEventListener("change", hint);
   // what the chosen day has already, and add or replace (shown only for a day with data, when not editing a row)
   function hint() {
-    const m = +form.walkMin.value, est = !form.steps.value && m > 0 ? WALK.minutesToSteps(m, DATA) : null;
-    root.querySelector("#actEst").textContent = est ? `≈ ${est.toLocaleString()} steps` : "";
+    // what's worked out from what's typed: steps from km, or km from steps, and the time
+    const km = parseFloat(String(form.km.value).replace(",", ".")), st = +form.steps.value;
+    const est = !form.steps.value && km > 0 ? WALK.kmToSteps(km, DATA) : null;
+    const kmShow = km > 0 ? km : st > 0 ? WALK.stepsToKm(st, DATA) : 0;
+    root.querySelector("#actEst").textContent = !kmShow ? "" : [est ? `≈ ${est.toLocaleString()} steps` : !(km > 0) ? `≈ ${fmt(kmShow, 1)} km` : "", `≈ ${WALK.kmToMin(kmShow)} min`].filter(Boolean).join(" · ");
     fillWho();
     const who = form.oldDate.value ? "" : form.who.value;
     if (who && otherKey !== who + "|" + form.date.value) loadOther();
@@ -337,7 +351,7 @@
     const a = DATA.activity.find(x => x.date === date) || { date };   // a day with only treadmill steps has no record yet
     if (act === "edit") {
       form.date.value = a.date; form.oldDate.value = a.date; form.who.value = "";
-      form.steps.value = a.steps ?? ""; form.walkMin.value = a.walkMin ?? ""; form.water.value = a.water ?? ""; form.note.value = a.note || "";
+      form.steps.value = a.steps ?? ""; form.km.value = a.km ?? ""; form.walkMin.value = ""; form.water.value = a.water ?? ""; form.note.value = a.note || "";
       root.querySelector("#actSave").textContent = "Update day";
       root.querySelector("#actCancel").hidden = false; hint();
       form.scrollIntoView({ behavior: "smooth", block: "center" });

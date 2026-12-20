@@ -26,5 +26,11 @@ window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the 
   const stepsToKm = (steps, D) => steps * strideM(D) / 1000;
   // steps in some minutes of ordinary walking (about 4.8 km/h)
   const minutesToSteps = (min, D) => Math.round(min * 4800 / 60 / strideM(D));
-  window.WALK = { strideM, sessionSteps, activity, stepsToKm, minutesToSteps };
+  // and back: km to steps, and the minutes some steps or km take at that pace
+  const kmToSteps = (km, D) => Math.round(km * 1000 / strideM(D));
+  const kmToMin = km => Math.round(km / 4.8 * 60);
+  const stepsToMin = (steps, D) => kmToMin(stepsToKm(steps, D));
+  // a day's km: as typed from the phone's step app (a.km), else from its steps and the stride
+  const dayKm = (a, D) => a.km != null ? a.km + (a.tmSteps ? stepsToKm(a.tmSteps, D) : 0) : a.steps != null ? stepsToKm(a.steps, D) : null;
+  window.WALK = { strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm };
 })();

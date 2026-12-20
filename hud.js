@@ -329,8 +329,8 @@
         } else {
           const n = Math.round(String(inp.value).replace(/[\s.,]/g, "") * 1);
           if (!(n >= 0 && n <= 150000)) return inp.focus();
-          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, steps: n }));
-          else await desktop.personLogDay(who, today, { ...keep, steps: n });
+          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, steps: n, walkMin: WALK.stepsToMin(n, D) }));
+          else await desktop.personLogDay(who, today, { ...keep, steps: n, walkMin: WALK.stepsToMin(n, D) });   // the time from the steps (their stride)
           toast(mine ? say("Saved: {} steps ✓", n0(n)) : say("Saved for {}: {} steps ✓", name, n0(n)));
         }
         close();

@@ -238,12 +238,12 @@
     // walking minutes not typed: worked out from the km at an ordinary pace (4.8 km/h, stride from height), shown with ≈
     const from = iso(new Date(Date.now() - 6 * DAY)), dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: 0, minutes: 0, est: false }), dm.get(ds));
     for (const a of A.filter(a => a.date >= from)) {
-      const x = at(a.date); x.steps = a.steps || 0;
-      if (a.walkMin) x.minutes += a.walkMin; else if (x.steps) { x.minutes += WALK.stepsToKm(x.steps, d) / 4.8 * 60; x.est = true; }
+      const x = at(a.date); x.steps = a.steps || 0; x.km = WALK.dayKm(a, d);
+      if (a.walkMin) x.minutes += a.walkMin; else if (x.km) { x.minutes += x.km / 4.8 * 60; x.est = true; }
     }
     for (const t of (d.treadmill || []).filter(t => t.date >= from)) at(t.date).minutes += t.minutes || 0;
     for (const w of (d.workouts || []).filter(w => w.date >= from)) at(w.date).minutes += w.minutes || 0;
-    const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes), est: x.est }));
+    const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: x.km ?? WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes), est: x.est }));
     return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal, daily,
       steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])) };
   }

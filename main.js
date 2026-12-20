@@ -255,6 +255,9 @@ function putActivity(d, date, b) {
   if (!isDate(date)) throw new Error("date is not valid");
   const n = (v, max) => (v === "" || v == null ? null : Math.round(num(v, 0, max, "a number")));
   const a = { date, steps: n(b.steps, 200000), walkMin: n(b.walkMin, 1440), water: n(b.water, 50), note: String(b.note || "").slice(0, 300) };
+  // km as the phone's step app counts them (Log a day, 2026-12-20); left out, the km come from the steps and the stride
+  const km = b.km === "" || b.km == null ? null : Math.round(num(b.km, 0, 300, "km") * 1000) / 1000;
+  if (km != null) a.km = km;
   if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
   const had = d.activity.find((x) => x.date === date);
   if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import

@@ -156,11 +156,11 @@
     const from14 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
     // minutes (K-Fitness 2026-12-18): walking minutes + exercise + treadmill, like stats.weeks; a day with only a workout counts too
     const dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: null, minutes: 0 }), dm.get(ds));
-    for (const a of A.filter(a => a.date >= from14)) { const x = at(a.date); if (a.steps != null) x.steps = a.steps; x.minutes += a.walkMin || 0; }
+    for (const a of A.filter(a => a.date >= from14)) { const x = at(a.date); if (a.steps != null) x.steps = a.steps; x.km = WALK.dayKm(a, DATA); x.minutes += a.walkMin || 0; }
     for (const t of (DATA.treadmill || []).filter(t => t.date >= from14)) at(t.date).minutes += t.minutes || 0;
     for (const w of (DATA.workouts || []).filter(w => w.date >= from14)) at(w.date).minutes += w.minutes || 0;
     c.days = [...dm].filter(([, x]) => x.steps != null || x.minutes > 0).sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([date, x]) => ({ date, steps: x.steps || 0, km: +WALK.stepsToKm(x.steps || 0, DATA).toFixed(2), minutes: Math.min(1440, Math.round(x.minutes)) }));
+      .map(([date, x]) => ({ date, steps: x.steps || 0, km: +(x.km ?? WALK.stepsToKm(x.steps || 0, DATA)).toFixed(2), minutes: Math.min(1440, Math.round(x.minutes)) }));
     if (R) {
       for (const r of R.ROUTES) { const km = Math.min(R.kmOn(r.id), R.routeLen(r)); if (km > 0) { c.routes[r.id] = +km.toFixed(2); c.totalKm += km; } }
       c.totalKm = +c.totalKm.toFixed(2);
