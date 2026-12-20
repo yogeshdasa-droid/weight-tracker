@@ -55,7 +55,7 @@
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
     const my = C.myFamKm?.() || 0, out = [];
     for (const f of C.friends()) {
-      if (!hasPt(f.home) || crow(me, f.home) < SAME) continue;   // the same city (Ealing and Hammersmith), or the same PC: no road between them
+      if (!hasPt(f.home) || crow(me, f.home) < SAME) continue;   // the same city, or the same PC: no road between them
       const km = lengthWith(f, me);
       const key = "pair:" + f.id; let p = null; try { p = JSON.parse(localStorage.getItem(key)); } catch {}
       const them = +f.famKm || 0;
