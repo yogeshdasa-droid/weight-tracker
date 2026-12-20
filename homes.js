@@ -105,7 +105,7 @@
         note = `🤝 ${T("Met on {}").replace("{}", fmtDate(m.date))} · `;
       }
       return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · <span data-notr>${esc(who)}</span></span>
-          <span class="muted" style="margin-left:auto">${left}</span></div>
+          <span class="muted" style="margin-left:auto">${left}</span><button type="button" class="hm-mapb" data-hmm="open" data-id="${esc(r.f.id)}" title="See it on a map, and share it">🗺️ Map</button></div>
         <div class="hm-road"><span class="hm-a" style="width:${a}%"></span><span class="hm-b" style="width:${b}%;background:${col}"></span>
           <span class="hm-end l" data-notr>🏠 ${esc(me.name)}</span><span class="hm-end r" data-notr>${esc(r.f.home.name)} 🏠</span></div>
         <div class="muted" style="font-size:12.5px">${note}${T("You {} km · {} {} km, since {}").replace("{}", nf(r.mine, 1)).replace("{}", who).replace("{}", nf(r.theirs, 1)).replace("{}", fmtDate(r.since))}</div></div>`;
@@ -181,6 +181,160 @@
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.id === "hmQ") { ev.preventDefault(); find(); } });
 
+
+  /* ---------- 🗺️ the road between two homes on a topo map (the user asked 2026-12-20): once a week by itself, and from the
+     🗺️ button; each one's walked part from their own home in their colour, their picture where they are, and a picture to share ---------- */
+  const GEO = "pairGeo2:";   // full shapes (pairGeo: had simplified ones)
+  const geoKey = (f, me) => GEO + [me.lat, me.lon, f.home.lat, f.home.lon].join(",");
+  // Google's encoded polyline (precision 5) → [[lat, lon]]
+  function decode(str) {
+    const out = []; let i = 0, lat = 0, lon = 0;
+    while (i < str.length) {
+      for (const k of [0, 1]) { let r = 0, sh = 0, c; do { c = str.charCodeAt(i++) - 63; r |= (c & 31) << sh; sh += 5; } while (c >= 32); const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) lon += d; else lat += d; }
+      out.push([lat / 1e5, lon / 1e5]);
+    }
+    return out;
+  }
+  // the walking route's shape (FOSSGIS foot, simplified; kept on this PC); a straight line when it can't be had
+  async function shape(f, me) {
+    const k = geoKey(f, me); try { const c = JSON.parse(localStorage.getItem(k)); if (Array.isArray(c) && c.length > 1) return c; } catch {}
+    let line = null;
+    if (crow(me, f.home) <= 2500) try {
+      // the full shape (a "simplified" one is only a few points over 2,000 km), as an encoded polyline, thinned to ~800 points
+      const r = await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${me.lon},${me.lat};${f.home.lon},${f.home.lat}?overview=full&geometries=polyline`);
+      const j = r.ok ? await r.json() : null, c = j?.routes?.[0]?.geometry ? decode(j.routes[0].geometry) : null;
+      if (c?.length > 1) { const step = Math.max(1, Math.ceil(c.length / 800)); line = c.filter((_, i) => i % step === 0 || i === c.length - 1).map(([y, x]) => [+y.toFixed(5), +x.toFixed(5)]); }
+    } catch {}
+    if (!line) return Array.from({ length: 41 }, (_, i) => [me.lat + (f.home.lat - me.lat) * i / 40, me.lon + (f.home.lon - me.lon) * i / 40]);   // not kept: try the route again next time
+    try { localStorage.setItem(k, JSON.stringify(line)); } catch {}
+    return line;
+  }
+  // how far along each one is, as fractions of the road from their own end (going; on the way back, shrinking towards home)
+  function fracs(r) {
+    if (r.phase === "go") { let a = r.mine / r.km, b = r.theirs / r.km; if (a + b > 1) { const k = 1 / (a + b); a *= k; b *= k; } return { a, b }; }
+    const m = r.meet, myBack = Math.min(m.mine, r.mine - m.mine), thBack = Math.min(m.theirs, r.theirs - m.theirs);
+    return { a: (m.mine - myBack) / m.km, b: (m.theirs - thBack) / m.km };
+  }
+  const myAva = () => ({ photo: DATA.settings.walkerPhoto, icon: DATA.settings.walkerIcon || "🚶" });
+  const colMe = "#f59e0b", colOf = f => { const c = window.COOP?.colorOf?.(f.id); return /^#/.test(c || "") ? c : "#3b82f6"; };
+  const leftTxt = r => r.phase === "done" ? T("Round trip done") : r.phase === "back" ? T("On the way back") : T("{} km to go").replace("{}", nf(Math.max(0, r.km - r.mine - r.theirs), 1));
+
+  let mapR = null, mapObj = null;
+  async function openMap(fid) {
+    const R = roads().filter(r => r.km); if (!R.length) return toast(T("The road between your homes is still being measured."));
+    const r = R.find(x => x.f.id === fid) || R[0], me = DATA.settings.home, who = r.f.name || T("Your friend");
+    mapR = r;
+    document.querySelector(".hmm-ov")?.remove();
+    const ov = document.createElement("div"); ov.className = "hmm-ov";
+    ov.innerHTML = `<div class="hmm" role="dialog" aria-label="${esc(T("Between our homes"))}">
+      <div class="hmm-h"><b>🏠 <span>Between our homes</span></b>${R.length > 1 ? R.map(x => `<button type="button" class="${x === r ? "on" : ""}" data-hmm="pick" data-id="${esc(x.f.id)}">${esc(x.f.name || "?")}</button>`).join("") : ""}
+        <button type="button" class="link hmm-x" data-hmm="x" aria-label="Close">×</button></div>
+      <div class="hmm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · ${esc(leftTxt(r))}</span></div>
+      <div class="hmm-map" id="hmmMap"><p class="muted" style="padding:20px">…</p></div>
+      <div class="hmm-who"><span><i style="background:${colMe}"></i>${T("You")}: <b>${nf(r.mine, 1)} km</b></span><span><i style="background:${colOf(r.f)}"></i><span data-notr>${esc(who)}</span>: <b>${nf(r.theirs, 1)} km</b></span>
+        <span class="muted">${T("since {}").replace("{}", fmtDate(r.since))}</span></div>
+      <div class="hmm-b"><button type="button" data-hmm="copy">📋 Copy as a picture</button><button type="button" data-hmm="save">💾 Save the picture…</button></div></div>`;
+    document.body.append(ov);
+    try {
+      await window.ROUTEMAP.load();
+      const line = await shape(r.f, me); if (mapR !== r || !document.getElementById("hmmMap")) return;
+      const box = document.getElementById("hmmMap"); box.innerHTML = "";
+      mapObj = L.map(box, { zoomControl: true, attributionControl: true, scrollWheelZoom: true });
+      L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { maxZoom: 17, subdomains: "abc", crossOrigin: true,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM · style © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' }).addTo(mapObj);
+      const { a, b } = fracs(r), mine = window.ROUTEMAP.cut(line, a), rev = [...line].reverse(), theirs = window.ROUTEMAP.cut(rev, b);
+      L.polyline(line, { color: "#555", weight: 4, opacity: .7, dashArray: "6 8" }).addTo(mapObj);
+      if (a > 0) L.polyline(mine[0], { color: colMe, weight: 7, opacity: .95 }).addTo(mapObj);
+      if (b > 0) L.polyline(theirs[0], { color: colOf(r.f), weight: 7, opacity: .95 }).addTo(mapObj);
+      const pin = (pt, html, cls) => L.marker(pt, { icon: L.divIcon({ className: "", html: `<span class="${cls}">${html}</span>`, iconSize: [0, 0] }) }).addTo(mapObj);
+      pin(line[0], `🏠 <span data-notr>${esc(me.name)}</span>`, "hmm-home"); pin(line[line.length - 1], `🏠 <span data-notr>${esc(r.f.home.name)}</span>`, "hmm-home");
+      pin(mine[2], window.COOP_AVA(myAva()), "hmm-ava\" style=\"border-color:" + colMe);
+      pin(theirs[2], window.COOP_AVA({ photo: r.f.photo, icon: r.f.icon }), "hmm-ava\" style=\"border-color:" + colOf(r.f));
+      mapObj.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
+    } catch { const box = document.getElementById("hmmMap"); if (box) box.innerHTML = `<p class="muted" style="padding:20px">${esc(T("The map needs internet."))}</p>`; }
+  }
+  function closeMap() { mapObj?.remove(); mapObj = null; mapR = null; document.querySelector(".hmm-ov")?.remove(); }
+
+  // the picture: the topo map drawn tile by tile (OpenTopoMap allows it: CORS *), the road, both walkers and the numbers
+  const img = src => new Promise(res => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  async function picture(r) {
+    const me = DATA.settings.home, line = await shape(r.f, me), who = r.f.name || T("Your friend");
+    const W = 1080, H = 1350, MX = 40, MY = 230, MW = 1000, MH = 860;
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1f3a2a"); bg.addColorStop(1, "#121a15"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const font = (px, wgt = 600) => `${wgt} ${px}px "Segoe UI", system-ui, sans-serif`;
+    g.fillStyle = "#fff"; g.font = font(60, 800); g.fillText("🏠 " + T("Between our homes"), 50, 105);
+    g.fillStyle = "#cfe3d4"; g.font = font(40, 600); g.fillText(`${me.name} ↔ ${r.f.home.name} · ${nf(r.km)} km`, 50, 170);
+    // Web Mercator: the zoom that fits the road in the map box
+    const wx = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, wy = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+    const la = line.map(p => p[0]), lo = line.map(p => p[1]), lat0 = Math.min(...la), lat1 = Math.max(...la), lon0 = Math.min(...lo), lon1 = Math.max(...lo);
+    // the exact zoom that fits (with room for the labels), drawn with the next whole zoom's tiles made a little smaller
+    const sx = Math.max(1e-9, wx(lon1, 0) - wx(lon0, 0)), sy = Math.max(1e-9, wy(lat0, 0) - wy(lat1, 0));
+    const zf = Math.min(14, Math.log2((MW - 160) / sx), Math.log2((MH - 220) / sy)), z = Math.max(1, Math.min(15, Math.ceil(zf))), k = 2 ** (zf - z), T256 = 256 * k;
+    const cx = (wx(lon0, z) + wx(lon1, z)) / 2 * k, cy = (wy(lat0, z) + wy(lat1, z)) / 2 * k, ox = cx - MW / 2, oy = cy - MH / 2;
+    const P = ([lat, lon]) => [MX + wx(lon, z) * k - ox, MY + wy(lat, z) * k - oy];
+    g.save(); g.beginPath(); g.roundRect(MX, MY, MW, MH, 28); g.clip(); g.fillStyle = "#dfe6d8"; g.fillRect(MX, MY, MW, MH);
+    const n = 2 ** z, jobs = [];
+    for (let tx = Math.floor(ox / T256); tx <= Math.floor((ox + MW) / T256); tx++) for (let ty = Math.floor(oy / T256); ty <= Math.floor((oy + MH) / T256); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      jobs.push(img(`https://${"abc"[(tx + ty) % 3]}.tile.opentopomap.org/${z}/${((tx % n) + n) % n}/${ty}.png`).then(i => i && g.drawImage(i, MX + tx * T256 - ox, MY + ty * T256 - oy, T256 + .5, T256 + .5)));
+    }
+    await Promise.all(jobs);
+    const path = (L2, col, w, dash) => { if (L2.length < 2) return; g.beginPath(); L2.forEach((p, i) => { const [x, y] = P(p); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+      g.setLineDash(dash || []); g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.stroke(); g.setLineDash([]); };
+    const { a, b } = fracs(r), mine = window.ROUTEMAP.cut(line, a), theirs = window.ROUTEMAP.cut([...line].reverse(), b);
+    path(line, "rgba(60,60,60,.75)", 6, [10, 12]);
+    if (a > 0) { path(mine[0], "#fff", 14); path(mine[0], colMe, 9); }
+    if (b > 0) { path(theirs[0], "#fff", 14); path(theirs[0], colOf(r.f), 9); }
+    const label = (p, txt, up) => { const [x, y] = P(p); g.font = font(30, 700); const w = g.measureText(txt).width + 24;
+      const top = up ? y - 112 : y + 66;   // clear of a walker standing at home (radius 46)
+      g.fillStyle = "rgba(255,255,255,.92)"; g.beginPath(); g.roundRect(x - w / 2, top, w, 46, 12); g.fill(); g.fillStyle = "#1b2a20"; g.textAlign = "center"; g.fillText(txt, x, top + 33); g.textAlign = "left"; };
+    const walker = async (p, ava, col) => { const [x, y] = P(p), R0 = 40;
+      g.beginPath(); g.arc(x, y, R0 + 6, 0, 7); g.fillStyle = col; g.fill(); g.beginPath(); g.arc(x, y, R0, 0, 7); g.fillStyle = "#fff"; g.fill();
+      const pic = ava.photo && await img(ava.photo);
+      if (pic) { g.save(); g.beginPath(); g.arc(x, y, R0 - 2, 0, 7); g.clip(); g.drawImage(pic, x - R0, y - R0, R0 * 2, R0 * 2); g.restore(); }
+      else { g.font = font(44, 400); g.textAlign = "center"; g.fillText(ava.icon || "🚶", x, y + 16); g.textAlign = "left"; } };
+    // each home's label on its outer side (the northern one above, the southern one below)
+    const startUp = P(line[0])[1] <= P(line[line.length - 1])[1];
+    await walker(theirs[2], { photo: r.f.photo, icon: r.f.icon }, colOf(r.f)); await walker(mine[2], myAva(), colMe);
+    label(line[0], "🏠 " + me.name, startUp); label(line[line.length - 1], "🏠 " + r.f.home.name, !startUp);
+    g.restore();
+    const row = (y, col, name, km) => { g.fillStyle = col; g.beginPath(); g.arc(70, y - 14, 16, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = font(42, 700); g.fillText(name, 105, y);
+      g.textAlign = "right"; g.font = font(42, 800); g.fillText(nf(km, 1) + " km", W - 50, y); g.textAlign = "left"; };
+    const myName = (DATA.settings.name || "").trim().split(/\s+/)[0] || T("You");
+    row(1170, colMe, myName, r.mine); row(1232, colOf(r.f), who, r.theirs);
+    g.fillStyle = "#f5c451"; g.font = font(36, 700); g.fillText(leftTxt(r), 50, 1300);
+    g.fillStyle = "#8fa597"; g.font = font(22, 500); g.textAlign = "right"; g.fillText("© OpenStreetMap · OpenTopoMap (CC-BY-SA) · Weight Tracker", W - 50, 1330); g.textAlign = "left";
+    return c.toDataURL("image/png");
+  }
+
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest("[data-hmm]"); if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const k = b.dataset.hmm;
+    if (k === "open") return openMap(b.dataset.id);
+    if (k === "x") return closeMap();
+    if (k === "pick") { closeMap(); return openMap(b.dataset.id); }
+    if ((k === "copy" || k === "save") && mapR) {
+      b.disabled = true; const old = b.textContent; b.textContent = "…";
+      try {
+        const url = await picture(mapR);
+        if (k === "copy") { const blob = await (await fetch(url)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied: paste it into WhatsApp with Ctrl+V", 5000); }
+        else { const res = await window.desktop.saveImage({ dataUrl: url, name: T("Between our homes") + " " + today(), title: T("Save as a picture…") }); if (res.ok) toast("Picture saved"); }
+      } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = old; }
+    }
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".hmm-ov")) closeMap(); });
+  document.addEventListener("click", ev => { if (ev.target.classList?.contains("hmm-ov")) closeMap(); });
+  // once a week (from the first open on or after Monday), the map shows by itself
+  const RESTART_WK = "2026-12-21";
+  setInterval(() => {
+    if (!window.COOP?.weeks || !window.DATA?.settings?.home || document.querySelector(".hmm-ov") || document.hidden) return;
+    const { monday } = window.COOP.weeks(); if (monday < RESTART_WK || localStorage.getItem("hmMapWk") === monday) return;
+    if (!roads().some(r => r.km)) return;
+    localStorage.setItem("hmMapWk", monday); openMap();
+  }, 20e3);
+
   const css = document.createElement("style");
   css.textContent = `
   .hm { margin-top: 10px; } .hm-r { margin: 8px 0 12px; }
@@ -192,7 +346,19 @@
   .hm-end { position: absolute; top: 17px; font-size: 12px; color: var(--text-secondary); } .hm-end.l { left: 0; } .hm-end.r { right: 0; }
   .tg { margin-top: 10px; } .tg-bar { position: relative; height: 12px; border-radius: 6px; background: var(--grid); overflow: hidden; margin: 6px 0 4px; }
   .tg-bar span { position: absolute; top: 0; bottom: 0; }
-  .hm-pick { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; } .hm-pick button { text-align: left; }`;
+  .hm-pick { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; } .hm-pick button { text-align: left; }
+  .hm-mapb { padding: 2px 10px; font-size: 13px; }
+  .hmm-ov { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .hmm { background: var(--surface-1, #1b211d); color: var(--text-primary); border-radius: 18px; width: min(1000px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .hmm-h { display: flex; gap: 8px; align-items: center; font-size: 17px; } .hmm-h button.on { outline: 2px solid var(--accent-2, #e8891c); }
+  .hmm-x { margin-left: auto; font-size: 26px; line-height: 1; }
+  .hmm-t { font-size: 14.5px; }
+  .hmm-map { height: min(62vh, 560px); border-radius: 12px; overflow: hidden; background: #dfe6d8; }
+  .hmm-who { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; align-items: center; } .hmm-who i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .hmm-b { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hmm-home { position: absolute; transform: translate(-50%, 8px); white-space: nowrap; background: rgba(255,255,255,.92); color: #1b2a20; font: 600 12.5px system-ui; padding: 2px 8px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .hmm-ava { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; border: 3px solid; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .hmm-ava img { width: 100%; height: 100%; object-fit: cover; }`;
   document.head.appendChild(css);
-  window.HOMES = { roads, stats, pairsOut, stripHtml, settingsHtml, team, teamHtml };
+  window.HOMES = { roads, stats, pairsOut, stripHtml, settingsHtml, team, teamHtml, openMap, picture };
 })();
