@@ -65,11 +65,9 @@ Pick a topic. Each one is a few short steps.
 ## 💪 Other exercise
 
 1. **Activity → 💪 Exercise**, or **💪 Exercise** on **Today**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
-2. **Routine** (the big card at the top): the exercises you do during the day. When you've done them, click **✓ Log the routine**: pick the date, untick what you didn't do, change the sets or reps if you did more or less, and **Save**. Click one exercise to log just that one (it's filled in from your routine).
-3. **✏️ Change it** picks the exercises of your routine, the sets and the reps. The **Today** tab has a **✓ Routine** button too.
-4. To log something by hand, click its card under **Log something else** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
-5. You see what you did today, this week next to last week, your streak of days (it forgives one missed day a week), and all your sessions. The **Today** tab shows it too.
-6. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
+2. To log something by hand, click its card under **Log an exercise** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
+3. You see what you did today, this week next to last week, your streak of days (it forgives one missed day a week), and all your sessions. The **Today** tab shows it too.
+4. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…
 
 <a id="walk-together"></a>
 ## 👫 Walk together

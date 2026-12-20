@@ -157,11 +157,9 @@
         <div class="bar"><div style="width:${Math.min(100, w.km / w.len * 100)}%"></div></div></div>`;
     }
     // big buttons
-    const routine = window.EXERCISE?.plan?.().length;
     h += `<div class="hud-g hud-act">
       <button class="${tw ? "" : "go"}" data-quick="weight"><i>⚖️</i>${esc(tr("Weigh in"))}</button>
       <button data-quick="steps"><i>👟</i>${esc(tr("Steps"))}</button>
-      ${routine ? `<button data-ex-routine><i>✅</i>${esc(tr("Routine"))}</button>` : ""}
       <button data-add="exercise"><i>💪</i>${esc(tr("Exercise"))}</button></div>`;
     return h;
   }

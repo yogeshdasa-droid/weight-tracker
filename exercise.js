@@ -143,8 +143,7 @@
     const all = [...W()].sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     card.innerHTML = `<div class="chart-head"><h2 style="margin:0">💪 Other exercise</h2>
         <span class="muted">${st.cur ? `🔥 <span>${st.cur}-day streak</span> · ` : ""}<span>${thisW.size ? `${[...thisW.values()].reduce((t, x) => t + x.n, 0)} sessions this week` : "Nothing this week yet"}</span></span></div>
-      ${routineHtml()}
-      <h3 class="ex-h3">Log something else</h3>
+      <h3 class="ex-h3">Log an exercise</h3>
       <div class="ex-tiles" role="group" aria-label="Choose an exercise">${EX.map(e => `<button type="button" data-ex="${e.id}" class="ex-tile ${picked === e.id ? "on" : ""}" style="--c:${e.color}">
         <b>${esc(e.name)}</b><span class="ex-about">${esc(e.about)}</span>${FIG(e.id)}<span class="ex-last">${lastLine(e.id)}</span></button>`).join("")}</div>
       ${picked ? form(exOf(picked)) : ""}
@@ -218,7 +217,7 @@
     return `<div class="td-tile ${T.length ? "done" : ""}" data-go="activity:exercise"><div class="td-big">💪</div><div><div class="k">Exercise today</div>
       <div class="v">${T.length ? `${T.length} <small>${T.length === 1 ? "session" : "sessions"}</small>` : "Not yet"}</div>
       <div class="s">${T.length ? T.map(w => `${exOf(w.ex).icon} ${esc(amount(w))}`).join(" · ") : "Squats, push-ups, abs, rowing…"}</div>
-      <div class="act">${plan().length ? `<button data-ex-routine>✓ Routine</button>` : ""}<button data-add="exercise">+ Log</button></div></div></div>`;
+      <div class="act"><button data-add="exercise">+ Log</button></div></div></div>`;
   }
   // for the coach: the last 28 days
   function coachLine() {
