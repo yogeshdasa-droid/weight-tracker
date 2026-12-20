@@ -652,16 +652,26 @@ function coopSave(fn) {
 const homeCards = () => readProfiles().ids.filter((x) => x !== PROFILE).map((x) => withProfile(x, () => load().coop?.card)).filter(Boolean);
 const coopInvite = (d) => { const c = coop.parseCode(d.settings.coopCode); return c ? coop.inviteOf(c.code, c.server) : ""; };
 ipcMain.handle("coop-info", () => ({ ...coopSave(() => ({})), online: !!coop.DEFAULT_SERVER }));
+const homePushed = new Map();   // card id → { key, at }: the last card of another person on this PC sent to the family
 ipcMain.handle("coop-sync", async (_e, req) => {
   const d0 = load(); coop.state(d0); save(d0);   // makes our id the first time
   const mine = coop.ownCard(d0, req.card || {});
-  const { got, status } = await coop.exchange(d0.settings, mine, { push: req.push !== false });
+  // someone "online too" with no family code of their own (the other person) uses the code of a person on this PC who has one,
+  // so with their profile open the family still gets everyone's progress and they see the online friends (2026-12-20)
+  const others = readProfiles().ids.filter((x) => x !== PROFILE);
+  const borrowed = d0.settings.coopCode ? "" : others.map((x) => withProfile(x, () => load().settings.coopCode || "")).find(Boolean) || "";
+  const S = borrowed ? { ...d0.settings, coopCode: borrowed } : d0.settings;
+  const { got, status } = await coop.exchange(S, mine, { push: req.push !== false && (!borrowed || !!d0.settings.shareOnline) });
   const home = homeCards(), homeIds = new Set(home.map((c) => c.id));
-  // 🌐 people on this PC switched to "online too" (settings.shareOnline in their data): their card goes to my family as well
-  const cc = coop.parseCode(d0.settings.coopCode);
-  if (cc && req.push !== false) for (const x of readProfiles().ids.filter((x) => x !== PROFILE)) {
-    const o = withProfile(x, () => { const d = load(); return d.settings.shareOnline && d.settings.setupDone ? d.coop?.card : null; });
-    if (o?.id) await coop.cloud("PUT", cc, o.id, o).catch(() => {});
+  // 🌐 the others on this PC who are online (their own family code, or "online too"): their card goes to the family as well,
+  // whenever it changed (or every 30 min), whoever's profile is open
+  const cc = coop.parseCode(S.coopCode);
+  if (cc) for (const x of others) {
+    const o = withProfile(x, () => { const d = load(); return (d.settings.shareOnline || d.settings.coopCode) && d.settings.setupDone ? d.coop?.card : null; });
+    if (!o?.id) continue;
+    const key = JSON.stringify({ ...o, updated: 0 }), last = homePushed.get(o.id);
+    if (last && last.key === key && Date.now() - last.at < 30 * 60e3) continue;
+    await coop.cloud("PUT", cc, o.id, o).then(() => homePushed.set(o.id, { key, at: Date.now() })).catch(() => {});
   }
   return coopSave((d) => {
     d.coop.card = mine;

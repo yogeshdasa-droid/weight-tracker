@@ -177,7 +177,8 @@ function parseCode(s) {
   const m = String(s || "").trim().match(/^([A-Za-z0-9-]{12,64})(?:@([A-Za-z0-9.-]+(?::\d+)?))?$/);
   if (!m) return null;
   const host = m[2];
-  const server = host ? (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http://" : "https://") + host : DEFAULT_SERVER;
+  // WT_COOP_SERVER (tests) wins over a code's own host too: a test copy of real data must never reach the real family
+  const server = process.env.WT_COOP_SERVER || (host ? (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http://" : "https://") + host : DEFAULT_SERVER);
   return server ? { code: m[1], server } : null;
 }
 function newCode() {
