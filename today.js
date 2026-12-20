@@ -239,7 +239,7 @@
     const from = iso(new Date(Date.now() - 6 * DAY)), dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: 0, minutes: 0, est: false }), dm.get(ds));
     for (const a of A.filter(a => a.date >= from)) {
       const x = at(a.date); x.steps = a.steps || 0; x.km = WALK.dayKm(a, d);
-      if (a.walkMin) x.minutes += a.walkMin; else if (x.km) { x.minutes += x.km / 4.8 * 60; x.est = true; }
+      if (a.walkMin) x.minutes += a.walkMin; else if (x.steps) { x.minutes += WALK.dayMin(a, d); x.est = true; }
     }
     for (const t of (d.treadmill || []).filter(t => t.date >= from)) at(t.date).minutes += t.minutes || 0;
     for (const w of (d.workouts || []).filter(w => w.date >= from)) at(w.date).minutes += w.minutes || 0;

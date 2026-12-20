@@ -36,7 +36,7 @@
   function myFamKm() {
     const since = C().since; if (!since || !window.WALK) return 0;
     if (window.TREADMILL?.source() === "treadmill") return +(DATA.treadmill || []).filter(t => t.date >= since).reduce((s, t) => s + (t.km || 0), 0).toFixed(2);
-    return +WALK.stepsToKm(WALK.activity(DATA).filter(a => a.date >= since).reduce((s, a) => s + (a.steps || 0), 0), DATA).toFixed(2);
+    return +WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= since), DATA).toFixed(2);
   }
   // Agreed with K-Fitness: London is km 0. The London side is at the sum of its km, the Lanjarón side at 2,415 minus theirs.
   // When together they reach 2,415 km, they've met: where (the London side's km, named by the nearest stop), when and who
@@ -136,8 +136,8 @@
   }
   // km walked between two dates: daily steps with my stride, plus treadmill km when they aren't in the steps already
   function walkedKm(from, to) {
-    const S = DATA.settings, stride = WALK.strideM(DATA) / 1000;
-    let km = WALK.activity(DATA).filter(a => a.date >= from && a.date < to).reduce((t, a) => t + (a.steps || 0) * stride, 0);
+    const S = DATA.settings;
+    let km = WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= from && a.date < to), DATA);
     if (!S.treadmillSteps) km += (DATA.treadmill || []).filter(t => t.date >= from && t.date < to).reduce((t, x) => t + (x.km || 0), 0);
     return +km.toFixed(2);
   }
@@ -286,7 +286,7 @@
         const a = iso(from), b = iso(to), inW = x => x.date >= a && x.date < b;
         const steps = A.filter(inW).reduce((t, x) => t + (x.steps || 0), 0), ws = W.filter(inW), ts = T.filter(inW);
         const minutes = A.filter(inW).reduce((t, x) => t + (x.walkMin || 0), 0) + ws.reduce((t, x) => t + (x.minutes || 0), 0) + ts.reduce((t, x) => t + (x.minutes || 0), 0);
-        weeks.push({ from: a, steps, km: +WALK.stepsToKm(steps, DATA).toFixed(1), minutes: Math.round(minutes), sessions: ws.length + ts.length });
+        weeks.push({ from: a, steps, km: +WALK.sumKm(A.filter(inW), DATA).toFixed(1), minutes: Math.round(minutes), sessions: ws.length + ts.length });
       }
       s.stats = { weeks, streak: E?.streak().cur || 0 };
     }

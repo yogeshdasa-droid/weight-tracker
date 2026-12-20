@@ -28,7 +28,7 @@
   function daysOf(d) {
     const out = new Map(), stride = WALK.strideM(d) / 1000, S = d.settings || {};
     const at = ds => { let x = out.get(ds); if (!x) out.set(ds, x = { steps: 0, km: 0, minutes: 0 }); return x; };
-    for (const a of WALK.activity(d)) { const x = at(a.date); x.steps += a.steps || 0; x.km += (a.steps || 0) * stride; x.minutes += a.walkMin || 0; }
+    for (const a of WALK.activity(d)) { const x = at(a.date); x.steps += a.steps || 0; x.km += a.steps ? WALK.dayKm(a, d) : 0; x.minutes += a.walkMin || 0; }
     for (const t of d.treadmill || []) { const x = at(t.date); if (!S.treadmillSteps) x.km += t.km || 0; x.minutes += t.minutes || 0; }
     for (const w of d.workouts || []) at(w.date).minutes += w.minutes || 0;
     return out;

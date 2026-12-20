@@ -115,22 +115,22 @@
     const resets = DATA.routeResets || [];
     if (source() === "steps") {
       const log = DATA.routeLog || [];
-      const days = new Map(WALK.activity(DATA).filter(a => a.steps).map(a => [a.date, a.steps]));
+      const days = new Map(WALK.activity(DATA).filter(a => a.steps).map(a => [a.date, a.steps])), perStep = new Map(WALK.activity(DATA).filter(a => a.steps).map(a => [a.date, WALK.kmPerStep(a, DATA)]));
       for (const x of [...resets, ...moves]) if (!days.has(x.date)) days.set(x.date, 0);   // a reset or a move on a day with no steps still counts
       if (log.length) for (const [date, steps] of [...days].filter(([d]) => d >= log[0].date).sort((x, y) => x[0] < y[0] ? -1 : 1)) {
         let cur = null; for (const x of log) if (x.date < date) cur = x.route;
-        let pos = 0;
+        let pos = 0; const kps = perStep.get(date) || WALK.stepsToKm(1, DATA), toKm = n => n * kps;   // that day's stride (🏃 brisk steps are longer)
         // the day's route switches and resets, in the order of the steps they came at
         const ev = [...log.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0 })), ...resets.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0, reset: true })), ...moves.filter(x => x.date === date).map(e => ({ e, s: +e.steps || 0, mv: true }))]
           .sort((p, q) => p.s - q.s);
         for (const { e, s, reset, mv } of ev) {
           const at = Math.min(steps, Math.max(pos, s));
-          if (mv) { if (cur) { give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; } move(e); continue; }
-          if (reset) { if (cur) { give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; } got[e.route] = 0; continue; }
+          if (mv) { if (cur) { give(cur, toKm(at - pos)); pos = at; } move(e); continue; }
+          if (reset) { if (cur) { give(cur, toKm(at - pos)); pos = at; } got[e.route] = 0; continue; }
           if (!cur) cur = e.route;   // the very first choice: the whole day counts on it
-          give(cur, WALK.stepsToKm(at - pos, DATA)); pos = at; cur = e.route;
+          give(cur, toKm(at - pos)); pos = at; cur = e.route;
         }
-        if (cur) give(cur, WALK.stepsToKm(steps - pos, DATA));
+        if (cur) give(cur, toKm(steps - pos));
       }
     } else {
       const when = x => x.date + "T" + (x.time || "00:00"), RS = [...resets.map(e => ({ e })), ...moves.map(e => ({ e, mv: true }))].sort((a, b) => when(a.e) < when(b.e) ? -1 : 1);

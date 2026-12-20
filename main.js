@@ -258,6 +258,9 @@ function putActivity(d, date, b) {
   // km as the phone's step app counts them (Log a day, 2026-12-20); left out, the km come from the steps and the stride
   const km = b.km === "" || b.km == null ? null : Math.round(num(b.km, 0, 300, "km") * 1000) / 1000;
   if (km != null) a.km = km;
+  // 🏃 how many of the day's steps were brisk (longer stride; walk.js)
+  const brisk = n(b.brisk, 200000);
+  if (brisk && a.steps) a.brisk = Math.min(brisk, a.steps);
   if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
   const had = d.activity.find((x) => x.date === date);
   if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import

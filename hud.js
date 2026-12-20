@@ -290,6 +290,7 @@
       <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
       <input name="v" inputmode="decimal" aria-label="${esc(isW ? tr("Weight (kg)") : tr("Steps"))}">
+      ${isW ? "" : `<label class="hq-date" title="Brisk walking takes longer steps (77 cm where casual is 68.5)">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>`}
       <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
     document.body.appendChild(ov);
     const f = ov.querySelector("form"), inp = f.v, close = () => ov.remove();
@@ -299,6 +300,7 @@
       f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : today === now ? tr("Today's total (it replaces what's there)") : tr("That day's total (it replaces what's there)");
       inp.placeholder = isW ? (last ? fmt(last.weight, 1) : "70.0") : "8000";
       inp.value = !isW && a.steps != null ? a.steps : "";
+      if (!isW) f.pace.value = a.brisk && a.brisk >= (a.steps || 0) / 2 ? "brisk" : "casual";
       setTimeout(() => { inp.focus(); inp.select(); }, 30);
     };
     show();
@@ -328,9 +330,10 @@
           toast(mine ? say("Saved: {} kg ✓", fmt(v, 1)) : say("Saved for {}: {} kg ✓", name, fmt(v, 1)));
         } else {
           const n = Math.round(String(inp.value).replace(/[\s.,]/g, "") * 1);
+          const pace = n => { const brisk = f.pace.value === "brisk" ? n : 0; return { steps: n, brisk, walkMin: WALK.dayMin({ steps: n, brisk }, D) }; };
           if (!(n >= 0 && n <= 150000)) return inp.focus();
-          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, steps: n, walkMin: WALK.stepsToMin(n, D) }));
-          else await desktop.personLogDay(who, today, { ...keep, steps: n, walkMin: WALK.stepsToMin(n, D) });   // the time from the steps (their stride)
+          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, ...pace(n) }));
+          else await desktop.personLogDay(who, today, { ...keep, ...pace(n) });   // km and time from the steps (their stride, 🏃 brisk or casual)
           toast(mine ? say("Saved: {} steps ✓", n0(n)) : say("Saved for {}: {} steps ✓", name, n0(n)));
         }
         close();

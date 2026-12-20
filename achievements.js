@@ -79,7 +79,7 @@
     const A = WALK.activity(D);
     f.maxSteps = Math.max(0, ...A.map(a => a.steps || 0));
     f.totalSteps = A.reduce((t, a) => t + (a.steps || 0), 0);
-    f.walkedKm = WALK.stepsToKm(f.totalSteps, D);
+    f.walkedKm = WALK.sumKm(A, D);
     f.goalDays = A.filter(a => a.steps >= (S.stepGoal || 10000)).length;
     f.goalRun = longestRun(A.filter(a => a.steps >= (S.stepGoal || 10000)).map(a => a.date));
     f.waterDays = A.filter(a => a.water >= (S.waterGoal || 8)).length;
