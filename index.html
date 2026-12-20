@@ -116,6 +116,8 @@
   #tab-activity .sub-off { display: none !important; }
   .route-tm-hint { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; background: var(--surface-2, rgba(127,127,127,.12)); }
   .route-tm-hint span { flex: 1; min-width: 220px; }
+  /* hidden means hidden, even for boxes styled display: flex/grid (the treadmill note showed for people with no treadmill) */
+  [hidden] { display: none !important; }
   .wi-card h2 { margin: 0 0 10px; }
   .ch-row { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
   .ch-row + .ch-row { border-top: 1px solid var(--border); }
