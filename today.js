@@ -206,6 +206,8 @@
   let home = [], homeAt = 0;
   async function loadHome() {
     if (!window.desktop?.personData || Date.now() - homeAt < 30e3) return;
+    // the people list (people.js) may not be loaded yet when Today is first drawn: try again in a moment
+    if (!(window.PEOPLE || []).length) { clearTimeout(loadHome.t); loadHome.t = setTimeout(loadHome, 800); return; }
     homeAt = Date.now();
     const list = [];
     for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
@@ -213,6 +215,7 @@
     }
     home = list; render();
   }
+  setInterval(() => { if (root && !root.hidden) loadHome(); }, 30e3);   // the others' numbers stay fresh while Today is open
   // the last 30 days of weigh-ins, [[date, kg]], for the little line in At a glance
   const last30 = L => { const cut = iso(new Date(Date.now() - 30 * DAY)); return L.filter(([d, w]) => d >= cut && w != null); };
   function spark(L) {
