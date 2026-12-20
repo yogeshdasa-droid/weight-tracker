@@ -321,12 +321,16 @@
     const pid = DATA?.settings?.routeWith, who = (window.PEOPLE || []).find(p => p.id === pid);
     if (!who || !window.TREADMILL || !DATA.settings.setupDone) return;
     let r; try { r = await desktop.personRoute(pid); } catch { return; }
-    const id = r?.route || "frances";
-    if (id === TREADMILL.currentId() || !canMove(DATA)) return;
+    const id = r?.route || "frances", S = DATA.settings;
+    // only when they pick a new route: a route chosen here by hand stays (S.followed = their route last followed;
+    // the first time, theirs now counts as followed already)
+    if (!S.followed || id === TREADMILL.currentId()) { if (S.followed !== id) api("PUT", "/api/settings", { followed: id }).then(refresh).catch(() => {}); return; }
+    if (id === S.followed || !canMove(DATA)) return;
     try {
       if (r.custom && !(DATA.customRoutes || []).some(x => x.id === r.custom.id)) await api("POST", "/api/routes", r.custom);
       const steps = WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps || 0;
-      await refresh(await api("POST", "/api/route", { route: id, steps }));
+      await api("POST", "/api/route", { route: id, steps });
+      await refresh(await api("PUT", "/api/settings", { followed: id }));
       toast(`🗺️ ${tr("Your route follows {}'s: now {}").replace("{}", (who.name || "").trim().split(/\s+/)[0]).replace("{}", TREADMILL.where(id, 0).r.name)}`, 6000);
     } catch (e) { console.warn("follow route:", e); }
   }
@@ -339,7 +343,7 @@
         let d = await desktop.personData(p.id);
         if (!d?.settings?.setupDone) continue;
         const mine = TREADMILL.currentId();
-        if (d.settings.routeWith === window.PROFILE_ID && (d.settings.tmRoute || "frances") !== mine && canMove(d)) {
+        if (d.settings.routeWith === window.PROFILE_ID && (d.settings.tmRoute || "frances") !== mine && d.settings.followed && d.settings.followed !== mine && canMove(d)) {
           const steps = WALK.activity(d).find(a => a.date === iso(new Date()))?.steps || 0;
           if (await desktop.personFollow(p.id, { route: mine, steps, custom: (DATA.customRoutes || []).find(r => r.id === mine) || null })) d = await desktop.personData(p.id);
         }

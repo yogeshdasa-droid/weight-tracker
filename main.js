@@ -81,7 +81,7 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["getUpMin", "startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "strideCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn", "followed"];
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
@@ -609,12 +609,12 @@ ipcMain.handle("person-data", (_e, pid) => withProfile(otherPerson(pid), () => l
 ipcMain.handle("person-follow", (_e, pid, b) => { const me = PROFILE; if (load().settings.routeWith === pid) return false;   // two following each other: whoever picks leads
   return withProfile(otherPerson(pid), () => {
   const d = load(), r = String(b?.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
-  if (d.settings.routeWith !== me || !r || d.settings.tmRoute === r) return false;
+  if (d.settings.routeWith !== me || !r || d.settings.tmRoute === r || d.settings.followed === r || !d.settings.followed) return false;
   if (b.custom && !d.customRoutes.some((x) => x.id === b.custom.id)) d.customRoutes.push(cleanRoute(b.custom));
   const today = new Date().toLocaleDateString("en-CA"), st = Math.max(0, Math.round(Number(b.steps) || 0)), last = d.routeLog[d.routeLog.length - 1];
   if (last && last.date === today && (last.steps || 0) === st) d.routeLog.pop();
   d.routeLog.push(st ? { date: today, route: r, steps: st } : { date: today, route: r });
-  d.settings.tmRoute = r; save(d); return true;
+  d.settings.tmRoute = r; d.settings.followed = r; save(d); return true;
 }); });
 ipcMain.handle("person-card", (_e, pid, card) => withProfile(otherPerson(pid), () => {
   const d = load(); if (!d.settings.setupDone || !card || typeof card !== "object") return false;
