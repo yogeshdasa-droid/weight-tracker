@@ -235,11 +235,15 @@
     const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
     const ex = (d.workouts || []).filter(w => w.date === today).length;
     // the last 7 days: steps, km and minutes (walking + exercise + treadmill, like the card's `days`)
-    const from = iso(new Date(Date.now() - 6 * DAY)), dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: 0, minutes: 0 }), dm.get(ds));
-    for (const a of A.filter(a => a.date >= from)) { const x = at(a.date); x.steps = a.steps || 0; x.minutes += a.walkMin || 0; }
+    // walking minutes not typed: worked out from the km at an ordinary pace (4.8 km/h, stride from height), shown with ≈
+    const from = iso(new Date(Date.now() - 6 * DAY)), dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: 0, minutes: 0, est: false }), dm.get(ds));
+    for (const a of A.filter(a => a.date >= from)) {
+      const x = at(a.date); x.steps = a.steps || 0;
+      if (a.walkMin) x.minutes += a.walkMin; else if (x.steps) { x.minutes += WALK.stepsToKm(x.steps, d) / 4.8 * 60; x.est = true; }
+    }
     for (const t of (d.treadmill || []).filter(t => t.date >= from)) at(t.date).minutes += t.minutes || 0;
     for (const w of (d.workouts || []).filter(w => w.date >= from)) at(w.date).minutes += w.minutes || 0;
-    const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes) }));
+    const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes), est: x.est }));
     return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal, daily,
       steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])) };
   }
@@ -275,12 +279,12 @@
       for (let i = 0; i < 7; i++) {
         const ds = iso(new Date(Date.now() - i * DAY)), x = byDate.get(ds);
         const day = i === 0 ? T("Today") : new Date(ds + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
-        const km = x?.km != null ? fmt(x.km, 1) : x ? "?" : "–", min = x?.minutes != null ? n0(x.minutes) : x ? "?" : "–";
+        const km = x?.km != null ? fmt(x.km, 1) : x ? "?" : "–", min = x?.minutes != null ? (x.est ? "≈" : "") + n0(x.minutes) : x ? "?" : "–";
         rows.push(`<tr${i === 0 ? ` class="td-now"` : ""}><td>${day}</td><td>${x ? n0(x.steps) : "–"}</td><td>${km}</td><td>${min}</td></tr>`);
       }
       const open = localStorage.getItem("glanceDays") !== "0";
       return `<details class="td-days"${open ? " open" : ""}><summary>📆 <span class="m">Day by day</span></summary>
-        <table><thead><tr><th></th><th>👟 steps</th><th>📍 km</th><th>⏱️ min</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`;
+        <table><thead><tr><th></th><th>👟 steps</th><th>📍 km</th><th title="Walking and exercise minutes. ≈ when no minutes were typed: worked out from the steps at an ordinary pace (4.8 km/h)">⏱️ min</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`;
     };
     const bar = (p, ok) => `<div class="bar ${ok ? "ok" : ""}"><div style="width:${Math.max(0, Math.min(1, p)) * 100}%"></div></div>`;
     const col = p => {
