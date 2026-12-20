@@ -23,79 +23,13 @@
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
   };
 
-  /* ---------- 🏡 the family road: London ↔ Lanjarón, one side from each end, meeting on the way ---------- */
-  // about the walking km between the towns (with the ferry from Dover to Calais)
-  const ES = window.LANG === "es";
-  const FAM = { name: ES ? "Londres ↔ Lanjarón" : "London ↔ Lanjarón", end: "🏡", stops: [[ES ? "Londres" : "London", 0], ["Dover", 125], ["Calais", 165], [ES ? "París" : "Paris", 455],
-    ["Orléans", 585], [ES ? "Burdeos" : "Bordeaux", 1045], [ES ? "Bayona" : "Bayonne", 1230], ["San Sebastián", 1285], ["Burgos", 1525], ["Madrid", 1765], ["Córdoba", 2165], ["Granada", 2365], ["Lanjarón", 2415]] };
-  const FAM_LEN = FAM.stops[FAM.stops.length - 1][1];
-  // which end each person starts from (card "famFrom"; chosen in Settings, else by language: Spanish from Lanjarón)
-  const sideOf = c => c.famFrom === "london" || c.famFrom === "lanjaron" ? c.famFrom : c.lang === "es" ? "lanjaron" : "london";
-  const mySide = () => sideOf({ famFrom: DATA.settings.famFrom, lang: window.LANG });
+  /* (the 🏡 family road London ↔ Lanjarón was taken out 2026-12-20, the user asked: 🏠 Between our homes does it with the real towns) */
   // my km since the day we started walking together: steps (or treadmill km, if that's what moves my route)
   function myFamKm() {
     const since = C().since; if (!since || !window.WALK) return 0;
     if (window.TREADMILL?.source() === "treadmill") return +(DATA.treadmill || []).filter(t => t.date >= since).reduce((s, t) => s + (t.km || 0), 0).toFixed(2);
     return +WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= since), DATA).toFixed(2);
   }
-  // Agreed with K-Fitness: London is km 0. The London side is at the sum of its km, the Lanjarón side at 2,415 minus theirs.
-  // When together they reach 2,415 km, they've met: where (the London side's km, named by the nearest stop), when and who
-  // walked what are saved the first time it's seen (localStorage famEnd) and the road stays done, even if the km go down later.
-  const famEnd = () => { try { return JSON.parse(localStorage.getItem("famEnd") || "null"); } catch { return null; } };
-  const nearest = km => FAM.stops.reduce((b, s) => Math.abs(s[1] - km) < Math.abs(b[1] - km) ? s : b)[0];
-  function fam() {
-    const F = friends(), mine = myFamKm(), end = famEnd();
-    const who = [{ me: true, icon: DATA.settings.walkerIcon || "🚶", name: tr("You"), km: mine, color: "var(--series-1)", side: mySide() },
-      ...F.map(x => ({ icon: x.icon || "🚶", name: nameOf(x), km: x.famKm || 0, color: colorOf(x.id), side: sideOf(x) }))];
-    const LA = who.filter(w => w.side === "london"), LB = who.filter(w => w.side === "lanjaron");
-    const sumA = LA.reduce((t, w) => t + w.km, 0), sumB = LB.reduce((t, w) => t + w.km, 0), total = sumA + sumB;
-    const both = LA.length > 0 && LB.length > 0, met = !!end || (both && total >= FAM_LEN);
-    let a = Math.min(sumA, FAM_LEN), b = Math.max(0, FAM_LEN - sumB);
-    if (end) a = b = end.at; else if (met) b = a;
-    const mid = FAM.stops.filter(s => s[1] > 0 && s[1] < FAM_LEN);
-    return { total, met, end, both, a, b, gap: Math.max(0, b - a), passedA: LA.length ? mid.filter(s => s[1] <= a) : [], passedB: LB.length ? mid.filter(s => s[1] >= b) : [],
-      nextA: mid.find(s => s[1] > a && s[1] < b), nextB: [...mid].reverse().find(s => s[1] < b && s[1] > a), mine, who, A: LA, B: LB };
-  }
-  function famHtml(compact) {
-    const F = friends(); if (!F.length) return "";
-    const f = fam(), e = f.end;
-    const meetTxt = e ? `<span>You met in <span data-notr>${esc(e.town)}</span></span>` : `<span>${n1(f.gap)} km until you meet</span>`;
-    const head = `<b>🏡 <span>Family road</span>: <span data-notr>${esc(FAM.name)}</span></b><span class="muted">${e ? `🤝 <span>${esc(fmtDate(e.date))}</span>` : `<span>${n1(f.total)} of ${FAM_LEN} km</span>`}</span>`;
-    if (compact) return `<div class="muted" style="margin:3px 0">🏡 <span>Family road</span>: ${meetTxt}</div>`;
-    const icons = L => L.map(w => esc(w.icon)).join("");
-    const next = (L, s, at) => !e && L.length && s ? `${icons(L)} <span>${n1(Math.abs(s[1] - at))} km to <span data-notr>${esc(s[0])}</span></span>` : "";
-    const people = e ? e.people.map(p => ({ ...p, name: p.me ? tr("You") : p.name })) : f.who;
-    return `<div class="fam"><div class="co-head">${head}</div>
-      <div class="fam-road" role="img" aria-label="${esc(tr("Family road"))}: ${n1(f.gap)} km">
-        <span class="fam-line"><span style="width:${f.a / FAM_LEN * 100}%"></span><span class="r" style="width:${(FAM_LEN - f.b) / FAM_LEN * 100}%"></span></span>
-        ${FAM.stops.map(s => `<span class="fam-stop${(s[1] > 0 && s[1] <= f.a) || (s[1] < FAM_LEN && s[1] >= f.b && f.B.length) || (s[1] === 0 && f.A.length) || (s[1] === FAM_LEN && f.B.length) ? " on" : ""}" style="left:${s[1] / FAM_LEN * 100}%" title="${esc(s[0])} · ${s[1]} km"></span>`).join("")}
-        ${e || f.met ? `<span class="fam-walker" style="left:${f.a / FAM_LEN * 100}%">${icons(f.A)}🤝${icons(f.B)}</span>`
-          : `${f.A.length ? `<span class="fam-walker" style="left:${f.a / FAM_LEN * 100}%">${icons(f.A)}</span>` : ""}${f.B.length ? `<span class="fam-walker" style="left:${f.b / FAM_LEN * 100}%">${icons(f.B)}</span>` : ""}`}
-      </div>
-      <div class="fam-ends muted"><span data-notr>${esc(FAM.stops[0][0])}</span><span data-notr>${esc(FAM.stops[FAM.stops.length - 1][0])} ${FAM.end}</span></div>
-      <div style="font-size:12.5px" class="${e ? "" : "muted"}">${e ? "🤝 <b>" + meetTxt + "</b>" : [meetTxt, next(f.A, f.nextA, f.a), next(f.B, f.nextB, f.b)].filter(Boolean).join(" · ")}</div>
-      <div class="muted" style="font-size:12.5px">${people.map(w => `<span style="white-space:nowrap">${esc(w.icon)} <b data-notr${w.color ? ` style="color:${w.color}"` : ""}>${esc(w.name)}</b> ${n1(w.km)} km</span>`).join(" · ")}</div>
-      <div class="muted" style="font-size:12px">${e ? "The family road is done. Well walked!" : f.both ? "One side walks from London and the other from Lanjarón: you meet when together you've walked the whole road." : "Everyone's km since you started walking together move this one walker."}</div></div>`;
-  }
-  // a pop-up when a side passes a town; and when you meet (saved then, so it's said once and stays)
-  function famNews() {
-    if (!friends().length) return;
-    const f = fam();
-    if (f.met && !f.end) {
-      const town = nearest(f.a), people = f.who.map(w => ({ icon: w.icon, name: w.me ? "" : w.name, me: !!w.me, km: +w.km.toFixed(1) })).sort((x, y) => y.km - x.km);
-      localStorage.setItem("famEnd", JSON.stringify({ date: iso(new Date()), at: +f.a.toFixed(1), town, people }));
-      localStorage.setItem("famAt2", [1, f.passedA.length, f.passedB.length].join(":"));
-      return toast(`🏡 🤝 ${tr("You met in {}!").replace("{}", town)} ${people.map(p => `${p.icon} ${p.me ? tr("You") : p.name} ${n1(p.km)} km`).join(" · ")}`, 12000);
-    }
-    const at = [f.met ? 1 : 0, f.passedA.length, f.passedB.length], was = String(localStorage.getItem("famAt2") || "").split(":").map(Number);
-    localStorage.setItem("famAt2", at.join(":"));
-    if (f.met || was.length !== 3 || was.some(isNaN)) return;
-    const say = (L, town) => toast(L.some(w => w.me) ? `🏡 ${tr("You reached {}!").replace("{}", town)}` : `🏡 ${tr("{} reached {}!").replace("{}", L.map(w => w.name).join(", ")).replace("{}", town)}`, 7000);
-    if (at[1] > was[1]) say(f.A, f.passedA[f.passedA.length - 1][0]);
-    if (at[2] > was[2]) say(f.B, f.passedB[0][0]);
-  }
-  // for the badges: where each side got to (a town counts when either side passes it)
-  function famSides() { if (!friends().length) return null; const f = fam(); return { a: f.a, b: f.B.length ? f.b : FAM_LEN, met: f.met }; }
 
   /* ---------- 🥊 the week's duel: who walks the most km, Monday to Sunday ---------- */
   // In km since 2026-12-16 (the user asked: steps favoured whoever has a phone counting them). Cards say `weekKm` and
@@ -153,7 +87,7 @@
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
       weekKm: walkedKm(monday, "9999"), lastWeekKm: walkedKm(lastMon, monday),
-      famKm: myFamKm(), famFrom: mySide(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
+      famKm: myFamKm(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     // the last 14 days' steps and km, newest last (Activity → Daily log shows them as day cards)
     const from14 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
     // minutes (K-Fitness 2026-12-18): walking minutes + exercise + treadmill, like stats.weeks; a day with only a workout counts too
@@ -422,7 +356,6 @@
     DATA.coop = r.coop;
     if (r.invite != null) info.invite = r.invite;
     announce(before);
-    famNews();
     offerNews();
     duelResult();
     window.renderActivity?.();
@@ -489,7 +422,7 @@
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
             <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${doneHtml(f)}${dayHtml(f)}</div>
           ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
-      }).join("")}${duelHtml()}${famHtml()}${window.HOMES?.teamHtml() || ""}${window.HOMES?.stripHtml() || ""}</div>`;
+      }).join("")}${duelHtml()}${window.HOMES?.teamHtml() || ""}${window.HOMES?.stripHtml() || ""}</div>`;
   }
   // 🏅 the routes this person has finished (the ones this app knows)
   function doneHtml(f) {
@@ -505,7 +438,7 @@
     const today = iso(new Date());
     return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">${F.map(f => `<div class="muted" style="display:flex;gap:8px;align-items:center;margin:3px 0">
       <span class="co-ava" style="border-color:${colorOf(f.id)};width:26px;height:26px;font-size:14px;border-width:2px" aria-hidden="true">${avaOf(f)}</span>
-      <span><b data-notr style="color:var(--text-primary)">${esc(nameOf(f))}</b>: <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span> · <span>${n1(f.route?.km)} of ${n1(f.route?.len)} km</span> <span data-notr>${esc(f.route?.name || "")}</span></span></div>`).join("")}${duelHtml(true)}${famHtml(true)}</div>`;
+      <span><b data-notr style="color:var(--text-primary)">${esc(nameOf(f))}</b>: <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span> · <span>${n1(f.route?.km)} of ${n1(f.route?.len)} km</span> <span data-notr>${esc(f.route?.name || "")}</span></span></div>`).join("")}${duelHtml(true)}</div>`;
   }
   // a few lines for the walker's speech bubble
   function talkLines(w) {
@@ -518,7 +451,6 @@
       else if (r.name) L.push(`${n} is on ${r.name}: ${n1(r.km)} of ${n1(r.len)} km.`);
     }
     if (friends().length) {
-      const f = fam(); if (f.both && !f.met) L.push(`🏡 ${n1(f.gap)} km until you meet on the family road!`);
       const now = standings("now"); if (now.length > 1 && now[0].km) L.push(now[0].me ? `🥊 You're winning this week's duel!` : `🥊 ${now[0].name} is winning this week's duel. ${km1(now[0].km - now.find(x => x.me).km)} km to catch up!`);
     }
     return L;
@@ -614,7 +546,6 @@
         <div class="co-share">${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<label class="check"><input type="checkbox" data-co-online="${esc(p.id)}" ${p.online ? "checked" : ""}> <span data-notr>${esc(p.icon || "🚶")} ${esc((p.name || "").trim().split(/\s+/)[0])}</span></label>`).join("")}</div>
         <p class="hint">Ticked: the people in your online family see them too, as one more person (their route, km, steps and badges, and what they switch on to share). Unticked: only on this PC.</p>` : ""}
       ${window.HOMES?.settingsHtml() || ""}
-      <label>🏡 On the family road you start from <select data-co-fam><option value="london" ${mySide() === "london" ? "selected" : ""}>London</option><option value="lanjaron" ${mySide() === "lanjaron" ? "selected" : ""}>Lanjarón</option></select></label>
       ${H3("📋 What else you share")}
       <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareProgress", "🎯 How close I am to the badges I don't have yet"], ["shareWeight", "⚖️ My weight (last 90 days)"], ["shareWaist", "📏 My waist (last 90 days)"]]
         .map(([k, t]) => `<label class="check"><input type="checkbox" data-co-share="${k}" ${S[k] ? "checked" : ""}> <span>${t}</span></label>`).join("")}</div>
@@ -694,8 +625,6 @@
   document.addEventListener("change", async ev => {
     const fo = ev.target.closest("[data-co-follow]");
     if (fo) { try { await refresh(await api("PUT", "/api/settings", { routeWith: fo.value })); followRoute(); } catch (e) { toast(e.message); } return; }
-    const fs = ev.target.closest("[data-co-fam]");
-    if (fs) { try { await refresh(await api("PUT", "/api/settings", { famFrom: fs.value })); sync({ force: true }); } catch (e) { toast(e.message); } return; }
     const po = ev.target.closest("[data-co-online]");
     if (po) {
       try {
@@ -729,5 +658,5 @@
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { myFamKm, standings, duelNudge, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, famTotal: () => friends().length ? fam().total : 0, famSides, famNews, activeDays, FAM_LEN };
+  window.COOP = { myFamKm, standings, duelNudge, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, activeDays };
 })();

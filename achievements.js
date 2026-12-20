@@ -134,7 +134,7 @@
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
     f.homes = window.HOMES?.stats?.() || { met: 0, back: 0, longest: 0 };
-    f.famKm = window.COOP?.famTotal() || 0; f.fam = window.COOP?.famSides?.() || null;
+    f.fam = null;   // the family road was taken out (2026-12-20); its badges show only if earned (GONE)
     f.cheersSent = co.sentCheers || 0;
     f.cheersGot = co.gotCheers || 0;
     // shared with K-Fitness (2026-12-16): active days and weeks, the WHO's 150 minutes, single walks, reps, records, whole body
@@ -315,7 +315,7 @@
     .filter(a => !GONE(a) || (DATA.achievements || []).some(x => x.id === a.id));   // badges for what was taken out stay only if earned
   // taken out on 2026-12-19 (the user asked): the treadmill, the Body tab (measurements, progress photos) and water
   // badges for what was taken out (treadmill, body, water 2026-12-19; food and the coach too): shown only if earned
-  const GONE = a => a.cat === "Treadmill" || a.cat === "Body" || a.cat === "Food" || /^coach-/.test(a.id) || a.id === "water-7" || /^tm-/.test(a.id) || ["tmkm", "tmn", "food"].includes(a.ladder);
+  const GONE = a => /^fam-/.test(a.id) || a.cat === "Treadmill" || a.cat === "Body" || a.cat === "Food" || /^coach-/.test(a.id) || a.id === "water-7" || /^tm-/.test(a.id) || ["tmkm", "tmn", "food"].includes(a.ladder);
 
   /* ---------- checking ---------- */
   let checking = false, queue = [], showing = false;

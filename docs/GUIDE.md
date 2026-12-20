@@ -23,7 +23,7 @@ Pick a topic. Each one is a few short steps.
 7. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
 8. The tabs are the dock at the bottom: **🏠 Today**, **🥾 Activity**, **⚖️ Weight**, **🏆 Achievements** and **⚙️ Settings**. **Settings → You → 🎨 Theme** changes the colours: 🌲 Adventure, ☀️ Clean, 🌌 Night or 🌅 Sunset.
 9. **🔥 Active streak** on **Today** counts the days in a row you exercise or reach half your step goal. It's kind: one missed day a week doesn't break it, and on a day you're unwell, **🤒 I don't feel well** keeps it too (2 days in 14 at most).
-10. Two people on one PC: the button with your name at the top lists both; click a name to switch. Each has their own weight, steps, route and badges. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and the **🏡 Family road**.
+10. Two people on one PC: the button with your name at the top lists both; click a name to switch. Each has their own weight, steps, route and badges. Two or more people walk together by themselves: each other's walker, **🥊 This week's duel** and **🏠 Between our homes** with friends in another town.
 
 <a id="weigh-in"></a>
 ## ⚖️ Weigh in
@@ -85,10 +85,9 @@ Pick a topic. Each one is a few short steps.
 11. On **Activity → Your route** you'll see **👫 Walking together**: where each person is, their steps today, and **👏 Cheer** (once every 10 minutes per person). On the same route, their walker shows on yours. The **Today** tab shows their steps too.
 12. **🥊 This week's duel**: who walks the most km from Monday to Sunday (steps with each one's stride). Last week's winner gets the 🏆 next to their name, and a badge.
 13. **🌙 Evening nudge** (Settings → Reminders, on): between 5 and 9 pm, if someone is 1 km or more ahead of you in the duel, a friendly note says by how much and how many steps that is. Once a day.
-14. **🏡 Family road**: London ↔ Lanjarón (about 2,400 km). One side walks from London and the other from Lanjarón, with everyone's km since you started walking together, and you meet on the way. Choose your end in **Settings → 👫 Walk together** (Spanish speakers start from Lanjarón unless they change it). A pop-up at each town; when you meet, it says where and how many km each of you walked, and the road is done.
-15. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
-16. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
-17. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
+14. **📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.
+15. It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.
+16. With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.
 
 <a id="achievements"></a>
 ## 🏆 Achievements
