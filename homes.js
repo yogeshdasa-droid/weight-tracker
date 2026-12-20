@@ -105,10 +105,11 @@
         note = `🤝 ${T("Met on {}").replace("{}", fmtDate(m.date))} · `;
       }
       return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · <span data-notr>${esc(who)}</span></span>
-          <span class="muted" style="margin-left:auto">${left}</span><button type="button" class="hm-mapb" data-hmm="open" data-id="${esc(r.f.id)}" title="See it on a map, and share it">🗺️ Map</button></div>
+          <span class="muted" style="margin-left:auto">${left}</span></div>
         <div class="hm-road"><span class="hm-a" style="width:${a}%"></span><span class="hm-b" style="width:${b}%;background:${col}"></span>
           <span class="hm-end l" data-notr>🏠 ${esc(me.name)}</span><span class="hm-end r" data-notr>${esc(r.f.home.name)} 🏠</span></div>
-        <div class="muted" style="font-size:12.5px">${note}${T("You {} km · {} {} km, since {}").replace("{}", nf(r.mine, 1)).replace("{}", who).replace("{}", nf(r.theirs, 1)).replace("{}", fmtDate(r.since))}</div></div>`;
+        <div class="muted" style="font-size:12.5px">${note}${T("You {} km · {} {} km, since {}").replace("{}", nf(r.mine, 1)).replace("{}", who).replace("{}", nf(r.theirs, 1)).replace("{}", fmtDate(r.since))}</div>
+        <button type="button" class="hm-mapb" data-hmm="open" data-id="${esc(r.f.id)}" title="See the progress on a map, and share it">🗺️ <span>See on map</span></button></div>`;
     }).join("")}</div>`;
   }
 
@@ -347,7 +348,7 @@
   .tg { margin-top: 10px; } .tg-bar { position: relative; height: 12px; border-radius: 6px; background: var(--grid); overflow: hidden; margin: 6px 0 4px; }
   .tg-bar span { position: absolute; top: 0; bottom: 0; }
   .hm-pick { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; } .hm-pick button { text-align: left; }
-  .hm-mapb { padding: 2px 10px; font-size: 13px; }
+  .hm-mapb { margin-top: 6px; padding: 5px 14px; font-size: 13.5px; }
   .hmm-ov { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
   .hmm { background: var(--surface-1, #1b211d); color: var(--text-primary); border-radius: 18px; width: min(1000px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
   .hmm-h { display: flex; gap: 8px; align-items: center; font-size: 17px; } .hmm-h button.on { outline: 2px solid var(--accent-2, #e8891c); }
