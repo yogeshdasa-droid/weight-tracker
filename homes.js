@@ -11,6 +11,7 @@
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
   const hasPt = h => h && Number.isFinite(h.lat) && Number.isFinite(h.lon);
   const today = () => new Date().toLocaleDateString("en-CA");
+  const SAME = 30;   // km: towns closer than this are the same city (no road between them; they leave from the same end)
 
   // The road's length, agreed with K-Fitness (buzón 61, 64): the walking route from FOSSGIS (routing.openstreetmap.de, foot);
   // if it doesn't answer, or the towns are over 2,500 km apart in a straight line, the straight line. Whoever has the
@@ -54,7 +55,7 @@
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
     const my = C.myFamKm?.() || 0, out = [];
     for (const f of C.friends()) {
-      if (!hasPt(f.home) || crow(me, f.home) < 2) continue;   // same town (or the same PC)
+      if (!hasPt(f.home) || crow(me, f.home) < SAME) continue;   // the same city (Ealing and Hammersmith), or the same PC: no road between them
       const km = lengthWith(f, me);
       const key = "pair:" + f.id; let p = null; try { p = JSON.parse(localStorage.getItem(key)); } catch {}
       const them = +f.famKm || 0;
@@ -220,6 +221,21 @@
   const colMe = "#f59e0b", colOf = f => { const c = window.COOP?.colorOf?.(f.id); return /^#/.test(c || "") ? c : "#3b82f6"; };
   const leftTxt = r => r.phase === "done" ? T("Round trip done") : r.phase === "back" ? T("On the way back") : T("{} km to go").replace("{}", nf(Math.max(0, r.km - r.mine - r.theirs), 1));
 
+  // people on this PC who live in my town: they leave from the same home, so they walk on my map
+  // too, each with their own km since the road started (their own road with the friend is in their profile)
+  async function housemates(r) {
+    const me = DATA.settings.home, out = [];
+    for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
+      try {
+        const d = await window.desktop.personData(p.id), h = d?.settings?.home;
+        if (hasPt(h) && crow(me, h) >= SAME) continue;   // no town set: on this PC, they live here too
+        const km = WALK.sumKm(WALK.activity(d).filter(a => a.date >= r.since), d);
+        const c = window.COOP?.colorOf?.(d.coop?.me);
+        out.push({ name: (d.settings.name || "").trim().split(/\s+/)[0] || "?", photo: d.settings.walkerPhoto, icon: d.settings.walkerIcon || "🚶", km, color: /^#/.test(c || "") ? c : "#a78bfa" });
+      } catch {}
+    }
+    return out;
+  }
   let mapR = null, mapObj = null;
   async function openMap(fid) {
     const R = roads().filter(r => r.km); if (!R.length) return toast(T("The road between your homes is still being measured."));
@@ -232,7 +248,7 @@
         <button type="button" class="link hmm-x" data-hmm="x" aria-label="Close">×</button></div>
       <div class="hmm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · ${esc(leftTxt(r))}</span></div>
       <div class="hmm-map" id="hmmMap"><p class="muted" style="padding:20px">…</p></div>
-      <div class="hmm-who"><span><i style="background:${colMe}"></i>${T("You")}: <b>${nf(r.mine, 1)} km</b></span><span><i style="background:${colOf(r.f)}"></i><span data-notr>${esc(who)}</span>: <b>${nf(r.theirs, 1)} km</b></span>
+      <div class="hmm-who"><span><i style="background:${colMe}"></i>${T("You")}: <b>${nf(r.mine, 1)} km</b></span><span><i style="background:${colOf(r.f)}"></i><span data-notr>${esc(who)}</span>: <b>${nf(r.theirs, 1)} km</b></span><span id="hmmMates"></span>
         <span class="muted">${T("since {}").replace("{}", fmtDate(r.since))}</span></div>
       <div class="hmm-b"><button type="button" data-hmm="copy">📋 Copy as a picture</button><button type="button" data-hmm="save">💾 Save the picture…</button></div></div>`;
     document.body.append(ov);
@@ -251,6 +267,10 @@
       pin(line[0], `🏠 <span data-notr>${esc(me.name)}</span>`, "hmm-home"); pin(line[line.length - 1], `🏠 <span data-notr>${esc(r.f.home.name)}</span>`, "hmm-home");
       pin(mine[2], window.COOP_AVA(myAva()), "hmm-ava\" style=\"border-color:" + colMe);
       pin(theirs[2], window.COOP_AVA({ photo: r.f.photo, icon: r.f.icon }), "hmm-ava\" style=\"border-color:" + colOf(r.f));
+      const mates = await housemates(r); if (mapR !== r) return;
+      for (const m of mates) pin(window.ROUTEMAP.cut(line, Math.min(1, m.km / r.km))[2], window.COOP_AVA(m), "hmm-ava\" style=\"border-color:" + m.color);
+      const mb = document.getElementById("hmmMates");
+      if (mb) mb.innerHTML = mates.map(m => `<span style="margin-right:16px"><i style="background:${m.color}"></i><span data-notr>${esc(m.name)}</span>: <b>${nf(m.km, 1)} km</b> <span class="muted">${esc(T("from home too"))}</span></span>`).join("");
       mapObj.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
     } catch { const box = document.getElementById("hmmMap"); if (box) box.innerHTML = `<p class="muted" style="padding:20px">${esc(T("The map needs internet."))}</p>`; }
   }
@@ -297,14 +317,19 @@
       else { g.font = font(44, 400); g.textAlign = "center"; g.fillText(ava.icon || "🚶", x, y + 16); g.textAlign = "left"; } };
     // each home's label on its outer side (the northern one above, the southern one below)
     const startUp = P(line[0])[1] <= P(line[line.length - 1])[1];
-    await walker(theirs[2], { photo: r.f.photo, icon: r.f.icon }, colOf(r.f)); await walker(mine[2], myAva(), colMe);
+    const mates = await housemates(r);
+    await walker(theirs[2], { photo: r.f.photo, icon: r.f.icon }, colOf(r.f));
+    for (const m of mates) await walker(window.ROUTEMAP.cut(line, Math.min(1, m.km / r.km))[2], m, m.color);
+    await walker(mine[2], myAva(), colMe);
     label(line[0], "🏠 " + me.name, startUp); label(line[line.length - 1], "🏠 " + r.f.home.name, !startUp);
     g.restore();
     const row = (y, col, name, km) => { g.fillStyle = col; g.beginPath(); g.arc(70, y - 14, 16, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = font(42, 700); g.fillText(name, 105, y);
       g.textAlign = "right"; g.font = font(42, 800); g.fillText(nf(km, 1) + " km", W - 50, y); g.textAlign = "left"; };
     const myName = (DATA.settings.name || "").trim().split(/\s+/)[0] || T("You");
-    row(1170, colMe, myName, r.mine); row(1232, colOf(r.f), who, r.theirs);
-    g.fillStyle = "#f5c451"; g.font = font(36, 700); g.fillText(leftTxt(r), 50, 1300);
+    // the people and their km under the map (rows closer together when there are more)
+    const L2 = [[colMe, myName, r.mine], ...mates.map(m => [m.color, m.name, m.km]), [colOf(r.f), who, r.theirs]], gap = L2.length > 2 ? 52 : 62;
+    L2.forEach(([c2, n2, k2], i) => row(1160 + i * gap, c2, n2, k2));
+    g.fillStyle = "#f5c451"; g.font = font(34, 700); g.fillText(leftTxt(r), 50, Math.min(1312, 1160 + L2.length * gap + 4));
     g.fillStyle = "#8fa597"; g.font = font(22, 500); g.textAlign = "right"; g.fillText("© OpenStreetMap · OpenTopoMap (CC-BY-SA) · Weight Tracker", W - 50, 1330); g.textAlign = "left";
     return c.toDataURL("image/png");
   }
