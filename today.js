@@ -66,8 +66,21 @@
   .td-us .ln .bar > div { background: var(--series-1); }
   .td-us .ln .bar.ok > div { background: var(--goal); }
   .td-us .m { color: var(--text-secondary); font-size: 12.5px; }
+  .td-days { margin: 4px 0 6px; }
+  .td-days summary { cursor: pointer; font-size: 13.5px; list-style-position: inside; }
+  .td-days table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .td-days th { font-weight: 500; color: var(--text-secondary); text-align: right; padding: 2px 4px; white-space: nowrap; }
+  .td-days td { text-align: right; padding: 2px 4px; border-top: 1px solid var(--border, rgba(127,127,127,.2)); }
+  .td-days td:first-child { text-align: left; color: var(--text-secondary); white-space: nowrap; }
+  .td-days tr.td-now td { font-weight: 650; }
   `;
   document.head.appendChild(css);
+  // 📆 Day by day in At a glance: opening or closing one does all, and stays so when Today redraws
+  document.addEventListener("toggle", e => {
+    const t = e.target; if (!t.classList?.contains("td-days")) return;
+    localStorage.setItem("glanceDays", t.open ? "1" : "0");
+    document.querySelectorAll("details.td-days").forEach(x => { if (x.open !== t.open) x.open = t.open; });
+  }, true);
 
   const ring = (pct, inner, color) => {
     const size = 64, st = 7, r = (size - st) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(1, pct || 0));
@@ -218,17 +231,31 @@
     const now = new Date(), monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
     const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
     const ex = (d.workouts || []).filter(w => w.date === today).length;
-    return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal,
+    // the last 7 days: steps, km and minutes (walking + exercise + treadmill, like the card's `days`)
+    const from = iso(new Date(Date.now() - 6 * DAY)), dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: 0, minutes: 0 }), dm.get(ds));
+    for (const a of A.filter(a => a.date >= from)) { const x = at(a.date); x.steps = a.steps || 0; x.minutes += a.walkMin || 0; }
+    for (const t of (d.treadmill || []).filter(t => t.date >= from)) at(t.date).minutes += t.minutes || 0;
+    for (const w of (d.workouts || []).filter(w => w.date >= from)) at(w.date).minutes += w.minutes || 0;
+    const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes) }));
+    return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal, daily,
       steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])) };
+  }
+  // a friend's last 7 days from their card's `days` plus what we kept of earlier cards (d.coop.dayLog)
+  function friendDays(f) {
+    const from = iso(new Date(Date.now() - 6 * DAY)), m = new Map();
+    for (const [date, steps, km, minutes] of DATA.coop?.dayLog?.[f.id] || []) if (date >= from) m.set(date, { date, steps: steps || 0, km: km ?? null, minutes: minutes ?? null });
+    for (const x of f.days || []) if (x.date >= from) m.set(x.date, { date: x.date, steps: x.steps || 0, km: x.km ?? null, minutes: x.minutes ?? null });
+    return [...m.values()];
   }
   const T = x => window.tr ? window.tr(x) : x;
   // an online friend (K-Fitness or another Weight Tracker) from their card: only what they share
   function friend(f) {
     const today = iso(new Date()), sh = f.share || {}, W = sh.health?.weight || [], lw = W[W.length - 1];
     const ex = sh.date === today ? (sh.exercise || []).length : 0;
-    return { friend: true, name: (f.name || "?").split(/\s+/)[0], icon: f.icon || "🚶", photo: f.photo, color: window.COOP?.colorOf?.(f.id),
+    const daily = friendDays(f), td = daily.find(x => x.date === today);
+    return { friend: true, daily, todayKm: td?.km, todayMin: td?.minutes, name: (f.name || "?").split(/\s+/)[0], icon: f.icon || "🚶", photo: f.photo, color: window.COOP?.colorOf?.(f.id),
       series: last30(W), last: lw ? { date: lw[0], weight: lw[1] } : null, start: W.length > 1 ? W[0][1] : null, hasWeight: !!W.length,
-      steps: f.todayDate === today ? f.todaySteps || 0 : 0, stepGoal: f.stepGoal || 10000, week: f.weekSteps || 0, weekKm: f.weekKm,
+      steps: f.todayDate === today ? f.todaySteps || 0 : td?.steps || 0, stepGoal: f.stepGoal || 10000, week: f.weekSteps || 0, weekKm: f.weekKm,
       walksOnly: f.stepsFrom === "walks", ex, exNames: sh.date === today ? (sh.exercise || []).map(e => e.name).filter(Boolean).slice(0, 3) : [],
       route: f.route, badges: f.badges || 0, lastBadge: f.lastBadge, updated: f.updated };
   }
@@ -239,6 +266,19 @@
     const me = person(DATA, window.COOP?.card?.(), null);
     me.photo = DATA.settings.walkerPhoto;
     const P = [me, ...home.map(h => Object.assign(person(h.d, h.card, h.id), { photo: h.d.settings?.walkerPhoto })), ...F], today = iso(new Date());
+    // 📆 day by day, the last 7 days (newest first): steps, km and time; folded, remembered in localStorage.glanceDays
+    const dailyHtml = p => {
+      const byDate = new Map((p.daily || []).map(x => [x.date, x])), rows = [];
+      for (let i = 0; i < 7; i++) {
+        const ds = iso(new Date(Date.now() - i * DAY)), x = byDate.get(ds);
+        const day = i === 0 ? T("Today") : new Date(ds + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+        const km = x?.km != null ? fmt(x.km, 1) : x ? "?" : "–", min = x?.minutes != null ? n0(x.minutes) : x ? "?" : "–";
+        rows.push(`<tr${i === 0 ? ` class="td-now"` : ""}><td>${day}</td><td>${x ? n0(x.steps) : "–"}</td><td>${km}</td><td>${min}</td></tr>`);
+      }
+      const open = localStorage.getItem("glanceDays") !== "0";
+      return `<details class="td-days"${open ? " open" : ""}><summary>📆 <span class="m">Day by day</span></summary>
+        <table><thead><tr><th></th><th>👟 steps</th><th>📍 km</th><th>⏱️ min</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`;
+    };
     const bar = (p, ok) => `<div class="bar ${ok ? "ok" : ""}"><div style="width:${Math.max(0, Math.min(1, p)) * 100}%"></div></div>`;
     const col = p => {
       const w = p.last, lost = w && p.start != null ? p.start - w.weight : null;
@@ -249,6 +289,7 @@
       return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
         ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>${spark(p.series) ? `<div class="ln"><span></span>${spark(p.series)}<span class="m">${T("30 days")}</span></div>` : ""}` : ""}
         ${p.friend && p.walksOnly ? "" : `<div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>`}
+        ${dailyHtml(p)}
         <div class="ln"><span>📅</span><span>${wk}</span></div>
         ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
         <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>${p.exNames?.length ? ` <span class="m" data-notr>· ${esc(p.exNames.join(", "))}</span>` : ""}` : `<span class="m">No exercise today</span>`}</span></div>
