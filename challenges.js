@@ -1,5 +1,5 @@
 // 🎯 Weekly challenges: three every Monday, picked for you from what you did the 4 weeks before
-// (a step goal a bit above your usual, weigh-ins, water, other exercise, the treadmill…).
+// (a step goal a bit above your usual, weigh-ins, other exercise; water and the treadmill were taken out 2026-12-19).
 // The week's three are saved when first shown (DATA.challenges: { week, list: [{ id, t, g }], done: [id], duel }),
 // so they don't change as you log; finishing one is saved too, so its badge stays.
 // Shown on Today and on the Achievements tab. Badges in achievements.js (category "Challenges").

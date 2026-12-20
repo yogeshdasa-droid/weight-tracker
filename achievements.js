@@ -1,4 +1,4 @@
-// Achievements: badges for weigh-ins, weight lost, steps, treadmill walks, routes, food and habits.
+// Achievements: badges for weigh-ins, weight lost, steps, routes, exercise, challenges, walking together and habits.
 // The page works out which are earned from the data; the server keeps the date each was unlocked.
 // A new one pops up like in a game (with a short chime, if the sound is on).
 // Uses helpers from index.html: api, esc, fmtDate, toast, dailyValues, trendSeries, DATA, showTab.
@@ -91,7 +91,8 @@
     f.tmRun = longestRun(TM.map(x => x.date));
     f.tmIncline = TM.some(x => x.incline >= 5 && x.minutes >= 20);
     const R = window.TREADMILL;
-    f.routesDone = R ? R.ROUTES.filter(r => R.kmOn(r.id) >= R.routeLen(r)).map(r => r.id) : [];
+    f.routeKm = R ? Object.fromEntries(R.ROUTES.map(r => [r.id, R.kmOn(r.id)])) : {};   // worked out here, so a season (seasonFacts) counts only its own km
+    f.routesDone = R ? R.ROUTES.filter(r => f.routeKm[r.id] >= R.routeLen(r)).map(r => r.id) : [];
     const foodDays = [...new Set((D.diary || []).map(e => e.date))].sort();
     f.foodDays = foodDays.length;
     f.foodRun = longestRun(foodDays);
@@ -307,21 +308,39 @@
 
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
-    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.custom || r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, () => L(Math.min(R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
+    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.custom || r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, f => L(Math.min(f?.routeKm?.[r.id] ?? R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
   }
   const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }))
     .filter(a => FOOD_ON || (a.cat !== "Food" && a.ladder !== "food"))   // food badges only while the Food section is on
     .filter(a => !GONE(a) || (DATA.achievements || []).some(x => x.id === a.id));   // badges for what was taken out stay only if earned
   // taken out on 2026-12-19 (the user asked): the treadmill, the Body tab (measurements, progress photos) and water
-  const GONE = a => a.cat === "Treadmill" || a.cat === "Body" || a.id === "water-7" || /^tm-/.test(a.id) || a.ladder === "tmkm" || a.ladder === "tmn";
+  // badges for what was taken out (treadmill, body, water 2026-12-19; food and the coach too): shown only if earned
+  const GONE = a => a.cat === "Treadmill" || a.cat === "Body" || a.cat === "Food" || /^coach-/.test(a.id) || a.id === "water-7" || /^tm-/.test(a.id) || ["tmkm", "tmn", "food"].includes(a.ladder);
 
   /* ---------- checking ---------- */
   let checking = false, queue = [], showing = false;
+  // 🏁 a new season (settings.achStart; 2026-12-20, the user asked: the competition starts on Monday 21 Dec): badges count
+  // only what's done from that day. The data before stays; the badges earned before are kept in achievementsBefore.
+  // Weight counts from the 7-day average just before the start; cheers from the counts at the start (settings.achBase).
+  function seasonFacts() {
+    const st = DATA.settings.achStart;
+    if (!st) return facts(DATA);
+    const real = DATA, T = typeof trendSeries === "function" ? trendSeries() : [], before = T.filter(x => x.date < st).pop();
+    const since = (L, k = "date") => (L || []).filter(x => String(x[k] || "") >= st), base = real.settings.achBase || {};
+    const SD = { ...real, entries: since(real.entries), activity: since(real.activity), treadmill: since(real.treadmill), workouts: since(real.workouts),
+      measures: since(real.measures), diary: since(real.diary), progress: since(real.progress), routeMoves: since(real.routeMoves),
+      challenges: since(real.challenges, "week"), sickDays: (real.sickDays || []).filter(d => d >= st),
+      settings: { ...real.settings, startWeight: before ? +before.v.toFixed(1) : real.settings.startWeight, startDate: st },
+      coop: real.coop && { ...real.coop, sentCheers: Math.max(0, (real.coop.sentCheers || 0) - (base.sent || 0)), gotCheers: Math.max(0, (real.coop.gotCheers || 0) - (base.got || 0)) } };
+    DATA = SD;   // the helpers (routes, exercise, challenges, streak…) read DATA: give them the season's
+    try { const f = facts(SD); f.chat = 0; return f; } finally { DATA = real; }   // the coach was taken out: no chat badge
+  }
   async function check() {
     if (checking || !DATA?.settings) return;
     checking = true;
     try {
-      const f = facts(DATA), have = new Set((DATA.achievements || []).map(a => a.id));
+      if (DATA.settings.achStart && new Date().toLocaleDateString("en-CA") < DATA.settings.achStart) return;   // the season hasn't started: nothing yet
+      const f = seasonFacts(), have = new Set((DATA.achievements || []).map(a => a.id));
       const earned = all().filter(a => { const [v, t] = a.prog(f); return t > 0 && v >= t; }).map(a => a.id).filter(id => !have.has(id));
       if (!earned.length) return;
       const first = !(DATA.achievements || []).length && !localStorage.getItem("achSeen");
@@ -442,7 +461,7 @@
     const P = others();
     if (whose !== "me" && P.length) return renderOthers(P);
     whose = "me";
-    const f = facts(DATA), got = new Map((DATA.achievements || []).map(a => [a.id, a.date])), A = all();
+    const f = seasonFacts(), got = new Map((DATA.achievements || []).map(a => [a.id, a.date])), A = all();
     const pts = A.filter(a => got.has(a.id)).reduce((t, a) => t + TIER[a.tier].pts, 0);
     const secrets = A.filter(a => a.cat === "Secret"), found = secrets.filter(a => got.has(a.id)).length, open = A.filter(a => a.cat !== "Secret");
     const level = Math.floor(Math.sqrt(pts / 20)) + 1, lo = 20 * (level - 1) ** 2, hi = 20 * level ** 2;
@@ -458,6 +477,7 @@
         <div class="ach-level"><div class="ach-lv">${level}</div><div class="muted" style="font-size:12px">level</div></div>
         <div style="flex:1;min-width:220px">
           <h2 style="margin:0 0 4px">Achievements</h2>
+          ${DATA.settings.achStart ? `<div class="muted" style="font-size:12.5px;margin-bottom:2px">🏁 Season from ${esc(new Date(DATA.settings.achStart + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }))}: badges count what you do from that day${(DATA.achievementsBefore || []).length ? ` · ${DATA.achievementsBefore.length} earned before, kept in your data` : ""}</div>` : ""}
           <div><b>${open.filter(a => got.has(a.id)).length}</b> of ${open.length} unlocked · <b>${pts}</b> points · 🤫 ${found} of ${secrets.length} secrets found</div>
           <div class="bar" style="height:10px;margin-top:8px"><div style="width:${(pts - lo) / (hi - lo) * 100}%;background:linear-gradient(90deg,var(--series-1),var(--series-2))"></div></div>
           <div class="muted" style="font-size:12.5px;margin-top:4px">${hi - pts} points to level ${level + 1}</div>
@@ -506,7 +526,7 @@
   };
   window.ACH_NEXT = () => {
     if (!DATA?.settings) return null;
-    const f = facts(DATA), got = new Set((DATA.achievements || []).map(a => a.id));
+    const f = seasonFacts(), got = new Set((DATA.achievements || []).map(a => a.id));
     let best = null, bp = -1;
     const A = all();
     for (const a of A) {
@@ -523,7 +543,7 @@
   // no secret ones, nothing about weight, BMI or waist (Weight and Body), only the next step of a ladder, at most 200
   window.ACH_PROGRESS = () => {
     if (!DATA?.settings) return [];
-    const f = facts(DATA), got = new Set((DATA.achievements || []).map(a => a.id)), A = all(), out = [];
+    const f = seasonFacts(), got = new Set((DATA.achievements || []).map(a => a.id)), A = all(), out = [];
     for (const a of A) {
       if (got.has(a.id) || ["Secret", "Weight", "Body"].includes(a.cat)) continue;
       const lad = a.ladder && LADDERS.find(l => l.key === a.ladder);
