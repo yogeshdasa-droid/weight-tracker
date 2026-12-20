@@ -24,7 +24,9 @@
   .hq { background: var(--surface-1); border: 1px solid var(--border); border-radius: 24px; padding: 22px 24px 18px; width: 320px; box-shadow: 0 20px 60px rgba(0,0,0,.5); text-align: center; }
   .hq h3 { margin: 0 0 4px; font-size: 20px; }
   .hq .muted { margin: 0 0 14px; }
-  .hq input { width: 100% !important; font-size: 34px; font-weight: 800; text-align: center; padding: 10px; border-radius: 16px; font-variant-numeric: tabular-nums; }
+  .hq input[name=v] { width: 100% !important; font-size: 34px; font-weight: 800; text-align: center; padding: 10px; border-radius: 16px; font-variant-numeric: tabular-nums; }
+  .hq-date { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 2px; font-weight: 600; }
+  .hq-date input { font-size: 15px; padding: 4px 8px; border-radius: 10px; }
   .hq .row { justify-content: center; margin-top: 14px; }
   .hq-who { display: flex; justify-content: center; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; }
   .hq-who button { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; font-weight: 700; }
@@ -159,7 +161,7 @@
     h += `<div class="hud-g hud-act">
       <button class="${tw ? "" : "go"}" data-quick="weight"><i>⚖️</i>${esc(tr("Weigh in"))}</button>
       <button data-quick="steps"><i>👟</i>${esc(tr("Steps"))}</button>
-      ${routine ? `<button data-ex-routine><i>▶️</i>${esc(tr("Routine"))}</button>` : ""}
+      ${routine ? `<button data-ex-routine><i>✅</i>${esc(tr("Routine"))}</button>` : ""}
       <button data-add="exercise"><i>💪</i>${esc(tr("Exercise"))}</button></div>`;
     return h;
   }
@@ -252,14 +254,17 @@
   }, true);
   // ⚡ quick boxes: the shoe and the weight open a small window to type one number, without leaving the screen
   function quick(kind) {
-    const today = iso(new Date()), isW = kind === "weight";
+    const isW = kind === "weight";
+    let today = iso(new Date());   // the day being typed for: today, or one before
+    const now = today;
     const people = (window.PEOPLE || []).filter(p => p.name);
     let who = window.PROFILE_ID, D = DATA;   // whose data the window is for: me, or another person on this PC
     const first = p => esc((p.name || "").trim().split(/\s+/)[0]);
     const ov = document.createElement("div");
     ov.className = "hq-ov";
-    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>${isW ? "⚖️ " + esc(tr("Your weight")) : "👟 " + esc(tr("Steps today"))}</h3>
+    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>${isW ? "⚖️ " + esc(tr("Your weight")) : "👟 " + esc(tr("Steps"))}</h3>
       ${people.length > 1 ? `<div class="hq-who" role="radiogroup">${people.map(p => `<button type="button" role="radio" data-hq-who="${esc(p.id)}"><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>${first(p)}</button>`).join("")}</div>` : ""}
+      <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
       <input name="v" inputmode="decimal" aria-label="${esc(isW ? tr("Weight (kg)") : tr("Steps"))}">
       <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
@@ -268,7 +273,7 @@
     const show = () => {
       ov.querySelectorAll("[data-hq-who]").forEach(b => { const on = b.dataset.hqWho === who; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
       const a = (D.activity || []).find(x => x.date === today) || {}, DV = dailyValues(D.entries || []), last = DV[DV.length - 1];
-      f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : tr("Today's total (it replaces what's there)");
+      f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : today === now ? tr("Today's total (it replaces what's there)") : tr("That day's total (it replaces what's there)");
       inp.placeholder = isW ? (last ? fmt(last.weight, 1) : "70.0") : "8000";
       inp.value = !isW && a.steps != null ? a.steps : "";
       setTimeout(() => { inp.focus(); inp.select(); }, 30);
@@ -281,6 +286,7 @@
       D = who === window.PROFILE_ID ? DATA : await desktop.personData(who).catch(() => null) || DATA;
       show();
     });
+    f.d.addEventListener("change", () => { if (f.d.value && f.d.value <= now) { today = f.d.value; show(); } });
     ov.addEventListener("keydown", ev => { if (ev.key === "Escape") close(); });
     f.addEventListener("submit", async ev => {
       ev.preventDefault();
@@ -291,7 +297,7 @@
         if (isW) {
           const v = parseFloat(String(inp.value).replace(/\s/g, "").replace(",", "."));
           if (!(v >= 20 && v <= 400)) return inp.focus();
-          const time = new Date().toTimeString().slice(0, 5);
+          const time = today === now ? new Date().toTimeString().slice(0, 5) : "08:00";
           if (mine) {
             if (typeof okToAdd === "function" && !okToAdd(today, time)) return;
             await refresh(await api("POST", "/api/entries", { date: today, time, weight: v, note: "" }));

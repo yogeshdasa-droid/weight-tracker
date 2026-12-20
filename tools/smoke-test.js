@@ -102,14 +102,12 @@ const LEFTOVERS = words => `(() => {
       await new Promise(r => setTimeout(r, 200));
       scan(document.body);
     }
-    // the routine editor and the guided routine (get ready, a set, a rest, the end)
+    // the routine editor and logging the routine
     if (window.EXERCISE) {
       const p = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
       showTab("activity:exercise"); await p(300); q("[data-exr-edit]")?.click(); await p(200); scan(document.body); q("[data-exr-cancel]")?.click();
-      EXERCISE.guide(EXERCISE.plan()); await p(300); scan(document.body);
-      await p(5300); scan(document.body); q("[data-g=done]")?.click(); await p(300); scan(document.body);
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); await p(1500); scan(document.body);
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); await p(200);
+      q("[data-exr-log]")?.click(); await p(200); scan(document.body); q("[data-exr-cancel]")?.click();
+      q("[data-exr-one]")?.click(); await p(200); scan(document.body); q("[data-ex-cancel]")?.click();
     }
     if (window.HELP) { HELP.open(0); await new Promise(r => setTimeout(r, 400)); scan(document.body); }
     return [...found].map(([t, w]) => w ? t + "   (" + w + ")" : t);

@@ -60,10 +60,11 @@
   const card = document.createElement("section");
   card.className = "card"; card.id = "exCard";
   (document.getElementById("tmCard") || tab.lastElementChild).after(card);
-  let picked = null, showAll = false;
+  let picked = null, showAll = false, preset = null, logging = false;
 
   function form(e) {
-    const last = [...W()].reverse().find(w => w.ex === e.id) || {};
+    const o = preset && preset.ex === e.id ? preset : null;   // from a routine tile: the routine's sets and reps
+    const last = o ? (e.kind === "hold" ? { sets: o.sets, sec: o.n } : { sets: o.sets, reps: o.n }) : [...W()].reverse().find(w => w.ex === e.id) || {};
     const v = (k, d = "") => last[k] ?? d;
     const today = iso(new Date());
     let f = `<label>Date <input type="date" name="date" value="${today}" max="${today}" required></label>`;
@@ -75,7 +76,7 @@
     if (e.kind === "cardio" || e.kind === "free") f += `<label>Minutes <input type="number" name="minutes" min="1" max="600" value="${v("minutes", e.kind === "cardio" ? 20 : "")}" ${e.kind === "cardio" ? "required" : ""} style="width:90px"></label>`;
     if (e.kind === "cardio") f += `<label>${e.unit === "m" ? "Metres" : "Km"} <input type="number" name="dist" min="0" step="${e.unit === "m" ? 10 : 0.1}" max="${e.unit === "m" ? 100000 : 500}" value="${last.km ? (e.unit === "m" ? Math.round(last.km * 1000) : last.km) : ""}" style="width:100px"></label>`;
     f += `<label style="flex:1;min-width:140px">Note <input type="text" name="note" maxlength="200"></label>`;
-    return `<form id="exForm" class="ex-form"><div class="ex-form-h"><b>${e.icon} <span>${esc(e.name)}</span></b>${last.id ? ` <span class="muted">· <span>filled in like last time</span></span>` : ""}</div>
+    return `<form id="exForm" class="ex-form"><div class="ex-form-h"><b>${e.icon} <span>${esc(e.name)}</span></b>${o ? ` <span class="muted">· <span>filled in from your routine</span></span>` : last.id ? ` <span class="muted">· <span>filled in like last time</span></span>` : ""}</div>
       <div class="row">${f}</div><div class="row" style="margin-top:8px"><button class="primary" type="submit">Save</button><button type="button" data-ex-cancel>Cancel</button></div></form>`;
   }
 
@@ -115,10 +116,18 @@
           <label><span>Sets</span> <input type="number" name="sets_${e.id}" min="1" max="10" value="${o.sets}"></label>
           <label><span>${e.kind === "hold" ? "Seconds" : "Reps"}</span> <input type="number" name="n_${e.id}" min="1" max="600" value="${o.n}"></label></div>`; }).join("")}
       <div class="exr-btns"><button class="exr-go" type="submit">Save</button><button type="button" class="exr-alt" data-exr-cancel>Cancel</button></div></form>`;
+    if (logging && list.length) return `<form class="exr exr-edit" id="exrLog"><div class="exr-k">Routine</div><h3>What did you do?</h3>
+      <p>Untick what you didn't do, and change the numbers if you did more or less. Plank is in seconds.</p>
+      <label class="exr-date">Date <input type="date" name="date" value="${today}" max="${today}" required></label>
+      ${list.map(o => { const e = exOf(o.ex);
+        return `<div class="exr-row"><label class="check"><input type="checkbox" name="on_${e.id}" checked> <span>${esc(e.name)}</span></label>
+          <label><span>Sets</span> <input type="number" name="sets_${e.id}" min="1" max="20" value="${o.sets}"></label>
+          <label><span>${e.kind === "hold" ? "Seconds" : "Reps"}</span> <input type="number" name="n_${e.id}" min="1" max="1800" value="${o.n}"></label></div>`; }).join("")}
+      <div class="exr-btns"><button class="exr-go" type="submit">Save</button><button type="button" class="exr-alt" data-exr-cancel>Cancel</button></div></form>`;
     return `<div class="exr"><div class="exr-k">${done ? "Routine · ✓ Done today" : "Routine"}</div>
-      <h3>${list.length ? `${list.length} exercises, about ${minutes(list)} min` : "No exercises in your routine"}</h3>
-      <p>${done ? "Well done! You can do it again, or just one exercise." : "Click one to do just that one."}</p>
-      <div class="exr-btns">${list.length ? `<button type="button" class="exr-go" data-exr-start>▶ ${done ? "Do it again" : "Start the routine"}</button>` : ""}<button type="button" class="exr-alt" data-exr-edit>✏️ Change it</button></div>
+      <h3>${list.length ? `${list.length} exercises` : "No exercises in your routine"}</h3>
+      <p>${done ? "Well done! All logged for today." : "Done them during the day? Log them here. Click one to log just that one."}</p>
+      <div class="exr-btns">${list.length ? `<button type="button" class="exr-go" data-exr-log>✓ Log the routine</button>` : ""}<button type="button" class="exr-alt" data-exr-edit>✏️ Change it</button></div>
       <div class="exr-list">${list.map(o => `<button type="button" class="exr-item" data-exr-one="${o.ex}">${FIG(o.ex)}<b>${esc(exOf(o.ex).name)}</b><span>${each(o)}</span></button>`).join("")}</div></div>`;
   }
 
@@ -150,14 +159,14 @@
   }
 
   card.addEventListener("click", async ev => {
-    if (ev.target.closest("[data-exr-start]")) return guide(plan());
+    if (ev.target.closest("[data-exr-log]")) { logging = true; editing = false; render(); card.querySelector("#exrLog")?.scrollIntoView({ block: "nearest" }); return; }
     const one = ev.target.closest("[data-exr-one]");
-    if (one) return guide(plan().filter(o => o.ex === one.dataset.exrOne));
-    if (ev.target.closest("[data-exr-edit]")) { editing = true; render(); return; }
-    if (ev.target.closest("[data-exr-cancel]")) { editing = false; render(); return; }
+    if (one) { picked = one.dataset.exrOne; preset = plan().find(o => o.ex === picked) || null; render(); const fm = card.querySelector("#exForm"); fm?.scrollIntoView({ block: "center" }); fm?.querySelector("input:not([type=date])")?.focus(); return; }
+    if (ev.target.closest("[data-exr-edit]")) { editing = true; logging = false; render(); return; }
+    if (ev.target.closest("[data-exr-cancel]")) { editing = logging = false; render(); return; }
     const b = ev.target.closest("[data-ex]");
-    if (b) { picked = picked === b.dataset.ex ? null : b.dataset.ex; render(); card.querySelector("#exForm input:not([type=date])")?.focus(); return; }
-    if (ev.target.closest("[data-ex-cancel]")) { picked = null; render(); return; }
+    if (b) { picked = picked === b.dataset.ex ? null : b.dataset.ex; preset = null; render(); card.querySelector("#exForm input:not([type=date])")?.focus(); return; }
+    if (ev.target.closest("[data-ex-cancel]")) { picked = preset = null; render(); return; }
     if (ev.target.closest("[data-ex-all]")) { showAll = "all"; render(); return; }
     const del = ev.target.closest("[data-ex-del]");
     if (del) {
@@ -175,6 +184,21 @@
       try { await refresh(await api("PUT", "/api/settings", { exPlan: planText(list) })); editing = false; render(); toast("Routine saved ✓"); } catch (err) { toast(err.message); }
       return;
     }
+    if (ev.target.id === "exrLog") {
+      const f = ev.target, date = f.date.value, todo = plan().filter(o => f["on_" + o.ex]?.checked);
+      if (!todo.length) return toast("Tick at least one exercise");
+      try {
+        const before = streak().cur; let d;
+        for (const o of todo) {
+          const sets = +f["sets_" + o.ex].value || 1, n = +f["n_" + o.ex].value || 1;
+          d = await api("POST", "/api/workouts", { ex: o.ex, date, sets, ...(exOf(o.ex).kind === "hold" ? { sec: n } : { reps: n }) });
+        }
+        await refresh(d); logging = false; render();
+        const st = streak().cur;
+        toast(st > 1 && st > before ? `💪 Saved! ${st} days in a row 🔥` : "💪 Routine saved ✓", 4000);
+      } catch (err) { toast(err.message); }
+      return;
+    }
     const f = ev.target, e = exOf(picked), val = n => f[n]?.value ?? "";
     const body = { ex: e.id, date: val("date"), name: val("name"), sets: val("sets"), reps: val("reps"), sec: val("sec"), minutes: val("minutes"), note: val("note") };
     if (f.dist?.value) body.km = e.unit === "m" ? +f.dist.value / 1000 : +f.dist.value;
@@ -182,7 +206,7 @@
     try {
       const before = streak().cur;
       await refresh(await api("POST", "/api/workouts", body));
-      picked = null; render();
+      picked = preset = null; render();
       const st = streak().cur;
       toast(st > 1 && st > before ? `💪 Saved! ${st} days in a row 🔥` : `💪 Saved: ${label(body.ex === "other" ? body : { ex: body.ex })}`, 4000);
     } catch (err) { toast(err.message); }
@@ -194,7 +218,7 @@
     return `<div class="td-tile ${T.length ? "done" : ""}" data-go="activity:exercise"><div class="td-big">💪</div><div><div class="k">Exercise today</div>
       <div class="v">${T.length ? `${T.length} <small>${T.length === 1 ? "session" : "sessions"}</small>` : "Not yet"}</div>
       <div class="s">${T.length ? T.map(w => `${exOf(w.ex).icon} ${esc(amount(w))}`).join(" · ") : "Squats, push-ups, abs, rowing…"}</div>
-      <div class="act">${plan().length ? `<button data-ex-routine>▶ Routine</button>` : ""}<button data-add="exercise">+ Log</button></div></div></div>`;
+      <div class="act">${plan().length ? `<button data-ex-routine>✓ Routine</button>` : ""}<button data-add="exercise">+ Log</button></div></div></div>`;
   }
   // for the coach: the last 28 days
   function coachLine() {
@@ -366,7 +390,7 @@
   }
 
   // "▶ Routine" on the Today tile starts the routine straight away
-  document.addEventListener("click", ev => { if (ev.target.closest("[data-ex-routine]")) { ev.stopPropagation(); guide(plan()); } }, true);
+  document.addEventListener("click", ev => { if (ev.target.closest("[data-ex-routine]")) { ev.stopPropagation(); logging = true; editing = false; open(); card.querySelector("#exrLog")?.scrollIntoView({ block: "center" }); } }, true);
 
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden) render(); };
