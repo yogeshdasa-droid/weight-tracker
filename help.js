@@ -26,7 +26,7 @@
         ]],
         ["👟", "Steps and Log a day", [
           "The **Activity** tab has two tabs of its own: **👟 Steps and route** and **💪 Exercise**.",
-          "**Activity → Log a day**: type your steps, the km you walked, or both. The other one and the time are worked out for you (your stride from your height, walking at 4.8 km/h).",
+          "**Activity → Log a day**: type your steps (or only the km you walked). The km and the time are worked out for you (your stride from your height, walking at 4.8 km/h).",
           "If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).",
           "With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.",
           "**Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.",
