@@ -11,6 +11,10 @@
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
   const hasPt = h => h && Number.isFinite(h.lat) && Number.isFinite(h.lon);
   const today = () => new Date().toLocaleDateString("en-CA");
+  // a friend's end of the road set on this PC (settings.friendHomes { <id>: { name, lat, lon } }), e.g. their very house
+  // instead of the town their card says; only used here, never sent
+  const homeOf = f => { const o = DATA.settings.friendHomes?.[f.id]; return o && Number.isFinite(o.lat) && Number.isFinite(o.lon) ? { ...f, home: { name: o.name || f.home?.name, lat: o.lat, lon: o.lon } } : f; };
+  const friendsHere = () => window.COOP.friends().map(homeOf);
   const SAME = 30;   // km: towns closer than this are the same city (no road between them; they leave from the same end)
 
   // The road's length, agreed with K-Fitness (buzón 61, 64): the walking route from FOSSGIS (routing.openstreetmap.de, foot);
@@ -35,7 +39,7 @@
   function pairsOut() {
     const me = DATA.settings.home, C = window.COOP, my = DATA.coop?.me; if (!hasPt(me) || !C?.friends || !my) return [];
     const out = [];
-    for (const f of C.friends()) {
+    for (const f of friendsHere()) {
       if (!hasPt(f.home) || !(String(my) < String(f.id))) continue;
       const v = +localStorage.getItem(lenKey(f, me)); if (v > 0) out.push({ with: f.id, km: v }); else measure(f, me);
     }
@@ -54,7 +58,7 @@
   function roads() {
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
     const my = C.myFamKm?.() || 0, out = [];
-    for (const f of C.friends()) {
+    for (const f of friendsHere()) {
       if (!hasPt(f.home) || crow(me, f.home) < SAME) continue;   // the same city, or the same PC: no road between them
       const km = lengthWith(f, me);
       const key = "pair:" + f.id; let p = null; try { p = JSON.parse(localStorage.getItem(key)); } catch {}
