@@ -3,7 +3,7 @@
 // - a live mode: an animated walker on a moving belt, a timer, a ring to the session goal
 // - a virtual route: the km add up as a walk along the Camino de Santiago
 // Treadmill minutes and km are kept apart from daily steps: the phone may already count those steps.
-// Uses helpers from index.html: $, api, toast, esc, fmt, fmtDate, refresh, shrink, openPhoto, DATA, VOICE.
+// Uses helpers from index.html: $, api, toast, esc, fmt, fmtDate, refresh, shrink, openPhoto, DATA.
 (() => {
   const tab = document.getElementById("tab-activity");
   const host = document.createElement("div");
@@ -798,8 +798,8 @@
       if (mins >= goal) { fill.setAttribute("stroke", "var(--goal)"); sheet.querySelector("#tlGoal").textContent = "goal reached ✓"; }
       const w = where(rid, before + live.km);
       sheet.querySelector("#tlNext").textContent = w.next ? `${n1(w.toNext)} km to ${w.next[0]} on ${w.r.name}` : `${w.r.name} finished 🏅`;
-      // a few words from the coach, if the coach's voice is on
-      const cue = (key, text) => { if (live.said[key]) return; live.said[key] = 1; if (localStorage.getItem("coachSpeak") === "1" && typeof VOICE !== "undefined") VOICE.say(text); toast(text, 3500); };
+      // a few words from the coach, as a toast
+      const cue = (key, text) => { if (live.said[key]) return; live.said[key] = 1; toast(text, 3500); };
       if (mins >= goal / 2 && mins < goal) cue("half", "Halfway there. Nice and steady, keep going!");
       if (mins >= goal) { if (!live.said.goal) { confetti(sheet); } cue("goal", `${goal} minutes done. Great walk! Stop whenever you like.`); }
       // a stage town passed on the route

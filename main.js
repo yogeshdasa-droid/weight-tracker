@@ -3,7 +3,7 @@
 // desktop parts: updates, tray + reminders, backups, Excel export, PDF reports,
 // and reading scale photos with Claude.
 // Data lives in the user's app-data folder, never inside the app or the repo.
-const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage, utilityProcess, powerMonitor } = require("electron");
+const { app, BrowserWindow, protocol, ipcMain, shell, Menu, Tray, Notification, dialog, nativeImage } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const path = require("path");
 const fs = require("fs");
@@ -37,7 +37,6 @@ const DEFAULT = {
     coachEngine: "local",
     localUrl: "http://localhost:11434/v1",
     localModel: "",
-    voiceName: "af_heart",
     lang: "en",
     hiddenRoutes: "", // built-in routes taken off the route list, ids with commas
     weeklyReminder: true,
@@ -81,7 +80,7 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["getUpMin", "startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "voiceEngine", "voiceName", "backupFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme"];
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
@@ -203,34 +202,6 @@ function cleanEntry(b, old = {}) {
   if ("note" in b) e.note = String(b.note || "").slice(0, 500);
   return e;
 }
-function cleanDiary(b, old = {}) {
-  const e = { ...old };
-  if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); e.date = b.date; }
-  if ("meal" in b) { if (!["breakfast", "lunch", "dinner", "snacks"].includes(b.meal)) throw new Error("meal is not valid"); e.meal = b.meal; }
-  if ("kind" in b) { if (!["food", "recipe"].includes(b.kind)) throw new Error("kind is not valid"); e.kind = b.kind; }
-  if ("ref" in b) e.ref = b.kind === "recipe" || e.kind === "recipe" ? String(b.ref) : parseInt(b.ref, 10);
-  if ("grams" in b) e.grams = num(b.grams, 0.1, 5000, "amount", 1);
-  if ("servings" in b) e.servings = num(b.servings, 0.05, 50, "servings", 2);
-  if ("label" in b) e.label = String(b.label || "").slice(0, 80);
-  if ("name" in b) e.name = String(b.name || "").slice(0, 200);
-  return e;
-}
-// an imported meal: its own nutrient totals instead of a link to a food
-function cleanMeal(b) {
-  if (!isDate(b.date)) throw new Error("date is not valid");
-  if (!["breakfast", "lunch", "dinner", "snacks"].includes(b.meal)) throw new Error("meal is not valid");
-  const nutr = {};
-  for (const k of FOOD_KEYS) if (b.nutr?.[k] != null && b.nutr[k] !== "") { const v = num(b.nutr[k], 0, k === "kcal" ? 20000 : 1000000, k, 3); if (v != null) nutr[k] = v; }
-  if (nutr.kcal == null) throw new Error("a meal has no calories");
-  return {
-    date: b.date, meal: b.meal, kind: "meal",
-    name: String(b.name || "Imported meal").slice(0, 500),
-    grams: num(b.grams, 0, 100000, "amount", 1),
-    source: String(b.source || "import").slice(0, 40),
-    importKey: String(b.importKey || "").slice(0, 600),
-    nutr,
-  };
-}
 // a treadmill session; minutes and km are needed, the rest is what the display showed
 // one session of other exercise, checked: a known kind, numbers in range, something done
 const EX_IDS = ["squats", "pushups", "abs", "lunges", "plank", "rowing", "bike", "other"];
@@ -264,40 +235,11 @@ function cleanTreadmill(b, old = {}) {
   if (t.speed == null) t.speed = Math.round(t.km / (t.minutes / 60) * 10) / 10;
   return t;
 }
-function cleanRecipe(b, old = {}) {
-  const r = { ...old };
-  if ("name" in b) { r.name = String(b.name || "").trim().slice(0, 120); if (!r.name) throw new Error("give the recipe a name"); }
-  if ("servings" in b) r.servings = num(b.servings, 1, 100, "servings", 1) || 1;
-  if ("items" in b) {
-    if (!Array.isArray(b.items) || !b.items.length) throw new Error("add at least one ingredient");
-    r.items = b.items.map((i) => ({ foodId: parseInt(i.foodId, 10), grams: num(i.grams, 0.1, 10000, "ingredient amount", 1) }));
-  }
-  if ("note" in b) r.note = String(b.note || "").slice(0, 500);
-  return r;
-}
 
 // a food the user typed in or saved from Open Food Facts; values are per 100 g
 const FOOD_KEYS = ["kcal", "protein", "fiber", "carbs", "sugar", "fat", "satfat", "ala", "omega6", "cholesterol", "calcium", "iron", "magnesium",
   "potassium", "zinc", "phosphorus", "selenium", "sodium", "copper", "manganese", "vitB12", "vitD", "folate", "vitC", "vitA", "vitE", "vitK",
   "vitB6", "thiamin", "riboflavin", "niacin", "choline", "caffeine", "lysine", "leucine", "water"];
-function cleanFood(b, old = {}) {
-  const f = { ...old };
-  if ("name" in b) { f.name = String(b.name || "").trim().slice(0, 150); if (!f.name) throw new Error("give the food a name"); }
-  if ("brand" in b) f.brand = String(b.brand || "").trim().slice(0, 100);
-  if ("source" in b) f.source = b.source === "off" ? "off" : "own";
-  if ("code" in b) f.code = String(b.code || "").replace(/\D/g, "").slice(0, 20);
-  if ("veg" in b) f.veg = ["yes", "no", "unknown"].includes(b.veg) ? b.veg : "unknown";
-  if ("portion" in b) {
-    const g = num(b.portion?.[1], 0.1, 5000, "serving size", 1);
-    f.portion = g ? [String(b.portion[0] || "1 serving").slice(0, 60), g] : undefined;
-  }
-  for (const k of FOOD_KEYS) if (k in b) {
-    const v = num(b[k], 0, k === "kcal" ? 1000 : 100000, k, 3);
-    if (v == null) delete f[k]; else f[k] = v;
-  }
-  if (f.kcal == null) throw new Error("enter the calories");
-  return f;
-}
 
 // ---------- API ----------
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
@@ -384,6 +326,7 @@ async function handle(req) {
     // settings
     } else if (m === "PUT" && p === "/api/settings") {
       for (const k of NUM_SETTINGS) if (k in b) d.settings[k] = b[k] === "" || b[k] == null ? null : parseFloat(b[k]);
+      if ("stepFolder" in b && b.stepFolder !== d.settings.stepFolder) d.settings.stepFileSeen = "";   // a new folder: read its newest file
       for (const k of STR_SETTINGS) if (k in b) d.settings[k] = String(b[k]).slice(0, 300);
       for (const k of BOOL_SETTINGS) if (k in b) d.settings[k] = !!b[k];
       // your avatar picture for walking together: a small inline webp/jpeg/png only (same rule as cleanCard in coop.js), "" removes it
@@ -397,16 +340,6 @@ async function handle(req) {
     } else if (m === "PUT" && p.startsWith("/api/activity/")) {
       putActivity(d, last, b);
 
-    // 📅 the day's plan: the whole list at once, and the answers to its reminders
-    } else if (m === "PUT" && p === "/api/schedule") {
-      if (!Array.isArray(b.items) || b.items.length > 20) throw new Error("At most 20 times a day");
-      d.schedule = b.items.map(cleanPlan);
-    } else if (m === "POST" && p === "/api/schedule/answer") {
-      if (!isDate(b.date) || !d.schedule.some((x) => x.id === b.id) || !["go", "later", "no", "undo"].includes(b.answer)) throw new Error("bad answer");
-      d.scheduleLog = d.scheduleLog.filter((x) => !(x.date === b.date && x.id === b.id));
-      if (b.answer !== "undo") d.scheduleLog.push({ date: b.date, id: b.id, answer: b.answer, ...(b.answer === "later" && /^\d\d:\d\d$/.test(b.until) ? { until: b.until } : {}) });
-      const cut = new Date(Date.now() - 60 * 864e5).toLocaleDateString("en-CA");
-      d.scheduleLog = d.scheduleLog.filter((x) => x.date >= cut);
 
     // 🤒 "I don't feel well": a day that doesn't break a streak; today or the 6 days before, at most 2 in any 14 days
     } else if (m === "PUT" && p.startsWith("/api/sickday/")) {
@@ -525,64 +458,6 @@ async function handle(req) {
     } else if (m === "DELETE" && p.startsWith("/api/measures/")) {
       d.measures = d.measures.filter((x) => x.date !== last);
 
-    // food diary
-    } else if (m === "POST" && p === "/api/diary/import") {
-      // whole meals from another app (e.g. a Foodvisor CSV): totals only; skip ones already imported
-      if (!Array.isArray(b.meals) || !b.meals.length) throw new Error("no meals to import");
-      if (b.meals.length > 5000) throw new Error("too many meals in one file");
-      const have = new Set(d.diary.map((e) => e.importKey).filter(Boolean));
-      for (const x of b.meals) {
-        const e = cleanMeal(x);
-        if (have.has(e.importKey)) continue;
-        have.add(e.importKey);
-        e.id = id();
-        d.diary.push(e);
-      }
-    } else if (m === "POST" && p === "/api/diary") {
-      const e = cleanDiary(b);
-      if (!e.date || !e.meal || !e.kind || e.ref == null) throw new Error("missing food details");
-      if (e.kind === "food" && !e.grams) throw new Error("enter an amount");
-      if (e.kind === "recipe" && !e.servings) throw new Error("enter servings");
-      e.id = id();
-      d.diary.push(e);
-    } else if (m === "PUT" && p.startsWith("/api/diary/")) {
-      const e = find(d.diary);
-      Object.assign(e, cleanDiary(b, e));
-    } else if (m === "DELETE" && p.startsWith("/api/diary/")) {
-      d.diary = d.diary.filter((x) => x.id !== last);
-
-    // recipes
-    } else if (m === "POST" && p === "/api/recipes") {
-      const r = cleanRecipe(b);
-      if (!r.name || !r.items) throw new Error("a recipe needs a name and ingredients");
-      r.id = id();
-      d.recipes.push(r);
-    } else if (m === "PUT" && p.startsWith("/api/recipes/")) {
-      const r = find(d.recipes);
-      Object.assign(r, cleanRecipe(b, r));
-    } else if (m === "DELETE" && p.startsWith("/api/recipes/")) {
-      if (d.diary.some((x) => x.kind === "recipe" && x.ref === last)) throw new Error("This recipe is in your food diary. Remove it from the diary first.");
-      d.recipes = d.recipes.filter((x) => x.id !== last);
-
-    // the user's own foods (negative ids, so they never clash with USDA ids)
-    } else if (m === "POST" && p === "/api/myfoods") {
-      const f = cleanFood(b);
-      if (!f.name) throw new Error("give the food a name");
-      f.id = -Date.now();
-      while (d.myFoods.some((x) => x.id === f.id)) f.id--;
-      d.myFoods.push(f);
-    } else if (m === "PUT" && p.startsWith("/api/myfoods/")) {
-      const f = d.myFoods.find((x) => x.id === parseInt(last, 10));
-      if (!f) throw Object.assign(new Error("not found"), { status: 404 });
-      Object.assign(f, cleanFood(b, f));
-    } else if (m === "DELETE" && p.startsWith("/api/myfoods/")) {
-      const fid = parseInt(last, 10);
-      if (d.diary.some((x) => x.kind === "food" && x.ref === fid)) throw new Error("This food is in your food diary. Remove it from the diary first.");
-      const r = d.recipes.find((x) => x.items.some((i) => i.foodId === fid));
-      if (r) throw new Error(`This food is in your recipe "${r.name}". Remove it from the recipe first.`);
-      d.myFoods = d.myFoods.filter((x) => x.id !== fid);
-      d.favorites = d.favorites.filter((x) => x !== fid);
-
     // body progress photos
     } else if (m === "POST" && p === "/api/progress") {
       if (!isDate(b.date)) throw new Error("date is not valid");
@@ -594,21 +469,6 @@ async function handle(req) {
       fs.rmSync(path.join(PHOTO_DIR, path.basename(x.photo)), { force: true });
       d.progress = d.progress.filter((e) => e.id !== last);
 
-    // matches for foods named in imported meals
-    } else if (m === "PUT" && p === "/api/foodmatches") {
-      if (!Array.isArray(b.matches)) throw new Error("no matches");
-      const by = new Map(d.foodMatches.map((x) => [x.name.toLowerCase(), x]));
-      for (const x of b.matches.slice(0, 5000)) {
-        const name = String(x.name || "").trim().slice(0, 300);
-        if (name) by.set(name.toLowerCase(), { name, id: parseInt(x.id, 10) || 0 });
-      }
-      d.foodMatches = [...by.values()];
-
-    // favourite foods
-    } else if (m === "PUT" && p === "/api/favorites") {
-      const fid = parseInt(b.id, 10);
-      d.favorites = d.favorites.filter((x) => x !== fid);
-      if (b.on) d.favorites.push(fid);
     } else {
       return json({ error: "not found" }, 404);
     }
@@ -868,7 +728,6 @@ ipcMain.handle("open-motion-settings", () => shell.openExternal("ms-settings:eas
 
 // ---------- scale photo reading (Claude) ----------
 ipcMain.handle("read-scale", (_e, dataUrl) => scale.readScale(dataUrl));
-ipcMain.handle("read-treadmill", (_e, dataUrl) => scale.readTreadmill(dataUrl));
 /* ---------- maps kept on this PC, to see them with no internet ----------
    Raster tiles come through the app as app://x/tiles/<layer>/<z>/<x>/<y> and are kept in <userData>/maps once fetched:
    - Spain's IGN (CC BY 4.0, free, no key): pnoa satellite, mtn map, base streets
@@ -1117,31 +976,67 @@ ipcMain.handle("phone-check", () => phoneCheck());
 ipcMain.handle("save-api-key", (_e, key) => { scale.saveKey(key); return { ok: true }; });
 ipcMain.handle("remove-api-key", () => { scale.removeKey(); return { ok: true }; });
 
-// ---------- the coach's voice (Paradee, in its own process) ----------
-let voiceProc = null, voiceState = { state: "idle" };
-function voice() {
-  if (voiceProc) return voiceProc;
-  voiceProc = utilityProcess.fork(path.join(__dirname, "voice-worker.js"), [], { serviceName: "Weight Tracker voice" });
-  voiceProc.on("message", (m) => {
-    if (m.type === "status") voiceState = m;
-    win?.webContents.send("voice-event", m);
-  });
-  voiceProc.on("exit", () => {
-    voiceProc = null;
-    if (voiceState.state !== "error") voiceState = { state: "idle" };
-    win?.webContents.send("voice-event", { type: "exit" });
-  });
-  return voiceProc;
+// ---------- 👟 Samsung Health steps, imported by themselves ----------
+// settings.stepFolder: a folder where Samsung Health exports land (e.g. inside Google Drive / OneDrive on this PC).
+// The newest step file in it (up to 3 folders deep) is read when it changes. A day gets the export's steps only when
+// it has none yet or fewer than the export: steps typed by hand that are higher are never lowered.
+function stepFiles(dir, depth = 0, out = []) {
+  let list = [];
+  try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of list) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory() && depth < 3) stepFiles(full, depth + 1, out);
+    else if (e.isFile() && /^com\.samsung\.shealth\.(tracker\.pedometer_day_summary|step_daily_trend)\..*\.csv$/i.test(e.name)) {
+      try { out.push({ file: full, mtime: fs.statSync(full).mtimeMs }); } catch {}
+    }
+  }
+  return out;
 }
-const voiceDir = () => path.join(DATA_DIR, "voice-model");
-ipcMain.handle("voice-say", (_e, req) => { voice().postMessage({ type: "say", cacheDir: voiceDir(), id: req.id, text: String(req.text || "").slice(0, 4000), voice: req.voice, more: !!req.more }); });
-// while the coach is still writing: the next sentences, then the end
-ipcMain.handle("voice-add", (_e, req) => { voiceProc?.postMessage({ type: "add", id: req.id, text: String(req.text || "").slice(0, 4000) }); });
-ipcMain.handle("voice-end", (_e, req) => { voiceProc?.postMessage({ type: "end", id: req.id }); });
-ipcMain.handle("voice-stop", () => { voiceProc?.postMessage({ type: "stop" }); });
-ipcMain.handle("voice-load", () => { voice().postMessage({ type: "load", cacheDir: voiceDir() }); return voiceState; });
-ipcMain.handle("voice-status", () => ({ ...voiceState, downloaded: fs.existsSync(path.join(voiceDir(), "paradee-1.3", "onnx", "paradee_int8.onnx")) }));
-app.on("will-quit", () => voiceProc?.kill());
+function samsungDays(text) {
+  const L = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  const h = (L[1] || "").split(",");
+  const days = new Map();
+  for (const line of L.slice(2)) {
+    const v = line.split(","), r = Object.fromEntries(h.map((k, i) => [k, v[i]]));
+    const date = String(r.day_time || "").slice(0, 10), steps = Math.round(+(r.step_count ?? r.count));
+    if (!isDate(date) || !(steps >= 0 && steps <= 200000)) continue;
+    const cur = days.get(date);
+    if (!cur || steps > cur.steps) days.set(date, { date, steps, walkMin: r.active_time ? Math.min(1440, Math.round(+r.active_time / 60000)) : null });
+  }
+  return [...days.values()];
+}
+let stepCheckAt = 0;
+function stepAutoImport(force = false) {
+  if (!force && Date.now() - stepCheckAt < 5 * 60 * 1000) return { ok: true, skipped: true };
+  stepCheckAt = Date.now();
+  const d = load(), s = d.settings;
+  if (!s.stepFolder) return { ok: false, message: "No folder chosen yet" };
+  if (!fs.existsSync(s.stepFolder)) return { ok: false, message: "The folder isn't there any more: " + s.stepFolder };
+  const newest = stepFiles(s.stepFolder).sort((a, b) => b.mtime - a.mtime)[0];
+  if (!newest) return { ok: false, message: "No Samsung Health step file in that folder yet" };
+  if (!force && String(newest.mtime) === String(s.stepFileSeen || "")) return { ok: true, changed: 0 };
+  let days;
+  try { days = samsungDays(fs.readFileSync(newest.file, "utf8")); } catch (e) { return { ok: false, message: "Couldn't read " + path.basename(newest.file) + ": " + e.message }; }
+  const by = new Map(d.activity.map((a) => [a.date, a]));
+  let changed = 0, last = "";
+  for (const x of days) {
+    const a = by.get(x.date);
+    if (a && a.steps != null && a.steps >= x.steps) continue;
+    const rec = a || { date: x.date, steps: null, walkMin: null, water: null, note: "" };
+    rec.steps = x.steps;
+    if (rec.walkMin == null && x.walkMin != null) rec.walkMin = x.walkMin;
+    rec.source = "samsung";
+    by.set(x.date, rec);
+    changed++; if (x.date > last) last = x.date;
+  }
+  d.activity = [...by.values()];
+  d.settings.stepFileSeen = String(newest.mtime);
+  d.settings.lastStepImport = new Date().toISOString();
+  sortAll(d); save(d);
+  if (changed && win && !win.isDestroyed()) win.webContents.send("steps-imported", { changed, last });
+  return { ok: true, changed, last, file: newest.file };
+}
+ipcMain.handle("steps-import-now", () => stepAutoImport(true));
 
 // ---------- backup, restore, Excel export ----------
 const stamp = () => new Date().toLocaleDateString("en-CA"); // local date, not UTC
@@ -1276,16 +1171,6 @@ function applyDesktopSettings(s) {
     ]));
   }
 }
-// ---------- 📅 the day's plan: a reminder 10 minutes before and on time (schedule.js answers: Let's go / Later / Not today) ----------
-const PLAN_KINDS = ["walk", "routine", "treadmill", "weigh", "other"];
-function cleanPlan(x) {
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(x?.time) ? x.time : null;
-  if (!time) throw new Error("Each one needs a time");
-  const days = [...new Set(String(x.days || "").replace(/[^1-7]/g, ""))].sort().join("");
-  return { id: typeof x.id === "string" && /^[a-z0-9]{4,12}$/.test(x.id) ? x.id : id(), time, kind: PLAN_KINDS.includes(x.kind) ? x.kind : "other", name: String(x.name || "").slice(0, 40), days: days || "1234567" };
-}
-const hmMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-// already done today? (a weigh-in, a workout or a treadmill walk logged from 2 hours before its time on)
 let remindedOn = "";
 function checkReminder() {
   const d = load(), s = d.settings;
@@ -1372,7 +1257,9 @@ app.whenReady().then(() => {
   setInterval(checkImportReminder, 3 * 3600 * 1000);
   setTimeout(phoneCheck, 8 * 1000);
   setInterval(phoneCheck, 2 * 60 * 1000);
-  win.on("focus", () => phoneCheck());
+  win.on("focus", () => { phoneCheck(); stepAutoImport(); });
+  setTimeout(() => stepAutoImport(), 20 * 1000);
+  setInterval(() => stepAutoImport(), 30 * 60 * 1000);
 });
 app.on("before-quit", () => { quitting = true; });
 app.on("window-all-closed", () => { if (!tray) app.quit(); });

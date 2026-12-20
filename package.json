@@ -31,9 +31,6 @@
       "xlsx.js",
       "scale-reader.js",
       "today.js",
-      "voice-worker.js",
-      "es-phonemes.js",
-      "en-phonemes.js",
       "i18n.js",
       "routes-geo.json",
       "relieve.json",
@@ -54,9 +51,6 @@
       "hud.js",
       "build/icon.png",
       "assets/how-to-measure.webp",
-      "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
-      "!node_modules/onnxruntime-node/bin/napi-v*/darwin/**",
-      "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**",
       "!node_modules/**/*.map",
       "!node_modules/leaflet/dist/leaflet-src*",
       "!node_modules/leaflet/src/**",
@@ -96,9 +90,6 @@
         "releaseType": "release"
       }
     ],
-    "asarUnpack": [
-      "node_modules/onnxruntime-node/**"
-    ],
     "electronLanguages": [
       "en-US",
       "es"
@@ -110,8 +101,6 @@
     "electron-updater": "^6.8.11",
     "leaflet": "1.9",
     "maplibre-gl": "^5.24.2",
-    "onnxruntime-node": "^1.21.0",
-    "phonemizer": "^1.2.1",
     "qrcode": "^1.5.4",
     "zod": "^4.6.7"
   },

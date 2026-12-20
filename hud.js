@@ -82,7 +82,14 @@
   .hud-g.mini > :not(.hud-m):not(.hud-min) { display: none !important; }
   .hud-g.mini > .hud-m { display: block; font-weight: 800; font-size: 17px; white-space: nowrap; }
   .hud-g.mini > .hud-min { top: 50%; transform: translateY(-50%); }
-  .hud-reset { position: absolute; z-index: 850; left: 50%; top: 10px; transform: translateX(-50%); font-size: 12px; padding: 4px 12px;
+  .hud-wk { top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+  .hud-wk .k { font-size: 12px; color: var(--text-secondary); font-weight: 700; line-height: 1.2; }
+  .hud-wk .s { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  .hud-wk .s b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .hud-wk .s span { font-size: 11.5px; color: var(--text-secondary); }
+  .hud-wk .good { color: var(--goal); font-weight: 700; } .hud-wk .bad { color: var(--accent-2); font-weight: 700; }
+  @media (max-width: 1100px) { .hud-wk { display: none; } }
+  .hud-reset { position: absolute; z-index: 850; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 4px 12px;
     background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); }
   .hud-fold > h2 { cursor: pointer; margin: 0; } .hud-fold > h2::after { content: " ▾"; color: var(--text-secondary); font-size: 14px; }
   .hud-fold.shut > h2::after { content: " ▸"; } .hud-fold:not(.shut) > h2 { margin-bottom: 12px; }
@@ -96,7 +103,7 @@
   // ✋ panels can be dragged anywhere on the map and minimised (the user asked 2026-12-19); kept per person
   const POS = () => { try { return JSON.parse(localStorage.getItem("hudPos") || "{}"); } catch { return {}; } };
   const MIN = () => { try { return JSON.parse(localStorage.getItem("hudMini") || "[]"); } catch { return []; } };
-  const keyOf = el => (el.className.match(/hud-(lv|who|steps|streak|w|next|act|todo)\b/) || [])[1];
+  const keyOf = el => (el.className.match(/hud-(lv|who|wk|steps|streak|w|next|act|todo)\b/) || [])[1];
   const mapFocusKeep = () => localStorage.getItem("mapFocus");
 
   function ring(p, color, inner) {
@@ -122,6 +129,24 @@
       const me = p.id === window.PROFILE_ID;
       return `<button data-view="${me ? "" : esc(p.id)}" class="${me ? "on" : ""}"><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>${esc((p.name || "").trim().split(/\s+/)[0])}</button>`;
     }).join("")}</div>`;
+    // 📅 this week next to the same days of last week: steps, exercise sessions, weight (weekly average)
+    {
+      const DAY = 864e5, d0 = new Date(today + "T12:00"), n = (d0.getDay() + 6) % 7 + 1;   // days of this week so far, Monday = 1
+      const mon = iso(new Date(d0 - (n - 1) * DAY)), lastMon = iso(new Date(d0 - (n + 6) * DAY)), lastEnd = iso(new Date(d0 - 7 * DAY));
+      const inWk = (dt, a, b) => dt >= a && dt <= b;
+      const A = WALK.activity(DATA), W = DATA.workouts || [], DV = dailyValues();
+      const st = A.filter(a => inWk(a.date, mon, today)).reduce((t, a) => t + (a.steps || 0), 0), st0 = A.filter(a => inWk(a.date, lastMon, lastEnd)).reduce((t, a) => t + (a.steps || 0), 0);
+      const ex = W.filter(w => inWk(w.date, mon, today)).length, ex0 = W.filter(w => inWk(w.date, lastMon, lastEnd)).length;
+      const avg = L => L.length ? L.reduce((t, e) => t + e.weight, 0) / L.length : null;
+      const w1 = avg(DV.filter(e => inWk(e.date, mon, today))), w0 = avg(DV.filter(e => inWk(e.date, lastMon, iso(new Date(new Date(mon + "T12:00") - DAY)))));
+      const pct = st0 ? Math.round((st - st0) / st0 * 100) : null, dw = w1 != null && w0 != null ? w1 - w0 : null;
+      MINI.wk = `📅 ${n0(st)}`;
+      h += `<div class="hud-g hud-wk" data-go="activity:steps" title="${esc(tr("This week so far, next to the same days of last week (weight: this week's average against last week's)"))}">
+        <div class="k">📅 ${esc(tr("This week"))}<br><span style="font-weight:500">${esc(tr("vs last week"))}</span></div>
+        <div class="s"><b>👟 ${n0(st)}</b><span>${pct == null ? esc(tr("steps")) : `<span class="${pct >= 0 ? "good" : "bad"}">${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}%</span>`}</span></div>
+        <div class="s"><b>💪 ${ex}</b><span>${ex === ex0 ? esc(tr("same")) : `<span class="${ex > ex0 ? "good" : "bad"}">${ex > ex0 ? "▲" : "▼"} ${Math.abs(ex - ex0)}</span>`}</span></div>
+        ${w1 != null ? `<div class="s"><b>⚖️ ${fmt(w1, 1)}</b><span>${dw == null ? esc(tr("average")) : `<span class="${dw <= 0 ? "good" : "bad"}">${dw <= 0 ? "▼" : "▲"} ${n1(Math.abs(dw))} kg</span>`}</span></div>` : ""}</div>`;
+    }
     // to-dos from the old Today, as chips
     const todo = [...root.querySelectorAll(".td-todo [data-do]")].map(b => `<button data-do="${b.dataset.do}">${b.dataset.do === "measure" ? "📏 " + esc(tr("Measure your waist")) : "📲 " + esc(tr("Import your steps"))}</button>`);
     if (todo.length) h += `<div class="hud-g hud-todo">${todo.join("")}</div>`;

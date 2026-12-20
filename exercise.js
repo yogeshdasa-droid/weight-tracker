@@ -60,7 +60,7 @@
   const card = document.createElement("section");
   card.className = "card"; card.id = "exCard";
   (document.getElementById("tmCard") || tab.lastElementChild).after(card);
-  let picked = null, showAll = false, preset = null, logging = false;
+  let picked = null, showAll = false, preset = null;
 
   function form(e) {
     const o = preset && preset.ex === e.id ? preset : null;   // from a routine tile: the routine's sets and reps
@@ -89,10 +89,9 @@
     return `<span>${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : esc(new Date(w.date + "T12:00").toLocaleDateString(ES() ? "es-ES" : "en-GB", { day: "numeric", month: "short" }))}</span>: ${esc(amount(w))}`;
   }
 
-  // ---------- the routine: a few exercises done one after the other, guided ----------
+  // ---------- the routine (settings.exPlan): no longer shown since 2026-12-20, still shared with friends ----------
   // Saved as text in settings.exPlan: "squats:3x10,pushups:3x8,plank:2x30" (for plank, seconds)
   const DEFAULT_PLAN = "squats:3x10,pushups:3x8,abs:3x12,plank:2x30";
-  const REST = 30, GETREADY = 5;
   function plan() {
     const out = [];
     for (const bit of String(DATA.settings.exPlan || DEFAULT_PLAN).split(",")) {
@@ -101,36 +100,6 @@
     }
     return out;
   }
-  const planText = list => list.map(o => `${o.ex}:${o.sets}x${o.n}`).join(",");
-  const each = o => exOf(o.ex).kind === "hold" ? `${o.sets} × ${o.n} s` : `${o.sets} × ${o.n}`;
-  const workSecs = o => exOf(o.ex).kind === "hold" ? o.n : Math.round(o.n * (FIGURES?.period(o.ex) || 3));
-  const minutes = list => Math.max(1, Math.round((GETREADY + list.reduce((t, o, i) => t + o.sets * workSecs(o) + (o.sets - 1) * REST + (i ? REST : 0), 0)) / 60));
-  let editing = false;
-  function routineHtml() {
-    const list = plan(), today = iso(new Date());
-    const done = list.length && list.every(o => W().some(w => w.date === today && w.ex === o.ex));
-    if (editing) return `<form class="exr exr-edit" id="exrForm"><div class="exr-k">Your routine</div><h3>Choose the exercises</h3>
-      <p>Tick the ones you want. Plank is in seconds.</p>
-      ${EX.filter(e => e.kind === "reps" || e.kind === "hold").map(e => { const o = list.find(x => x.ex === e.id) || { sets: 3, n: e.kind === "hold" ? 30 : 10 };
-        return `<div class="exr-row"><label class="check"><input type="checkbox" name="on_${e.id}" ${list.some(x => x.ex === e.id) ? "checked" : ""}> <span>${esc(e.name)}</span></label>
-          <label><span>Sets</span> <input type="number" name="sets_${e.id}" min="1" max="10" value="${o.sets}"></label>
-          <label><span>${e.kind === "hold" ? "Seconds" : "Reps"}</span> <input type="number" name="n_${e.id}" min="1" max="600" value="${o.n}"></label></div>`; }).join("")}
-      <div class="exr-btns"><button class="exr-go" type="submit">Save</button><button type="button" class="exr-alt" data-exr-cancel>Cancel</button></div></form>`;
-    if (logging && list.length) return `<form class="exr exr-edit" id="exrLog"><div class="exr-k">Routine</div><h3>What did you do?</h3>
-      <p>Untick what you didn't do, and change the numbers if you did more or less. Plank is in seconds.</p>
-      <label class="exr-date">Date <input type="date" name="date" value="${today}" max="${today}" required></label>
-      ${list.map(o => { const e = exOf(o.ex);
-        return `<div class="exr-row"><label class="check"><input type="checkbox" name="on_${e.id}" checked> <span>${esc(e.name)}</span></label>
-          <label><span>Sets</span> <input type="number" name="sets_${e.id}" min="1" max="20" value="${o.sets}"></label>
-          <label><span>${e.kind === "hold" ? "Seconds" : "Reps"}</span> <input type="number" name="n_${e.id}" min="1" max="1800" value="${o.n}"></label></div>`; }).join("")}
-      <div class="exr-btns"><button class="exr-go" type="submit">Save</button><button type="button" class="exr-alt" data-exr-cancel>Cancel</button></div></form>`;
-    return `<div class="exr"><div class="exr-k">${done ? "Routine · ✓ Done today" : "Routine"}</div>
-      <h3>${list.length ? `${list.length} exercises` : "No exercises in your routine"}</h3>
-      <p>${done ? "Well done! All logged for today." : "Done them during the day? Log them here. Click one to log just that one."}</p>
-      <div class="exr-btns">${list.length ? `<button type="button" class="exr-go" data-exr-log>✓ Log the routine</button>` : ""}<button type="button" class="exr-alt" data-exr-edit>✏️ Change it</button></div>
-      <div class="exr-list">${list.map(o => `<button type="button" class="exr-item" data-exr-one="${o.ex}">${FIG(o.ex)}<b>${esc(exOf(o.ex).name)}</b><span>${each(o)}</span></button>`).join("")}</div></div>`;
-  }
-
   function render() {
     if (!DATA?.settings) return;
     const today = iso(new Date()), mon = mondayOf(new Date()), lastMon = mondayOf(new Date(Date.now() - 7 * DAY));
@@ -158,11 +127,6 @@
   }
 
   card.addEventListener("click", async ev => {
-    if (ev.target.closest("[data-exr-log]")) { logging = true; editing = false; render(); card.querySelector("#exrLog")?.scrollIntoView({ block: "nearest" }); return; }
-    const one = ev.target.closest("[data-exr-one]");
-    if (one) { picked = one.dataset.exrOne; preset = plan().find(o => o.ex === picked) || null; render(); const fm = card.querySelector("#exForm"); fm?.scrollIntoView({ block: "center" }); fm?.querySelector("input:not([type=date])")?.focus(); return; }
-    if (ev.target.closest("[data-exr-edit]")) { editing = true; logging = false; render(); return; }
-    if (ev.target.closest("[data-exr-cancel]")) { editing = logging = false; render(); return; }
     const b = ev.target.closest("[data-ex]");
     if (b) { picked = picked === b.dataset.ex ? null : b.dataset.ex; preset = null; render(); card.querySelector("#exForm input:not([type=date])")?.focus(); return; }
     if (ev.target.closest("[data-ex-cancel]")) { picked = preset = null; render(); return; }
@@ -176,28 +140,6 @@
   card.addEventListener("toggle", ev => { if (ev.target.matches("details.fold")) showAll = ev.target.open ? (showAll || true) : false; }, true);
   card.addEventListener("submit", async ev => {
     ev.preventDefault();
-    if (ev.target.id === "exrForm") {
-      const f = ev.target, list = [];
-      for (const e of EX) if (f["on_" + e.id]?.checked) list.push({ ex: e.id, sets: +f["sets_" + e.id].value || 1, n: +f["n_" + e.id].value || 1 });
-      if (!list.length) return toast("Tick at least one exercise");
-      try { await refresh(await api("PUT", "/api/settings", { exPlan: planText(list) })); editing = false; render(); toast("Routine saved ✓"); } catch (err) { toast(err.message); }
-      return;
-    }
-    if (ev.target.id === "exrLog") {
-      const f = ev.target, date = f.date.value, todo = plan().filter(o => f["on_" + o.ex]?.checked);
-      if (!todo.length) return toast("Tick at least one exercise");
-      try {
-        const before = streak().cur; let d;
-        for (const o of todo) {
-          const sets = +f["sets_" + o.ex].value || 1, n = +f["n_" + o.ex].value || 1;
-          d = await api("POST", "/api/workouts", { ex: o.ex, date, sets, ...(exOf(o.ex).kind === "hold" ? { sec: n } : { reps: n }) });
-        }
-        await refresh(d); logging = false; render();
-        const st = streak().cur;
-        toast(st > 1 && st > before ? `💪 Saved! ${st} days in a row 🔥` : "💪 Routine saved ✓", 4000);
-      } catch (err) { toast(err.message); }
-      return;
-    }
     const f = ev.target, e = exOf(picked), val = n => f[n]?.value ?? "";
     const body = { ex: e.id, date: val("date"), name: val("name"), sets: val("sets"), reps: val("reps"), sec: val("sec"), minutes: val("minutes"), note: val("note") };
     if (f.dist?.value) body.km = e.unit === "m" ? +f.dist.value / 1000 : +f.dist.value;
@@ -230,168 +172,7 @@
   }
   function open() { showTab("activity:exercise"); picked = picked || null; render(); card.scrollIntoView({ block: "center" }); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400); card.querySelector("[data-ex]")?.focus(); }
 
-  // ---------- the guided routine: full screen, one set at a time ----------
-  // Steps: get ready, then for each exercise its sets with a rest between them, and a rest before the next exercise.
-  // Reps are counted at the figure's pace (one each time it goes down and up); a hold counts down. "✓ Done"
-  // finishes a set early with the reps planned; "✕ End" saves what's been done. Everything is saved at the end.
-  let beepCtx = null;
-  function beep(f = 880, ms = 120) {
-    if (DATA.settings.achievementSound === false) return;
-    try { beepCtx ??= new AudioContext(); const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = f; g.gain.value = .08;
-      o.connect(g).connect(beepCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001, beepCtx.currentTime + ms / 1000); o.stop(beepCtx.currentTime + ms / 1000 + .02); } catch {}
-  }
-  // spoken in the app's language: each piece is translated on its own
-  // 🔊 the routine's voice (idea from K-Fitness): an intro, a tip per exercise, "the third set", what's next in the rest, and
-  // varied words so it doesn't sound like a machine. Spoken text, so each language has its own (not through i18n.js).
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const VL = {
-    en: {
-      intro: (n, m, first) => pick([`Let's go! ${n === 1 ? "One exercise" : `${n} exercises`}, about ${m} minutes. First up: ${first}.`, `Here we go: ${n === 1 ? "one exercise" : `${n} exercises`}, about ${m} minutes. We start with ${first}.`, `Ready? ${n === 1 ? "One exercise" : `${n} exercises`}, around ${m} minutes in all. First, ${first}.`]),
-      tip: { squats: "Feet apart, push your hips back as if you were sitting down, chest up, knees over your toes.", pushups: "Hands under your shoulders, body in one straight line. On your knees is perfectly fine.",
-        abs: "Lie on your back, knees bent. Lift your shoulders a little and breathe out as you go up. Don't pull on your neck.", lunges: "One big step forward, bend both knees, keep your back straight, then switch legs.",
-        plank: "On your forearms, elbows under your shoulders, body straight from head to heels. Squeeze your tummy and breathe." },
-      set: (k, n) => n === 1 ? "" : k === n ? pick(["Last set.", "Last one!", "Final set."]) : `${["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"][k - 1] || `Set ${k}`} set${k === 1 ? "" : ` of ${n}`}.`,
-      work: (hold, x) => hold ? pick([`Hold for ${x} seconds. Go!`, `${x} seconds. Hold it!`, `Hold it, ${x} seconds.`]) : pick([`${x} reps. Go!`, `${x} reps, nice and steady.`, `${x} reps. Follow the figure.`]),
-      half: hold => hold ? pick(["Halfway. Keep breathing.", "Halfway there. Stay strong.", "Half done. Keep it straight."]) : pick(["Halfway there!", "Half done, keep going.", "Good, halfway."]),
-      ten: () => pick(["Ten seconds left.", "Ten more seconds!", "Last ten seconds."]),
-      praise: () => pick(["Well done!", "Nice work!", "Great!", "That's it!", "Good job!", "Brilliant!"]),
-      rest: x => pick([`Rest for ${x} seconds.`, `Take ${x} seconds.`, `Breathe. ${x} seconds of rest.`, `Shake it out. ${x} seconds.`]),
-      next: name => pick([`Next up: ${name}.`, `Coming next: ${name}.`, `Then we do ${name}.`]),
-      ready: () => pick(["Get ready.", "Here we go again.", "Ready?", "Back to it."]),
-      end: (all) => all ? pick(["Routine done! Well done, see you next time.", "That's the whole routine. Brilliant work!", "All done! Be proud of yourself."]) : pick(["Good effort. Every bit counts.", "Well done for what you did today."]),
-    },
-    es: {
-      intro: (n, m, first) => pick([`¡Vamos! ${n === 1 ? "Un ejercicio" : `${n} ejercicios`}, unos ${m} minutos. Primero: ${first}.`, `Empezamos: ${n === 1 ? "un ejercicio" : `${n} ejercicios`}, unos ${m} minutos. Abrimos con ${first}.`, `¿Listo? ${n === 1 ? "Un ejercicio" : `${n} ejercicios`}, unos ${m} minutos en total. Primero, ${first}.`]),
-      tip: { squats: "Pies separados, lleva la cadera atrás como si te sentaras, pecho arriba y rodillas sobre los pies.", pushups: "Manos debajo de los hombros y el cuerpo recto. Con las rodillas en el suelo está muy bien.",
-        abs: "Boca arriba, rodillas dobladas. Sube un poco los hombros y suelta el aire al subir. No tires del cuello.", lunges: "Un paso largo adelante, dobla las dos rodillas, la espalda recta, y cambia de pierna.",
-        plank: "Sobre los antebrazos, codos bajo los hombros, el cuerpo recto de la cabeza a los talones. Aprieta la tripa y respira." },
-      set: (k, n) => n === 1 ? "" : k === n ? pick(["Última serie.", "¡La última!", "Serie final."]) : `${["Primera", "Segunda", "Tercera", "Cuarta", "Quinta", "Sexta", "Séptima", "Octava", "Novena", "Décima"][k - 1] || `Serie ${k}`} serie${k === 1 ? "" : ` de ${n}`}.`,
-      work: (hold, x) => hold ? pick([`Aguanta ${x} segundos. ¡Ya!`, `${x} segundos. ¡Aguanta!`, `Aguanta, ${x} segundos.`]) : pick([`${x} repeticiones. ¡Vamos!`, `${x} repeticiones, con calma.`, `${x} repeticiones. Sigue al muñeco.`]),
-      half: hold => hold ? pick(["Mitad. Sigue respirando.", "Ya vas por la mitad. Aguanta.", "La mitad. Mantente recto."]) : pick(["¡Ya vas por la mitad!", "La mitad, sigue así.", "Bien, la mitad."]),
-      ten: () => pick(["Quedan diez segundos.", "¡Diez segundos más!", "Últimos diez segundos."]),
-      praise: () => pick(["¡Muy bien!", "¡Buen trabajo!", "¡Genial!", "¡Eso es!", "¡Bien hecho!", "¡Estupendo!"]),
-      rest: x => pick([`Descansa ${x} segundos.`, `Tómate ${x} segundos.`, `Respira. ${x} segundos de descanso.`, `Suelta los brazos. ${x} segundos.`]),
-      next: name => pick([`Ahora toca: ${name}.`, `Lo siguiente: ${name}.`, `Luego hacemos ${name}.`]),
-      ready: () => pick(["Prepárate.", "Vamos otra vez.", "¿Listo?", "A por ello."]),
-      end: (all) => all ? pick(["¡Tabla terminada! Muy bien, hasta la próxima.", "Eso es toda la tabla. ¡Gran trabajo!", "¡Hecho! Puedes estar orgulloso."]) : pick(["Buen esfuerzo. Todo suma.", "Bien hecho por lo de hoy."]),
-    },
-  };
-  const V = () => VL[window.LANG === "es" ? "es" : "en"];
-  const say = (...bits) => { const t = bits.filter(Boolean).join(" "); if (t && localStorage.getItem("exVoice") === "1" && window.VOICE) VOICE.say(t); };
-  function guide(list) {
-    if (!list.length) return;
-    const steps = [{ type: "ready", secs: localStorage.getItem("exVoice") === "1" ? 15 : GETREADY, o: list[0] }];   // time for the intro and the first tip
-    list.forEach((o, i) => {
-      if (i) steps.push({ type: "rest", secs: REST, o, next: true });
-      for (let k = 1; k <= o.sets; k++) { if (k > 1) steps.push({ type: "rest", secs: REST, o }); steps.push({ type: "work", o, set: k }); }
-    });
-    const doneSets = new Map();   // ex → sets done
-    let i = -1, elapsed = 0, lastT = 0, paused = false, timer = null, count = 0, closed = false, cues = {};
-    const cue = (k, ...t) => { if (!cues[k]) { cues[k] = 1; say(...t); } };   // once per step
-    const box = document.createElement("div");
-    box.className = "exg"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
-    document.body.append(box);
-    const step = () => steps[i];
-    const kindOf = o => exOf(o.ex).kind;
-    const pace = o => FIGURES?.period(o.ex) || 3;
-    function next() {
-      i++;
-      if (i >= steps.length) return finish();
-      elapsed = 0; count = 0; paused = false;
-      const s = step(), e = exOf(s.o.ex), v = V(), name = tr(e.name), hold = kindOf(s.o) === "hold";
-      cues = {};
-      if (s.type === "work") say(v.set(s.set, s.o.sets), v.work(hold, s.o.n));
-      else if (s.type === "rest") say(v.praise(), v.rest(s.secs), s.next ? v.next(name) : "", s.next ? v.tip[e.id] : "");
-      else say(v.intro(list.length, minutes(list), name), v.tip[e.id]);
-      draw(true);
-    }
-    function complete(sets = 1) {
-      const s = step();
-      if (s.type === "work") { doneSets.set(s.o.ex, (doneSets.get(s.o.ex) || 0) + sets); beep(1175, 180); }
-      next();
-    }
-    function tick() {
-      const now = performance.now(), dt = (now - lastT) / 1000; lastT = now;
-      if (paused || closed) return;
-      elapsed += dt;
-      const s = step();
-      if (s.type === "work" && kindOf(s.o) === "reps") {
-        const c = Math.min(s.o.n, Math.floor(elapsed / pace(s.o)));
-        if (c !== count) { count = c; if (c < s.o.n) beep(660, 60); if (s.o.n >= 8 && c === Math.floor(s.o.n / 2)) cue("half", V().half(false)); }
-        if (count >= s.o.n) return complete();
-      } else {
-        const total = s.type === "work" ? s.o.n : s.secs, left = Math.ceil(total - elapsed);
-        if (left !== count) { count = left; if (left <= 3 && left > 0) beep(880, 90);
-          if (s.type === "work" && total >= 20 && left === Math.ceil(total / 2) && total / 2 > 10) cue("half", V().half(true));
-          if (s.type === "work" && total >= 25 && left === 10) cue("ten", V().ten());
-          if (s.type === "rest" && left === 5) cue("ready", V().ready()); }
-        if (elapsed >= total) return complete();
-      }
-      draw(false);
-    }
-    // full redraw when the step changes; otherwise just the numbers and the ring
-    function draw(full) {
-      const s = step(), e = exOf(s.o.ex), work = s.type === "work", hold = kindOf(s.o) === "hold";
-      const total = work ? (hold ? s.o.n : s.o.n * pace(s.o)) : s.secs, frac = Math.min(1, elapsed / total);
-      const big = work && !hold ? `${count}<small>/${s.o.n}</small>` : `${Math.max(0, Math.ceil(total - elapsed))}<small>s</small>`;
-      const pos = list.findIndex(o => o.ex === s.o.ex) + 1;
-      if (full) {
-        box.innerHTML = `<div class="exg-in" style="--c:${e.color}">
-          <div class="exg-top"><span>${list.length > 1 ? `<span>Exercise ${pos} of ${list.length}</span>` : ""}</span>
-            <label class="exg-voice" title="Say each step out loud"><input type="checkbox" id="exgVoice" ${localStorage.getItem("exVoice") === "1" ? "checked" : ""}> 🔊</label>
-            <button type="button" class="exg-x" data-g="end" title="End and save what's done" aria-label="End and save what's done">✕</button></div>
-          <div class="exg-k">${s.type === "ready" ? "Get ready" : s.type === "rest" ? (s.next ? "Rest · next up" : "Rest") : `<span>Set ${s.set} of ${s.o.sets}</span>`}</div>
-          <h2>${esc(e.name)}</h2>
-          <div class="exg-fig">${FIGURES ? FIGURES.svg(e.id, { still: !work, pace: pace(s.o) }) : ""}</div>
-          <div class="exg-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="exg-track"/><circle cx="50" cy="50" r="44" class="exg-bar" pathLength="100"/></svg><div class="exg-big"></div></div>
-          <div class="exg-sub">${work ? (hold ? "Hold it, breathe calmly" : "Follow the figure's pace") : `${each(s.o)}`}</div>
-          <div class="exg-btns">${work ? `<button type="button" data-g="done">✓ Done</button>` : `<button type="button" data-g="skip">⏭ Skip the rest</button>`}
-            <button type="button" data-g="pause">${paused ? "▶ Go on" : "⏸ Pause"}</button>${work ? `<button type="button" data-g="skipset" class="exg-alt">Skip this set</button>` : ""}</div></div>`;
-        const svg = box.querySelector("svg.fig"); if (svg) svg.dataset.t0 = performance.now() - elapsed * 1000;
-      }
-      box.querySelector(".exg-big").innerHTML = big;
-      box.querySelector(".exg-bar").style.strokeDashoffset = 100 - frac * 100;
-    }
-    async function finish(early) {
-      if (closed) return; closed = true; clearInterval(timer); window.VOICE?.stop?.();
-      const done = list.filter(o => doneSets.get(o.ex));
-      const total = list.reduce((t, o) => t + o.sets, 0), got = [...doneSets.values()].reduce((a, b) => a + b, 0);
-      box.innerHTML = `<div class="exg-in exg-end"><div class="exg-k">${done.length ? (early ? "Ended" : "Routine done!") : "Nothing saved"}</div>
-        <h2>${done.length ? (got >= total ? "🎉 Well done!" : "💪 Good effort") : "Maybe later 🙂"}</h2>
-        <p>${done.map(o => `${exOf(o.ex).icon} <span>${esc(exOf(o.ex).name)}</span>: ${kindOf(o) === "hold" ? `${doneSets.get(o.ex)} × ${o.n} s` : `${doneSets.get(o.ex)} × ${o.n}`}`).join("<br>")}</p>
-        <div class="exg-btns"><button type="button" data-g="close">Close</button></div></div>`;
-      if (!done.length) return;
-      if (!early) say(V().end(got >= total));
-      try {
-        let r;
-        for (const o of done) r = await api("POST", "/api/workouts", { ex: o.ex, date: iso(new Date()), sets: doneSets.get(o.ex), ...(kindOf(o) === "hold" ? { sec: o.n } : { reps: o.n }), note: "" });
-        if (r) await refresh(r);
-        toast(done.length === 1 ? `💪 Saved: ${tr(exOf(done[0].ex).name)}` : `💪 Saved: ${done.length} exercises`, 4000);
-      } catch (err) { toast(err.message); }
-    }
-    function close() { closed = true; clearInterval(timer); document.removeEventListener("keydown", key); window.VOICE?.stop?.(); box.remove(); render(); }
-    const key = ev => { if (ev.key === "Escape") { closed ? close() : finish(true); } else if (ev.key === " " && !closed) { ev.preventDefault(); box.querySelector("[data-g=pause]")?.click(); } };
-    document.addEventListener("keydown", key);
-    box.addEventListener("change", ev => { if (ev.target.id === "exgVoice") localStorage.setItem("exVoice", ev.target.checked ? "1" : "0"); });
-    box.addEventListener("click", ev => {
-      const g = ev.target.closest("[data-g]")?.dataset.g;
-      if (!g) return;
-      if (g === "close") return close();
-      if (g === "end") return finish(true);
-      if (g === "done") return complete();
-      if (g === "skip" || g === "skipset") return complete(0);
-      if (g === "pause") { paused = !paused; lastT = performance.now(); ev.target.textContent = tr(paused ? "▶ Go on" : "⏸ Pause");
-        const svg = box.querySelector("svg.fig"); if (svg && step().type === "work") { if (paused) svg.setAttribute("data-still", ""); else { svg.removeAttribute("data-still"); svg.dataset.t0 = performance.now() - elapsed * 1000; } } }
-    });
-    lastT = performance.now(); next();
-    timer = setInterval(tick, 100);
-    box.querySelector("[data-g]")?.focus();
-  }
-
-  // "▶ Routine" on the Today tile starts the routine straight away
-  document.addEventListener("click", ev => { if (ev.target.closest("[data-ex-routine]")) { ev.stopPropagation(); logging = true; editing = false; open(); card.querySelector("#exrLog")?.scrollIntoView({ block: "center" }); } }, true);
-
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden) render(); };
-  window.EXERCISE = { EX, totals, streak, todayTile, coachLine, sheet, open, amount, label, plan, guide };
+  window.EXERCISE = { EX, totals, streak, todayTile, coachLine, sheet, open, amount, label, plan };
 })();

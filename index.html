@@ -433,23 +433,6 @@
   .fg-skin { stroke: #e9b48f; stroke-width: 4.6; } .fg-arm { stroke-width: 3.8; } .fg-short { stroke: #24407a; stroke-width: 7; }
   .fg-shirt { stroke: #fff; stroke-width: 10; } .fg-sleeve { stroke: #fff; stroke-width: 5; } .fg-shoe { stroke: #fff; stroke-width: 3.6; }
   .fg-shorts { fill: #24407a; } .fg-face { fill: #e9b48f; } .fg-hair { fill: #1d2333; } .fg-far { filter: brightness(.78); }
-  .exr { background: #ff7f6b; color: #0f1f3d; border-radius: 20px; padding: 18px 20px; margin: 12px 0 6px; }
-  .exr-k { font-size: 13px; opacity: .85; }
-  .exr h3 { margin: 4px 0 2px; font-size: 26px; font-weight: 800; color: #0f1f3d; }
-  .exr p { margin: 2px 0 12px; font-size: 13.5px; }
-  .exr-btns { display: flex; gap: 10px; flex-wrap: wrap; }
-  .exr-go, .exr-alt { border-radius: 24px; padding: 9px 20px; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .exr-go { background: #0f1f3d; color: #fff; border: 2px solid #0f1f3d; }
-  .exr-alt { background: transparent; color: #0f1f3d; border: 2px solid #0f1f3d; }
-  .exr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
-  .exr-item { background: rgba(0,0,0,.07); border: 0; border-radius: 14px; padding: 8px 12px 10px; text-align: left; color: #0f1f3d; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
-  .exr-item:hover { background: rgba(0,0,0,.12); }
-  .exr-item b { font-size: 15px; } .exr-item span { font-size: 13px; }
-  .exr-edit .exr-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid rgba(15,31,61,.15); }
-  .exr-edit .exr-row .check { min-width: 170px; font-weight: 600; color: #0f1f3d; }
-  .exr-edit .exr-row label, .exr-edit .exr-row label span { color: #0f1f3d; } .exr-edit input[type=number] { width: 70px; background: #fff; color: #0f1f3d; border-color: rgba(15,31,61,.3); }
-  .exr-edit .exr-btns { margin-top: 10px; }
-  .exr-date { display: inline-flex; gap: 8px; align-items: center; color: #0f1f3d; font-weight: 600; margin-bottom: 6px; } .exr-date input { background: #fff; color: #0f1f3d; border-color: rgba(15,31,61,.3); }
   .ex-h3 { margin: 18px 0 8px; font-size: 17px; }
   .ex-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .ex-tile { background: var(--c); color: #0f1f3d; border: 3px solid transparent; border-radius: 18px; padding: 14px 16px 12px; text-align: left; cursor: pointer;
@@ -459,27 +442,6 @@
   .ex-tile .ex-about { grid-column: 1 / -1; font-size: 13px; padding-top: 2px; }
   .ex-tile svg.fig, .ex-tile .ex-emoji { grid-row: 3; grid-column: 2; align-self: end; margin: 4px 0 6px; } .ex-tile .ex-emoji { font-size: 42px; text-align: center; }
   .ex-tile .ex-last { grid-row: 4; grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
-  .exr-item svg.fig { height: 104px; }
-  .exg { position: fixed; inset: 0; z-index: 9000; background: #0f1f3d; color: #fff; display: flex; align-items: center; justify-content: center; padding: 20px; }
-  .exg-in { width: min(560px, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .exg-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; opacity: .9; }
-  .exg-top > span { flex: 1; text-align: left; }
-  .exg-voice { cursor: pointer; font-size: 18px; } .exg-x { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; }
-  .exg-k { font-size: 15px; color: var(--c, #ff7f6b); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-  .exg h2 { margin: 0; font-size: 34px; color: #fff; }
-  .exg-fig { width: min(380px, 80vw); background: var(--c); border-radius: 24px; padding: 10px 14px 4px; }
-  .exg-ring { position: relative; width: 140px; height: 140px; margin-top: 6px; }
-  .exg-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-  .exg-track { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 8; }
-  .exg-bar { fill: none; stroke: var(--c, #ff7f6b); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .1s linear; }
-  .exg-big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 800; }
-  .exg-big small { font-size: 20px; opacity: .7; margin-left: 2px; }
-  .exg-sub { font-size: 15px; opacity: .85; }
-  .exg-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
-  .exg-btns button { border-radius: 24px; padding: 10px 22px; font-size: 16px; font-weight: 600; border: 2px solid #fff; background: #fff; color: #0f1f3d; cursor: pointer; }
-  .exg-btns button + button { background: transparent; color: #fff; }
-  .exg-btns .exg-alt { border-color: rgba(255,255,255,.35); font-weight: 500; }
-  .exg-end p { font-size: 16px; line-height: 1.7; }
   .ex-week th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12.5px; padding: 4px 6px; }
   .ex-week td, .ex-list td { padding: 5px 6px; border-top: 1px solid var(--border); }
   /* ⛰️ elevation, 📮 postcards, 📸 progress card (route-extras.js) */
@@ -970,56 +932,37 @@
         <h2>You</h2>
         <div class="row">
           <label style="flex:1;min-width:180px">Your name (for reports) <input type="text" name="name"></label>
-          <button type="button" class="link" onclick="window.SETUP?.open()" style="align-self:end">✨ Run the first-time setup again</button>
           <label>Height (cm) <input type="number" name="heightCm" step="0.5" min="100" max="250"></label>
-          
         </div>
         <p class="hint">Height is used for your BMI and your stride (steps to km).</p>
         <input type="hidden" name="foodOn">
         <div style="margin:10px 0 6px"><b>🎨 Theme</b><input type="hidden" name="theme"><div class="th-pick" id="themePick"></div></div>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>
+        <label class="check" style="margin-top:6px"><input type="checkbox" name="animationsOn"> Show animations even if Windows has animation effects turned off</label>
+        <button type="button" class="link" onclick="window.SETUP?.open()" style="margin-top:8px">✨ Run the first-time setup again</button>
       </section>
       <section class="card">
-        <h2>Weight goal</h2>
+        <h2>🎯 Goals</h2>
         <div class="row">
           <label>Starting weight (kg) <input type="number" name="startWeight" step="0.1"></label>
           <label>Start date <input type="date" name="startDate"></label>
           <label>Goal (kg) <input type="number" name="goal" step="0.1"></label>
+          <label>Steps a day <input type="number" name="stepGoal" step="500"></label>
         </div>
       </section>
       <section class="card">
-        <h2>Daily goals</h2>
-        <div class="row">
-          <label>Steps <input type="number" name="stepGoal" step="500"></label>
-        </div>
-      </section>
-      <section class="card">
-        <h2>Scale photos folder</h2>
-        <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
-        <p class="hint">"Check folder for new photos" on the Weight tab looks here.</p>
-      </section>
-      <section class="card">
-        <h2>Animations</h2>
-        <label class="check"><input type="checkbox" name="animationsOn"> Show animations even if Windows has animation effects turned off</label>
-        <p class="hint">The treadmill walker, confetti and moving charts. Windows' own switch is in Settings → Accessibility → Visual effects → Animation effects.</p>
-      </section>
-      <section class="card">
-        <h2>Reminders</h2>
+        <h2>🔔 Reminders</h2>
         <label class="check"><input type="checkbox" name="reminderOn"> Remind me every day at <input type="time" name="reminderTime" style="margin-left:6px"></label>
-        <p class="hint">Shows a Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the system tray (next to the clock) when you close the window.</p>
+        <p class="hint">A Windows notification if you haven't weighed in or logged your steps yet. Reminders keep the app running in the tray (next to the clock) when you close the window.</p>
         <label class="check"><input type="checkbox" name="trayOn"> Keep running in the tray when I close the window</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="startWithWindows"> Start with Windows (in the tray)</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="duelNudge"> 🥊 In the evening, tell me if someone is ahead of me in this week's duel</label>
-        <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to import my Samsung Health steps if I haven't for 7 days</label>
+        <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to export my Samsung Health steps if none came in for 7 days</label>
       </section>
       <section class="card">
-        <h2>🔊 Voice (for the routine)</h2>
-        <p class="hint">A natural voice (Paradee) that runs on this PC: free and private.</p>
-        <div class="row" style="margin-top:12px">
-          <label>Voice <select name="voiceName" id="voiceName"></select></label>
-          <button type="button" id="voiceTry">▶ Try it</button>
-        </div>
-        <p class="hint" id="voiceStatus">The voice downloads once (8.5 MB) the first time it speaks, then works offline.</p>
+        <h2>📷 Scale photos</h2>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
+        <p class="hint">"Check folder for new photos" on the Weight tab looks here. "✨ Read weight" uses Claude: add your key under 🔑 Claude below.</p>
       </section>
     </div>
     <div style="margin:-6px 0 18px"><button class="primary" type="submit">Save settings</button> <span class="muted" id="setSaved"></span></div>
@@ -1027,8 +970,19 @@
 
     <div class="settings-grid">
       <section class="card">
-        <h2>Claude (reading a scale photo)</h2>
-        <p class="hint">"✨ Read weight" (and the coach, if you pick Claude above) uses Claude, Anthropic's AI, on your own Anthropic account: about 1–2 US cents per photo and 2–4 cents per coach question. Each question sends a summary of your data to Anthropic; each photo reading sends that photo. Always check a read weight before saving it.</p>
+        <h2>👟 Samsung Health steps</h2>
+        <p class="hint" style="margin-top:0">Steps come in by themselves: on your phone, Samsung Health → Settings → <b>Download personal data</b>, and save the export into a folder that syncs to this PC (Google Drive or OneDrive). Choose that folder here once. The app looks in it when it starts, every 30 minutes and when you open the window. A day only goes up: steps you typed that are higher stay.</p>
+        <div class="row" style="align-items:center">
+          <span class="muted" id="stFolder" style="flex:1;min-width:200px;word-break:break-all"></span>
+          <button type="button" id="stPick">Choose folder…</button>
+          <button type="button" id="stNow" class="link">Look now</button>
+          <button type="button" id="stOff" class="link danger">Stop</button>
+        </div>
+        <p class="hint" id="stStatus"></p>
+      </section>
+      <section class="card">
+        <h2>🔑 Claude (reading a scale photo)</h2>
+        <p class="hint">"✨ Read weight" sends the photo to Claude, Anthropic's AI, on your own Anthropic account: about 1–2 US cents per photo. Always check a read weight before saving it.</p>
         <p id="keyStatus" style="margin:0 0 10px"></p>
         <div class="row">
           <label style="flex:1;min-width:220px">Anthropic API key <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off"></label>
@@ -1038,7 +992,7 @@
         <p class="hint">Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>. It's stored encrypted on this PC only. If you've signed in on this PC with the Anthropic command-line tool (<code>ant auth login</code>), you don't need a key.</p>
       </section>
       <section class="card">
-        <h2>Your data</h2>
+        <h2>💾 Your data</h2>
         <div class="row" style="gap:8px">
           <button type="button" id="backupBtn">💾 Back up everything</button>
           <button type="button" id="restoreBtn">Restore a backup…</button>
@@ -1054,10 +1008,9 @@
             <button type="button" id="abNow" class="link">Back up now</button>
           </div>
           <p class="hint" id="abStatus"></p>
-          <p class="hint">💡 Choose a folder inside Google Drive or OneDrive (with their app on this PC): the backups go to the cloud by themselves, so nothing is lost if this PC breaks.</p>
-          <p class="hint">Pick a folder on another drive or one that syncs to the cloud (Google Drive, OneDrive), so a broken PC can't take your data with it. The newest 6 automatic backups are kept.</p>
+          <p class="hint">💡 Choose a folder inside Google Drive or OneDrive: the backups go to the cloud by themselves, so nothing is lost if this PC breaks. The newest 6 are kept.</p>
         </div>
-        <p class="hint">A backup is one file with all your weigh-ins, photos, activity, food diary, recipes and settings. Keep a copy on a USB stick or cloud drive.</p>
+        <p class="hint">A backup is one file with all your weigh-ins, photos, activity, exercise and settings.</p>
       </section>
       <section class="card" id="coopCard"></section>
       <section class="card" id="phoneCard"></section>
@@ -1065,7 +1018,7 @@
         <h2>About</h2>
         <p style="margin:0 0 8px"><span id="verInfo"></span> · <span class="muted" id="updStatus"></span></p>
         <p class="hint">Updates download by themselves. Use the button at the top of the window to check now or to restart into a new version.</p>
-        <p class="hint">Food data: USDA FoodData Central (SR Legacy), public domain. Source code: <a href="https://github.com/yogeshdasa-droid/weight-tracker" target="_blank">github.com/yogeshdasa-droid/weight-tracker</a></p>
+        <p class="hint">Source code: <a href="https://github.com/yogeshdasa-droid/weight-tracker" target="_blank">github.com/yogeshdasa-droid/weight-tracker</a></p>
       </section>
     </div>
   </div>
@@ -1146,7 +1099,7 @@ async function refresh(d) {
   window.renderActivity?.();
   window.renderDiary?.();
   window.renderCoach?.();
-  window.renderBackup?.();
+  window.renderBackup?.(); window.renderStepFolder?.();
   window.renderAchievements?.();
   window.checkAchievements?.();
   window.renderToday?.();
@@ -1747,7 +1700,6 @@ function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
   for (const el of f.elements) {
     if (!el.name || document.activeElement === el) continue;
-    if (el.name === "voiceName") { el.value = voiceFor(); continue; }
     if (el.type === "checkbox") el.checked = !!s[el.name];
     else if (el.type === "radio") el.checked = s[el.name] === el.value;
     else if (el.tagName === "SELECT") { if (s[el.name] && ![...el.options].some(o => o.value === s[el.name])) el.add(new Option(s[el.name], s[el.name])); el.value = s[el.name] ?? ""; }
@@ -1791,6 +1743,31 @@ if (window.desktop) {
     setUpd(APP.update || { state: "idle" });
   };
   $("#openData").onclick = () => D.openDataFolder();
+  // 👟 Samsung Health steps, imported by themselves (main.js stepAutoImport)
+  const stShow = r => {
+    const s = DATA.settings;
+    $("#stFolder").textContent = s.stepFolder ? "Folder: " + s.stepFolder : "No folder chosen yet.";
+    $("#stNow").hidden = $("#stOff").hidden = !s.stepFolder;
+    const last = s.lastStepImport ? new Date(s.lastStepImport) : null;
+    $("#stStatus").innerHTML = r && !r.ok ? `<span class="status warning"><span class="ico">!</span>${esc(r.message)}</span>`
+      : r && r.ok && !r.skipped ? `<span class="status good"><span class="ico">✓</span>${r.changed ? `${r.changed} day${r.changed === 1 ? "" : "s"} updated` : "Nothing new: every day already has those steps"}</span>`
+      : s.stepFolder && last ? `Last steps from Samsung Health: ${last.toLocaleDateString(undefined, { day: "numeric", month: "short" })}, ${last.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "";
+  };
+  const stRun = async () => { $("#stStatus").textContent = "Looking…"; const r = await D.stepsImportNow(); await refresh(await api("GET", "/api/data")); stShow(r); };
+  $("#stPick").onclick = async () => {
+    const f = await D.pickFolder("Choose the folder where your Samsung Health exports go");
+    if (!f) return;
+    await refresh(await api("PUT", "/api/settings", { stepFolder: f }));
+    stRun();
+  };
+  $("#stNow").onclick = stRun;
+  $("#stOff").onclick = async () => { await refresh(await api("PUT", "/api/settings", { stepFolder: "" })); stShow(); };
+  D.onSteps?.(async r => {
+    await refresh(await api("GET", "/api/data"));
+    toast(`👟 Samsung Health: ${r.changed} day${r.changed === 1 ? "" : "s"} of steps updated`, 5000);
+    stShow();
+  });
+  window.renderStepFolder = () => stShow();
   // automatic weekly backup
   const abShow = st => {
     const s = DATA.settings;
@@ -1860,88 +1837,6 @@ if (window.desktop) {
 } else {
   $("#updBtn").disabled = true; $("#updBtn").textContent = "Browser preview";
 }
-
-/* ---------- voice: Paradee (natural, local, in voice-worker.js) ---------- */
-const VOICES = [["af_heart", "Heart · US woman (best)"], ["am_puck", "Puck · US man"], ["bf_isabella", "Isabella · UK woman"], ["bm_fable", "Fable · UK man"],
-  ["em_alex", "Álex · hombre, España"]];
-// a voice that speaks the app's language: the chosen one if it does, else the first of that language
-const voiceFor = () => { const v = DATA.settings.voiceName, es = window.LANG === "es"; return VOICES.some(([x]) => x === v) && (v[0] === "e") === es ? v : es ? "em_alex" : "af_heart"; };
-$("#voiceName").innerHTML = VOICES.filter(([v]) => (v[0] === "e") === (window.LANG === "es")).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
-const VOICE = (() => {
-  let id = 0, queue = [], audio = null, cb = {}, done = false;
-  const finish = () => { const f = cb.onEnd; cb = {}; f?.(); };
-  function next() {
-    if (audio) return;
-    const u = queue.shift();
-    if (!u) { if (done) finish(); return; }
-    audio = new Audio(u);
-    audio.onplay = () => cb.onStart?.();
-    audio.onended = audio.onerror = () => { URL.revokeObjectURL(u); audio = null; next(); };
-    audio.play().catch(() => { audio = null; next(); });
-  }
-  window.desktop?.onVoice?.(ev => {
-    if (ev.type === "status") { cb.onStatus?.(ev); voiceStatusText(ev); return; }
-    if (ev.id !== id) return;
-    if (ev.type === "audio") {
-      if (ev.wav) queue.push(URL.createObjectURL(new Blob([ev.wav], { type: "audio/wav" })));
-      if (ev.last) done = true;
-      next();
-    } else if (ev.type === "error") {
-      toast("The voice didn't work. " + ev.message, 6000);
-      done = true; next();
-    }
-  });
-  const can = () => !!window.desktop?.voiceSay;
-  return {
-    say(text, callbacks = {}) {
-      this.stop(); cb = { ...callbacks, text }; queue = []; done = false;
-      if (!can()) return finish();
-      id = Date.now();
-      window.desktop.voiceSay({ id, text, voice: voiceFor() });
-    },
-    // speak an answer while it's still being written: add() each new piece in order, then end()
-    stream(callbacks = {}) {
-      this.stop(); cb = { ...callbacks, text: "" }; queue = []; done = false;
-      const my = id = Date.now();
-      if (can()) window.desktop.voiceSay({ id, text: "", more: true, voice: voiceFor() });
-      return {
-        add(text) {
-          if (id !== my || !/\w/.test(text)) return;
-          cb.text += " " + text;
-          if (can()) window.desktop.voiceAdd({ id, text });
-        },
-        end() {
-          if (id !== my) return;
-          if (can()) window.desktop.voiceEnd({ id }); else finish();
-        },
-      };
-    },
-    stop() {
-      id = 0; for (const u of queue) URL.revokeObjectURL(u); queue = [];
-      if (audio) { audio.onended = audio.onerror = null; audio.pause(); audio = null; }
-      window.desktop?.voiceStop?.();
-      const f = cb.onEnd; cb = {}; f?.();
-    },
-  };
-})();
-window.VOICE = VOICE;   // the guided routine (exercise.js) speaks with it too
-function voiceStatusText(s) {
-  const el = $("#voiceStatus");
-  if (s.state === "downloading") el.textContent = `Downloading the voice… ${s.percent ?? 0}% (once only, 8.5 MB)`;
-  else if (s.state === "ready") el.textContent = "Voice ready ✓ It works offline.";
-  else if (s.state === "error") el.textContent = "The voice couldn't start: " + s.message + ". Check your internet for the first download, then try again.";
-}
-window.desktop?.voiceStatus?.().then(s => { if (s.state !== "idle") voiceStatusText(s); else if (s.downloaded) $("#voiceStatus").textContent = "Voice downloaded ✓ It works offline."; });
-$("#voiceTry").onclick = () => {
-  const f = $("#setForm"), old = DATA.settings.voiceName;
-  DATA.settings.voiceName = f.voiceName.value;
-  const b = $("#voiceTry"); b.disabled = true; b.textContent = "Getting ready…";
-  VOICE.say(window.LANG === "es" ? "¡Hola! Soy tu coach. Tu media de siete días ha bajado 0.3 kg esta semana. ¡Buen trabajo, sigue así!" : "Hi! I'm your coach. Your seven-day average is down 0.3 kg this week. Nice work, keep it going!", {
-    onStart: () => { b.textContent = "Speaking…"; },
-    onEnd: () => { b.disabled = false; b.textContent = "▶ Try it"; },
-  });
-  DATA.settings.voiceName = old;
-};
 
 /* ---------- coach report ---------- */
 function openReport() {
@@ -2111,9 +2006,9 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 // Settings: each section opens and closes with its title (the page had grown long); which are open is remembered
 (() => {
   const secs = () => [...document.querySelectorAll("#tab-settings .settings-grid > section.card")];
-  let open = new Set((localStorage.getItem("setOpen") || "0").split(",").filter(Boolean).map(Number));
+  let open = new Set((localStorage.getItem("setOpen2") || "0").split(",").filter(Boolean).map(Number));
   const apply = () => secs().forEach((sec, i) => { sec.classList.toggle("fold-shut", !open.has(i)); sec.querySelector(":scope > h2, :scope > .chart-head")?.setAttribute("aria-expanded", String(open.has(i))); });
-  const keep = () => localStorage.setItem("setOpen", [...open].join(","));
+  const keep = () => localStorage.setItem("setOpen2", [...open].join(","));
   document.getElementById("tab-settings").addEventListener("click", ev => {
     const h = ev.target.closest(".settings-grid > section.card > h2, .settings-grid > section.card > .chart-head"); if (!h || ev.target.closest("a, button, input, select")) return;
     const i = secs().indexOf(h.parentElement); if (i < 0) return;

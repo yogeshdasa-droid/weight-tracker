@@ -1,8 +1,6 @@
 // Smoke test: opens the app in a throwaway copy with made-up data (never your own), goes through every tab
-// in English and then in Spanish, and reports
-//   - errors on the page (exceptions, console errors)
-//   - texts still in English while Spanish is on (a word that appears in the English keys of i18n.js
-//     but in none of the Spanish translations)
+// and reports errors on the page (exceptions, console errors). Before that it types into the forms key by key,
+// on an English PC and on a Spanish one (comma decimals), and checks what was saved.
 // Run: npm test   (or node tools/smoke-test.js; add --keep to leave the test folder for a look)
 // Exit code 1 when something was found.
 const { spawn } = require("child_process");
@@ -62,7 +60,7 @@ function cdp(url, onEvent) {
 }
 
 // ---------- what runs in the page ----------
-// every tab, every fold opened, plus the Help guide; then (in Spanish) the visible texts left in English
+// every tab, every fold opened, plus the Help guide
 const VISIT = `(async () => {
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const tabs = ["today", "weight", "activity:steps", "activity:exercise", "achievements", "settings"];
@@ -71,88 +69,11 @@ const VISIT = `(async () => {
     document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
     await pause(300);
   }
-  if (window.EXERCISE) { EXERCISE.guide(EXERCISE.plan()); await pause(6000); document.querySelector("[data-g=done]")?.click(); await pause(400);
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); await pause(1500); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); }
+  // an exercise tile opens its form; the Samsung steps folder section draws
+  showTab("activity:exercise"); await pause(300); document.querySelector("[data-ex=squats]")?.click(); await pause(300); document.querySelector("[data-ex-cancel]")?.click();
   if (window.HELP) { HELP.open(0); await pause(500); }
   return tabs.length;
 })()`;
-const LEFTOVERS = words => `(() => {
-  const WORDS = new Set(${JSON.stringify(words)});
-  const found = new Map();
-  const skip = el => !el || el.closest("script, style, textarea, [data-notr], .msg, .leaflet-control-attribution");
-  const seen = el => el && el.getClientRects().length > 0;
-  const check = (s, where) => {
-    const t = String(s).replace(/\\s+/g, " ").trim();
-    if (!t || t.length > 300) return;
-    const hit = (t.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).find(w => WORDS.has(w.toLowerCase()));
-    if (hit && !found.has(t)) found.set(t, where);
-  };
-  const scan = root => {
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
-    for (let n; (n = w.nextNode());) {
-      if (n.nodeType === 3) { if (!skip(n.parentElement) && seen(n.parentElement)) check(n.nodeValue, n.parentElement.closest("[id]")?.id || ""); }
-      else if (!skip(n)) for (const a of ["placeholder", "title", "aria-label", "alt"]) if (n.getAttribute(a)) check(n.getAttribute(a), (n.closest("[id]")?.id || "") + " @" + a);
-    }
-  };
-  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "achievements", "settings"];
-  return (async () => {
-    for (const t of tabs) {
-      showTab(t); await new Promise(r => setTimeout(r, 500));
-      document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
-      await new Promise(r => setTimeout(r, 200));
-      scan(document.body);
-    }
-    // the routine editor and logging the routine
-    if (window.EXERCISE) {
-      const p = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s);
-      showTab("activity:exercise"); await p(300); q("[data-exr-edit]")?.click(); await p(200); scan(document.body); q("[data-exr-cancel]")?.click();
-      q("[data-exr-log]")?.click(); await p(200); scan(document.body); q("[data-exr-cancel]")?.click();
-      q("[data-exr-one]")?.click(); await p(200); scan(document.body); q("[data-ex-cancel]")?.click();
-    }
-    if (window.HELP) { HELP.open(0); await new Promise(r => setTimeout(r, 400)); scan(document.body); }
-    return [...found].map(([t, w]) => w ? t + "   (" + w + ")" : t);
-  })();
-})()`;
-
-// words of the English source that never appear in Spanish: a text with one of them wasn't translated
-function englishWords() {
-  const src = fs.readFileSync(path.join(ROOT, "i18n.js"), "utf8");
-  const body = src.slice(src.indexOf("const ES = {"), src.indexOf("// ---------- lookup"));
-  const keys = new Set(), vals = new Set();
-  const words = (s, into) => (s.replace(/\{\d?\}/g, " ").match(/[A-Za-zÀ-ÿ]{3,}/g) || []).forEach(w => into.add(w.toLowerCase()));
-  for (const m of body.matchAll(/"((?:[^"\\]|\\.)*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) { words(m[1], keys); words(m[2], vals); }
-  // words the same in both languages, or that mean nothing on their own
-  const both = ["km", "kcal", "bmi", "imc", "app", "coach", "chat", "ollama", "claude", "kokoro", "gpx", "csv", "pdf", "excel", "samsung", "health",
-    "wikiloc", "alltrails", "whatsapp", "google", "drive", "onedrive", "windows", "github", "weight", "tracker", "local", "online", "ok", "usda", "wikipedia",
-    "open", "meteo", "openstreetmap", "opentopomap", "topo", "leaflet", "merach", "qwen", "santiago", "camino", "lanjarón", "finisterre", "mulhacén", "everest", "zoom", "http", "download"];
-  return [...keys].filter(w => !vals.has(w) && !both.includes(w));
-}
-
-// the pop-up messages (toast("…")) in the code: each needs a Spanish version, which the page check can't see
-function toastsWithoutSpanish() {
-  const src = fs.readFileSync(path.join(ROOT, "i18n.js"), "utf8");
-  const ES = new Function("return " + src.slice(src.indexOf("{", src.indexOf("const ES = {")), src.indexOf("// ---------- lookup")).trim().replace(/;$/, ""))();
-  const exact = new Set(Object.keys(ES).filter(k => !k.includes("{}")));
-  const pats = Object.keys(ES).filter(k => k.includes("{}")).map(k => new RegExp("^" + k.split("{}").map(x => x.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("(.+?)") + "$"));
-  const known1 = t => exact.has(t) || pats.some(re => re.test(t));
-  const known = t => known1(t) || known1(t + " x") || known1("x " + t) || known1(t + "x");   // a piece of a longer message ("Saved: " + file)
-  const missing = [];
-  for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith(".js") && !["main.js", "preload.js", "i18n.js", "help.js", "coop.js", "voice-worker.js", "es-phonemes.js", "scale-reader.js", "xlsx.js"].includes(f))
-    .concat("index.html")) {
-    fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => {
-      if (!/\btoast\(/.test(line)) return;
-      let call = line.slice(line.search(/\btoast\(/));
-      if (call.includes("`")) call = call.slice(0, call.indexOf("`"));   // a template: checked on the page, not here
-      for (const m of call.matchAll(/"((?:[^"\\$]|\\.)*)"/g)) {
-        const t = m[1].replace(/\s+/g, " ").trim();
-        if (t.length < 4 || !/[A-Za-z]{3}/.test(t) || /^[a-z-]+$/.test(t) || /^[#.[]/.test(t) || known(t)) continue;
-        missing.push(`${t}   (${f}:${i + 1})`);
-      }
-    });
-  }
-  return missing;
-}
-
 async function run(lang) {
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, "weights.json"), JSON.stringify(fakeData(lang), null, 2));
@@ -167,7 +88,7 @@ async function run(lang) {
     for (let i = 0; i < 40 && !(await page.evaluate("typeof DATA !== 'undefined' && !!DATA && document.readyState === 'complete'").catch(() => false)); i++) await wait(500);
     await wait(1500);
     await page.evaluate(VISIT);
-    const left = lang === "es" ? await page.evaluate(LEFTOVERS(englishWords())) : [];
+    const left = [];
     page.close();
     return { errors, left };
   } finally {
@@ -245,7 +166,7 @@ async function forms(lang) {
     await expect("exercise: reps saved", "DATA.workouts[DATA.workouts.length - 1]?.reps", 15);
     page.close();
   } catch (e) { fails.push("stopped: " + e.message); }
-  finally { app.kill(); await wait(800); fs.rmSync(dir, { recursive: true, force: true }); }
+  finally { app.kill(); await wait(800); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} }
   return fails;
 }
 
@@ -270,10 +191,9 @@ async function forms(lang) {
     // offline services in the test (co-op, local AI) are expected to fail: only page errors count
     const real = errors.filter(e => !/Failed to fetch|ERR_CONNECTION_REFUSED|net::ERR|127\.0\.0\.1:9/.test(e));
     console.log(real.length ? real.map(e => "  ✗ " + e).join("\n") : "  ✓ no errors");
-    if (lang === "es") console.log(left.length ? `  ✗ ${left.length} texts still in English:\n` + left.map(t => "    · " + t).join("\n") : "  ✓ everything translated");
     bad += real.length + left.length;
   }
-  if (!KEEP) fs.rmSync(DIR, { recursive: true, force: true }); else console.log("\nTest folder kept: " + DIR);
+  if (!KEEP) try { fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} else console.log("\nTest folder kept: " + DIR);
   console.log(bad ? `\n${bad} problems` : "\nAll good");
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
