@@ -64,6 +64,7 @@
   .ww-l::before { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 4px; border-radius: 2px; background: rgba(239,230,214,.14); }
   .ww-l i { position: absolute; left: 0; bottom: 2px; height: 4px; border-radius: 2px; }
   .ww-l span { position: absolute; bottom: 7px; transform: translateX(-50%); font-size: 20px; line-height: 1; }
+  .ww-l span img { display: block; width: 24px; height: 24px; border-radius: 50%; border: 2px solid; background: #fff; }
   .ww-r .km { text-align: right; font-size: 14px; font-weight: 700; }
   .upd { margin-top: 8px; font-size: 12px; }
 </style>
@@ -184,6 +185,8 @@
     const r = v.route, nf = (x, d = 1) => (+x).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
     const P = [...v.people].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || b.km - a.km);
     const col = p => /^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : "#e8891c", frac = km => Math.max(0, Math.min(1, km / r.len));
+    // each person's own picture when the PC sends one (a small data: image), else their emoji
+    const pic = p => typeof p.photo === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(p.photo) ? p.photo : "";
     const D = "M14,112 C70,112 60,54 118,58 S170,120 214,98 S262,42 306,52";
     box.innerHTML = `<h2><span>🗺️ ${esc(r.name)}</span><small>${esc(tr("{} of {} km").replace("{}", nf(r.km)).replace("{}", nf(r.len)))}</small></h2>
       <svg class="trail" viewBox="0 0 320 130" aria-hidden="true"><path class="t-bg" d="${D}"/><path class="t-dash" d="${D}"/><path class="t-on" d="${D}"/>
@@ -191,15 +194,15 @@
       <div class="next">${r.next ? `📍 <span>${esc(tr("Next: {} in {} km").replace("{}", "\u0000").replace("{}", nf(r.next[1]))).replace("\u0000", `<b>${esc(r.next[0])}</b>`)}</span>` : `🏅 <b>${esc(tr("Route complete!"))}</b>`}</div>
       ${P.length > 1 ? `<div class="ww"><b style="font-size:14px">${esc(tr("🧭 Who's where"))}</b>${P.map(p => { const x = frac(p.km) * 100;
         return `<div class="ww-r"><div><b>${esc(p.me ? tr("You") : p.name)}</b>${p.steps ? ` <span class="muted">· ${esc(tr("{} steps today").replace("{}", Number(p.steps).toLocaleString(lang === "es" ? "es-ES" : "en-GB")))}</span>` : ""}</div><div class="km">${nf(p.km)} km</div>
-          <div class="ww-l"><i style="width:${x}%;background:${col(p)}"></i><span style="left:${Math.max(4, Math.min(96, x))}%">${esc(p.icon || "🚶")}</span></div></div>`; }).join("")}</div>` : ""}
+          <div class="ww-l"><i style="width:${x}%;background:${col(p)}"></i><span style="left:${Math.max(4, Math.min(96, x))}%">${pic(p) ? `<img src="${pic(p)}" alt="" style="border-color:${col(p)}">` : esc(p.icon || "🚶")}</span></div></div>`; }).join("")}</div>` : ""}
       ${v.at ? `<div class="muted upd">${esc(tr("Updated {}").replace("{}", new Date(v.at).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })))}</div>` : ""}`;
     // the walked part of the trail and everyone's walker at their km (those close together stand one above the other)
     const path = box.querySelector(".t-on"), L = path.getTotalLength(), me = P.find(p => p.me) || P[0];
     path.style.strokeDasharray = `${L * frac(me.km)} ${L}`;
-    const rows = [], out = [...P].reverse().map(p => {
+    const rows = [], out = [...P].reverse().map((p, i) => {
       const f = frac(p.km); let row = 0; while (rows.some(q => q.row === row && Math.abs(q.f - f) < .07)) row++; rows.push({ f, row });
       const pt = path.getPointAtLength(L * f), y = pt.y - 18 - row * 26;
-      return `<g class="w"><line x1="${pt.x}" y1="${pt.y}" x2="${pt.x}" y2="${y}" stroke="${col(p)}" stroke-width="2"/><circle cx="${pt.x}" cy="${y}" r="12" fill="${col(p)}"/><text x="${pt.x}" y="${y + 1}">${esc(p.icon || "🚶")}</text>
+      return `<g class="w"><line x1="${pt.x}" y1="${pt.y}" x2="${pt.x}" y2="${y}" stroke="${col(p)}" stroke-width="2"/><circle cx="${pt.x}" cy="${y}" r="12" fill="${col(p)}"/>${pic(p) ? `<clipPath id="wc${i}"><circle cx="${pt.x}" cy="${y}" r="11"/></clipPath><image href="${pic(p)}" x="${pt.x - 11}" y="${y - 11}" width="22" height="22" clip-path="url(#wc${i})"/>` : `<text x="${pt.x}" y="${y + 1}">${esc(p.icon || "🚶")}</text>`}
         ${P.length > 1 ? `<text class="nm" x="${pt.x + 16}" y="${y + 4}" text-anchor="start">${esc(p.me ? tr("You") : p.name)}</text>` : ""}</g>`;
     });
     box.querySelector(".ws").innerHTML = out.join("");

@@ -47,13 +47,25 @@
     return `<div class="ww"><div class="ww-h"><b>🧭 Who's where</b></div>${[me, ...[...pals].sort((a, b) => b.km - a.km)].map(row).join("")}</div>`;
   }
   // 📱 the phone page shows your route and who's where on top: sent to your own phone inbox's view (no photos, no weight)
-  function phoneView(w, len, pals) {
+  // a person's photo made small (48 px webp, ~1–2 KB) for the phone page, whose summary has to stay under 30 KB
+  const thumbs = new Map();
+  function thumb(src) {
+    if (!src || !/^data:image\//.test(src)) return Promise.resolve("");
+    if (!thumbs.has(src)) thumbs.set(src, new Promise(res => {
+      const im = new Image();
+      im.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 48; const g = c.getContext("2d"), s = Math.min(im.width, im.height);
+        g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 48, 48); const d = c.toDataURL("image/webp", 0.75); res(d.length < 6000 ? d : ""); } catch { res(""); } };
+      im.onerror = () => res(""); im.src = src;
+    }));
+    return thumbs.get(src);
+  }
+  async function phoneView(w, len, pals) {
     if (!DATA.settings.phoneToken || !window.desktop?.phoneView) return;
     const today = new Date().toLocaleDateString("en-CA"), F = DATA.coop?.friends || {}, r = w.r;
     const next = r.stops.find(([, k]) => k > w.km);
     const people = [{ me: true, name: (DATA.settings.name || "").trim().split(/\s+/)[0], icon: S().walkerIcon || "🚶", km: +w.km.toFixed(2), color: "#f59e0b",
-      steps: WALK.activity(DATA).find(a => a.date === today)?.steps || 0 },
-      ...pals.map(p => ({ name: p.name, icon: p.icon || "🚶", km: +Math.min(p.km, len).toFixed(2), color: p.color, steps: F[p.id]?.todayDate === today ? F[p.id].todaySteps || 0 : 0 }))];
+      steps: WALK.activity(DATA).find(a => a.date === today)?.steps || 0, photo: await thumb(S().walkerPhoto) },
+      ...await Promise.all(pals.map(async p => ({ name: p.name, icon: p.icon || "🚶", km: +Math.min(p.km, len).toFixed(2), color: p.color, steps: F[p.id]?.todayDate === today ? F[p.id].todaySteps || 0 : 0, photo: await thumb(p.photo) })))];
     window.desktop.phoneView({ v: 1, lang: window.LANG, route: { name: r.name, km: +w.km.toFixed(2), len: +len.toFixed(2), stops: r.stops.map(([n, k]) => [String(n).slice(0, 60), +(+k).toFixed(2)]).slice(0, 40),
       next: next ? [next[0], +(next[1] - w.km).toFixed(2)] : null }, people }).catch(() => {});
   }
