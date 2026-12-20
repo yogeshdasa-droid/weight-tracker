@@ -38,6 +38,7 @@ const DEFAULT = {
     localUrl: "http://localhost:11434/v1",
     localModel: "",
     lang: "en",
+    shareBuiltIn: "", // built-in routes shared with the people I walk with (👫), ids with commas
     hiddenRoutes: "", // built-in routes taken off the route list, ids with commas
     weeklyReminder: true,
     mealReminder: true,
@@ -80,7 +81,7 @@ const DEFAULT = {
   foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
 const NUM_SETTINGS = ["getUpMin", "startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "strideCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn"];
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load

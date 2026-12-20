@@ -429,6 +429,8 @@
       return km > 0.05 ? { icon: f.icon || "🚶", name: f.name || tr("Your friend"), km, done: km >= len - 0.01 } : null;
     }).filter(Boolean);
   }
+  // built-in routes shared with the people I walk with (👫; settings.shareBuiltIn, ids with commas)
+  const sharedBuiltIn = () => new Set(String(DATA.settings?.shareBuiltIn || "").split(",").filter(Boolean));
   function pickerHtml(cur) {
     const R = shownRoutes(), groups = [...new Set(R.map(r => r.group))];
     // each group folds (the user asked 2026-12-20); open: the one with the route walked now, and those opened by hand (localStorage.pickOpen)
@@ -445,7 +447,7 @@
       const again = km > 0.05 ? `<button type="button" class="link" data-reset-route="${r.id}" title="Start this route again from 0" aria-label="Start this route again from 0">↺</button>` : "";
       return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${again}${r.custom
         ? `${r.from ? "" : `<button type="button" class="link tm-coshare ${r.share ? "on" : ""}" data-coshare-route="${r.id}" title="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-label="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-pressed="${!!r.share}">👫</button>`}<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
-        : r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}</span></div>`;
+        : `${(on => `<button type="button" class="link tm-coshare ${on ? "on" : ""}" data-coshare-route="${r.id}" title="${on ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-label="${on ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-pressed="${on}">👫</button>`)(sharedBuiltIn().has(r.id))}<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button>${r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}`}</span></div>`;
     }).join("")}</div></details>`; }).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
       <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
       <p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
@@ -584,6 +586,14 @@
     if (cs) {
       const r = routeById(cs.dataset.coshareRoute); if (!r) return;
       try {
+        if (!r.custom) {   // a built-in route: in the card as a route of mine (Weight Trackers have it already; K-Fitness may not)
+          const s = sharedBuiltIn(), was = s.has(r.id); was ? s.delete(r.id) : s.add(r.id);
+          await window.ROUTEMAP?.load().catch(() => {});
+          await refresh(await api("PUT", "/api/settings", { shareBuiltIn: [...s].join(",") }));
+          toast(!was ? `👫 ${r.name} is shared: the people you walk with can add it.` : `${r.name} is not shared any more. Whoever added it keeps it.`, 6000);
+          window.EXTRAS?.elevation(r).catch(() => {}).finally(() => window.COOP?.sync({ force: true }));
+          return;
+        }
         await refresh(await api("POST", "/api/routes/share", { id: r.id, on: !r.share }));
         toast(!r.share ? `👫 ${r.name} is shared: the people you walk with can add it.` : `${r.name} is not shared any more. Whoever added it keeps it.`, 6000);
         window.EXTRAS?.elevation(routeById(r.id)).catch(() => {}).finally(() => window.COOP?.sync({ force: true }));
@@ -595,6 +605,7 @@
       const r = routeById(sh.dataset.shareRoute); if (!r || !window.ROUTEMAP) return;
       if (!window.desktop?.saveGpx) return toast("Sharing works in the desktop app");
       try {
+        await ROUTEMAP.load();   // a built-in route's shape is in routes-geo.json
         const res = await window.desktop.saveGpx({ name: r.name, gpx: ROUTEMAP.toGpx(r), title: tr("Share the route") });
         if (res.ok) toast(res.copied ? `📋 ${r.name}.gpx is copied: paste it (Ctrl+V) into WhatsApp or an email. It opens with 📂 Import GPX in Create a route.`
           : `Saved ${r.name}.gpx. Send it by WhatsApp or email; it opens with 📂 Import GPX in Create a route.`, 8000);

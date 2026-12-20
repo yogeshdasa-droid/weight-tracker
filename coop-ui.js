@@ -132,8 +132,15 @@
   const thin = l => l.length <= 2 ? l : l.filter((p, i) => i % 2 === 0 || i === l.length - 1);
   function myRoutes() {
     const out = []; let total = 0;
-    for (const r of (DATA.customRoutes || []).filter(r => r.share && !r.from).slice(0, 10)) {
-      const prof = window.EXTRAS?.profile?.(r);
+    // built-in routes shared with 👫 go as routes of mine, id "c-" + their id (the card only takes c- ids); a Weight Tracker
+    // that has the route already doesn't offer it (routeOffers); its shape needs the map file loaded
+    const ids = String(DATA.settings?.shareBuiltIn || "").split(",").filter(Boolean);
+    const RM = window.ROUTEMAP;
+    if (ids.length && RM && !RM.geoNow(ids[0])) RM.load().catch(() => {});
+    const built = ids.map(id => window.TREADMILL?.routeById(id)).filter(r => r && !r.custom && RM?.geoNow(r.id))
+      .map(r => ({ ...r, id: "c-" + r.id.replace(/[^a-z0-9]/g, "").slice(0, 20).padEnd(4, "0"), rev: 1, geo: RM.geoNow(r.id), share: true, orig: r }));
+    for (const r of [...(DATA.customRoutes || []).filter(r => r.share && !r.from), ...built].slice(0, 10)) {
+      const prof = window.EXTRAS?.profile?.(r.orig || r);
       let legs = r.geo.legs, x;
       for (let k = 0; k < 8; k++) {   // at most 60 KB a route: fewer points on long ones
         x = { id: r.id, rev: r.rev || 1, name: r.name, end: r.end, stops: r.stops, at: r.geo.stops, legs: legs.map(enc),
@@ -151,7 +158,9 @@
   const noKey = (r) => "routeNo:" + r.id + "@" + r.rev;
   function routeOffers() {
     const mine = new Map((DATA.customRoutes || []).map(r => [r.id, r])), out = [];
+    const builtNames = new Set((window.TREADMILL?.allRoutes() || []).filter(x => !x.custom).map(x => x.name));
     for (const f of friends()) for (const r of f.myRoutes || []) {
+      if (builtNames.has(r.name)) continue;   // one of the routes that come with the app: I have it already
       const have = mine.get(r.id);
       if (have && (!have.from || have.from.id !== f.id || (have.rev || 1) >= r.rev)) continue;
       if (localStorage.getItem(noKey(r))) continue;

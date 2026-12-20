@@ -573,5 +573,5 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
   // the point at route km `km`: [lat, lon] (a postcard between stops looks around it); null without a shape
   const pointAt = (route, km) => load().then(() => { const geo = route.geo || GEO[route.id]; return geo ? at(pathOf(route, geo), km).p : null; });
   const stopCoords = route => load().then(() => (route.geo || GEO[route.id])?.stops || null);
-  window.ROUTEMAP = { focus, samples, pointAt, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
+  window.ROUTEMAP = { geoNow: id => GEO[id] || null, focus, samples, pointAt, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
 })();
