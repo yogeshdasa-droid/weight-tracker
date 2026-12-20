@@ -309,12 +309,20 @@
   /* ---------- sharing ---------- */
   // pushes when the card changed (or every 6 h), otherwise just looks for news (at most once a minute)
   // 🗺️ walk the route another person on this PC chose (Settings → Walk together): checked with every sync
+  // someone who walks another person's route moves to their new route only once their own is finished (or not started):
+  // whoever gets to the end first picks the next one, the others carry on until they get there too (the user asked 2026-12-20).
+  // Km past the end wait in the backpack and go to the new route.
+  function canMove(d) {
+    const keep = DATA;
+    try { DATA = d; const id = TREADMILL.currentId(), r = TREADMILL.routeById(id), km = TREADMILL.kmOn(id); return !r || km < 0.05 || km >= TREADMILL.routeLen(r) - 0.01; }
+    finally { DATA = keep; }
+  }
   async function followRoute() {
     const pid = DATA?.settings?.routeWith, who = (window.PEOPLE || []).find(p => p.id === pid);
     if (!who || !window.TREADMILL || !DATA.settings.setupDone) return;
     let r; try { r = await desktop.personRoute(pid); } catch { return; }
     const id = r?.route || "frances";
-    if (id === TREADMILL.currentId()) return;
+    if (id === TREADMILL.currentId() || !canMove(DATA)) return;
     try {
       if (r.custom && !(DATA.customRoutes || []).some(x => x.id === r.custom.id)) await api("POST", "/api/routes", r.custom);
       const steps = WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps || 0;
@@ -331,7 +339,7 @@
         let d = await desktop.personData(p.id);
         if (!d?.settings?.setupDone) continue;
         const mine = TREADMILL.currentId();
-        if (d.settings.routeWith === window.PROFILE_ID && (d.settings.tmRoute || "frances") !== mine) {
+        if (d.settings.routeWith === window.PROFILE_ID && (d.settings.tmRoute || "frances") !== mine && canMove(d)) {
           const steps = WALK.activity(d).find(a => a.date === iso(new Date()))?.steps || 0;
           if (await desktop.personFollow(p.id, { route: mine, steps, custom: (DATA.customRoutes || []).find(r => r.id === mine) || null })) d = await desktop.personData(p.id);
         }
@@ -550,7 +558,7 @@
         <input type="file" id="coPhoto" accept="image/*" hidden></div>
       <p class="hint">Optional: your walker shows your photo instead of the emoji, for you and for the people you walk with (a small square picture). The 📷 in the people menu (top) does it for anyone on this PC.</p>
       ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">${esc(tr("Me (I choose it)"))}</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
-        <p class="hint">Whenever they change route, yours changes too, so you walk it together.</p>` : ""}
+        <p class="hint">When they change route, yours changes too once you finish the one you are on (km past the end wait in the backpack and go to the new route).</p>` : ""}
       ${(window.PEOPLE || []).length > 1 && S.coopCode ? `${H3("🌐 People on this PC, online too")}
         <div class="co-share">${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<label class="check"><input type="checkbox" data-co-online="${esc(p.id)}" ${p.online ? "checked" : ""}> <span data-notr>${esc(p.icon || "🚶")} ${esc((p.name || "").trim().split(/\s+/)[0])}</span></label>`).join("")}</div>
         <p class="hint">Ticked: the people in your online family see them too, as one more person (their route, km, steps and badges, and what they switch on to share). Unticked: only on this PC.</p>` : ""}

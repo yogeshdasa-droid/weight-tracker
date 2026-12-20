@@ -70,7 +70,7 @@
           "**🌙 Evening nudge** (Settings → Reminders, on): between 5 and 9 pm, if someone is 1 km or more ahead of you in the duel, a friendly note says by how much and how many steps that is. Once a day.",
           "**📋 What else you share** (Settings → 👫 Walk together, all off at first): today's exercise, your routine, weekly stats, your badges and your weight (last 90 days). Whoever has your family code can see what you switch on. Under each person on the route card, **📋 What they share** shows theirs, and **Copy to my routine** takes their routine.",
           "It works with **K-Fitness** too: both apps share the same card, so each of you can walk with your own app.",
-          "With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs whenever they change it. And in **Activity → Log a day**, **Who** lets you log a day for them too.",
+          "With more people on this PC: **🗺️ Walk the route chosen by** (Settings → 👫 Walk together) makes your route follow theirs: when they finish and pick a new route, you carry on until you finish yours, then you move to theirs (km past the end wait in the backpack). And in **Activity → Log a day**, **Who** lets you log a day for them too.",
         ]],
         ["🏆", "Achievements", [
           "Badges for weigh-ins, kilos lost, steps, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…",
