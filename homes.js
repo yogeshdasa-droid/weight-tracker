@@ -49,6 +49,7 @@
   // every road: { f, km, mine, theirs (walked since the road exists), phase: "go" | "back" | "done", meet: { mine, theirs } }
   // Going: you meet when the sum reaches km; the meeting point splits it by what each walked. Back: each walks their own
   // part home; it ends when both are home. A road whose length changes keeps what was walked.
+  const RESTART = "2026-12-21";
   function roads() {
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
     const my = C.myFamKm?.() || 0, out = [];
@@ -58,6 +59,13 @@
       const key = "pair:" + f.id; let p = null; try { p = JSON.parse(localStorage.getItem(key)); } catch {}
       const them = +f.famKm || 0;
       if (!p) p = { since: today(), me0: my, them0: them, mine: 0, theirs: 0 };
+      // the competition starts again on Monday 21 Dec (K-Fitness restarts the friend from zero, buzón 75): every road starts at 0
+      // then, counting only what each one walks from that day (mine from my days' km; theirs from their km this week)
+      if (today() >= RESTART && (p.restart || "") < RESTART) {
+        const mineSince = WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= RESTART), DATA);
+        const theirsSince = f.week >= RESTART ? Math.min(them, +f.weekKm || 0) : 0;
+        p = { since: RESTART, restart: RESTART, me0: Math.max(0, my - mineSince), them0: Math.max(0, them - theirsSince), mine: 0, theirs: 0 };
+      }
       if (my < p.me0) p.me0 = my; if (them < p.them0) p.them0 = them;   // a count that went back to zero: what was walked stays
       p.mine += my - p.me0; p.theirs += them - p.them0; p.me0 = my; p.them0 = them;
       if (km) {

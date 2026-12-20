@@ -108,6 +108,8 @@
   // everyone's km in a week (people whose card doesn't say: left out)
   function standings(which) {
     const { monday, lastMon } = weeks(), me = card(), wk = which === "last" ? lastMon : monday;
+    // the competition started on Monday 21 Dec 2026: the test weeks before it have no winner (same in K-Fitness, buzón 75)
+    if (which === "last" && wk < "2026-12-21") return [];
     const kmOf = c => which === "last" ? (c.lastWeek === wk ? kmFrom(c.lastWeekKm, c.lastWeekSteps) : c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null) : (c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null);
     const L = [{ me: true, icon: me.icon, name: tr("You"), km: kmOf(me) || 0, color: "var(--series-1)" },
       ...friends().map(f => ({ icon: f.icon || "🚶", name: nameOf(f), km: kmOf(f), color: colorOf(f.id) })).filter(x => x.km != null)];

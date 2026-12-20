@@ -251,7 +251,7 @@
   function friendDays(f) {
     const from = iso(new Date(Date.now() - 6 * DAY)), m = new Map();
     for (const [date, steps, km, minutes] of DATA.coop?.dayLog?.[f.id] || []) if (date >= from) m.set(date, { date, steps: steps || 0, km: km ?? null, minutes: minutes ?? null });
-    for (const x of f.days || []) if (x.date >= from) m.set(x.date, { date: x.date, steps: x.steps || 0, km: x.km ?? null, minutes: x.minutes ?? null });
+    for (const x of f.days || []) if (x.date >= from) m.set(x.date, { date: x.date, steps: x.steps || 0, km: x.km ?? null, minutes: x.minutes ?? null, runKm: x.runKm ?? null });
     return [...m.values()];
   }
   const T = x => window.tr ? window.tr(x) : x;
@@ -279,7 +279,7 @@
       for (let i = 0; i < 7; i++) {
         const ds = iso(new Date(Date.now() - i * DAY)), x = byDate.get(ds);
         const day = i === 0 ? T("Today") : new Date(ds + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
-        const km = x?.km != null ? fmt(x.km, 1) : x ? "?" : "–", min = x?.minutes != null ? (x.est ? "≈" : "") + n0(x.minutes) : x ? "?" : "–";
+        const km = x?.km != null ? fmt(x.km, 1) + (x.runKm ? ` <span class="m" title="of them run">🏃${fmt(x.runKm, 1)}</span>` : "") : x ? "?" : "–", min = x?.minutes != null ? (x.est ? "≈" : "") + n0(x.minutes) : x ? "?" : "–";
         rows.push(`<tr${i === 0 ? ` class="td-now"` : ""}><td>${day}</td><td>${x ? n0(x.steps) : "–"}</td><td>${km}</td><td>${min}</td></tr>`);
       }
       const open = localStorage.getItem("glanceDays") !== "0";
