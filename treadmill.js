@@ -89,6 +89,16 @@
     { id: "norte", group: "Caminos de Santiago", name: "Camino del Norte", end: "⛪", stops: [["Irún", 0], ["San Sebastián", 26], ["Zarautz", 47], ["Deba", 69], ["Markina", 93], ["Gernika", 118], ["Bilbao", 147], ["Portugalete", 166], ["Castro Urdiales", 190], ["Laredo", 219], ["Güemes", 248], ["Santander", 260], ["Santillana del Mar", 296], ["Comillas", 318], ["San Vicente de la Barquera", 331], ["Llanes", 361], ["Ribadesella", 392], ["Villaviciosa", 436], ["Gijón", 466], ["Avilés", 491], ["Soto de Luiña", 530], ["Cadavedo", 556], ["Luarca", 574], ["La Caridad", 604], ["Ribadeo", 625], ["Mondoñedo", 662], ["Vilalba", 699], ["Baamonde", 719], ["Sobrado", 760], ["Arzúa", 782], ["Santiago", 822]] },
     { id: "aceite", group: "Famous walks in Spain", name: "Vía Verde del Aceite", end: "🫒", stops: [["Jaén", 0], ["Torredonjimeno", 17.7], ["Martos", 24.1], ["Alcaudete", 48.2], ["Luque", 70], ["Doña Mencía", 79.9], ["Cabra", 93.5], ["Lucena", 102.8], ["Puente Genil", 132.2]] },
     { id: "cahorros", group: "Famous walks in Spain", name: "Los Cahorros de Monachil", end: "🌉", stops: [["Monachil", 0], ["Puente colgante", 2.5], ["Los Cahorros", 4.2], ["Back in Monachil", 7.5]] },
+    // added 2026-12-20 (the user asked: 40–60 km in exotic places); map km, but the Inca Trail keeps the guide km (OSM's trail is drawn short).
+    // Inca Trail and Laugavegur shapes are OSM's hiking relations (15703494, 1225037), split at the stops; the rest from make_routes.js
+    { id: "inca", group: "Around the world", name: "Inca Trail to Machu Picchu", end: "🦙", stops: [["Piscacucho (Km 82)", 0], ["Huayllabamba", 12], ["Warmiwañusca pass", 21], ["Runkurakay", 25], ["Phuyupatamarca", 33], ["Wiñay Wayna", 38], ["Inti Punku, the Sun Gate", 42], ["Machu Picchu", 43]] },
+    { id: "amazon", group: "Around the world", name: "Manaus and the Amazon forest", end: "🐊", stops: [["Ponta Negra", 0], ["Teatro Amazonas", 11.3], ["Porto da Ceasa (Meeting of the Waters)", 22.1], ["Museu da Amazônia", 41.8]] },
+    { id: "sahara", group: "Around the world", name: "Sahara: to the dunes of Merzouga", end: "🐪", stops: [["Erfoud", 0], ["Rissani", 37.1], ["Hassilabied", 60.4], ["Merzouga", 65.2]] },
+    { id: "wadirum", group: "Around the world", name: "Wadi Rum desert", end: "🏜", stops: [["Wadi Rum Village", 0], ["Khazali Canyon", 6.8], ["Burdah Rock Bridge", 18.1], ["Back in Wadi Rum Village", 35.2]] },
+    { id: "liriver", group: "Around the world", name: "China: the Li River", end: "⛰", stops: [["Yangdi", 0], ["Xingping", 22.5], ["Yangshuo", 47.8]] },
+    { id: "kumano", group: "Around the world", name: "Japan: Kumano Kodo", end: "⛩", stops: [["Takijiri-oji", 0], ["Chikatsuyu", 22.5], ["Hosshinmon-oji", 44.9], ["Kumano Hongu Taisha", 51.9]] },
+    { id: "laugavegur", group: "Around the world", name: "Iceland: Laugavegur", end: "🌋", stops: [["Landmannalaugar", 0], ["Hrafntinnusker", 10.1], ["Álftavatn", 21.3], ["Emstrur", 36.8], ["Þórsmörk", 52.2]] },
+    { id: "poonhill", group: "Around the world", name: "Nepal: Poon Hill", end: "🏔", stops: [["Nayapul", 0], ["Tikhedhunga", 6.7], ["Ulleri", 10.6], ["Ghorepani", 18.5], ["Poon Hill", 19.9], ["Tadapani", 31], ["Ghandruk", 37.1], ["Back in Nayapul", 49.7]] },
   ];
   // with the routes made in the app (Your routes), which carry their own map shape
   const allRoutes = () => [...BUILT_IN, ...(DATA.customRoutes || []).map(r => ({ ...r, group: "Your routes", custom: true }))];
@@ -421,7 +431,10 @@
   }
   function pickerHtml(cur) {
     const R = shownRoutes(), groups = [...new Set(R.map(r => r.group))];
-    return groups.map(g => `<div class="tm-pick-g">${esc(g)}</div><div class="tm-pick-list">${R.filter(r => r.group === g).map(r => {
+    // each group folds (the user asked 2026-12-20); open: the one with the route walked now, and those opened by hand (localStorage.pickOpen)
+    const open = new Set(JSON.parse(localStorage.getItem("pickOpen") || "[]"));
+    return groups.map(g => { const list = R.filter(r => r.group === g), here = list.some(r => r.id === cur);
+      return `<details class="tm-pick-gd" data-pick-g="${esc(g)}" ${here || open.has(g) ? "open" : ""}><summary class="tm-pick-g">${esc(g)} <span class="tm-pick-n">${list.length}${here ? " · 🚶 " + esc(tr("walking now")) : ""}</span></summary><div class="tm-pick-list">${list.map(r => {
       const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
       const item = `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
         <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
@@ -433,10 +446,18 @@
       return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${again}${r.custom
         ? `${r.from ? "" : `<button type="button" class="link tm-coshare ${r.share ? "on" : ""}" data-coshare-route="${r.id}" title="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-label="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-pressed="${!!r.share}">👫</button>`}<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
         : r.id === cur ? "" : `<button type="button" class="link" data-hide-route="${r.id}" title="Take this route off the list" aria-label="Take this route off the list">🗑</button>`}</span></div>`;
-    }).join("")}</div>`).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
+    }).join("")}</div></details>`; }).join("") + `<div class="tm-pick-new"><button type="button" class="primary" data-new-route>＋ Create a route</button>${hiddenIds().size ? `<button type="button" class="link" data-unhide>Show the hidden routes (${hiddenIds().size})</button>` : ""}
       <span class="muted">Click places on a map, or import a GPX file (Wikiloc, AllTrails…). The walking path between them is worked out for you.</span></div>
       <p class="muted" style="font-size:12px;margin:6px 0 0">Distances are about right, measured along the walking route between towns.</p>`;
   }
+  // remember which route groups were opened or closed by hand
+  // (a click, not the toggle event: that also fires when a group is drawn open)
+  document.addEventListener("click", e => {
+    const d = e.target.closest?.("summary.tm-pick-g")?.parentElement, g = d?.dataset.pickG; if (g == null) return;
+    const open = new Set(JSON.parse(localStorage.getItem("pickOpen") || "[]"));
+    !d.open ? open.add(g) : open.delete(g);
+    localStorage.setItem("pickOpen", JSON.stringify([...open]));
+  });
   /* ---------- 🎒 the backpack: move km between routes, or keep them for later (the user asked 2026-12-18) ---------- */
   const UNITS = [["km", "km"], ["steps", "steps"], ["min", "minutes"]];
   const toKm = (n, u) => u === "steps" ? WALK.stepsToKm(n, DATA) : u === "min" ? n * 4.8 / 60 : n;   // minutes walking at 4.8 km/h

@@ -251,6 +251,12 @@
   .tm-pick { margin: 10px 0 4px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); animation: tmOpen .25s ease-out; }
   @keyframes tmOpen { from { opacity: 0; transform: translateY(-6px); } }
   .tm-pick-g { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-secondary); margin: 6px 2px; }
+  summary.tm-pick-g { cursor: pointer; padding: 8px 10px; margin: 6px 0; border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: 12px; list-style: none; display: flex; align-items: center; gap: 8px; }
+  summary.tm-pick-g::-webkit-details-marker { display: none; }
+  summary.tm-pick-g::before { content: "▸"; font-size: 14px; transition: transform .15s; }
+  .tm-pick-gd[open] > summary.tm-pick-g::before { transform: rotate(90deg); }
+  summary.tm-pick-g:hover { color: var(--text); }
+  .tm-pick-n { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 12px; opacity: .8; }
   .tm-pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 8px; }
   .tm-pick-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: inherit; font: inherit; cursor: pointer; transition: transform .15s, border-color .15s; }
   .tm-pick-item:hover { transform: translateY(-2px); border-color: var(--series-1); }

@@ -43,6 +43,17 @@ const Q = {
   "Ribadesella": "Ribadesella, Asturias", "Villaviciosa": "Villaviciosa, Asturias", "Gijón": "Gijón, Asturias", "Avilés": "Avilés, Asturias",
   "Soto de Luiña": "Soto de Luiña, Asturias", "Cadavedo": "Cadavedo, Asturias", "Luarca": "Luarca, Asturias", "La Caridad": "La Caridad, El Franco",
   "Ribadeo": "Ribadeo, Lugo", "Mondoñedo": "Mondoñedo, Lugo", "Vilalba": "Vilalba, Lugo", "Baamonde": "Baamonde, Lugo", "Sobrado": "Sobrado dos Monxes, A Coruña",
+  // added 2026-12-20: around the world (points checked by hand; Nominatim here searches Spain only)
+  "Piscacucho (Km 82)": [-13.21493, -72.38251], "Huayllabamba": [-13.2643, -72.44704], "Warmiwañusca pass": [-13.243, -72.48403], "Runkurakay": [-13.23133, -72.50542],
+  "Phuyupatamarca": [-13.20677, -72.53029], "Wiñay Wayna": [-13.19289, -72.53655], "Inti Punku, the Sun Gate": [-13.16975, -72.53393], "Machu Picchu": [-13.16434, -72.54501],
+  "Ponta Negra": [-3.08, -60.085], "Teatro Amazonas": [-3.13028, -60.02341], "Porto da Ceasa (Meeting of the Waters)": [-3.1391, -59.9385], "Museu da Amazônia": [-3.00712, -59.93987],
+  "Erfoud": [31.43499, -4.23283], "Rissani": [31.26172, -3.95721], "Hassilabied": [31.1383, -4.0259], "Merzouga": [31.09992, -4.01409],
+  "Wadi Rum Village": [29.57478, 35.42183], "Khazali Canyon": [29.51796, 35.42347], "Burdah Rock Bridge": [29.47351, 35.50006], "Back in Wadi Rum Village": [29.57478, 35.42183],
+  "Yangdi": [24.99697, 110.4448], "Xingping": [24.91909, 110.52155], "Yangshuo": [24.77856, 110.49668],
+  "Takijiri-oji": [33.77553, 135.50369], "Chikatsuyu": [33.77907, 135.59173], "Hosshinmon-oji": [33.86184, 135.72077], "Kumano Hongu Taisha": [33.84035, 135.77363],
+  "Landmannalaugar": [63.99051, -19.06049], "Hrafntinnusker": [63.9333, -19.1717], "Álftavatn": [63.8574, -19.2254], "Emstrur": [63.76644, -19.37318], "Þórsmörk": [63.68668, -19.521],
+  "Nayapul": [28.29814, 83.76791], "Tikhedhunga": [28.3354, 83.7423], "Ulleri": [28.35673, 83.73538], "Ghorepani": [28.40249, 83.69993], "Poon Hill": [28.4005, 83.6878],
+  "Tadapani": [28.392, 83.7778], "Ghandruk": [28.37686, 83.80779], "Back in Nayapul": [28.29814, 83.76791],
   "Monachil": [37.13243, -3.53953], "Puente colgante": [37.12764, -3.51821], "Los Cahorros": [37.12535, -3.51884], "Back in Monachil": [37.13243, -3.53953],
 };
 
@@ -79,9 +90,10 @@ const crow = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 89);
 // the foot router sometimes makes a huge detour where only a main road joins two places (Vélez de Benaudalla → Lobres):
 // then take the bike router's path, which may use quiet roads
 async function leg(a, b) {
-  const foot = await legBy("foot", a, b);
+  // no path in OpenStreetMap at all (a trail the routers don't know): a straight line, said in the log
+  const foot = await legBy("foot", a, b).catch(() => legBy("bike", a, b)).catch(() => (console.log("  straight line", a, b), { km: +crow(a, b).toFixed(2), line: [a, b] }));
   if (foot.km < 2.2 * crow(a, b)) return foot;
-  const bike = await legBy("bike", a, b);
+  const bike = await legBy("bike", a, b).catch(() => foot);
   return bike.km < foot.km ? bike : foot;
 }
 async function legBy(profile, a, b) {
