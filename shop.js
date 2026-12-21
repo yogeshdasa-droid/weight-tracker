@@ -24,16 +24,24 @@
     ["dates", "🌴", "Medjool dates", "two dates, 48 g", 130, "more"], ["applepb", "🍎", "Apple with peanut butter", "an apple and a spoonful", 190, "more"],
     ["hummus", "🥕", "Hummus with carrot sticks", "50 g and a carrot", 150, "more"], ["popcorn", "🍿", "Plain popcorn", "a bowl, 25 g", 95, "more"],
     ["berries", "🍓", "A bowl of berries", "150 g", 75, "more"], ["avocado", "🥑", "Rice cakes with avocado", "two cakes, half an avocado", 200, "more"],
-  ].map(([id, icon, name, portion, kcal, group]) => ({ id, icon, name, portion, kcal, group, price: Math.max(5, Math.round(kcal / 3 / 5) * 5) }));
-  const GROUPS = [["nuts", "🌰 Nuts"], ["smoothies", "🥤 Smoothies"], ["more", "🍓 Fruit and more"]];
-  const PER_WEEK = it => it.group === "smoothies" ? 2 : 3;   // how many of each a week
+    // 🚫 forbidden (the user asked for a few, 10 at most): dearer (half the kcal, never under 50), one of each a week, never on offer
+    ["crisps", "🥔", "Crisps", "a small bag, 25 g", 130, "banned"], ["redbull", "🥫", "Sugar-free Red Bull", "a can, 250 ml", 10, "banned"],
+    ["pizza", "🍕", "Pizza", "two slices", 570, "banned"], ["fries", "🍟", "Chips (fries)", "a portion, 150 g", 470, "banned"],
+    ["burger", "🍔", "Burger", "one, in a bun", 500, "banned"], ["doughnut", "🍩", "Doughnut", "one, glazed", 260, "banned"],
+    ["icecream", "🍦", "Ice cream", "two scoops", 270, "banned"], ["chocbar", "🍫", "Chocolate bar", "one, 50 g", 260, "banned"],
+    ["cookies", "🍪", "Cookies", "two big ones", 300, "banned"], ["beer", "🍺", "Beer", "a pint", 210, "banned"],
+  ].map(([id, icon, name, portion, kcal, group]) => ({ id, icon, name, portion, kcal, group,
+    price: group === "banned" ? Math.max(50, Math.round(kcal / 2 / 5) * 5) : Math.max(5, Math.round(kcal / 3 / 5) * 5) }));
+  const GROUPS = [["nuts", "🌰 Nuts"], ["smoothies", "🥤 Smoothies"], ["more", "🍓 Fruit and more"], ["banned", "🚫 Forbidden (once in a while)"]];
+  const PER_WEEK = it => it.group === "banned" ? 1 : it.group === "smoothies" ? 2 : 3;   // how many of each a week
   const WAITING_MAX = 5;   // treats bought and not eaten yet
 
   const monday = (d = new Date()) => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
   // this week's deal: one treat 30% off, the same all week (picked from the Monday's date)
   function deal(wk = monday()) {
     let h = 0; for (const c of wk) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return ITEMS[h % ITEMS.length].id;
+    const H = ITEMS.filter(i => i.group !== "banned");   // the forbidden ones are never on offer
+    return H[h % H.length].id;
   }
   const priceOf = it => it.id === deal() ? Math.max(5, Math.round(it.price * 0.7 / 5) * 5) : it.price;
 
@@ -125,7 +133,7 @@
       <section class="card"><h2 style="font-size:17px">📜 Where your points come from</h2>
         ${log.length ? `<table class="sh-log"><tbody>${log.map(l => `<tr><td class="muted" style="white-space:nowrap">${esc(day(l.date))}</td><td>${esc(l.what)}</td><td class="${l.pts >= 0 ? "plus" : "minus"}">${l.pts >= 0 ? "+" : "−"}${Math.abs(l.pts)}</td></tr>`).join("")}</tbody></table>`
           : `<p class="muted" style="margin:0">Nothing yet: reach your step goal, do some exercise or earn a badge.</p>`}
-        <p class="hint">Points count from ${new Date(START() + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. A treat costs about a third of its calories.</p></section>`;
+        <p class="hint">Forbidden treats cost half their calories (never under 50), one of each a week. Points count from ${new Date(START() + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. A treat costs about a third of its calories.</p></section>`;
   }
 
   document.addEventListener("click", async ev => {

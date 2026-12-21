@@ -63,7 +63,7 @@ function cdp(url, onEvent) {
 // every tab, every fold opened, plus the Help guide
 const VISIT = `(async () => {
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "achievements", "settings"];
+  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "achievements", "shop", "settings"];
   for (const t of tabs) {
     showTab(t); await pause(700);
     document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
