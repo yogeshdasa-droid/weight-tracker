@@ -80,6 +80,7 @@
     f.maxSteps = Math.max(0, ...A.map(a => a.steps || 0));
     f.totalSteps = A.reduce((t, a) => t + (a.steps || 0), 0);
     f.walkedKm = WALK.sumKm(A, D);
+    f.maxDayKm = Math.max(0, ...A.map(a => a.steps ? WALK.dayKm(a, D) || 0 : 0));   // the most km in one day (from the steps)
     f.goalDays = A.filter(a => a.steps >= (S.stepGoal || 10000)).length;
     f.goalRun = longestRun(A.filter(a => a.steps >= (S.stepGoal || 10000)).map(a => a.date));
     f.waterDays = A.filter(a => a.water >= (S.waterGoal || 8)).length;
@@ -173,6 +174,11 @@
     ["steps-10k", "Activity", "silver", "🥾", "10,000 steps", "Walk 10,000 steps in a day", f => L(f.maxSteps, 10000)],
     ["steps-15k", "Activity", "gold", "🚀", "15,000 steps", "Walk 15,000 steps in a day", f => L(f.maxSteps, 15000)],
     ["steps-20k", "Activity", "legend", "🦸", "20,000 steps", "Walk 20,000 steps in a day", f => L(f.maxSteps, 20000)],
+    // km badges with K-Fitness's ids, so they share a row with the friend's in All of us (the user asked 2026-12-21)
+    ["km-1", "Activity", "bronze", "👟", "First kilometre", "Walk your first km (all your steps added up)", f => L(f.walkedKm, 1)],
+    ["km-dia-5", "Activity", "bronze", "🥾", "5 km in a day", "Walk 5 km or more in one day", f => L(f.maxDayKm, 5)],
+    ["km-dia-8", "Activity", "silver", "🌄", "8 km in a day", "Walk 8 km or more in one day", f => L(f.maxDayKm, 8)],
+    ["km-dia-12", "Activity", "gold", "🏔️", "12 km in a day", "Walk 12 km or more in one day", f => L(f.maxDayKm, 12)],
     ["goal-days-7", "Activity", "bronze", "✅", "On target", "Reach your step goal on 7 days", f => L(f.goalDays, 7)],
     ["goal-run-7", "Activity", "gold", "🔥", "Week on fire", "Reach your step goal 7 days in a row", f => L(f.goalRun, 7)],
     ["water-7", "Activity", "bronze", "💧", "Well watered", "Reach your water goal on 7 days", f => L(f.waterDays, 7)],
