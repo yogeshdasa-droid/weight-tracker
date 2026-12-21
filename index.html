@@ -689,6 +689,40 @@
       --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.3);
     }
   }
+  /* 🌸 Rosa and 🌊 Azul (2026-12-21, the user asked: a colour per person, so whose profile is open shows at a glance;
+     a colour each). Like Aventura: they follow Windows light/dark. */
+  html[data-theme="rosa"] {
+    --bg: #fbeff3; --surface-1: #fffafc; --surface-2: #fcf0f5; --border: #f0d3df;
+    --text-primary: #35202a; --text-secondary: #84616f; --grid: #f4e0e8;
+    --series-1: #d63f7e; --series-2: #e8891c; --goal: #d63f7e; --accent: #d63f7e; --accent-2: #e8891c;
+    --hdr-1: #7a1f4a; --hdr-2: #c23a74; --hdr-3: #e4669a; --hdr-ink: #fff; --hdr-btn: rgba(255,255,255,.15); --hdr-btn-line: rgba(255,255,255,.25);
+    --tab-on-bg: var(--bg); --tab-on-ink: #7a1f4a; --hills: 1;
+    --shadow: 0 1px 0 rgba(120,30,70,.06), 0 6px 18px rgba(120,30,70,.09);
+  }
+  html[data-theme="azul"] {
+    --bg: #edf3fb; --surface-1: #fafcff; --surface-2: #eef4fc; --border: #d3e0f0;
+    --text-primary: #1d2836; --text-secondary: #5f6f84; --grid: #e0e9f4;
+    --series-1: #2f6fd6; --series-2: #e8891c; --goal: #2f6fd6; --accent: #2f6fd6; --accent-2: #e8891c;
+    --hdr-1: #15325f; --hdr-2: #2a5fb8; --hdr-3: #4a86dc; --hdr-ink: #fff; --hdr-btn: rgba(255,255,255,.15); --hdr-btn-line: rgba(255,255,255,.25);
+    --tab-on-bg: var(--bg); --tab-on-ink: #15325f; --hills: 1;
+    --shadow: 0 1px 0 rgba(20,50,100,.06), 0 6px 18px rgba(20,50,100,.09);
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="rosa"] {
+      --bg: #1a1116; --surface-1: #24171e; --surface-2: #2c1c25; --border: #432a37;
+      --text-primary: #f8ebf1; --text-secondary: #bfa0ae; --grid: #34222c;
+      --series-1: #f06fa6; --series-2: #f0a040; --goal: #f06fa6; --accent: #d94a88; --accent-2: #f0a040;
+      --hdr-1: #4f1431; --hdr-2: #8f2a59; --hdr-3: #b8457a; --tab-on-bg: var(--surface-2); --tab-on-ink: #ffd6e7;
+      --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.3);
+    }
+    html[data-theme="azul"] {
+      --bg: #0f141c; --surface-1: #161e2a; --surface-2: #1c2633; --border: #2a3a50;
+      --text-primary: #eaf1fa; --text-secondary: #9fb0c5; --grid: #213044;
+      --series-1: #5b9cf5; --series-2: #f0a040; --goal: #5b9cf5; --accent: #3d7fe0; --accent-2: #f0a040;
+      --hdr-1: #122a52; --hdr-2: #1f4f9c; --hdr-3: #3470c8; --tab-on-bg: var(--surface-2); --tab-on-ink: #d6e6ff;
+      --shadow: 0 1px 0 rgba(0,0,0,.3), 0 8px 22px rgba(0,0,0,.3);
+    }
+  }
   body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
   h1, h2, h3, .stat .v { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
   h2 { font-size: 18px; font-weight: 750; letter-spacing: -.01em; }
@@ -1886,7 +1920,8 @@ window.addEventListener("resize", () => { renderChart(); renderMeasures(); windo
 
 /* ---------- 🎨 themes (the colours are in <style id="theme-adventure">) ---------- */
 const THEMES = [["aventura", "🌲 Adventure", ["#1f4d34", "#2f7d4f", "#f2ecdf", "#e8891c"]], ["limpio", "☀️ Clean", ["#ffffff", "#f5f6f8", "#0f9488", "#f08a3c"]],
-  ["noche", "🌌 Night", ["#0e0c15", "#4a24b0", "#7c4dff", "#a3e635"]], ["atardecer", "🌅 Sunset", ["#8e2f3b", "#d0573a", "#ec9a43", "#fbf0e8"]]];
+  ["noche", "🌌 Night", ["#0e0c15", "#4a24b0", "#7c4dff", "#a3e635"]], ["atardecer", "🌅 Sunset", ["#8e2f3b", "#d0573a", "#ec9a43", "#fbf0e8"]],
+  ["rosa", "🌸 Pink", ["#7a1f4a", "#c23a74", "#e4669a", "#fbeff3"]], ["azul", "🌊 Blue", ["#15325f", "#2a5fb8", "#4a86dc", "#edf3fb"]]];
 function setTheme(t) {
   t = THEMES.some(([k]) => k === t) ? t : "aventura";
   document.documentElement.dataset.theme = t; localStorage.setItem("theme", t);

@@ -56,14 +56,7 @@
   .hud-ring svg { display: block; }
   .hud-ring .big { font-size: 22px; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; }
   .hud-ring .lbl { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
-  .hud-steps { left: 14px; top: 50%; transform: translateY(-50%); }
   .hud-streak { right: 14px; top: 50%; transform: translateY(-50%); }
-  .hud-w { left: 14px; bottom: 30px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
-  .hud-w .ico { font-size: 30px; }
-  .hud-w .big { font-size: 26px; font-weight: 850; font-variant-numeric: tabular-nums; line-height: 1; }
-  .hud-w .big small { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
-  .hud-w .sub { font-size: 12.5px; color: var(--text-secondary); }
-  .hud-w .down { color: var(--goal); font-weight: 700; } .hud-w .up { color: var(--accent-2); font-weight: 700; }
   .hud-next { left: 50%; bottom: 30px; transform: translateX(-50%); text-align: center; cursor: pointer; max-width: 40%; }
   .hud-next .rt { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hud-next .stop { font-size: 18px; font-weight: 800; }
@@ -150,11 +143,7 @@
     // to-dos from the old Today, as chips
     const todo = [...root.querySelectorAll(".td-todo [data-do]")].map(b => `<button data-do="${b.dataset.do}">${b.dataset.do === "measure" ? "📏 " + esc(tr("Measure your waist")) : "📲 " + esc(tr("Import your steps"))}</button>`);
     if (todo.length) h += `<div class="hud-g hud-todo">${todo.join("")}</div>`;
-    // steps ring
-    const A = WALK.activity(DATA), st = A.find(a => a.date === today)?.steps || 0, goal = S.stepGoal || 10000;
-    MINI.steps = `👟 ${n0(st)}`;
-    h += `<div class="hud-g hud-ring hud-steps" data-quick="steps" title="${esc(tr("Type today's steps"))}">${ring(st / goal, "var(--accent)", st >= goal ? "✓" : "👟")}
-      <div class="big">${n0(st)}</div><div class="lbl">${esc(say("of {} steps", n0(goal)))}</div></div>`;
+    // (the 👟 steps ring and the ⚖️ weight panel were taken out 2026-12-21, the user asked: the Weigh in / Steps buttons do the same)
     // streak ring (a week of active days fills it)
     if (window.STREAK) {
       const K = STREAK.kind(STREAK.activeDays(DATA));
@@ -162,14 +151,7 @@
       h += `<div class="hud-g hud-ring hud-streak" data-go="activity:exercise">${ring(Math.min(1, K.cur / 7), "var(--accent-2)", "🔥")}
         <div class="big">${K.cur}</div><div class="lbl">${esc(tr(K.cur === 1 ? "day in a row" : "days in a row"))}${K.doneToday ? " ✓" : ""}</div></div>`;
     }
-    // today's weight
-    const DV = dailyValues(), tw = DV.find(e => e.date === today), prev = DV.filter(e => e.date < (tw ? today : "9999")).filter(e => e !== tw).pop();
-    const wk = DV.filter(e => e.date <= iso(new Date(Date.now() - 7 * 864e5))).pop();
-    const now = tw || DV[DV.length - 1];
-    const ch = now && wk ? now.weight - wk.weight : null;
-    MINI.w = now ? `⚖️ ${fmt(now.weight, 1)}` : "⚖️";
-    h += `<div class="hud-g hud-w" data-quick="weight" title="${esc(tr("Type your weight"))}"><span class="ico">⚖️</span><div>${now ? `<div class="big">${fmt(now.weight, 1)} <small>kg</small></div>
-      <div class="sub">${tw ? esc(tr("today")) : esc(say("last: {}", new Date(now.date + "T12:00").toLocaleDateString(loc(), { day: "numeric", month: "short" })))}${ch != null ? ` · <span class="${ch <= 0 ? "down" : "up"}">${ch <= 0 ? "▼" : "▲"} ${n1(Math.abs(ch))}</span> ${esc(tr("in a week"))}` : ""}</div>` : `<div class="big">–</div><div class="sub">${esc(tr("No weigh-in yet"))}</div>`}</div></div>`;
+    const tw = dailyValues().find(e => e.date === today);   // weighed in today: the Weigh in button stops glowing
     // the next stop
     const R = window.TREADMILL;
     if (R) {
