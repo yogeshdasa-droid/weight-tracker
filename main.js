@@ -62,6 +62,7 @@ const DEFAULT = {
   activity: [],
   measures: [],
   pressure: [], // ❤️ blood pressure, one a day (2026-12-21, the user asked): { date, time, sys, dia, pulse }
+  shop: [], // 🛒 healthy treats bought with points (shop.js): { id, date, time, item, cost, eaten } (eaten: the date, once had)
   diary: [],
   recipes: [],
   favorites: [],
@@ -86,7 +87,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -476,6 +477,21 @@ async function handle(req) {
       d.pressure = d.pressure.filter((x) => x.date !== last).concat(r).sort((x, y) => (x.date < y.date ? -1 : 1));
     } else if (m === "DELETE" && p.startsWith("/api/pressure/")) {
       d.pressure = d.pressure.filter((x) => x.date !== last);
+
+    // 🛒 the healthy shop (shop.js works out prices and points; this keeps what was bought and when it was eaten)
+    } else if (m === "POST" && p === "/api/shop") {
+      const item = String(b.item || "").replace(/[^a-z0-9-]/g, "").slice(0, 40), cost = Math.round(Number(b.cost));
+      if (!item || !(cost > 0 && cost <= 10000)) throw new Error("that treat isn't valid");
+      const now = new Date();
+      d.shop.push({ id: crypto.randomBytes(5).toString("hex"), date: now.toLocaleDateString("en-CA"), time: now.toTimeString().slice(0, 5), item, cost });
+      d.shop = d.shop.slice(-2000);
+    } else if (m === "PUT" && p.startsWith("/api/shop/")) {
+      const x = d.shop.find((s) => s.id === last); if (!x) throw new Error("not found");
+      if (b.eaten) x.eaten = new Date().toLocaleDateString("en-CA"); else delete x.eaten;
+    } else if (m === "DELETE" && p.startsWith("/api/shop/")) {
+      const x = d.shop.find((s) => s.id === last);
+      if (x?.eaten) throw new Error("already eaten: it can't be given back");
+      d.shop = d.shop.filter((s) => s.id !== last);   // given back: the points return
 
     // body progress photos
     } else if (m === "POST" && p === "/api/progress") {
