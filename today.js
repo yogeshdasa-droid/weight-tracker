@@ -245,7 +245,10 @@
     for (const w of (d.workouts || []).filter(w => w.date >= from)) at(w.date).minutes += w.minutes || 0;
     const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: x.km ?? WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes), est: x.est }));
     return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal, daily,
-      steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])) };
+      steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])),
+      // 📏 the latest waist and ❤️ blood pressure, like a friend's ([date, cm] and [date, sys, dia, pulse]; the user asked 2026-12-21)
+      waist: (() => { const m = (d.measures || []).filter(m => m.waist != null).slice(-1)[0]; return m ? [m.date, m.waist] : null; })(),
+      pressure: (() => { const p = (d.pressure || []).slice(-1)[0]; return p ? [p.date, p.sys, p.dia, p.pulse || 0] : null; })() };
   }
   // a friend's last 7 days from their card's `days` plus what we kept of earlier cards (d.coop.dayLog)
   function friendDays(f) {
