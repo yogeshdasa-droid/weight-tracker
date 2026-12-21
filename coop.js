@@ -128,7 +128,7 @@ function cleanShare(s) {
   // badges not earned yet, with how far along (K-Fitness 2026-12-16): never secret ones or ones about weight, BMI or waist
   if (Array.isArray(s.goalsProgress)) out.goalsProgress = arr(s.goalsProgress, 200).filter((g) => g?.id && num(g.goal, 1e9) > 0)
     .map((g) => ({ id: str(g.id, 40), title: str(g.title, 80), icon: str(g.icon, 8), value: num(g.value, 1e9), goal: num(g.goal, 1e9), unit: str(g.unit, 12) }));
-  if (Array.isArray(s.achievements)) out.achievements = arr(s.achievements, 200).map((a) => ({ id: str(a?.id, 40), title: str(a?.title, 80), icon: str(a?.icon, 8), date: isDay(a?.date) ? a.date : "", ...(a?.kf ? { kf: str(a.kf, 40) } : {}) }));   // kf: K-Fitness's own id (one of its badges can be two of ours)
+  if (Array.isArray(s.achievements)) out.achievements = arr(s.achievements, 200).map((a) => ({ id: str(a?.id, 40), title: str(a?.title, 80), icon: str(a?.icon, 8), date: isDay(a?.date) ? a.date : "", ...(a?.kf ? { kf: str(a.kf, 40) } : {}), ...(a?.desc ? { desc: str(a.desc, 200) } : {}) }));   // kf: K-Fitness's own id (one of its badges can be two of ours)
   // weight (and blood pressure from K-Fitness): plain, only when that person switched it on. An encrypted one is noted, not read.
   const h = s.health;
   if (h && typeof h === "object") out.health = h.alg ? { encrypted: true } : {

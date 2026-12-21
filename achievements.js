@@ -429,7 +429,7 @@
   function renderOthers(P) {
     const A = all(), def = new Map(A.map(a => [a.id, a])), mine = new Map((DATA.achievements || []).map(a => [a.id, a.date]));
     const me = { key: "me", name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", got: (DATA.achievements || []) };
-    const info = g => { const a = def.get(g.id); return a ? { icon: a.icon, title: a.title, how: a.how, tier: a.tier, ours: true } : { icon: g.icon || "🏅", title: g.title || g.id, how: "", tier: "", ours: false }; };
+    const info = g => { const a = def.get(g.id); return a ? { icon: a.icon, title: a.title, how: a.how, tier: a.tier, ours: true } : { icon: g.icon || "🏅", title: g.title || g.id, how: g.desc || "", tier: "", ours: false }; };   // desc: what it is, when their app sends it
     if (whose !== "all") {
       const p = P.find(x => x.key === whose); if (!p) { whose = "me"; return render(); }
       const list = [...p.got].sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -555,7 +555,7 @@
     return out.sort((x, y) => y.pct - x.pct).slice(0, 200).map(({ pct, ...g }) => g);
   };
   // one badge's icon and title (the co-op card shows the latest one to the others)
-  window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title }; };
+  window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title, how: a.how }; };
   // check after every change of data (refresh calls this), once the foods are loaded for the food ones
   window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
   window.checkAchievements();
