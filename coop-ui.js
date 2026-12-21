@@ -236,7 +236,7 @@
       s.stats = { weeks, streak: E?.streak().cur || 0 };
     }
     if (S.shareBadges) s.achievements = [...(DATA.achievements || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 200)
-      .map(x => { const i = window.ACH_INFO?.(x.id); return i && { id: x.id, title: tr(i.title), icon: i.icon, date: x.date, ...(typeof i.how === "string" && i.how ? { desc: tr(i.how).slice(0, 200) } : {}) }; }).filter(Boolean);
+      .map(x => { const i = window.ACH_INFO?.(x.id); return i && { id: x.id, title: tr(i.title), icon: i.icon, date: x.date, ...(typeof i.how === "string" && i.how ? { desc: tr(i.how).slice(0, 300) } : {}) }; }).filter(Boolean);
     if (S.shareProgress) { const g = window.ACH_PROGRESS?.(); if (g?.length) s.goalsProgress = g; }
     const from = new Date(); from.setDate(from.getDate() - 90); const cut = iso(from);
     if (S.shareWeight) {

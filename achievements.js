@@ -420,8 +420,8 @@
     const n = v => window.COOP_NUM ? window.COOP_NUM(v) : String(v);
     return `<h3 style="margin:18px 0 8px">${esc(tr("🎯 On the way"))}</h3><div class="ach-grid">${L.map(g => {
       const a = def.get(g.id), pct = Math.min(100, g.value / g.goal * 100);
-      return `<div class="ach ${a ? "tier-" + a.tier : ""}" title="${esc(a?.how || "")}"><div class="ach-ico" aria-hidden="true" style="opacity:.55">${esc(a?.icon || g.icon || "🏅")}</div>
-        <div class="ach-txt"><b ${a ? "" : "data-notr"}>${esc(a ? a.title : g.title || g.id)}</b>${a ? `<span>${esc(a.how)}</span>` : ""}
+      return `<div class="ach ${a ? "tier-" + a.tier : ""}" title="${esc(a?.how || g.desc || "")}"><div class="ach-ico" aria-hidden="true" style="opacity:.55">${esc(a?.icon || g.icon || "🏅")}</div>
+        <div class="ach-txt"><b ${a ? "" : "data-notr"}>${esc(a ? a.title : g.title || g.id)}</b>${a ? `<span>${esc(a.how)}</span>` : g.desc ? `<span data-notr>${esc(g.desc)}</span>` : ""}
           <span class="bar"><span style="width:${pct}%"></span></span>
           <span class="ach-date">${esc(n(g.value))} / ${esc(n(g.goal))}${g.unit ? ` <span data-notr>${esc(g.unit)}</span>` : ""}${a ? ` · ${mine.has(g.id) ? esc(tr("You have it ✓")) : esc(tr("You: not yet"))}` : ""}</span></div></div>`;
     }).join("")}</div>`;
@@ -550,7 +550,7 @@
       let v, t; try { [v, t] = a.prog(f); } catch { continue; }
       if (!(t > 0) || !(v >= 0) || v >= t) continue;
       if (lad && A.some(b => b.ladder === a.ladder && !got.has(b.id) && b.prog(f)[1] < t)) continue;
-      out.push({ id: a.id, title: tr(a.title), icon: a.icon, value: +(+v).toFixed(2), goal: +(+t).toFixed(2), pct: v / t });
+      out.push({ id: a.id, title: tr(a.title), icon: a.icon, value: +(+v).toFixed(2), goal: +(+t).toFixed(2), pct: v / t, ...(typeof a.how === "string" && a.how ? { desc: tr(a.how).slice(0, 300) } : {}) });
     }
     return out.sort((x, y) => y.pct - x.pct).slice(0, 200).map(({ pct, ...g }) => g);
   };
