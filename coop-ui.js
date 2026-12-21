@@ -351,6 +351,9 @@
           const steps = WALK.activity(d).find(a => a.date === iso(new Date()))?.steps || 0;
           if (await desktop.personFollow(p.id, { route: mine, steps, custom: (DATA.customRoutes || []).find(r => r.id === mine) || null })) d = await desktop.personData(p.id);
         }
+        // 🏆 their badges first (earned from steps typed for them here), so their card carries them
+        const ids = window.ACH_EARNED_FOR?.(d) || [];
+        if (ids.length && desktop.personAchievements && await desktop.personAchievements(p.id, ids)) d = await desktop.personData(p.id);
         const keep = DATA; let c;
         try { DATA = d; c = card(); } finally { DATA = keep; }
         c.lang = d.settings.lang === "es" ? "es" : "en";

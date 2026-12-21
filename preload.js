@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld("desktop", {
   personData: (id) => ipcRenderer.invoke("person-data", id),
   personFollow: (id, body) => ipcRenderer.invoke("person-follow", id, body),
   personCard: (id, card) => ipcRenderer.invoke("person-card", id, card),
+  personAchievements: (id, ids) => ipcRenderer.invoke("person-achievements", id, ids),
   personPhoto: (id, photo) => ipcRenderer.invoke("person-photo", id, photo),
   personMove: (id, b) => ipcRenderer.invoke("person-move", id, b),
   personOnline: (id, on) => ipcRenderer.invoke("person-online", id, on),

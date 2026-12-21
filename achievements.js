@@ -557,6 +557,18 @@
   // one badge's icon and title (the co-op card shows the latest one to the others)
   window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title, how: a.how, pts: TIER[a.tier]?.pts || 0 }; };   // pts: what it adds to points (and to the 🛒 shop)
   // check after every change of data (refresh calls this), once the foods are loaded for the food ones
+  // 👥 the badges another person on this PC has earned and not got yet, from their data (DATA swapped, like their card).
+  // Steps typed for the other person from one person's profile never earned her a badge: check() only runs for the open profile (2026-12-21).
+  window.ACH_EARNED_FOR = d => {
+    if (!d?.settings?.setupDone || d.settings.achStart && new Date().toLocaleDateString("en-CA") < d.settings.achStart) return [];
+    const keep = DATA;
+    try {
+      DATA = d;
+      const f = resetFacts(), have = new Set((d.achievements || []).map(a => a.id));
+      return all().filter(a => { const [v, t] = a.prog(f); return t > 0 && v >= t; }).map(a => a.id).filter(id => !have.has(id));
+    } catch (e) { console.warn("badges for", d.settings.name, e); return []; }
+    finally { DATA = keep; }
+  };
   window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
   window.checkAchievements();
 })();

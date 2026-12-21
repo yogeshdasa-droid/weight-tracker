@@ -655,6 +655,20 @@ ipcMain.handle("person-card", (_e, pid, card) => withProfile(otherPerson(pid), (
   if (home.length) coop.merge(d, home, "home");   // sets their "since" for the family road too
   save(d); return true;
 }));
+// 🏆 badges another person on this PC has earned, worked out by my page from their data (steps typed for them from my profile
+// never earned them a badge: the check only ran for the open profile). Same rules as POST /api/achievements.
+ipcMain.handle("person-achievements", (_e, pid, ids) => withProfile(otherPerson(pid), () => {
+  const d = load(); if (!d.settings.setupDone || !Array.isArray(ids)) return 0;
+  d.achievements = d.achievements || [];
+  const have = new Set(d.achievements.map((a) => a.id)), today = new Date().toLocaleDateString("en-CA");
+  let n = 0;
+  for (const x of ids.slice(0, 500)) {
+    const aid = String(x).replace(/[^a-z0-9-]/g, "").slice(0, 60);
+    if (aid && !have.has(aid)) { d.achievements.push({ id: aid, date: today }); have.add(aid); n++; }
+  }
+  if (n) save(d);
+  return n;
+}));
 ipcMain.handle("profile-remove", async (_e, pid) => {
   const p = readProfiles();
   if (pid === "main" || pid === PROFILE || !p.ids.includes(pid)) throw new Error("This person can't be removed");
