@@ -310,7 +310,11 @@
       me.getElement()?.querySelector("i")?.style.setProperty("--flip", east ? -1 : 1);
     };
     m.all = L.latLngBounds(path.P);
-    m.us = pals.length ? [at(path, km).p, ...pals.map(p => at(path, Math.min(p.km, len)).p)] : null;
+    // "us": everyone, plus the next stop past the one furthest on, so the view shows where you're heading too
+    // (all at one spot, e.g. everyone at km 0, it had zoomed down to the streets of the start town)
+    const front = Math.max(km, ...pals.map(p => Math.min(p.km, len)));
+    const ahead = S.findIndex(([, k]) => k > front + 0.05);
+    m.us = pals.length ? [at(path, km).p, ...pals.map(p => at(path, Math.min(p.km, len)).p), ...(ahead >= 0 ? [geo.stops[ahead]] : [])] : null;
     if (m.usBtn) m.usBtn.style.display = m.us ? "" : "none";
     if (m.id !== route.id) {   // a new route: show all of it (or just us, if that was the last choice)
       m.id = route.id;
