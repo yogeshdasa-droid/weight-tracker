@@ -264,7 +264,9 @@
       series: last30(W), last: lw ? { date: lw[0], weight: lw[1] } : null, start: W.length > 1 ? W[0][1] : null, hasWeight: !!W.length,
       steps: f.todayDate === today ? f.todaySteps || 0 : td?.steps || 0, stepGoal: f.stepGoal || 10000, week: f.weekSteps || 0, weekKm: f.weekKm,
       walksOnly: f.stepsFrom === "walks", ex, exNames: sh.date === today ? (sh.exercise || []).map(e => e.name).filter(Boolean).slice(0, 3) : [],
-      route: f.route, badges: f.badges || 0, lastBadge: f.lastBadge, updated: f.updated };
+      route: f.route, badges: f.badges || 0, lastBadge: f.lastBadge, updated: f.updated,
+      // 📏 waist and ❤️ blood pressure, the latest of each, when they share them (K-Fitness: share.health; the user asked 2026-12-21)
+      waist: (sh.health?.waist || []).slice(-1)[0] || null, pressure: (sh.health?.pressure || []).slice(-1)[0] || null };
   }
   function usHtml() {
     const C = DATA.coop || {}, via = C.via || {};
@@ -295,6 +297,8 @@
       const wk = p.friend && p.walksOnly ? `<b>${fmt(p.weekKm || 0)}</b> <span class="m">km this week</span>` : `<b>${n0(p.week)}</b> <span class="m">steps this week</span>${p.friend && p.weekKm ? ` <span class="m">· ${fmt(p.weekKm)} km</span>` : ""}`;
       return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
         ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>${spark(p.series) ? `<div class="ln"><span></span>${spark(p.series)}<span class="m">${T("30 days")}</span></div>` : ""}` : ""}
+        ${p.waist ? `<div class="ln"><span>📏</span><span><b>${fmt(+p.waist[1], 1)}</b> cm <span class="m">${p.waist[0] === today ? T("today") : short(p.waist[0])}</span></span></div>` : ""}
+        ${p.pressure ? `<div class="ln"><span>❤️</span><span><b>${esc(String(p.pressure[1]))}/${esc(String(p.pressure[2]))}</b>${p.pressure[3] ? ` <span class="m">· ${esc(String(p.pressure[3]))} bpm</span>` : ""} <span class="m">${p.pressure[0] === today ? T("today") : short(p.pressure[0])}</span></span></div>` : ""}
         ${p.friend && p.walksOnly ? "" : `<div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>`}
         ${dailyHtml(p)}
         <div class="ln"><span>📅</span><span>${wk}</span></div>
