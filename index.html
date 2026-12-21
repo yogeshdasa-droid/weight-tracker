@@ -985,6 +985,17 @@
           <label>Steps a day <input type="number" name="stepGoal" step="500"></label>
         </div>
       </section>
+      <section class="card" id="msSet">
+        <h2>📏 Waist</h2>
+        <div class="row" style="align-items:flex-end">
+          <label>Date <input type="date" id="msDate"></label>
+          <label>Waist (cm) <input type="number" id="msWaist" step="0.1" min="30" max="250" placeholder="87.0"></label>
+          <label>Hips (cm) <input type="number" id="msHips" step="0.1" min="30" max="250" placeholder="optional"></label>
+          <button type="button" class="primary" id="msSave">Save</button>
+        </div>
+        <p class="hint">Round your belly button, breathing out normally, tape level and snug. One a day: saving the same day again replaces it.</p>
+        <div id="msList"></div>
+      </section>
       <section class="card">
         <h2>🔔 Reminders</h2>
         <label class="check"><input type="checkbox" name="reminderOn"> Remind me every day at <input type="time" name="reminderTime" style="margin-left:6px"></label>
@@ -1130,7 +1141,7 @@ async function refresh(d) {
   window.NUTRITION?.setMyFoods(DATA.myFoods);
   window.NUTRITION?.setMatches(DATA.foodMatches);
   document.documentElement.classList.toggle("motion-on", !!DATA.settings.animationsOn);
-  renderStats(); renderChart(); renderTable(); renderMeasures(); renderProgress(); renderSettings();
+  renderStats(); renderChart(); renderTable(); renderMeasures(); renderProgress(); renderSettings(); renderWaistSet();
   window.renderActivity?.();
   window.renderDiary?.();
   window.renderCoach?.();
@@ -1213,11 +1224,12 @@ document.addEventListener("click", ev => { const g = ev.target.closest("[data-go
 
 // the Waist tile: open the Body tab at the measurement form
 function gotoMeasures() {
-  const f = $("#msForm");
-  showTab("body");
-  f.scrollIntoView({ block: "center" });
-  setTimeout(() => f.waist.focus({ preventScroll: true }), 400);
-  f.closest(".card").classList.add("flash"); setTimeout(() => f.closest(".card").classList.remove("flash"), 1400);
+  // the Body tab is gone: the waist is typed in Settings → 📏 Waist (a focused field opens its folded section)
+  const c = $("#msSet");
+  showTab("settings");
+  if (c.classList.contains("fold-shut")) c.querySelector(":scope > h2").click();   // a folded section's fields can't take focus
+  setTimeout(() => { $("#msWaist").focus(); c.scrollIntoView({ block: "center" }); }, 100);
+  c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1400);
 }
 document.addEventListener("click", ev => { if (ev.target.closest("[data-jump=measures]")) gotoMeasures(); });
 document.addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest?.("[data-jump=measures]")) { ev.preventDefault(); gotoMeasures(); } });
@@ -1754,6 +1766,40 @@ $("#setForm").addEventListener("submit", async ev => {
     $("#setSaved").textContent = "Saved ✓"; setTimeout(() => $("#setSaved").textContent = "", 2500);
     if (b.reminderOn && !b.trayOn) toast("Reminders keep the app in the tray, so that's switched on too");
   } catch (err) { toast(err.message); }
+});
+
+/* ---------- 📏 Waist in Settings (2026-12-21, the user asked: the Body tab is gone); also lists ❤️ blood pressure ---------- */
+function renderWaistSet() {
+  const box = $("#msList"); if (!box) return;
+  const today = new Date().toLocaleDateString("en-CA");
+  if (!$("#msDate").value) $("#msDate").value = today;
+  $("#msDate").max = today;
+  const day = ds => new Date(ds + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const M = (DATA.measures || []).filter(m => m.waist != null || m.hips != null).slice(-6).reverse();
+  const P = (DATA.pressure || []).slice(-6).reverse();
+  box.innerHTML = (M.length ? `<h3 style="font-size:14px;margin:12px 0 4px">📏 Last measurements</h3>` + M.map(m => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
+      <span style="min-width:110px">${day(m.date)}</span><b>${m.waist != null ? fmt(m.waist, 1) + " cm" : "–"}</b>${m.hips != null ? `<span class="muted">hips ${fmt(m.hips, 1)} cm</span>` : ""}
+      <button type="button" class="link" data-ms-del="${m.date}" title="Delete">🗑</button></div>`).join("") : "")
+    + (P.length ? `<h3 style="font-size:14px;margin:12px 0 4px">❤️ Blood pressure</h3>` + P.map(p => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
+      <span style="min-width:110px">${day(p.date)}</span><b>${p.sys}/${p.dia}</b>${p.pulse ? `<span class="muted">${p.pulse} bpm</span>` : ""}
+      <button type="button" class="link" data-bp-del="${p.date}" title="Delete">🗑</button></div>`).join("") + `<p class="hint">Add one with ❤️ Pressure on Today.</p>` : "");
+}
+async function saveWaist() {
+  const ds = $("#msDate").value, old = (DATA.measures || []).find(m => m.date === ds) || {};
+  const w = $("#msWaist").value.trim().replace(",", "."), h = $("#msHips").value.trim().replace(",", ".");
+  if (!w && !h) return $("#msWaist").focus();
+  try {
+    await refresh(await api("PUT", "/api/measures/" + ds, { waist: w || old.waist || "", hips: h || old.hips || "", chest: old.chest ?? "", note: old.note || "" }));
+    $("#msWaist").value = ""; $("#msHips").value = "";
+    toast(w ? `Saved: waist ${fmt(+w, 1)} cm ✓` : "Saved ✓"); window.COOP?.sync?.();
+  } catch (err) { toast(err.message); }
+}
+$("#msSave").addEventListener("click", saveWaist);
+$("#msSet").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("input")) { ev.preventDefault(); saveWaist(); } });
+$("#msSet").addEventListener("click", async ev => {
+  const m = ev.target.closest("[data-ms-del]"), p = ev.target.closest("[data-bp-del]"); if (!m && !p) return;
+  if (!confirm("Delete this one?")) return;
+  try { await refresh(await api("DELETE", (m ? "/api/measures/" + m.dataset.msDel : "/api/pressure/" + p.dataset.bpDel))); } catch (err) { toast(err.message); }
 });
 
 /* ---------- Excel export (built here, written by the desktop side) ---------- */

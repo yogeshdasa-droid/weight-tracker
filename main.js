@@ -61,6 +61,7 @@ const DEFAULT = {
   entries: [],
   activity: [],
   measures: [],
+  pressure: [], // ❤️ blood pressure, one a day (2026-12-21, the user asked): { date, time, sys, dia, pulse }
   diary: [],
   recipes: [],
   favorites: [],
@@ -83,7 +84,7 @@ const DEFAULT = {
 const NUM_SETTINGS = ["getUpMin", "startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "strideCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
 const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn", "followed"];
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
-  "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "shareOnline"];   // walk together: what this person shows of their day
+  "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
 const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
@@ -464,6 +465,17 @@ async function handle(req) {
       d.measures = d.measures.filter((x) => x.date !== last).concat(r);
     } else if (m === "DELETE" && p.startsWith("/api/measures/")) {
       d.measures = d.measures.filter((x) => x.date !== last);
+
+    // ❤️ blood pressure: one record per day (the latest typed that day wins), like K-Fitness shares it
+    } else if (m === "PUT" && p.startsWith("/api/pressure/")) {
+      if (!isDate(last)) throw new Error("date is not valid");
+      const r = { date: last, time: /^\d\d:\d\d$/.test(b.time || "") ? b.time : "", sys: num(b.sys, 60, 260, "systolic", 0), dia: num(b.dia, 30, 160, "diastolic", 0), pulse: num(b.pulse, 25, 220, "pulse", 0) };
+      if (r.sys == null || r.dia == null) throw new Error("enter both numbers (e.g. 120 / 80)");
+      if (r.dia >= r.sys) throw new Error("the first number should be the bigger one");
+      if (r.pulse == null) delete r.pulse;
+      d.pressure = d.pressure.filter((x) => x.date !== last).concat(r).sort((x, y) => (x.date < y.date ? -1 : 1));
+    } else if (m === "DELETE" && p.startsWith("/api/pressure/")) {
+      d.pressure = d.pressure.filter((x) => x.date !== last);
 
     // body progress photos
     } else if (m === "POST" && p === "/api/progress") {

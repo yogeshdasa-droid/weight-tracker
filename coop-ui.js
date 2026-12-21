@@ -202,7 +202,7 @@
   // Format agreed with K-Fitness: docs/SHARE-FORMAT.md. Exercise names go in this app's language.
   const KIND = { squats: "squat", pushups: "pushup", abs: "crunch", lunges: "lunge", plank: "plank", rowing: "row", bike: "bike", other: "other" };
   const EX_OF = Object.fromEntries(Object.entries(KIND).filter(([, k]) => k !== "other").map(([e, k]) => [k, e]));
-  const SHARES = ["shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist"];
+  const SHARES = ["shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure"];
   function shareOf(today, monday) {
     const S = DATA.settings, E = window.EXERCISE, W = DATA.workouts || [];
     if (!SHARES.some(k => S[k])) return null;
@@ -248,6 +248,10 @@
     if (S.shareWaist) {   // one a day (measures are one record per day), oldest first
       const W = (DATA.measures || []).filter(m => m.date >= cut && m.waist != null).map(m => [m.date, +(+m.waist).toFixed(1)]).sort((a, b) => a[0].localeCompare(b[0]));
       (s.health ||= {}).waist = W;
+    }
+    if (S.sharePressure) {   // ❤️ one a day, oldest first: [date, systolic, diastolic, pulse] (as K-Fitness sends it)
+      const P = (DATA.pressure || []).filter(p => p.date >= cut && p.sys && p.dia).map(p => [p.date, p.sys, p.dia, p.pulse || 0]).sort((a, b) => a[0].localeCompare(b[0]));
+      (s.health ||= {}).pressure = P;
     }
     return s;
   }
@@ -568,7 +572,7 @@
         <p class="hint">Ticked: the people in your online family see them too, as one more person (their route, km, steps and badges, and what they switch on to share). Unticked: only on this PC.</p>` : ""}
       ${window.HOMES?.settingsHtml() || ""}
       ${H3("📋 What else you share")}
-      <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareProgress", "🎯 How close I am to the badges I don't have yet"], ["shareWeight", "⚖️ My weight (last 90 days)"], ["shareWaist", "📏 My waist (last 90 days)"]]
+      <div class="co-share">${[["shareExercise", "💪 Today's exercise"], ["shareRoutine", "📋 My routine (they can copy it)"], ["shareStats", "📊 Weekly stats (12 weeks)"], ["shareBadges", "🏆 My badges"], ["shareProgress", "🎯 How close I am to the badges I don't have yet"], ["shareWeight", "⚖️ My weight (last 90 days)"], ["shareWaist", "📏 My waist (last 90 days)"], ["sharePressure", "❤️ My blood pressure (last 90 days)"]]
         .map(([k, t]) => `<label class="check"><input type="checkbox" data-co-share="${k}" ${S[k] ? "checked" : ""}> <span>${t}</span></label>`).join("")}</div>
       <p class="hint">All off at first. Whoever has your family code (or your progress file) can see what you switch on. Turn one off and it's gone from your next update.</p>
       ${H3("🌐 Online (automatic)")}

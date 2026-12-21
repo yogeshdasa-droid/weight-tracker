@@ -27,6 +27,8 @@
   .hq input[name=v] { width: 100% !important; font-size: 34px; font-weight: 800; text-align: center; padding: 10px; border-radius: 16px; font-variant-numeric: tabular-nums; }
   .hq-date { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 2px; font-weight: 600; }
   .hq-date input { font-size: 15px; padding: 4px 8px; border-radius: 10px; }
+  .hq-bp { display: flex; align-items: center; gap: 8px; } .hq-bp b { font-size: 30px; color: var(--text-secondary); }
+  .hq-bp input { flex: 1; min-width: 0; width: 100%; font-size: 34px; font-weight: 800; text-align: center; padding: 10px; border-radius: 16px; font-variant-numeric: tabular-nums; }
   .hq .row { justify-content: center; margin-top: 14px; }
   .hq-who { display: flex; justify-content: center; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; }
   .hq-who button { display: flex; align-items: center; gap: 6px; padding: 4px 12px 4px 4px; font-weight: 700; }
@@ -167,7 +169,8 @@
     h += `<div class="hud-g hud-act">
       <button class="${tw ? "" : "go"}" data-quick="weight"><i>⚖️</i>${esc(tr("Weigh in"))}</button>
       <button data-quick="steps"><i>👟</i>${esc(tr("Steps"))}</button>
-      <button data-add="exercise"><i>💪</i>${esc(tr("Exercise"))}</button></div>`;
+      <button data-add="exercise"><i>💪</i>${esc(tr("Exercise"))}</button>
+      <button data-quick="pressure"><i>❤️</i>${esc(tr("Pressure"))}</button></div>`;
     return h;
   }
 
@@ -258,7 +261,41 @@
     }
   }, true);
   // ⚡ quick boxes: the shoe and the weight open a small window to type one number, without leaving the screen
+  // ❤️ blood pressure (2026-12-21, the user asked): top and bottom number and the pulse, one a day, for whoever's profile is open
+  function pressure() {
+    const now = iso(new Date());
+    const ov = document.createElement("div");
+    ov.className = "hq-ov";
+    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>❤️ ${esc(tr("Blood pressure"))}</h3>
+      <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
+      <p class="muted"></p>
+      <div class="hq-bp"><input name="sys" inputmode="numeric" placeholder="120" aria-label="Top number (systolic)"><b>/</b><input name="dia" inputmode="numeric" placeholder="80" aria-label="Bottom number (diastolic)"></div>
+      <label class="hq-date">${esc(tr("Pulse"))} <input name="pulse" inputmode="numeric" placeholder="bpm" style="width:80px" aria-label="Pulse (beats a minute)"></label>
+      <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
+    document.body.appendChild(ov);
+    const f = ov.querySelector("form"), close = () => ov.remove();
+    const show = () => {
+      const x = (DATA.pressure || []).find(p => p.date === f.d.value), last = (DATA.pressure || []).slice(-1)[0];
+      f.querySelector(".muted").textContent = x ? say("That day: {} (saving replaces it)", `${x.sys}/${x.dia}${x.pulse ? ` · ${x.pulse} bpm` : ""}`) : last ? say("Last time: {}", `${last.sys}/${last.dia}${last.pulse ? ` · ${last.pulse} bpm` : ""}`) : "";
+      f.sys.value = x?.sys ?? ""; f.dia.value = x?.dia ?? ""; f.pulse.value = x?.pulse ?? "";
+      setTimeout(() => f.sys.focus(), 30);
+    };
+    show();
+    f.d.addEventListener("change", () => { if (f.d.value && f.d.value <= now) show(); });
+    ov.addEventListener("click", ev => { if (ev.target === ov || ev.target.closest("[data-hq-x]")) close(); });
+    ov.addEventListener("keydown", ev => { if (ev.key === "Escape") close(); });
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const time = f.d.value === now ? new Date().toTimeString().slice(0, 5) : "";
+      try {
+        await refresh(await api("PUT", "/api/pressure/" + f.d.value, { sys: f.sys.value.trim(), dia: f.dia.value.trim(), pulse: f.pulse.value.trim(), time }));
+        toast(say("Saved: {} ✓", `${f.sys.value.trim()}/${f.dia.value.trim()}`));
+        close(); window.COOP?.sync?.();
+      } catch (err) { toast(err.message); }
+    });
+  }
   function quick(kind) {
+    if (kind === "pressure") return pressure();
     const isW = kind === "weight";
     let today = iso(new Date());   // the day being typed for: today, or one before
     const now = today;
