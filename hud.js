@@ -86,6 +86,15 @@
   @media (max-width: 1100px) { .hud-wk { display: none; } }
   .hud-reset { position: absolute; z-index: 850; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 4px 12px;
     background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); }
+  .hud-ww { left: 14px; top: 150px; width: 270px; padding: 10px 14px; cursor: pointer; }
+  .hud-ww .ww-t { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+  .hud-ww .ww-r { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+  .hud-ww .ww-t + .ww-r { border-top: 0; }
+  .hud-ww .ww-a { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid; display: grid; place-items: center; overflow: hidden; background: var(--surface-2); font-size: 18px; }
+  .hud-ww .ww-a img { width: 100%; height: 100%; object-fit: cover; }
+  .hud-ww b { font-size: 13.5px; } .hud-ww .ww-k { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .hud-ww .ww-s { font-size: 11.5px; color: var(--text-secondary); line-height: 1.3; }
+  @media (max-height: 700px) { .hud-ww { display: none; } }
   .hud-refresh { position: absolute; z-index: 850; left: 14px; bottom: 30px; font-size: 13px; font-weight: 700; padding: 6px 14px;
     background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
   .hud-refresh[disabled] i { display: inline-block; animation: hudspin 1s linear infinite; }
@@ -102,7 +111,7 @@
   // ✋ panels can be dragged anywhere on the map and minimised (the user asked 2026-12-19); kept per person
   const POS = () => { try { return JSON.parse(localStorage.getItem("hudPos") || "{}"); } catch { return {}; } };
   const MIN = () => { try { return JSON.parse(localStorage.getItem("hudMini") || "[]"); } catch { return []; } };
-  const keyOf = el => (el.className.match(/hud-(lv|who|wk|steps|streak|w|next|act|todo)\b/) || [])[1];
+  const keyOf = el => (el.className.match(/hud-(lv|who|wk|steps|streak|w|next|act|todo|ww)\b/) || [])[1];
   const mapFocusKeep = () => localStorage.getItem("mapFocus");
 
   function ring(p, color, inner) {
@@ -168,6 +177,26 @@
         <div class="stop">${w.done ? "🏅 " + esc(tr("Route complete!")) : `📍 ${esc(w.next[0])} · ${n1(w.toNext)} km`}</div>
         ${!w.done && steps ? `<div class="muted" style="font-size:12px">${esc(say("about {} steps", n0(steps)))}</div>` : ""}
         <div class="bar"><div style="width:${Math.min(100, w.km / w.len * 100)}%"></div></div></div>`;
+      // 🧭 who's where (the user liked K-Fitness's list): everyone on this route, furthest first, between which stops,
+      // how far ahead or behind you, steps today
+      const pals = window.COOP?.onRoute?.(w.r) || [];
+      if (pals.length) {
+        const len = w.len, F = window.COOP?.friends?.() || [], day = iso(new Date());
+        const place = km => { const S = w.r.stops, at = S.find(([, k]) => Math.abs(k - km) < 0.15), prev = [...S].reverse().find(([, k]) => k <= km), nx = S.find(([, k]) => k > km);
+          return km >= len - 0.01 ? tr("At the finish") : at ? say("At {}", at[0]) : prev && nx ? say("Between {} and {}", prev[0], nx[0]) : ""; };
+        const me = { me: true, name: tr("You"), km: w.km, icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto || "", color: "var(--accent)",
+          steps: WALK.activity(DATA).find(a => a.date === day)?.steps || 0 };
+        const all = [me, ...pals.map(p => { const f = F.find(x => x.id === p.id); return { ...p, steps: f?.todayDate === day ? f.todaySteps || 0 : 0 }; })]
+          .map(p => ({ ...p, km: Math.min(p.km, len) })).sort((a, b) => b.km - a.km);
+        const lead = all[0];
+        MINI.ww = `🧭 ${lead.me ? tr("You lead") : say("{} leads", lead.name)}`;
+        h += `<div class="hud-g hud-ww" data-go="activity:steps"><div class="ww-t">🧭 ${esc(tr("Who's where"))}</div>${all.map(p => {
+          const d = p.km - Math.min(w.km, len);
+          const bits = [place(p.km), p.me ? "" : Math.abs(d) < 0.05 ? tr("level with you") : say(d > 0 ? "{} km ahead" : "{} km behind", n1(Math.abs(d))), p.steps ? say("{} steps today", n0(p.steps)) : ""].filter(Boolean);
+          return `<div class="ww-r"><span class="ww-a" style="border-color:${p.color}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>
+            <div><b data-notr>${esc(p.name)}</b> <span class="ww-k">${n1(p.km)} km</span><div class="ww-s">${bits.map(esc).join(" · ")}</div></div></div>`;
+        }).join("")}</div>`;
+      }
     }
     // big buttons
     h += `<div class="hud-g hud-act">
