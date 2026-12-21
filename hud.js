@@ -86,6 +86,10 @@
   @media (max-width: 1100px) { .hud-wk { display: none; } }
   .hud-reset { position: absolute; z-index: 850; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 12px; padding: 4px 12px;
     background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); }
+  .hud-refresh { position: absolute; z-index: 850; left: 14px; bottom: 30px; font-size: 13px; font-weight: 700; padding: 6px 14px;
+    background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .hud-refresh[disabled] i { display: inline-block; animation: hudspin 1s linear infinite; }
+  @keyframes hudspin { to { transform: rotate(360deg); } }
   .hud-fold > h2 { cursor: pointer; margin: 0; } .hud-fold > h2::after { content: " ▾"; color: var(--text-secondary); font-size: 14px; }
   .hud-fold.shut > h2::after { content: " ▸"; } .hud-fold:not(.shut) > h2 { margin-bottom: 12px; }
   .hud-fold.shut > :not(h2) { display: none !important; }
@@ -174,18 +178,27 @@
     return h;
   }
 
-  async function drawMap() {
+  // everyone walks from where this map last showed them (memo "hud"), slowly, like your own walker.
+  // today: 🔄 Refresh, everyone walks today's part again, from where they were this morning
+  async function drawMap({ today = false } = {}) {
     const R = window.TREADMILL, el = hud?.querySelector(".hud-map");
     if (!R || !el) return;
     const w = R.where(R.currentId(), R.kmOn(R.currentId()));
-    const pals = window.COOP?.onRoute?.(w.r) || [];
+    let pals = window.COOP?.onRoute?.(w.r) || [];
     const key = JSON.stringify([w.r.id, +w.km.toFixed(2), pals.map(p => [p.id, +(+p.km).toFixed(2), p.photo ? 1 : 0, p.icon]), DATA.settings.walkerIcon, DATA.settings.walkerPhoto ? 1 : 0]);
-    if (key === lastKey && el.querySelector(".leaflet-container, .hud-fallback, .leaflet-pane")) { window.dispatchEvent(new Event("resize")); return; }
+    if (!today && key === lastKey && el.querySelector(".leaflet-container, .hud-fallback, .leaflet-pane")) { window.dispatchEvent(new Event("resize")); return; }
     lastKey = key;
+    let from;
+    if (today) {
+      const d = iso(new Date()), a = (DATA.activity || []).find(x => x.date === d);
+      from = Math.max(0, w.km - (R.source() === "steps" && a?.steps ? WALK.dayKm(a, DATA) || 0 : 0));
+      const F = window.COOP?.friends?.() || [];
+      pals = pals.map(p => { const t = F.find(f => f.id === p.id)?.days?.find(x => x.date === d); return { ...p, from: Math.max(0, p.km - (+t?.km || 0)) }; });
+    }
     try {
       if (!window.ROUTEMAP || !(await ROUTEMAP.has(w.r.id)) && !w.r.geo) throw new Error("no map");
       el.querySelector(".hud-fallback")?.remove();
-      await ROUTEMAP.draw(el, w.r, w.km, { pals, icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto || "" });
+      await ROUTEMAP.draw(el, w.r, w.km, { from, pals, force: today, memo: "hud", icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto || "" });
       const keep = mapFocusKeep();
       setTimeout(() => { ROUTEMAP.focus(el, "us"); if (keep == null) localStorage.removeItem("mapFocus"); else localStorage.setItem("mapFocus", keep); }, 300);
     } catch {
@@ -255,6 +268,17 @@
     }
     const mini = ev.target.closest(".hud-g.mini");
     if (mini && !ev.target.closest("button")) { ev.stopPropagation(); mini.querySelector("[data-hud-min]")?.click(); return; }   // a click on a small one opens it
+    const rf = ev.target.closest("[data-hud-refresh]");
+    if (rf) {   // 🔄 fresh data (steps typed for someone else, the others' news), then everyone walks today's part again
+      ev.stopPropagation(); if (rf.disabled) return;
+      rf.disabled = true;
+      (async () => {
+        try { await refresh(); await window.COOP?.sync?.({ force: true }); await drawMap({ today: true }); }
+        catch (e) { toast(e.message); }
+        finally { const b = hud?.querySelector("[data-hud-refresh]"); if (b) b.disabled = false; }
+      })();
+      return;
+    }
     if (ev.target.closest("[data-hud-reset]")) {
       ev.stopPropagation(); localStorage.removeItem("hudPos"); localStorage.removeItem("hudMini");
       window.renderToday?.();
@@ -369,7 +393,7 @@
     root.classList.toggle("hud-on", !other);
     if (other) { hud?.remove(); return; }
     if (!hud) { hud = document.createElement("section"); hud.className = "hud"; hud.innerHTML = `<div class="hud-map"></div><div class="hud-over"></div>`; }
-    hud.querySelector(".hud-over").innerHTML = overlay(root);
+    hud.querySelector(".hud-over").innerHTML = overlay(root) + `<button class="hud-refresh" data-hud-refresh title="${esc(tr("Load the latest steps and watch everyone walk today's part again"))}"><i>🔄</i> ${esc(tr("Refresh"))}</button>`;
     layout();
     root.prepend(hud);
     // 👥 At a glance folds (closed at first) so the page stays short

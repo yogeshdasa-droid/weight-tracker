@@ -74,6 +74,7 @@
     m.ro = new ResizeObserver(() => {
       if (!shown(el)) { m.map.stop(); return; }
       m.map.invalidateSize();
+      if (m.redraw) { const r = m.redraw; m.redraw = null; draw(el, r.route, r.km, r.opts).catch(() => {}); }   // moves made while hidden: walk them now
       if (m.pending) { const w = m.pending; m.pending = null; w === "fit" ? m.map.fitBounds(m.all, { padding: [36, 36] }) : focus(el, w); }
     });
     m.ro.observe(el);
@@ -237,7 +238,8 @@
   }
   // el: the box for the map; route: { id, stops: [[name, km]], end, geo? }; km: how far along it you are;
   // from: where the walker was last time it was shown (it walks from there to km)
-  async function draw(el, route, km, { from = null, pals = [], force = false, icon = "🚶", photo = "" } = {}) {
+  // from left out (undefined) with a memo: from where this map last showed you. pals[i].from: where that one starts (🔄 Refresh)
+  async function draw(el, route, km, { from, pals = [], force = false, icon = "🚶", photo = "", memo = "" } = {}) {
     await load();
     const geo = route.geo || GEO[route.id];
     if (!geo) throw new Error("no map for this route");
@@ -276,28 +278,42 @@
         .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
     });
+    // where each walker was the last time this map was shown (memo: one record per map, "hud" or "tm"), so the others
+    // walk from there too instead of jumping (the user, 2026-12-21: the other person's steps made her jump to her new place)
+    const memoKey = memo && `rmShown:${memo}:${route.id}`;
+    let prev = {}; try { prev = memoKey ? JSON.parse(localStorage.getItem(memoKey) || "{}") : {}; } catch {}
+    if (from === undefined) from = prev.me ?? null;
     // the people you walk with, on this route too: each one's walked part in their colour, as wide as yours; whoever is
     // further is drawn underneath, so the road shows a stretch of colour up to each walker (the user liked K-Fitness's map)
-    const palLines = L.layerGroup().addTo(m.layer);
-    const line = p => { const w = at(path, Math.min(p.km, len)).walked;
-      L.polyline(w, { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(palLines);
-      L.polyline(w, { color: p.color, weight: 7, interactive: false }).addTo(palLines); };
-    const byKm = pals.filter(p => p.km > 0).sort((a, b) => b.km - a.km);
-    byKm.filter(p => p.km > km).forEach(line);
+    const under = L.layerGroup().addTo(m.layer);
     edge.bringToFront(); walked.bringToFront();
     const over = L.layerGroup().addTo(m.layer);
-    for (const p of byKm.filter(p => p.km <= km)) { const w = at(path, Math.min(p.km, len)).walked;
-      L.polyline(w, { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(over);
-      L.polyline(w, { color: p.color, weight: 7, interactive: false }).addTo(over); }
     // walkers at about the same place stand on taller sticks, one above the other, names one under the other (they overlapped)
     const thr = Math.max(0.15, len * 0.012), placed = [Math.min(km, len)], rowOf = new Map();
     for (const p of [...pals].sort((x, y) => x.km - y.km)) { const k = Math.min(p.km, len); rowOf.set(p, placed.filter(x => Math.abs(x - k) < thr).length); placed.push(k); }
+    const movers = [];   // the others: from where they were to where they are now
     for (const p of pals) {
-      L.marker(at(path, Math.min(p.km, len)).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color};--row:${rowOf.get(p) || 0}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color};--row:${rowOf.get(p) || 0}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color};--row:${rowOf.get(p) || 0}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
+      const k1 = Math.max(0, Math.min(p.km, len)), f = p.from ?? prev[p.id], k0 = f == null ? k1 : Math.max(0, Math.min(f, k1));
+      const g = k1 <= km ? over : under;
+      const e = L.polyline([], { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(g);
+      const c = L.polyline([], { color: p.color, weight: 7, interactive: false }).addTo(g);
+      const mk = L.marker(at(path, k0).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color};--row:${rowOf.get(p) || 0}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color};--row:${rowOf.get(p) || 0}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color};--row:${rowOf.get(p) || 0}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
         .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -56], className: "rm-pal" })
         .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
         .addTo(m.layer);
+      const put = k => { const a = at(path, k), w = k > 0 ? a.walked : []; mk.setLatLng(a.p); e.setLatLngs(w); c.setLatLngs(w);
+        mk.getElement()?.querySelector("i")?.style.setProperty("--flip", Math.abs(a.dir) < 90 ? -1 : 1); };
+      put(k0);
+      movers.push({ k0, k1, put, lines: [e, c] });
     }
+    // the order of the coloured stretches: whoever is further underneath, yours over those ahead of you, the ones behind you on top
+    // (all were drawn in list order, so the other person's purple covered everyone's colour)
+    const desc = [...movers].sort((a, b) => b.k1 - a.k1), toTop = w => w.lines.forEach(l => l.bringToFront());
+    desc.filter(w => w.k1 > km).forEach(toTop);
+    edge.bringToFront(); walked.bringToFront();
+    desc.filter(w => w.k1 <= km).forEach(toTop);
+    if (memoKey && shown(el)) { m.redraw = null; const now = { me: km }; for (const p of pals) now[p.id] = Math.min(p.km, len); localStorage.setItem(memoKey, JSON.stringify(now)); }
+    else m.redraw = memoKey ? { route, km, opts: { from, pals, force, icon, photo, memo } } : null;   // drawn while hidden: walk when it shows
     // the walker: walks from where it was last time to where you are now, turned the way it's going
     const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${C.walked}"></b><b class="rm-dot" style="--c:${C.walked}"></b><span class="rm-walker" style="border-color:${C.walked}">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">${esc(tr("You"))}</em>` : ""}`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
       .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [26, -44] }).addTo(m.layer);
@@ -321,14 +337,16 @@
       if (m.us && localStorage.getItem("mapFocus") === "us") focus(el, "us"); else if (shown(el)) m.map.fitBounds(m.all, { padding: [36, 36] }); else m.pending = "fit";
     }
     const k0 = from == null ? km : Math.max(0, Math.min(from, km));
+    const all = [{ k0, k1: km, put }, ...movers], walking = all.filter(w => w.k1 > w.k0 + 1e-6);
     const arrived = () => { el.classList.remove("walking"); el.dispatchEvent(new CustomEvent("walkdone")); };
-    if ((calm() && !force) || k0 >= km) { put(km); arrived(); return m.map; }   // force: asked for with 🔁 Watch again
-    put(k0); el.classList.add("walking");
-    // a slow, steady walk: 5 s at least, longer for a longer stretch, up to 20 s; a gentle start and stop
-    const t0 = performance.now(), dur = Math.min(20000, 5000 + (km - k0) / len * 40000);
+    if ((calm() && !force) || !walking.length || !shown(el)) { all.forEach(w => w.put(w.k1)); arrived(); return m.map; }   // force: 🔁 Watch again, 🔄 Refresh
+    all.forEach(w => w.put(w.k0)); el.classList.add("walking");
+    // a slow, steady walk, everyone together: 5 s at least, longer for a longer stretch, up to 20 s; a gentle start and stop
+    const most = Math.max(...walking.map(w => w.k1 - w.k0));
+    const t0 = performance.now(), dur = Math.min(20000, 5000 + most / len * 40000);
     const step = now => {
       const t = Math.min(1, (now - t0) / dur), e = (1 - Math.cos(Math.PI * t)) / 2;
-      put(k0 + (km - k0) * e);
+      for (const w of walking) w.put(w.k0 + (w.k1 - w.k0) * e);
       if (t < 1) m.raf = requestAnimationFrame(step); else arrived();
     };
     m.raf = requestAnimationFrame(step);
