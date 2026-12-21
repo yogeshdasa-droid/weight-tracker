@@ -232,7 +232,7 @@
     const start = S.startWeight ?? DV[0]?.weight;
     const A = WALK.activity(d), steps = A.find(a => a.date === today)?.steps || 0, goal = S.stepGoal || 10000;
     const now = new Date(), monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
-    const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
+    const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0), weekKm = WALK.sumKm(A.filter(a => a.date >= monday), d);   // km this week, like a friend's (the user asked)
     const ex = (d.workouts || []).filter(w => w.date === today).length;
     // the last 7 days: steps, km and minutes (walking + exercise + treadmill, like the card's `days`)
     // walking minutes not typed: worked out from the km at an ordinary pace (4.8 km/h, stride from height), shown with ≈
@@ -245,7 +245,7 @@
     for (const w of (d.workouts || []).filter(w => w.date >= from)) at(w.date).minutes += w.minutes || 0;
     const daily = [...dm].map(([date, x]) => ({ date, steps: x.steps, km: x.km ?? WALK.stepsToKm(x.steps, d), minutes: Math.round(x.minutes), est: x.est }));
     return { id, name: (S.name || "").trim().split(/\s+/)[0] || "?", icon: S.walkerIcon || "🚶", last, start, goal: S.goal, daily,
-      steps, stepGoal: goal, week, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])),
+      steps, stepGoal: goal, week, weekKm, ex, route: card?.route, badges: (d.achievements || []).length, series: last30(DV.map(e => [e.date, e.weight])),
       // 📏 the latest waist and ❤️ blood pressure, like a friend's ([date, cm] and [date, sys, dia, pulse]; the user asked 2026-12-21)
       waist: (() => { const m = (d.measures || []).filter(m => m.waist != null).slice(-1)[0]; return m ? [m.date, m.waist] : null; })(),
       pressure: (() => { const p = (d.pressure || []).slice(-1)[0]; return p ? [p.date, p.sys, p.dia, p.pulse || 0] : null; })() };
@@ -297,7 +297,7 @@
       const wl = w ? `<b>${fmt(w.weight, 1)}</b> kg <span class="m">${w.date === today ? T("today") : short(w.date)}${lost != null && Math.abs(lost) >= 0.05 ? ` · ${lost > 0 ? "−" : "+"}${fmt(Math.abs(lost), 1)} kg ${T("since the start")}` : ""}</span>` : `<span class="m">No weigh-in yet</span>`;
       const r = p.route;
       const ava = window.COOP_AVA ? window.COOP_AVA({ photo: p.photo, icon: p.icon }) : esc(p.icon);
-      const wk = p.friend && p.walksOnly ? `<b>${fmt(p.weekKm || 0)}</b> <span class="m">km this week</span>` : `<b>${n0(p.week)}</b> <span class="m">steps this week</span>${p.friend && p.weekKm ? ` <span class="m">· ${fmt(p.weekKm)} km</span>` : ""}`;
+      const wk = p.friend && p.walksOnly ? `<b>${fmt(p.weekKm || 0)}</b> <span class="m">km this week</span>` : `<b>${n0(p.week)}</b> <span class="m">steps this week</span>${p.weekKm ? ` <span class="m">· ${fmt(p.weekKm)} km</span>` : ""}`;
       return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
         ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>${spark(p.series) ? `<div class="ln"><span></span>${spark(p.series)}<span class="m">${T("30 days")}</span></div>` : ""}` : ""}
         ${p.waist ? `<div class="ln"><span>📏</span><span><b>${fmt(+p.waist[1], 1)}</b> cm <span class="m">${p.waist[0] === today ? T("today") : short(p.waist[0])}</span></span></div>` : ""}
