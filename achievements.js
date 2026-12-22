@@ -310,7 +310,7 @@
       steps: [["food-7d", 7, "bronze"], ["food-30", 30, "silver"], ["food-100", 100, "gold"], ["food-365", 365, "legend"]], label: String },
   ];
   const ladderDefs = () => LADDERS.filter(l => FOOD_ON || l.key !== "food").flatMap(l => l.steps.map(([id, target, tier]) =>
-    [id, "Milestones", tier, l.icon, l.unit === "km" ? l.label(target) : `${l.label(target)} ${target === 1 ? l.unit.replace(/s$/, "") : l.unit}`, `${l.title}: reach ${l.fmt(target)}`, f => L(l.val(f), target), l.key]));
+    [id, "Milestones", tier, l.icon, l.unit === "km" ? l.label(target) : `${l.label(target)} ${target === 1 ? l.unit.replace(/s$/, "") : l.unit}${l.key === "steps" ? " in total" : ""}`, `${l.title}: reach ${l.fmt(target)}`, f => L(l.val(f), target), l.key]));
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
@@ -418,6 +418,24 @@
       .map(f => ({ key: "f:" + f.id, name: f.name || "Your friend", icon: f.icon || "🚶", photo: f.photo || "", got: f.share.achievements, prog: f.share.goalsProgress || [] }));
     return [...online, ...(home || [])];
   }
+  // Badges a friend's app doesn't have (total steps, 5 km in a day), worked out for All of us from the days they share, counted
+  // from the reset like ours (2026-12-22, the user asked). Kept in localStorage: only their last 120 days are here.
+  function workedOut(p) {
+    if (!p.key.startsWith("f:")) return [];
+    const id = p.key.slice(2), from = DATA.settings.achStart || "", days = new Map(), store = "achOut:" + id;
+    for (const [date, steps, km] of DATA.coop?.dayLog?.[id] || []) days.set(date, { steps, km });
+    for (const x of DATA.coop?.friends?.[id]?.days || []) days.set(x.date, x);
+    let kept = {}; try { kept = JSON.parse(localStorage.getItem(store) || "{}") || {}; } catch {}
+    const before = JSON.stringify(kept), ladder = LADDERS.find(l => l.key === "steps").steps; let total = 0;
+    for (const [date, x] of [...days].filter(([d]) => d >= from).sort((a, b) => a[0].localeCompare(b[0]))) {
+      total += x.steps || 0;
+      for (const [b, n] of ladder) if (total >= n) kept[b] ||= date;
+      if (x.km >= 5) kept["km-dia-5"] ||= date;
+    }
+    if (JSON.stringify(kept) !== before) localStorage.setItem(store, JSON.stringify(kept));
+    const got = new Set((p.got || []).map(g => g.id));
+    return Object.entries(kept).filter(([b]) => !got.has(b)).map(([b, date]) => ({ id: b, date }));
+  }
   function whoBar(P) {
     if (!P.length) return "";
     const b = (k, l, notr) => `<button data-who="${esc(k)}" class="${whose === k ? "on" : ""}" ${notr ? "data-notr" : ""}>${l}</button>`;
@@ -460,7 +478,7 @@
     }
     // All of us: a row per badge anyone has, a column per person
     const ppl = [me, ...P], rows = new Map();
-    for (const [i, p] of ppl.entries()) for (const g of p.got) { const r = rows.get(g.id) || { g, has: [] }; r.has[i] = g.date || "✓"; rows.set(g.id, r); }
+    for (const [i, p] of ppl.entries()) for (const g of [...(p.got || []), ...workedOut(p)]) { const r = rows.get(g.id) || { g, has: [] }; r.has[i] = g.date || "✓"; rows.set(g.id, r); }
     const R = [...rows.values()].sort((a, b) => b.has.filter(Boolean).length - a.has.filter(Boolean).length || String(b.has.find(Boolean)).localeCompare(String(a.has.find(Boolean))));
     // badges everyone has are hidden at first (2026-12-22, the user asked); the button shows them, remembered
     const everyone = R.filter(r => ppl.every((p, i) => r.has[i])), hide = localStorage.getItem("achEveryone") !== "show", shownR = hide ? R.filter(r => !everyone.includes(r)) : R;
