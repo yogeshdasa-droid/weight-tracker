@@ -569,11 +569,11 @@
     if (!d?.settings?.setupDone || d.settings.achStart && new Date().toLocaleDateString("en-CA") < d.settings.achStart) return [];
     const keep = DATA;
     try {
-      DATA = d;
+      DATA = d; window.DATA_OF_OTHER = true;
       const f = resetFacts(), have = new Set((d.achievements || []).map(a => a.id));
       return all().filter(a => { const [v, t] = a.prog(f); return t > 0 && v >= t; }).map(a => a.id).filter(id => !have.has(id));
     } catch (e) { console.warn("badges for", d.settings.name, e); return []; }
-    finally { DATA = keep; }
+    finally { DATA = keep; window.DATA_OF_OTHER = false; }
   };
   window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
   window.checkAchievements();

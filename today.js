@@ -154,7 +154,7 @@
     const other = home.find(x => x.id === viewWho && x.d?.settings);
     let tilesHtml;
     window.DATA_ME = DATA;
-    if (other) { const keep = DATA; try { DATA = other.d; tilesHtml = tilesOf(other.d, other.d.settings); } finally { DATA = keep; } }
+    if (other) { const keep = DATA; try { DATA = other.d; window.DATA_OF_OTHER = true; tilesHtml = tilesOf(other.d, other.d.settings); } finally { DATA = keep; window.DATA_OF_OTHER = false; } }
     else tilesHtml = tilesOf(D, S);
 
     // ---- route, next achievement, coach ----

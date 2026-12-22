@@ -53,39 +53,39 @@
 
   // every road: { f, km, mine, theirs (walked since the road exists), phase: "go" | "back" | "done", meet: { mine, theirs } }
   // Going: you meet when the sum reaches km; the meeting point splits it by what each walked. Back: each walks their own
-  // part home; it ends when both are home. A road whose length changes keeps what was walked.
+  // part home; it ends when both are home. What was walked comes from the days, never added up here.
   const RESTART = "2026-12-21";
-  // "b": done again on 21 Dec, because the friend's old 10.2 km had been counted before K-Fitness reset him
-  const RESTART_KEY = "2026-12-21b";
+  // "c" (22 Dec): the km used to be added up bit by bit from the last count seen, and the counts seen went up and down (the
+  // badges of the others on this PC are worked out here with their data), so the same km were added again and again
+  // (444 km in two days). Now they're worked out from scratch every time: nothing is added up.
+  const RESTART_KEY = "2026-12-21c";
+  // my km from a day on, from my own days (the same count as the card's famKm)
+  const mineFrom = since => window.TREADMILL?.source() === "treadmill" ? (DATA.treadmill || []).filter(t => t.date >= since).reduce((s, t) => s + (t.km || 0), 0)
+    : WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= since), DATA);
   function roads() {
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
-    const my = C.myFamKm?.() || 0, out = [];
+    const out = [], other = !!window.DATA_OF_OTHER;   // someone else's data for a moment (their badges): nothing saved or said
     for (const f of friendsHere()) {
       if (!hasPt(f.home) || crow(me, f.home) < SAME) continue;   // the same city, or the same PC: no road between them
       const km = lengthWith(f, me);
-      const key = "pair:" + f.id; let p = null; try { p = JSON.parse(localStorage.getItem(key)); } catch {}
+      const key = "pair:" + f.id; let p = null; if (!other) try { p = JSON.parse(localStorage.getItem(key)); } catch {}
       const them = +f.famKm || 0;
-      if (!p) p = { since: today(), me0: my, them0: them, mine: 0, theirs: 0 };
-      // the competition starts again on Monday 21 Dec (K-Fitness restarts the friend from zero, buzón 75): every road starts at 0
-      // then, counting only what each one walks from that day (mine from my days' km; theirs from their km this week)
-      if (today() >= RESTART && (p.restart || "") < RESTART_KEY) {
-        const mineSince = WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= RESTART), DATA);
-        const theirsSince = f.week >= RESTART ? Math.min(them, +f.weekKm || 0) : 0;
-        p = { since: RESTART, restart: RESTART_KEY, me0: Math.max(0, my - mineSince), them0: Math.max(0, them - theirsSince), mine: 0, theirs: 0 };
-      }
-      if (my < p.me0) p.me0 = my; if (them < p.them0) p.them0 = them;   // a count that went back to zero: what was walked stays
-      p.mine += my - p.me0; p.theirs += them - p.them0; p.me0 = my; p.them0 = them;
+      // the competition started again on Monday 21 Dec (K-Fitness restarted the friend from zero, buzón 75): roads from before start then
+      if (!p) p = other || DATA.coop?.since === RESTART ? { since: RESTART, restart: RESTART_KEY, base: 0 } : { since: today(), restart: RESTART_KEY, base: them };
+      if (today() >= RESTART && (p.restart || "") < RESTART_KEY) p = { since: p.since > RESTART ? p.since : RESTART, restart: RESTART_KEY, base: p.since > RESTART ? them : 0 };
+      if (them < p.base) p.base = them;   // their count started again from zero
+      p.mine = +mineFrom(p.since).toFixed(2); p.theirs = +(them - p.base).toFixed(2);
       if (km) {
         if (!p.meet && p.mine + p.theirs >= km) {
           const m = p.mine + p.theirs ? km * p.mine / (p.mine + p.theirs) : km / 2;
           p.meet = { date: today(), mine: +m.toFixed(2), theirs: +(km - m).toFixed(2), km };
-          setTimeout(() => toast(T("🤝 You met {}! Now the way back.").replace("{}", f.name || T("Your friend")), 7000), 600);
+          if (!other) setTimeout(() => toast(T("🤝 You met {}! Now the way back.").replace("{}", f.name || T("Your friend")), 7000), 600);
         }
         if (p.meet && !p.home && p.mine - p.meet.mine >= p.meet.mine && p.theirs - p.meet.theirs >= p.meet.theirs) {
-          p.home = today(); setTimeout(() => toast(T("🏠 Back home with {}: a whole round trip!").replace("{}", f.name || T("Your friend")), 7000), 600);
+          p.home = today(); if (!other) setTimeout(() => toast(T("🏠 Back home with {}: a whole round trip!").replace("{}", f.name || T("Your friend")), 7000), 600);
         }
       }
-      localStorage.setItem(key, JSON.stringify(p));
+      if (!other) localStorage.setItem(key, JSON.stringify(p));
       out.push({ f, km, mine: p.mine, theirs: p.theirs, since: p.since, meet: p.meet || null, phase: p.home ? "done" : p.meet ? "back" : "go" });
     }
     return out;
