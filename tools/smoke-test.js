@@ -8,8 +8,11 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const electron = require("electron");
 
 const ROOT = path.join(__dirname, "..");
-const PORT = 9400 + Math.floor(Math.random() * 400);
-const DIR = path.join(os.tmpdir(), "wt-smoke-" + Date.now());
+// --only=en | es | tabs runs one part (the forms on an English PC, on a Spanish one, or every tab), so the three can run at the same time
+const ONLY = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7);
+const part = p => !ONLY || ONLY === p;
+const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "es", "tabs"].indexOf(ONLY));
+const DIR = path.join(os.tmpdir(), "wt-smoke-" + (ONLY ? ONLY + "-" : "") + Date.now());
 const KEEP = process.argv.includes("--keep");
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -197,12 +200,12 @@ async function forms(lang) {
     console.log("\n=== Installer file list ===\n" + (miss.length ? miss.map(x => `  ✗ ${x} is not in package.json build.files`).join("\n") : "  ✓ every script is packaged"));
     bad += miss.length;
   }
-  for (const lang of ["en", "es"]) {
+  for (const lang of ["en", "es"].filter(part)) {
     const f = await forms(lang);
     console.log(`\n=== Typing into the forms (${lang === "en" ? "English PC" : "Spanish PC, comma decimals"}) ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));
     bad += f.length;
   }
-  for (const lang of ["en"]) {   // the app is English only since 2026-12-19
+  for (const lang of part("tabs") ? ["en"] : []) {   // the app is English only since 2026-12-19
     const { errors, left } = await run(lang);
     console.log(`\n=== ${lang === "en" ? "English" : "Spanish"} ===`);
     // offline services in the test (co-op, local AI) are expected to fail: only page errors count

@@ -462,9 +462,12 @@
     const ppl = [me, ...P], rows = new Map();
     for (const [i, p] of ppl.entries()) for (const g of p.got) { const r = rows.get(g.id) || { g, has: [] }; r.has[i] = g.date || "✓"; rows.set(g.id, r); }
     const R = [...rows.values()].sort((a, b) => b.has.filter(Boolean).length - a.has.filter(Boolean).length || String(b.has.find(Boolean)).localeCompare(String(a.has.find(Boolean))));
+    // badges everyone has are hidden at first (2026-12-22, the user asked); the button shows them, remembered
+    const everyone = R.filter(r => ppl.every((p, i) => r.has[i])), hide = localStorage.getItem("achEveryone") !== "show", shownR = hide ? R.filter(r => !everyone.includes(r)) : R;
     root.innerHTML = `${whoBar(P)}
-      <section class="card"><table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th data-notr>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${new Set(p.got.map(g => g.kf || g.id)).size}</span></th>`).join("")}</tr></thead>
-      <tbody>${R.map(r => { const a = info(r.g); return `<tr title="${esc(a.how)}"><td><span aria-hidden="true">${esc(a.icon)}</span> <span ${a.ours ? "" : "data-notr"}>${esc(a.title)}</span></td>${ppl.map((p, i) => `<td class="${r.has[i] ? "on" : ""}">${r.has[i] ? `✓<br><span class="muted">${r.has[i] === "✓" ? "" : fmtDate(r.has[i])}</span>` : "·"}</td>`).join("")}</tr>`; }).join("")}</tbody></table></section>`;
+      <section class="card">${everyone.length ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" data-everyone>${hide ? `👁 Show the ${everyone.length} everyone has` : `🙈 Hide the ${everyone.length} everyone has`}</button></div>` : ""}
+      ${shownR.length ? "" : `<p class="muted">Everyone has all of these badges.</p>`}<table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th data-notr>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${new Set(p.got.map(g => g.kf || g.id)).size}</span></th>`).join("")}</tr></thead>
+      <tbody>${shownR.map(r => { const a = info(r.g); return `<tr title="${esc(a.how)}"><td><span aria-hidden="true">${esc(a.icon)}</span> <span ${a.ours ? "" : "data-notr"}>${esc(a.title)}</span></td>${ppl.map((p, i) => `<td class="${r.has[i] ? "on" : ""}">${r.has[i] ? `✓<br><span class="muted">${r.has[i] === "✓" ? "" : fmtDate(r.has[i])}</span>` : "·"}</td>`).join("")}</tr>`; }).join("")}</tbody></table></section>`;
   }
   function render() {
     if (!root || root.hidden || !DATA?.settings) return;
@@ -517,6 +520,7 @@
       }).join("") || `<p class="muted">Nothing here yet.</p>`}</div>`;
   }
   root?.addEventListener("click", ev => {
+    if (ev.target.closest("[data-everyone]")) { localStorage.setItem("achEveryone", localStorage.getItem("achEveryone") === "show" ? "hide" : "show"); render(); return; }
     const w = ev.target.closest("[data-who]"); if (w) { whose = w.dataset.who; render(); return; }
     const b = ev.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); }
   });
