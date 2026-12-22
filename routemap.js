@@ -249,7 +249,7 @@
   // el: the box for the map; route: { id, stops: [[name, km]], end, geo? }; km: how far along it you are;
   // from: where the walker was last time it was shown (it walks from there to km)
   // from left out (undefined) with a memo: from where this map last showed you. pals[i].from: where that one starts (🔄 Refresh)
-  async function draw(el, route, km, { from, pals = [], force = false, icon = "🚶", photo = "", memo = "", gifts = [] } = {}) {
+  async function draw(el, route, km, { from, pals = [], force = false, icon = "🚶", photo = "", memo = "" } = {}) {
     await load();
     const geo = route.geo || GEO[route.id];
     if (!geo) throw new Error("no map for this route");
@@ -261,7 +261,7 @@
       baseLayers(map).forEach(t => t.on("tileerror", () => { if (m.warned) return; m.warned = true; el.dispatchEvent(new CustomEvent("maperror", { bubbles: true })); }));
       m = { map, layer: L.layerGroup().addTo(map), id: null };
       maps.set(el, m);
-      colorControl(map, () => draw(el, m.route, m.km, { pals: m.pals, icon: m.icon, photo: m.photo, gifts: m.gifts }));
+      colorControl(map, () => draw(el, m.route, m.km, { pals: m.pals, icon: m.icon, photo: m.photo }));
       usControl(map, m, el);
       offlineControl(map, m);
       view3d(map);
@@ -273,7 +273,7 @@
     const S = route.stops, len = S[S.length - 1][1], path = pathOf(route, geo), C = colors();
     m.map._fit?.(geo.stops);
     km = Math.max(0, Math.min(km, len));
-    m.route = route; m.km = km; m.pals = pals; m.icon = icon; m.photo = photo; m.gifts = gifts;
+    m.route = route; m.km = km; m.pals = pals; m.icon = icon; m.photo = photo;
     el.style.setProperty("--rm-walked", C.walked);
     // the trail: still to walk and walked, each with a dark edge so it stands out on the map; arrows show the way
     L.polyline(path.P, { color: EDGE, weight: 10, opacity: .75 }).addTo(m.layer);
@@ -288,13 +288,6 @@
         .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: true, className: "rm-tip" + (reached ? " on" : "") + (i === next ? " next" : "") })
         .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
-    });
-    // 🎁 presents waiting on the road (gifts.js), next to the path; several at about the same place go side by side
-    gifts.forEach((g, i) => {
-      const n = gifts.slice(0, i).filter(x => Math.abs(x.km - g.km) < Math.max(0.15, len * 0.012)).length;
-      L.marker(at(path, Math.min(g.km, len)).p, { zIndexOffset: 500, keyboard: false, title: g.title, icon: L.divIcon({ className: "rm-gift", html: `<span style="--c:${g.color}">🎁</span>`, iconSize: [36, 36], iconAnchor: [-10 - n * 34, 18] }) })
-        .bindPopup(`<div class="pal-tip in-map">${g.tip}</div>`, { closeButton: false, offset: [28 + n * 34, -14], className: "rm-pal" })
-        .on("mouseover", function () { this.openPopup(); }).on("mouseout", function () { this.closePopup(); }).addTo(m.layer);
     });
     // where each walker was the last time this map was shown (memo: one record per map, "hud" or "tm"), so the others
     // walk from there too instead of jumping (the user, 2026-12-21: the other person's steps made her jump to her new place)
@@ -331,7 +324,7 @@
     edge.bringToFront(); walked.bringToFront();
     desc.filter(w => w.k1 <= km).forEach(toTop);
     if (memoKey && shown(el)) { m.redraw = null; const now = { me: km }; for (const p of pals) now[p.id] = Math.min(p.km, len); localStorage.setItem(memoKey, JSON.stringify(now)); }
-    else m.redraw = memoKey ? { route, km, opts: { from, pals, force, icon, photo, memo, gifts } } : null;   // drawn while hidden: walk when it shows
+    else m.redraw = memoKey ? { route, km, opts: { from, pals, force, icon, photo, memo } } : null;   // drawn while hidden: walk when it shows
     // the walker: walks from where it was last time to where you are now, turned the way it's going
     const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${C.walked}"></b><b class="rm-dot" style="--c:${C.walked}"></b><span class="rm-walker" style="border-color:${C.walked}">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">${esc(tr("You"))}</em>` : ""}`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
       .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [26, -44] }).addTo(m.layer);

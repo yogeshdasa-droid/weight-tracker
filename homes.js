@@ -120,42 +120,6 @@
     }).join("")}</div>`;
   }
 
-  // 🎯 a team goal for this week: anyone sets it (in their card); if several do, the one set by the smallest id counts,
-  // so everyone sees the same. Progress: the week's km of everyone whose card is for this week.
-  function team() {
-    const C = window.COOP; if (!C?.friends?.().length) return null;
-    const { monday } = C.weeks(), me = C.card(), F = C.friends();
-    const goals = [me, ...F].map(c => c.teamGoal).filter(g => g?.week === monday && g.km > 0).sort((a, b) => String(a.by).localeCompare(String(b.by)));
-    const people = [{ name: T("You"), km: +me.weekKm || 0, color: "var(--series-1)" }, ...F.filter(f => f.week === monday).map(f => ({ name: f.name || T("Your friend"), km: +f.weekKm || (f.weekSteps || 0) * 0.00075, color: C.colorOf(f.id) }))];
-    return { goal: goals[0] || null, monday, people, done: people.reduce((t, p) => t + p.km, 0) };
-  }
-  let teamEdit = false;
-  function teamHtml() {
-    const t = team(); if (!t) return "";
-    if (!t.goal || teamEdit) return `<div class="tg"><div class="co-head"><b>🎯 <span>Team goal this week</span></b></div>
-      ${teamEdit ? `<div class="row" style="gap:8px;align-items:end"><label>Km for all of us together <input type="number" id="tgKm" min="1" max="10000" step="1" value="${t.goal?.km || Math.max(10, Math.round(t.done * 1.5 / 5) * 5 || 50)}" style="width:110px"></label>
-        <button type="button" class="primary" data-tg="save">Save</button><button type="button" data-tg="cancel">Cancel</button></div>`
-        : `<p class="muted" style="margin:4px 0">No goal yet this week. <button type="button" class="link" data-tg="edit">🎯 Set one for everyone</button></p>`}</div>`;
-    const g = t.goal, p = Math.min(1, t.done / g.km), left = g.km - t.done;
-    if (p >= 1 && localStorage.getItem("tgDone") !== t.monday) { localStorage.setItem("tgDone", t.monday); setTimeout(() => toast(T("🎯 Team goal reached: {} km together!").replace("{}", nf(g.km)), 7000), 600); }
-    let x = 0;
-    const segs = t.people.filter(q => q.km > 0).map(q => { const w = Math.min(100 - x, q.km / g.km * 100), h = `<span style="left:${x}%;width:${w}%;background:${q.color}" title="${esc(q.name)}: ${nf(q.km, 1)} km"></span>`; x += w; return h; }).join("");
-    return `<div class="tg"><div class="co-head"><b>🎯 <span>Team goal this week</span>: ${nf(g.km)} km</b><span class="muted">${p >= 1 ? `🎉 <span>Done!</span>` : T("{} km to go").replace("{}", nf(left, 1))} · <button type="button" class="link" data-tg="edit">✏️</button></span></div>
-      <div class="tg-bar">${segs}</div>
-      <div class="muted" style="font-size:12.5px">${t.people.map(q => `<span style="color:${q.color}">●</span> <span data-notr>${esc(q.name)}</span> ${nf(q.km, 1)} km`).join(" · ")}</div></div>`;
-  }
-  document.addEventListener("click", async ev => {
-    const b = ev.target.closest("[data-tg]"); if (!b) return;
-    ev.preventDefault(); ev.stopPropagation();
-    if (b.dataset.tg === "edit") { teamEdit = true; window.TREADMILL?.render?.(); return; }
-    if (b.dataset.tg === "cancel") { teamEdit = false; window.TREADMILL?.render?.(); return; }
-    if (b.dataset.tg === "save") {
-      const km = Math.round(+document.getElementById("tgKm")?.value); if (!(km >= 1 && km <= 10000)) return toast("Enter the km.");
-      try { await refresh(await api("PUT", "/api/settings", { teamGoal: { week: window.COOP.weeks().monday, km } })); teamEdit = false; window.COOP.sync({ force: true }); toast(T("🎯 Team goal: {} km this week. Everyone sees it.").replace("{}", nf(km))); window.TREADMILL?.render?.(); }
-      catch (e) { toast(e.message); }
-    }
-  });
-
   // Settings → 👫: your town
   function settingsHtml() {
     const h = DATA.settings.home;
@@ -376,8 +340,6 @@
   .hm-a, .hm-b { position: absolute; top: 6px; height: 8px; } .hm-a { left: 0; background: var(--series-1); border-radius: 4px 0 0 4px; }
   .hm-b { right: 0; border-radius: 0 4px 4px 0; }
   .hm-end { position: absolute; top: 17px; font-size: 12px; color: var(--text-secondary); } .hm-end.l { left: 0; } .hm-end.r { right: 0; }
-  .tg { margin-top: 10px; } .tg-bar { position: relative; height: 12px; border-radius: 6px; background: var(--grid); overflow: hidden; margin: 6px 0 4px; }
-  .tg-bar span { position: absolute; top: 0; bottom: 0; }
   .hm-pick { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; } .hm-pick button { text-align: left; }
   .hm-mapb { margin-top: 6px; padding: 5px 14px; font-size: 13.5px; }
   .hmm-ov { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -392,5 +354,5 @@
   .hmm-ava { position: absolute; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; border: 3px solid; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
   .hmm-ava img { width: 100%; height: 100%; object-fit: cover; }`;
   document.head.appendChild(css);
-  window.HOMES = { roads, stats, pairsOut, stripHtml, settingsHtml, team, teamHtml, openMap, picture };
+  window.HOMES = { roads, stats, pairsOut, stripHtml, settingsHtml, openMap, picture };
 })();

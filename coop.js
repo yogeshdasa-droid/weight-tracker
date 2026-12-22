@@ -46,81 +46,8 @@ function cleanCard(c) {
     ...(c.myRoutes && { myRoutes: cleanMyRoutes(c.myRoutes) }),
     ...(cleanPhoto(c.photo) && { photo: c.photo }),
     ...(cleanHome(c.home) && { home: cleanHome(c.home) }),
-    ...(Array.isArray(c.drops) && { drops: cleanDrops(c.drops) }),   // 🎁 presents left on a route; there at all (even empty): can pick them up (only people on this PC)
-    ...(cleanTeam(c.teamGoal) && { teamGoal: cleanTeam(c.teamGoal) }),
     ...(Array.isArray(c.pairs) && { pairs: c.pairs.slice(0, 50).filter((p) => isId(p?.with) && Number(p?.km) > 0).map((p) => ({ with: p.with, km: +num(p.km, 40000).toFixed(1) })) }),
   };
-}
-
-// 🎁 presents left on a route (2026-12-22), only between the people on this PC: the next one to walk past `km` gets it
-function cleanDrops(list) {
-  const str = (v, n) => String(v ?? "").slice(0, n), out = [];
-  for (const g of (Array.isArray(list) ? list : []).slice(-20)) {
-    const km = Number(g?.km), len = Number(g?.len), pts = Math.round(Number(g?.pts));
-    if (!g || !/^[a-z0-9-]{4,40}$/i.test(String(g.id)) || !g.route || !(km > 0 && km <= 1e5) || isNaN(Date.parse(g.at))) continue;
-    if (g.what !== "treat" && !(g.what === "points" && pts >= 1 && pts <= 500)) continue;
-    out.push({ id: String(g.id), route: str(g.route, 40), routeName: str(g.routeName, 120), len: len > 0 ? Math.min(len, 1e5) : 0, km, at: new Date(g.at).toISOString(),
-      passed: (Array.isArray(g.passed) ? g.passed : []).filter(isId).slice(0, 50), what: g.what,
-      ...(g.what === "points" ? { pts } : { item: { id: str(g.item?.id, 40), icon: str(g.item?.icon, 16) || "🎁", name: str(g.item?.name, 60) || "A treat", portion: str(g.item?.portion, 60) } }),
-      ...(isId(g.to) && !isNaN(Date.parse(g.toAt)) && { to: g.to, toAt: new Date(g.toAt).toISOString() }) });
-  }
-  return out;
-}
-// how far a card's person is on a present's route (null: not on it). A route made in the app may have another id: name and length then
-function kmOnDrop(c, g) {
-  const r = c.route || {}, same = r.id === g.route || (r.custom && r.name === g.routeName && Math.abs(r.len - g.len) < 0.3);
-  const L = [c.routes?.[g.route], same ? r.km : null].filter((x) => x != null);
-  return L.length ? Math.max(...L) : null;
-}
-const isPast = (c, g) => { const k = kmOnDrop(c, g); return k != null && k >= g.km - 0.005; };
-// a new present of mine; those already past it (as far as we know) can't get it
-function dropGift(d, b) {
-  const c = state(d), at = new Date().toISOString(), it = b.what === "treat" ? d.shop.find((s) => s.id === b.shop) : null;
-  if (b.what === "treat" && (!it || it.eaten || it.gave)) throw new Error("that treat isn't there any more");
-  if (d.gifts.filter((g) => !g.to).length >= 5) throw new Error("5 presents are out there already");
-  const g = cleanDrops([{ ...b, id: crypto.randomBytes(6).toString("hex"), at, passed: [], to: null }])[0];
-  if (!g || g.km < 0.1) throw new Error("that present can't be left here");
-  g.passed = Object.values(c.friends).filter((f) => isPast(f, g)).map((f) => f.id);
-  if (it) { g.shop = it.id; it.gave = g.id; }
-  d.gifts.push(g);
-  return g;
-}
-// changed my mind: only while nobody has found it
-function takeBack(d, gid) {
-  const g = d.gifts.find((x) => x.id === gid); if (!g) throw new Error("not found");
-  if (g.to) throw new Error((g.toName || "Someone") + " has found it already");
-  for (const s of d.shop) if (s.gave === gid) delete s.gave;
-  d.gifts = d.gifts.filter((x) => x !== g);
-}
-// my presents: has anyone walked past one? Only my app decides, so only one person gets it. Online friends
-// (no `drops` in the card) walk past without seeing it. Two at once: the one further along got there first
-function settleGifts(d, cards) {
-  const me = state(d).me; let n = 0;
-  for (const g of d.gifts) {
-    if (g.to) continue;
-    const who = cards.filter((c) => c?.id && c.id !== me && Array.isArray(c.drops) && !g.passed.includes(c.id) && isPast(c, g))
-      .sort((a, b) => kmOnDrop(b, g) - kmOnDrop(a, g) || a.id.localeCompare(b.id))[0];
-    if (who) { g.to = who.id; g.toName = who.name || ""; g.toAt = new Date().toISOString(); n++; }
-  }
-  return n;
-}
-// the others' presents that are for me: into my data, once
-function collectGifts(d, cards) {
-  const me = state(d).me, now = new Date(), date = now.toLocaleDateString("en-CA"); let n = 0;
-  for (const c of cards) for (const g of c?.id !== me && c?.drops || []) {
-    if (g.to !== me || d.giftsGot.some((x) => x.id === g.id && x.from === c.id)) continue;
-    d.giftsGot.push({ id: g.id, from: c.id, fromName: c.name || "", date, what: g.what, ...(g.what === "points" ? { pts: g.pts } : { item: g.item }), km: g.km, routeName: g.routeName });
-    if (g.what === "treat") d.shop.push({ id: crypto.randomBytes(5).toString("hex"), date, time: now.toTimeString().slice(0, 5), item: g.item.id, cost: 0, from: c.name || "a friend", icon: g.item.icon, name: g.item.name, portion: g.item.portion });
-    n++;
-  }
-  return n;
-}
-
-// 🎯 a goal for the whole group this week (proposed to K-Fitness 2026-12-18): { week: Monday, km, by: who set it }
-function cleanTeam(t) {
-  if (!t || typeof t !== "object" || !isDay(t.week)) return null;
-  const km = Math.round(Number(t.km)); if (!(km >= 1 && km <= 10000)) return null;
-  return { week: t.week, km, by: isId(t.by) ? t.by : "" };
 }
 
 // 🏠 their town (agreed with K-Fitness 2026-12-18, chat 1): only the town's name and its point rounded to 2 decimals (~1 km), never an address
@@ -219,7 +146,6 @@ function merge(d, cards, via) {
   for (const raw of cards) {
     const card = cleanCard(raw);
     if (!card || card.id === c.me) continue;
-    if (via !== "home") delete card.drops;   // 🎁 only between the people on this PC
     const old = c.friends[card.id];
     if (old && old.updated >= card.updated) continue;
     const seen = c.seen[card.id] || "";
@@ -257,12 +183,9 @@ const inviteOf = (code, server) => {
   return server === DEFAULT_SERVER ? code : `${code}@${host}`;
 };
 
-// 🎁 presents are only between the people on this PC (the user, 2026-12-22): they never leave it, online, in a folder or in a file
-const outside = ({ drops, ...card }) => card;
-
 async function cloud(method, { code, server }, member, body) {
   const url = `${server.replace(/\/+$/, "")}/v1/${code}${member ? "/" + member : ""}`;
-  const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(outside(body)) : undefined, signal: AbortSignal.timeout(15000) });
+  const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || `the online service answered ${r.status}`);
   return Object.values(j.members || {});
@@ -274,7 +197,7 @@ function folderSync(folder, card) {
   // ours: one file, renamed if the name changed
   for (const f of fs.readdirSync(folder)) if (f.endsWith(` ${card.id}.wtcoop`) && f !== fileName(card)) fs.rmSync(path.join(folder, f), { force: true });
   const file = path.join(folder, fileName(card));
-  fs.writeFileSync(file, JSON.stringify(outside(card)));
+  fs.writeFileSync(file, JSON.stringify(card));
   const out = [];
   for (const f of fs.readdirSync(folder)) {
     if (!f.endsWith(".wtcoop") || f.endsWith(` ${card.id}.wtcoop`)) continue;
@@ -308,4 +231,4 @@ async function exchange(settings, mine, { push = true } = {}) {
   return { got, status };
 }
 
-module.exports = { outside, dropGift, takeBack, settleGifts, collectGifts, cleanTeam, cleanHome, exchange, merge, state, ownCard, cleanCard, parseCode, newCode, inviteOf, cloud, fileName, DEFAULT_SERVER, APP };
+module.exports = { cleanHome, exchange, merge, state, ownCard, cleanCard, parseCode, newCode, inviteOf, cloud, fileName, DEFAULT_SERVER, APP };

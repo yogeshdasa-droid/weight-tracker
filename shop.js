@@ -2,7 +2,7 @@
 // from badges and from each day's good habits; they buy healthy treats (all kinds of nuts, smoothies, fruit and the like).
 // A treat bought waits in "Your treats" until you mark it eaten; one not eaten yet can be given back for its points.
 // Kind on purpose (like the 🔥 kind streak): nothing is ever taken away for a missed day.
-// A treat can be left on the route as a present (🎁 gifts.js): `gave` = the present's id; one found has `from`, its own icon and name, cost 0.
+// 🎁 Presents on the route were taken out (2026-12-22); what was given and found still counts: `gave` = the present's id; one found has `from`, its own icon and name, cost 0.
 // Data: DATA.shop [{ id, date, time, item, cost, eaten, gave, from, icon, name, portion }] (POST /api/shop, PUT /api/shop/<id> {eaten}, DELETE /api/shop/<id>).
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -72,7 +72,7 @@
   const spent = () => (DATA.shop || []).reduce((t, s) => t + (s.cost || 0), 0) + (DATA.gifts || []).reduce((t, g) => t + (g.pts || 0), 0);   // 🎁 points left on the road are spent
   const balance = () => earnings().reduce((t, e) => t + e.pts, 0) - spent();
   window.SHOP_POINTS = balance;   // for the game screen
-  // a treat someone left for you (🎁 gifts.js) carries its own icon and name: another app's shop may have other things
+  // a treat someone left for you (🎁) carries its own icon and name: another app's shop may have other things
   const lookOf = s => { const it = ITEMS.find(i => i.id === s.item); return { icon: s.icon || it?.icon || "🎁", name: s.name || it?.name || s.item, portion: s.portion || it?.portion || "" }; };
   const waitingNow = () => (DATA.shop || []).filter(s => !s.eaten && !s.gave);
   window.SHOP_WAITING = () => waitingNow().map(s => ({ id: s.id, item: s.item, ...lookOf(s) }));
@@ -133,7 +133,7 @@
       <section class="card"><h2 style="font-size:17px">🎁 Your treats <span class="muted" style="font-weight:600">${bought} of ${WAITING_MAX}</span></h2>
         ${waiting.length ? `<div class="sh-mine">${waiting.map(s => { const it = lookOf(s);
           return `<div class="sh-v"><span class="ic" aria-hidden="true">${it.icon}</span><div><b>${esc(it.name)}</b><div class="muted" style="font-size:12px">${esc(it.portion)}${it.portion ? " · " : ""}${s.from ? `🎁 from <span data-notr>${esc(s.from)}</span>` : `bought ${esc(day(s.date))}`}</div></div>
-            <button type="button" class="primary" data-sh-eat="${s.id}">🍽️ I had it</button>${window.GIFTS?.on() ? `<button type="button" data-sh-gift="${s.id}" title="Leave it on your route for the next one to walk past">🎁 Drop it</button>` : ""}${s.from ? "" : `<button type="button" class="link" data-sh-back="${s.id}" title="Give it back: the ${s.cost} points return">↩</button>`}</div>`; }).join("")}</div>`
+            <button type="button" class="primary" data-sh-eat="${s.id}">🍽️ I had it</button>${s.from ? "" : `<button type="button" class="link" data-sh-back="${s.id}" title="Give it back: the ${s.cost} points return">↩</button>`}</div>`; }).join("")}</div>`
           : `<p class="muted" style="margin:0">None yet. Buy one below and mark it when you have it.</p>`}</section>
       ${GROUPS.map(([g, t]) => `<section class="card"><h2 style="font-size:17px">${t}${g === "nuts" ? ` <span class="muted" style="font-weight:600">· the shelves fill up again on ${nextMon.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>` : ""}</h2>
         <div class="sh-grid">${ITEMS.filter(i => i.group === g).map(tile).join("")}</div></section>`).join("")}
@@ -144,8 +144,7 @@
   }
 
   document.addEventListener("click", async ev => {
-    const b = ev.target.closest("[data-sh-buy], [data-sh-eat], [data-sh-back], [data-sh-gift]"); if (!b || !root?.contains(b)) return;
-    if (b.dataset.shGift) return window.GIFTS.dialog(b.dataset.shGift);
+    const b = ev.target.closest("[data-sh-buy], [data-sh-eat], [data-sh-back]"); if (!b || !root?.contains(b)) return;
     try {
       if (b.dataset.shBuy) {
         const it = ITEMS.find(i => i.id === b.dataset.shBuy), p = priceOf(it);

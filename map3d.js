@@ -1,5 +1,5 @@
 // 🏔 The route in 3D (2026-12-22, the user asked for a view like Google Maps'): the satellite picture laid over the real shape of
-// the land, with the trail, everyone's walker, the stops and the 🎁 presents. Drag to move, right button (or Ctrl) + drag to turn
+// the land, with the trail, everyone's walker, the stops. Drag to move, right button (or Ctrl) + drag to turn
 // and tilt, wheel to zoom; ▶ flies along what you've walked. Drawn by MapLibre GL (already in the app for the world map).
 // Heights: the free Terrain Tiles on AWS (terrarium), and the satellite from the IGN (Spain) or EOX (elsewhere), all through
 // the app (main.js tile()), which keeps each one, so what was seen shows with no internet.
@@ -23,8 +23,7 @@
   .m3-w i { width: 4px; height: calc(22px + var(--row) * 74px); background: var(--c); box-shadow: 0 0 2px #000; }
   .m3-s { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
   .m3-s span { background: rgba(255,255,255,.93); color: #1d2a22; font-size: 11.5px; line-height: 1.2; padding: 2px 7px; border-radius: 7px; white-space: nowrap; text-align: center; }
-  .m3-s span b { display: block; } .m3-s i { width: 2px; height: 14px; background: #fff; box-shadow: 0 0 2px #000; }
-  .m3-g { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 3px solid var(--c); display: grid; place-items: center; font-size: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }`;
+  .m3-s span b { display: block; } .m3-s i { width: 2px; height: 14px; background: #fff; box-shadow: 0 0 2px #000; }`;
   document.head.appendChild(css);
 
   let box = null;
@@ -48,7 +47,7 @@
     try { await ROUTEMAP.loadGL(); } catch { close(); return toast("The 3D view couldn't load"); }
     if (box !== me) return;
 
-    const pals = (window.COOP?.onRoute?.(w.r) || []).map(p => ({ ...p, km: Math.min(p.km, len) })), gifts = window.GIFTS?.onMap(w.r, w.km) || [];
+    const pals = (window.COOP?.onRoute?.(w.r) || []).map(p => ({ ...p, km: Math.min(p.km, len) }));
     const C = ROUTEMAP.colors(), pt = k => ROUTEMAP.at(path, k).p, sat = path.P.every(ROUTEMAP.inSpain) ? "pnoa" : "eox", here = location.origin + "/tiles/";
     const line = (id, pts, color, width) => ({ src: { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: (pts.length > 1 ? pts : [pts[0], pts[0]]).map(ll) } } },
       layer: { id, type: "line", source: id, layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": color, "line-width": width } } });
@@ -72,7 +71,6 @@
 
     const pin = (html, cls, p, z, anchor = "bottom") => { const el = document.createElement("div"); el.innerHTML = `<div class="${cls}">${html}</div>`; el.style.zIndex = z; return new maplibregl.Marker({ element: el, anchor, opacityWhenCovered: "0.35" }).setLngLat(ll(p)).addTo(map); };
     w.r.stops.forEach(([name, k], i) => { const p = i === 0 ? path.P[0] : pt(k); pin(`<span><b data-notr>${esc(name)}</b>${k ? n1(k) + " km" : "start"}</span><i></i>`, "m3-s", p, 1); });
-    gifts.forEach(g => { const el = pin("🎁", "m3-g", pt(Math.min(g.km, len)), 2, "center").getElement(); el.firstChild.style.setProperty("--c", g.color); el.title = g.title; });
     const S = DATA.settings, near = Math.max(0.15, len * 0.012), done = [];
     let mine = null;
     for (const p of [{ me: true, name: "You", km, color: C.walked, icon: S.walkerIcon || "🚶", photo: S.walkerPhoto || "" }, ...[...pals].sort((x, y) => x.km - y.km)]) {

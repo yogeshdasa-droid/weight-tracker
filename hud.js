@@ -208,8 +208,7 @@
       <button class="${tw ? "" : "go"}" data-quick="weight"><i>⚖️</i>${esc(tr("Weigh in"))}</button>
       <button data-quick="steps"><i>👟</i>${esc(tr("Steps"))}</button>
       <button data-add="exercise"><i>💪</i>${esc(tr("Exercise"))}</button>
-      <button data-quick="pressure"><i>❤️</i>${esc(tr("Pressure"))}</button>
-      ${window.GIFTS?.on() ? `<button class="gf-btn" data-quick="gift" title="Leave a treat or some points here for the next one to walk past"><i>🎁</i>Drop a present</button>` : ""}</div>`;
+      <button data-quick="pressure"><i>❤️</i>${esc(tr("Pressure"))}</button></div>`;
     return h;
   }
 
@@ -220,8 +219,7 @@
     if (!R || !el) return;
     const w = R.where(R.currentId(), R.kmOn(R.currentId()));
     let pals = window.COOP?.onRoute?.(w.r) || [];
-    const gifts = window.GIFTS?.onMap(w.r, w.km) || [];   // 🎁
-    const key = JSON.stringify([w.r.id, +w.km.toFixed(2), pals.map(p => [p.id, +(+p.km).toFixed(2), p.photo ? 1 : 0, p.icon]), DATA.settings.walkerIcon, DATA.settings.walkerPhoto ? 1 : 0, gifts.map(g => [g.id, g.tip])]);
+    const key = JSON.stringify([w.r.id, +w.km.toFixed(2), pals.map(p => [p.id, +(+p.km).toFixed(2), p.photo ? 1 : 0, p.icon]), DATA.settings.walkerIcon, DATA.settings.walkerPhoto ? 1 : 0]);
     if (!today && key === lastKey && el.querySelector(".leaflet-container, .hud-fallback, .leaflet-pane")) { window.dispatchEvent(new Event("resize")); return; }
     lastKey = key;
     let from;
@@ -234,7 +232,7 @@
     try {
       if (!window.ROUTEMAP || !(await ROUTEMAP.has(w.r.id)) && !w.r.geo) throw new Error("no map");
       el.querySelector(".hud-fallback")?.remove();
-      await ROUTEMAP.draw(el, w.r, w.km, { from, pals, force: today, memo: "hud", gifts, icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto || "" });
+      await ROUTEMAP.draw(el, w.r, w.km, { from, pals, force: today, memo: "hud", icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto || "" });
       const keep = mapFocusKeep();
       setTimeout(() => { ROUTEMAP.focus(el, "us"); if (keep == null) localStorage.removeItem("mapFocus"); else localStorage.setItem("mapFocus", keep); }, 300);
     } catch {
@@ -356,7 +354,6 @@
   }
   function quick(kind) {
     if (kind === "pressure") return pressure();
-    if (kind === "gift") return window.GIFTS?.dialog();
     const isW = kind === "weight";
     let today = iso(new Date());   // the day being typed for: today, or one before
     const now = today;

@@ -106,11 +106,10 @@
     const last = [...(DATA.achievements || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const a = last && window.ACH_INFO?.(last.id);
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
-    if (window.GIFTS) c.drops = GIFTS.cardDrops();   // 🎁 presents left on the route (gifts.js)
     if (S.walkerPhoto) c.photo = S.walkerPhoto;
     if (S.home?.name) c.home = S.home;
     const pr = window.HOMES?.pairsOut?.(); if (pr?.length) c.pairs = pr;   // the road lengths I measured (agreed with K-Fitness)
-    if (S.teamGoal?.week === monday) c.teamGoal = S.teamGoal;   // 🎯 this week's goal for the group (homes.js)   // 🏠 your town, for the walk between homes (homes.js)   // agreed with K-Fitness: "icon" stays the emoji for whoever doesn't show pictures
+    // 🏠 your town, for the walk between homes (homes.js)   // agreed with K-Fitness: "icon" stays the emoji for whoever doesn't show pictures
     const sh = shareOf(today, monday); if (sh) c.share = sh;
     const mr = myRoutes(); if (mr.length) c.myRoutes = mr;
     return c;
@@ -384,10 +383,7 @@
     if (!r?.coop) return;
     DATA.coop = r.coop;
     if (r.invite != null) info.invite = r.invite;
-    if (r.gifts) { DATA.gifts = r.gifts; DATA.giftsGot = r.giftsGot; DATA.shop = r.shop; }
     announce(before);
-    window.GIFTS?.news();
-    if (r.giftNews) { window.renderShop?.(); setTimeout(() => sync({ force: true }), 1500); }   // 🎁 a present changed hands: tell the others now
     offerNews();
     duelResult();
     window.renderActivity?.();
@@ -454,7 +450,7 @@
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
             <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${doneHtml(f)}${dayHtml(f)}</div>
           ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
-      }).join("")}${duelHtml()}${window.HOMES?.teamHtml() || ""}${window.HOMES?.stripHtml() || ""}</div>`;
+      }).join("")}${duelHtml()}${window.HOMES?.stripHtml() || ""}</div>`;
   }
   // 🏅 the routes this person has finished (the ones this app knows)
   function doneHtml(f) {

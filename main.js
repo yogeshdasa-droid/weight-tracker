@@ -63,8 +63,8 @@ const DEFAULT = {
   measures: [],
   pressure: [], // ❤️ blood pressure, one a day (2026-12-21, the user asked): { date, time, sys, dia, pulse }
   shop: [], // 🛒 healthy treats bought with points (shop.js): { id, date, time, item, cost, eaten } (eaten: the date, once had)
-  gifts: [], // 🎁 presents I left on a route (gifts.js, coop.js dropGift)
-  giftsGot: [], // 🎁 presents I found: { id, from, fromName, date, what, pts | item, km, routeName }
+  gifts: [], // 🎁 presents I left on a route: taken out 2026-12-22, kept because the points given count as spent in the shop
+  giftsGot: [], // 🎁 presents I found (their points still count in the shop): { id, from, fromName, date, what, pts | item, km, routeName }
   diary: [],
   recipes: [],
   favorites: [],
@@ -89,7 +89,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "gifts.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "history.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "duel.js", "people.js", "phone.js", "streak.js", 
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "history.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "duel.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -360,7 +360,6 @@ async function handle(req) {
       // your avatar picture for walking together: a small inline webp/jpeg/png only (same rule as cleanCard in coop.js), "" removes it
       if ("walkerPhoto" in b) d.settings.walkerPhoto = checkPhoto(b.walkerPhoto);
       if ("home" in b) d.settings.home = coop.cleanHome(b.home);
-      if ("teamGoal" in b) d.settings.teamGoal = coop.cleanTeam({ ...b.teamGoal, by: coop.state(d).me });   // 🎯 this week's goal for everyone   // 🏠 your town, for the walk between homes
       if (d.settings.reminderOn) d.settings.trayOn = true; // reminders need the app running in the tray
       setImmediate(() => applyDesktopSettings(d.settings));
 
@@ -515,12 +514,6 @@ async function handle(req) {
       if (x?.gave || x?.from) throw new Error("a present can't be given back for points");
       if (x?.eaten) throw new Error("already eaten: it can't be given back");
       d.shop = d.shop.filter((s) => s.id !== last);   // given back: the points return
-
-    // 🎁 presents left on the route for the next one to walk past
-    } else if (m === "POST" && p === "/api/gifts") {
-      coop.dropGift(d, b);
-    } else if (m === "DELETE" && p.startsWith("/api/gifts/")) {
-      coop.takeBack(d, last);
 
     // body progress photos
     } else if (m === "POST" && p === "/api/progress") {
@@ -749,18 +742,7 @@ ipcMain.handle("coop-sync", async (_e, req) => {
     let changed = home.length ? coop.merge(d, home, "home") : false;
     for (const [via, cards] of got) changed = coop.merge(d, cards.filter((c) => !homeIds.has(c?.id)), via) || changed;   // someone on this PC stays "home"
     d.coop.status = { ...d.coop.status, ...status };
-    const cards = Object.values(d.coop.friends), g = coop.settleGifts(d, cards) + coop.collectGifts(d, cards);   // 🎁
-    return { changed, status, giftNews: g, gifts: d.gifts, giftsGot: d.giftsGot, shop: d.shop };
-  });
-  // 🎁 the others on this PC: their presents found, and the ones they found, with the news I have (their profile may stay closed for days)
-  for (const x of others) out.giftNews += withProfile(x, () => {
-    const d = load(); if (!d.settings.setupDone || !d.coop?.me) return 0;
-    const by = new Map(Object.values(d.coop.friends || {}).map((c) => [c.id, c]));
-    for (const c of [...Object.values(out.coop.friends), coop.cleanCard(mine)]) if (c && !(by.get(c.id)?.updated > c.updated)) by.set(c.id, c);
-    by.delete(d.coop.me);
-    const n = coop.settleGifts(d, [...by.values()]) + coop.collectGifts(d, [...by.values()]);
-    if (n) save(d);
-    return n;
+    return { changed, status };
   });
   return out;
 });
@@ -800,7 +782,7 @@ ipcMain.handle("coop-send-file", async (_e, req) => {
     filters: [{ name: "Weight Tracker progress", extensions: ["wtcoop"] }],
   });
   if (r.canceled || !r.filePath) return { ok: false };
-  fs.writeFileSync(r.filePath, JSON.stringify(coop.outside(mine)));
+  fs.writeFileSync(r.filePath, JSON.stringify(mine));
   const copied = await copyFile(r.filePath);
   if (!copied) shell.showItemInFolder(r.filePath);
   return { ok: true, file: r.filePath, copied };
