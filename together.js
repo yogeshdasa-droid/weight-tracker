@@ -50,20 +50,20 @@
 
   function list() {
     const via = DATA.coop?.via || {}, color = id => window.COOP?.colorOf?.(id) || "var(--series-2)";
-    const L = [{ name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", color: "var(--series-1)", days: daysOf(DATA), weeks: new Map() }];
+    const L = [{ name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto, color: "var(--series-1)", days: daysOf(DATA), weeks: new Map() }];
     for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
       const c = people[p.id];
       if (!c || Date.now() - c.at > 30e3) load(p.id);
-      if (c?.d?.settings?.setupDone) L.push({ name: first(c.d.settings.name || p.name), icon: c.d.settings.walkerIcon || p.icon || "🚶", color: color(c.d.coop?.me), days: daysOf(c.d), weeks: new Map() });
+      if (c?.d?.settings?.setupDone) L.push({ name: first(c.d.settings.name || p.name), icon: c.d.settings.walkerIcon || p.icon || "🚶", photo: c.d.settings.walkerPhoto, color: color(c.d.coop?.me), days: daysOf(c.d), weeks: new Map() });
     }
     for (const f of Object.values(DATA.coop?.friends || {}).filter(f => via[f.id] !== "home").sort((a, b) => a.id.localeCompare(b.id)))
-      L.push({ name: f.name || tr("Your friend"), icon: f.icon || "🚶", color: color(f.id), ...friendOf(f), online: true });
+      L.push({ name: f.name || tr("Your friend"), icon: f.icon || "🚶", photo: f.photo, color: color(f.id), ...friendOf(f), online: true });
     return L;
   }
   async function load(id) {
     people[id] = { d: people[id]?.d || null, at: Date.now() };
     try { people[id].d = await desktop.personData(id); } catch {}
-    render();
+    render(); window.renderHistory?.();
   }
 
   const value = (x, m) => x == null || x[m] == null ? null : x[m];
@@ -101,6 +101,7 @@
     if (e.target.closest("[data-tog-back]")) { openWeek = null; return render(); }
     const w = e.target.closest("[data-tog-week]"); if (w) { openWeek = w.dataset.togWeek; render(); }
   });
+  window.TOGETHER = { list, sumWeek, plus };   // for the History tab (history.js)
   const prev = window.renderActivity;
   window.renderActivity = (...a) => { const r = prev?.(...a); try { render(); } catch (e) { console.error(e); } return r; };
 })();

@@ -55,6 +55,7 @@
           "There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…",
         ]],
         ["👫", "Walk together", [
+          "**📊 History** (at the bottom): what everyone did each day, with the week's total, in **Km**, **Steps** or **Time**. 👑 is the one ahead. Point at a day to see everything about it.",
           "**📅 Last week together**: on Monday (until Wednesday) Today shows last week's km for everyone, the km together and the badges each one earned; **📋 Copy as a picture** to paste it into WhatsApp.",
           "**🎁 Drop a present** (on **Today**, or next to a treat in the 🛒 Shop; with more people on this PC): leave a treat you bought, or some points, where your walker is. A 🎁 shows on the map, and the next one on this PC to walk past it finds out what's inside and keeps it. Whoever was already ahead can't get it. **↩ Take it back** works until someone finds it. Online friends don't see presents.",
           "**🎯 Team goal this week** (on the route card): anyone sets km for the whole group; everyone's km this week fill one bar.",
