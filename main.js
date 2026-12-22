@@ -268,6 +268,22 @@ function putActivity(d, date, b) {
   if (brisk && a.steps) a.brisk = Math.min(brisk, a.steps);
   if (a.steps == null && a.walkMin == null && a.water == null) throw new Error("enter steps, walking minutes or water");
   const had = d.activity.find((x) => x.date === date);
+  // 🚶 the day's single walks ("one walk, without stopping", 2026-12-22), for the badges: their steps are part of the day's.
+  // Kept whatever way the day is saved, unless they no longer fit in its steps; a brisk walk's steps stay brisk
+  const moved = b.oldDate && b.oldDate !== date ? d.activity.find((x) => x.date === b.oldDate) : null;
+  const walks = [...(had?.walks || []), ...(moved?.walks || [])];
+  if (b.walk) {
+    const w = { id: id(), steps: Math.round(num(b.walk.steps, 1, 200000, "the walk's steps")), minutes: Math.round(num(b.walk.minutes, 1, 1440, "the walk's minutes")), km: num(b.walk.km, 0, 300, "the walk's km", 2) };
+    if (b.walk.brisk) w.brisk = true;
+    walks.push(w);
+  }
+  let room = a.steps || 0;
+  const fit = walks.reverse().filter((w) => w.steps <= room && ((room -= w.steps), true)).reverse();   // the newest first
+  if (fit.length) {
+    a.walks = fit.slice(-20);
+    const bk = Math.min(a.steps, Math.max(a.brisk || 0, fit.reduce((t, w) => t + (w.brisk ? w.steps : 0), 0)));
+    if (bk) a.brisk = bk;
+  }
   if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import
   if (b.oldDate && b.oldDate !== date) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
   d.activity = d.activity.filter((x) => x.date !== date).concat(a);
@@ -382,6 +398,8 @@ async function handle(req) {
       d.activity = [...by.values()];
       if (b.heightCm != null) d.settings.heightCm = num(b.heightCm, 100, 250, "height", 1);
       d.settings.lastStepImport = new Date().toISOString();
+    } else if (m === "DELETE" && p.startsWith("/api/walks/")) {   // only the mark: the day keeps its steps
+      for (const a of d.activity) if (a.walks) { a.walks = a.walks.filter((w) => w.id !== last); if (!a.walks.length) delete a.walks; }
     } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
       d.activity = d.activity.filter((x) => x.date !== last);
 
@@ -1011,7 +1029,7 @@ function phoneApply(d, it) {
     // added to the day unless the phone says it's the day's total ("set")
     const had = d.activity.find((x) => x.date === it.date) || {}, add = it.mode !== "set";
     const steps = add ? (had.steps || 0) + Number(it.steps) : it.steps;
-    putActivity(d, it.date, { steps, walkMin: had.walkMin, water: had.water, note: had.note });
+    putActivity(d, it.date, { steps, walkMin: had.walkMin, water: had.water, note: had.note, brisk: add ? had.brisk : null });
     return add ? `👟 +${Math.round(it.steps).toLocaleString()} (${Math.round(steps).toLocaleString()})` : `👟 ${Math.round(it.steps).toLocaleString()}`;
   }
   if (it.kind === "exercise") {

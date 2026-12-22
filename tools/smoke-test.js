@@ -157,6 +157,23 @@ async function forms(lang) {
     await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
     await expect("Log a day: steps saved", `DATA.activity.find(a => a.date === "${today}")?.steps`, 8500);
 
+    // 🚶 the same day: one brisk walk that's already in it, then another added; replacing the total keeps them
+    const day = `DATA.activity.find(a => a.date === "${today}")`;
+    await ev(`document.querySelector("#actForm [name=walk]").click(); document.querySelector("#actForm [name=pace]").value = "brisk"; 1`);
+    await type("#actForm [name=steps]", "8000");
+    await click("#actForm [name=mode][value=in]"); await type("#actForm [name=wmin]", "65");
+    await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
+    await expect("walk already in the day: steps stay", `${day}.steps`, 8500);
+    await expect("walk already in the day: marked", `${day}.walks?.map(w => w.steps + "/" + w.minutes).join()`, "8000/65");
+    await expect("walk already in the day: brisk", `${day}.brisk`, 8000);
+    await ev(`document.querySelector("#actForm [name=walk]").click(); 1`); await type("#actForm [name=steps]", "1000");
+    await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
+    await expect("second walk added", `${day}.steps + " " + ${day}.walks.length`, "9500 2");
+    await type("#actForm [name=steps]", "9000"); await click("#actForm [name=mode][value=replace]");
+    await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
+    await expect("replaced: walks and brisk kept", `${day}.steps + " " + ${day}.walks.length + " " + ${day}.brisk`, "9000 2 8000");
+    await expect("single walk badges", `["tm-30min","tm-60min","walk-3","walk-5","tm-5kmh","secret-double"].filter(id => !DATA.achievements.some(a => a.id === id)).join() || "all"`, "all");
+
     // other exercise
     await ev(`showTab("activity:exercise"); 1`); await wait(300);
     await click("[data-ex=squats]");

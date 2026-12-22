@@ -38,12 +38,13 @@ Pick a topic. Each one is a few short steps.
 
 1. The **Activity** tab has two tabs of its own: **👟 Steps and route** and **💪 Exercise**.
 2. **Activity → Log a day**: type your steps (or only the km you walked) and choose the **Pace**: 🚶 **Casual** or 🏃 **Brisk**. Brisk steps are longer (75.5 cm where casual is 68.5), so the same steps make more km, and the time is worked out at 4.8 km/h casual or 5.5 km/h brisk. A day can have both: add a casual walk and a brisk one.
-3. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
-4. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
-5. **Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.
-6. **🎯 A step goal that fits you**: when your last 2 weeks are far from your step goal, the top of Activity offers one a little above what you really walk. **Use** changes it; **Not now** hides it until Monday.
-7. **👣 Steps and your weight** (Weight tab, under the chart): week by week, your average steps and your average weight, and how your weight changed in your more active weeks compared with the others.
-8. **👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.
+3. Was it a single walk? Tick **🚶 One walk, without stopping** (the minutes are worked out if you leave them empty). It counts for the badges: 30 minutes, an hour, an hour and a half, 3, 5 and 10 km, 5 km/h, two walks in a day. If its steps are already in the day, choose **🚶 is already in it**. Today's 👟 Steps button has the same tick.
+4. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
+5. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
+6. **Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.
+7. **🎯 A step goal that fits you**: when your last 2 weeks are far from your step goal, the top of Activity offers one a little above what you really walk. **Use** changes it; **Not now** hides it until Monday.
+8. **👣 Steps and your weight** (Weight tab, under the chart): week by week, your average steps and your average weight, and how your weight changed in your more active weeks compared with the others.
+9. **👥 Together, week by week** (with someone on this PC or walking together): a bar per person for each of the last 8 weeks, in **Kilometres**, **Steps** or **Minutes**. Click a week to see its days side by side.
 
 <a id="your-route"></a>
 ## 🗺️ Your route
@@ -64,7 +65,7 @@ Pick a topic. Each one is a few short steps.
 <a id="other-exercise"></a>
 ## 💪 Other exercise
 
-1. **Activity → 💪 Exercise**, or **💪 Exercise** on **Today**: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or **Other** with your own name (yoga, swimming…).
+1. **Activity → 💪 Exercise**, or **💪 Exercise** on **Today**: squats, push-ups, abs, lunges, plank, or the rowing machine.
 2. To log something by hand, click its card under **Log an exercise** and type what you did: **Sets** and **Reps each** (3 × 12), the seconds of each plank, or the minutes and distance on a machine. It fills in what you did last time, so usually you just press **Save**.
 3. You see what you did today, this week next to last week, your streak of days (it forgives one missed day a week), and all your sessions. The **Today** tab shows it too.
 4. There are badges for it: 100 and 1,000 squats or push-ups, a three-minute plank, rowing a marathon…

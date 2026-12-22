@@ -10,6 +10,7 @@
   const ES = () => window.LANG === "es";
   const nf = (v, d = 0) => (+v || 0).toLocaleString(ES() ? "es-ES" : "en-GB", { minimumFractionDigits: 0, maximumFractionDigits: d });
   // kind: reps (sets × reps), hold (sets × seconds), cardio (minutes and a distance), free (a name, minutes and/or reps)
+  // gone: no tile any more (2026-12-22, the user asked); sessions already logged still show
   const EX = [
     { id: "squats", icon: "🏋️", name: "Squats", kind: "reps", about: "Legs and bottom", color: "#5fe0d0" },
     { id: "pushups", icon: "💪", name: "Push-ups", kind: "reps", about: "Chest and arms (on your knees is fine)", color: "#7fd3e3" },
@@ -17,8 +18,8 @@
     { id: "lunges", icon: "🦵", name: "Lunges", kind: "reps", about: "One foot forward, bend both knees", color: "#ff8f7a" },
     { id: "plank", icon: "🧘", name: "Plank", kind: "hold", about: "On your forearms, body straight", color: "#ffc66b" },
     { id: "rowing", icon: "🚣", name: "Rowing machine", kind: "cardio", unit: "m", about: "Minutes and metres", color: "#c9b0ff" },
-    { id: "bike", icon: "🚴", name: "Exercise bike", kind: "cardio", unit: "km", about: "Minutes and km", color: "#8fe3a6" },
-    { id: "other", icon: "✨", name: "Other", kind: "free", about: "Yoga, swimming, anything", color: "#ffa8c8" },
+    { id: "bike", icon: "🚴", name: "Exercise bike", kind: "cardio", unit: "km", about: "Minutes and km", color: "#8fe3a6", gone: true },
+    { id: "other", icon: "✨", name: "Other", kind: "free", about: "Yoga, swimming, anything", color: "#ffa8c8", gone: true },
   ];
   const exOf = id => EX.find(e => e.id === id) || EX[EX.length - 1];
   const W = () => DATA.workouts || [];
@@ -113,7 +114,7 @@
     card.innerHTML = `<div class="chart-head"><h2 style="margin:0">💪 Other exercise</h2>
         <span class="muted">${st.cur ? `🔥 <span>${st.cur}-day streak</span> · ` : ""}<span>${thisW.size ? `${[...thisW.values()].reduce((t, x) => t + x.n, 0)} sessions this week` : "Nothing this week yet"}</span></span></div>
       <h3 class="ex-h3">Log an exercise</h3>
-      <div class="ex-tiles" role="group" aria-label="Choose an exercise">${EX.map(e => `<button type="button" data-ex="${e.id}" class="ex-tile ${picked === e.id ? "on" : ""}" style="--c:${e.color}">
+      <div class="ex-tiles" role="group" aria-label="Choose an exercise">${EX.filter(e => !e.gone).map(e => `<button type="button" data-ex="${e.id}" class="ex-tile ${picked === e.id ? "on" : ""}" style="--c:${e.color}">
         <b>${esc(e.name)}</b><span class="ex-about">${esc(e.about)}</span>${FIG(e.id)}<span class="ex-last">${lastLine(e.id)}</span></button>`).join("")}</div>
       ${picked ? form(exOf(picked)) : ""}
       ${todayW.length ? `<div class="ex-chips"><b>Today:</b> ${todayW.map(w => `<span class="ex-chip">${exOf(w.ex).icon} <span data-notr>${esc(label(w))}</span> ${esc(amount(w))}</span>`).join("")}</div>` : ""}

@@ -56,10 +56,9 @@
     return {
       activeDays: days.size, activeWeeks: best,
       whoWeeks: Object.values(weekMins).filter(m => m >= 150).length,
-      longestWalk: Math.max(0, ...TM.map(t => t.km || 0)),
       exSessions: W.length, reps: W.reduce((t, w) => t + (w.reps ? (w.sets || 1) * w.reps : 0), 0),
       kinds: new Set(W.map(w => w.ex === "other" ? "other:" + (w.name || "").toLowerCase() : w.ex)).size,
-      allKinds: ["squats", "pushups", "abs", "lunges", "plank", "rowing", "bike"].every(k => W.some(w => w.ex === k)),
+      allKinds: ["squats", "pushups", "abs", "lunges", "plank", "rowing"].every(k => W.some(w => w.ex === k)),
       wholeBody: Object.values(wk).filter(s => s.size === 3).length, records,
       weighWeeks: new Set(D.entries.map(e => mondayOf(e.date))).size,
     };
@@ -91,6 +90,11 @@
     f.tmFastest = Math.max(0, ...TM.filter(x => x.minutes >= 10).map(x => x.speed || 0));
     f.tmRun = longestRun(TM.map(x => x.date));
     f.tmIncline = TM.some(x => x.incline >= 5 && x.minutes >= 20);
+    // 🚶 single walks: those marked "One walk" when logging steps (a day's `walks`), and treadmill sessions (2026-12-22, the user asked)
+    const ONE = [...TM, ...(D.activity || []).flatMap(a => (a.walks || []).map(w => ({ ...w, date: a.date, speed: w.minutes ? w.km / w.minutes * 60 : 0 })))];
+    f.oneLongest = Math.max(0, ...ONE.map(x => x.minutes || 0));
+    f.oneFastest = Math.max(0, ...ONE.filter(x => x.minutes >= 10).map(x => x.speed || 0));
+    f.oneKm = Math.max(0, ...ONE.map(x => x.km || 0));
     const R = window.TREADMILL;
     f.routeKm = R ? Object.fromEntries(R.ROUTES.map(r => [r.id, R.kmOn(r.id)])) : {};   // worked out here, so after the reset (resetFacts) only its km count
     f.routesDone = R ? R.ROUTES.filter(r => f.routeKm[r.id] >= R.routeLen(r)).map(r => r.id) : [];
@@ -112,8 +116,8 @@
     f.chat = (() => { try { return JSON.parse(localStorage.getItem("coachChat") || "[]").filter(m => m.role === "user").length; } catch { return 0; } })();
     f.scalePhotos = D.entries.filter(e => e.photo).length;
     // for the secret ones
-    const perDay = {}; for (const x of TM) perDay[x.date] = (perDay[x.date] || 0) + 1;
-    f.tmTwice = Object.values(perDay).some(n => n >= 2);
+    const perDay = {}; for (const x of ONE) perDay[x.date] = (perDay[x.date] || 0) + 1;
+    f.twoWalks = Object.values(perDay).some(n => n >= 2);
     f.tmNight = TM.some(x => x.time && x.time >= "00:00" && x.time < "05:00");
     f.tmEarly = TM.some(x => x.time && x.time >= "05:00" && x.time < "07:00");
     f.lucky7 = A.some(a => a.steps === 7777);
@@ -182,10 +186,11 @@
     ["goal-days-7", "Activity", "bronze", "✅", "On target", "Reach your step goal on 7 days", f => L(f.goalDays, 7)],
     ["goal-run-7", "Activity", "gold", "🔥", "Week on fire", "Reach your step goal 7 days in a row", f => L(f.goalRun, 7)],
     ["water-7", "Activity", "bronze", "💧", "Well watered", "Reach your water goal on 7 days", f => L(f.waterDays, 7)],
-    ["tm-30min", "Treadmill", "bronze", "⏱️", "Half an hour", "Walk 30 minutes in one session", f => L(f.tmLongest, 30)],
-    ["tm-60min", "Treadmill", "silver", "⌛", "The full hour", "Walk 60 minutes in one session", f => L(f.tmLongest, 60)],
-    ["tm-5kmh", "Treadmill", "silver", "⚡", "Brisk walker", "Average 5 km/h or more over a session of 10+ minutes", f => L(f.tmFastest, 5)],
-    ["tm-6kmh", "Treadmill", "gold", "💨", "Power walker", "Average 6 km/h or more over a session of 10+ minutes", f => L(f.tmFastest, 6)],
+    ["tm-30min", "Activity", "bronze", "⏱️", "Half an hour", "One walk of 30 minutes or more, without stopping", f => L(f.oneLongest, 30)],
+    ["tm-60min", "Activity", "silver", "⌛", "The full hour", "One walk of 60 minutes or more, without stopping", f => L(f.oneLongest, 60)],
+    ["rato-90", "Activity", "gold", "🕰️", "An hour and a half", "One walk of 90 minutes or more, without stopping", f => L(f.oneLongest, 90)],   // K-Fitness's id
+    ["tm-5kmh", "Activity", "silver", "⚡", "Brisk walker", "One walk of 10+ minutes at 5 km/h or more on average", f => L(f.oneFastest, 5)],
+    ["tm-6kmh", "Activity", "gold", "💨", "Power walker", "One walk of 10+ minutes at 6 km/h or more on average", f => L(f.oneFastest, 6)],
     ["tm-hill", "Treadmill", "silver", "⛰️", "Hill climber", "20+ minutes at an incline of 5 or more", f => [f.tmIncline ? 1 : 0, 1]],
     ["tm-run-3", "Treadmill", "bronze", "🔥", "Three in a row", "Treadmill on 3 days in a row", f => L(f.tmRun, 3)],
     ["tm-run-7", "Treadmill", "gold", "☄️", "Seven in a row", "Treadmill on 7 days in a row", f => L(f.tmRun, 7)],
@@ -213,8 +218,8 @@
     ["plank-30", "Exercise", "bronze", "⏱️", "Half-minute plank", "Hold a plank for 30 seconds", f => L(f.ex.plankMax, 30)],
     ["plank-120", "Exercise", "silver", "🧱", "Two-minute plank", "Hold a plank for two minutes", f => L(f.ex.plankMax, 120)],
     ["kinds-5", "Exercise", "bronze", "🧩", "Trying things", "Try 5 different exercises", f => L(f.kinds, 5)],
-    ["kinds-all", "Exercise", "gold", "🎨", "Tried them all", "Do every exercise at least once: squats, push-ups, abs, lunges, plank, rowing and the bike", f => [f.allKinds ? 1 : 0, 1]],
-    ["body-1", "Exercise", "bronze", "🧍", "Whole body", "In one week, work legs, upper body and core (squats or lunges or bike; push-ups or rowing; abs or plank)", f => L(f.wholeBody, 1)],
+    ["kinds-all", "Exercise", "gold", "🎨", "Tried them all", "Do every exercise at least once: squats, push-ups, abs, lunges, plank and rowing", f => [f.allKinds ? 1 : 0, 1]],
+    ["body-1", "Exercise", "bronze", "🧍", "Whole body", "In one week, work legs, upper body and core (squats or lunges; push-ups or rowing; abs or plank)", f => L(f.wholeBody, 1)],
     ["body-4", "Exercise", "silver", "🏋️", "Whole body, 4 weeks", "Work the whole body in 4 different weeks", f => L(f.wholeBody, 4)],
     ["body-12", "Exercise", "gold", "🦸", "Whole body, 12 weeks", "Work the whole body in 12 different weeks", f => L(f.wholeBody, 12)],
     ["record-1", "Exercise", "bronze", "📈", "New record", "Beat your own best at an exercise (more reps in a set, a longer plank, more km)", f => L(f.records, 1)],
@@ -230,9 +235,9 @@
     ["who-4", "Activity", "silver", "🫀", "150 × 4", "4 weeks with 150 minutes of exercise", f => L(f.whoWeeks, 4)],
     ["who-12", "Activity", "gold", "❤️‍🔥", "150 × 12", "12 weeks with 150 minutes of exercise", f => L(f.whoWeeks, 12)],
     ["who-26", "Activity", "legend", "🩺", "150 × 26", "26 weeks with 150 minutes of exercise", f => L(f.whoWeeks, 26)],
-    ["walk-3", "Treadmill", "bronze", "🚶", "A 3 km walk", "Walk 3 km in one go on the treadmill", f => L(f.longestWalk, 3)],
-    ["walk-5", "Treadmill", "silver", "🚶‍♂️", "A 5 km walk", "Walk 5 km in one go on the treadmill", f => L(f.longestWalk, 5)],
-    ["walk-10", "Treadmill", "gold", "🏃", "A 10 km walk", "Walk 10 km in one go on the treadmill", f => L(f.longestWalk, 10)],
+    ["walk-3", "Activity", "bronze", "🚶", "A 3 km walk", "One walk of 3 km or more, without stopping", f => L(f.oneKm, 3)],
+    ["walk-5", "Activity", "silver", "🚶‍♂️", "A 5 km walk", "One walk of 5 km or more, without stopping", f => L(f.oneKm, 5)],
+    ["walk-10", "Activity", "gold", "🏃", "A 10 km walk", "One walk of 10 km or more, without stopping", f => L(f.oneKm, 10)],
     ["wweek-4", "Weight", "bronze", "📆", "Four weeks on the scale", "Weigh in at least once in 4 different weeks", f => L(f.weighWeeks, 4)],
     ["wweek-12", "Weight", "silver", "🗓️", "Twelve weeks on the scale", "Weigh in at least once in 12 different weeks", f => L(f.weighWeeks, 12)],
     ["wweek-26", "Weight", "gold", "📅", "Half a year on the scale", "Weigh in at least once in 26 different weeks", f => L(f.weighWeeks, 26)],
@@ -271,7 +276,7 @@
     ["team-100", "Together", "silver", "🤝", "Team 100", "Walk 100 km on routes, all of you together", f => L(f.teamKm, 100)],
     ["team-500", "Together", "gold", "🌍", "Team 500", "Walk 500 km on routes, all of you together", f => L(f.teamKm, 500)],
     // secret: hidden until earned
-    ["secret-double", "Secret", "gold", "✌️", "Double shift", "Two treadmill sessions on the same day", f => [f.tmTwice ? 1 : 0, 1]],
+    ["secret-double", "Secret", "gold", "✌️", "Double shift", "Two separate walks on the same day", f => [f.twoWalks ? 1 : 0, 1]],
     ["secret-night", "Secret", "gold", "🦉", "Night owl", "A treadmill walk after midnight", f => [f.tmNight ? 1 : 0, 1]],
     ["secret-early", "Secret", "silver", "🐓", "Early bird", "A treadmill walk before 7 in the morning", f => [f.tmEarly ? 1 : 0, 1]],
     ["secret-777", "Secret", "gold", "🎰", "Lucky sevens", "Exactly 7,777 steps in a day", f => [f.lucky7 ? 1 : 0, 1]],
@@ -321,7 +326,7 @@
     .filter(a => !GONE(a) || (DATA.achievements || []).some(x => x.id === a.id));   // badges for what was taken out stay only if earned
   // taken out on 2026-12-19 (the user asked): the treadmill, the Body tab (measurements, progress photos) and water
   // badges for what was taken out (treadmill, body, water 2026-12-19; food and the coach too): shown only if earned
-  const GONE = a => /^fam-/.test(a.id) || a.cat === "Treadmill" || a.cat === "Body" || a.cat === "Food" || /^coach-/.test(a.id) || a.id === "water-7" || /^tm-/.test(a.id) || ["tmkm", "tmn", "food"].includes(a.ladder);
+  const GONE = a => /^fam-/.test(a.id) || a.cat === "Treadmill" || a.cat === "Body" || a.cat === "Food" || /^coach-/.test(a.id) || a.id === "water-7" || a.id === "bike-100" || ["tmkm", "tmn", "food"].includes(a.ladder);
 
   /* ---------- checking ---------- */
   let checking = false, queue = [], showing = false;
