@@ -94,7 +94,7 @@
     "Weight": "Peso", "Steps": "Pasos", "Exercise": "Ejercicio", "Sent from this phone": "Enviado desde este móvil",
     "Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone.": "Abre esta página con el enlace o el código QR de la app del PC: Ajustes → 📱 Tu móvil.",
     "Hi, {}!": "¡Hola, {}!", "Hi!": "¡Hola!", "Your PC adds it to the app the next time it's on.": "Tu PC lo añade a la app la próxima vez que esté encendido.",
-    "Weight (kg)": "Peso (kg)", "Date": "Fecha", "Time": "Hora", "Save": "Guardar", "➕ Add them to that day": "➕ Sumarlos a ese día", "✏️ It's the day's total": "✏️ Es el total del día", "added": "sumados", "total": "total",
+    "Weight (kg)": "Peso (kg)", "Date": "Fecha", "Time": "Hora", "Save": "Guardar", "➕ Add them to that day": "➕ Sumarlos a ese día", "✏️ It's the day's total": "✏️ Es el total del día", "added": "sumados", "Pace": "Ritmo", "Casual": "Tranquilo", "Brisk": "Rápido", "🚶 One walk, without stopping": "🚶 Un solo paseo, sin parar", "Minutes (empty: worked out)": "Minutos (vacío: se calculan)", "total": "total",
     "What": "Qué", "Sets": "Series", "Reps per set": "Repeticiones por serie", "Seconds per set": "Segundos por serie", "Minutes": "Minutos", "Metres": "Metros", "Km": "Km", "Name": "Nombre",
     "Squats": "Sentadillas", "Push-ups": "Flexiones", "Abs (crunches)": "Abdominales", "Lunges": "Zancadas", "Plank": "Plancha", "Rowing machine": "Remo", "Exercise bike": "Bici estática", "Other": "Otro",
     "✓ Sent. Your PC will add it.": "✓ Enviado. Tu PC lo añadirá.", "No signal: kept on this phone, it goes when there's internet.": "Sin conexión: se guarda en el móvil y se envía cuando haya internet.",
@@ -114,7 +114,7 @@
   document.getElementById("sub").textContent = tr("Your PC adds it to the app the next time it's on.");
 
   const EX = [["squats", "🏋️", "Squats", "reps"], ["pushups", "💪", "Push-ups", "reps"], ["abs", "🔥", "Abs (crunches)", "reps"], ["lunges", "🦵", "Lunges", "reps"],
-    ["plank", "🧘", "Plank", "hold"], ["rowing", "🚣", "Rowing machine", "m"], ["bike", "🚴", "Exercise bike", "km"], ["other", "✨", "Other", "free"]];
+    ["plank", "🧘", "Plank", "hold"], ["rowing", "🚣", "Rowing machine", "m"], ["bike", "🚴", "Exercise bike", "km", "gone"], ["other", "✨", "Other", "free", "gone"]];   // gone: no longer offered (2026-12-22), kept for the names in the list below
   const pad = n => String(n).padStart(2, "0"), now = new Date();
   const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const last = JSON.parse(localStorage.getItem("last") || "{}");
@@ -127,10 +127,13 @@
     const date = L("Date", `<input type="date" name="date" value="${today}" max="${today}" required>`);
     if (kind === "weight") f.innerHTML = L("Weight (kg)", `<input class="big" name="weight" type="text" inputmode="decimal" pattern="[0-9]{2,3}([.,][0-9]{1,2})?" value="${esc(last.weight || "")}" required>`) + `<div class="row">${date}${L("Time", `<input type="time" name="time" value="${hhmm}">`)}</div>`;
     if (kind === "steps") f.innerHTML = L("Steps", `<input class="big" name="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" required>`)
-      + `<div class="pick"><label><input type="radio" name="mode" value="add" checked> ${esc(tr("➕ Add them to that day"))}</label><label><input type="radio" name="mode" value="set"> ${esc(tr("✏️ It's the day's total"))}</label></div>` + date;
+      + `<div class="pick"><label><input type="radio" name="mode" value="add" checked> ${esc(tr("➕ Add them to that day"))}</label><label><input type="radio" name="mode" value="set"> ${esc(tr("✏️ It's the day's total"))}</label></div>`
+      + L("Pace", `<select name="pace"><option value="casual">🚶 ${esc(tr("Casual"))}</option><option value="brisk">🏃 ${esc(tr("Brisk"))}</option></select>`)
+      + `<div class="pick"><label><input type="checkbox" name="walk"> ${esc(tr("🚶 One walk, without stopping"))}</label></div><div id="wm" hidden>${L("Minutes (empty: worked out)", `<input name="wmin" type="number" inputmode="numeric" min="1" max="1440" step="1">`)}</div>` + date;
+    if (kind === "steps") f.querySelector("[name=walk]").onchange = ev => { f.querySelector("#wm").hidden = !ev.target.checked; };
     if (kind === "exercise") {
-      const ex = last.ex || "squats", e = EX.find(x => x[0] === ex) || EX[0];
-      f.innerHTML = L("What", `<select name="ex">${EX.map(x => `<option value="${x[0]}" ${x[0] === ex ? "selected" : ""}>${x[1]} ${esc(tr(x[2]))}</option>`).join("")}</select>`)
+      const ex = EX.some(x => x[0] === last.ex && !x[4]) ? last.ex : "squats", e = EX.find(x => x[0] === ex) || EX[0];
+      f.innerHTML = L("What", `<select name="ex">${EX.filter(x => !x[4]).map(x => `<option value="${x[0]}" ${x[0] === ex ? "selected" : ""}>${x[1]} ${esc(tr(x[2]))}</option>`).join("")}</select>`)
         + (e[3] === "free" ? L("Name", `<input name="name" maxlength="40" required>`) : "")
         + (e[3] === "reps" ? `<div class="row">${L("Sets", `<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="3">`)}${L("Reps per set", `<input name="reps" type="number" inputmode="numeric" min="1" max="5000" required>`)}</div>` : "")
         + (e[3] === "hold" ? `<div class="row">${L("Sets", `<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="2">`)}${L("Seconds per set", `<input name="sec" type="number" inputmode="numeric" min="1" max="1800" required>`)}</div>` : "")
@@ -144,7 +147,7 @@
 
   // what's waiting to go (no signal) and what went, kept on this phone
   const Q = () => JSON.parse(localStorage.getItem("queue") || "[]"), S = () => JSON.parse(localStorage.getItem("sent") || "[]");
-  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${it.mode === "set" ? "" : "+"}${Number(it.steps).toLocaleString()} ${tr("steps")}${it.mode === "set" ? ` (${tr("total")})` : ""}` : `${(EX.find(x => x[0] === it.ex) || EX[7])[1]} ${esc(it.name || tr((EX.find(x => x[0] === it.ex) || EX[7])[2]))}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`;
+  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${it.mode === "set" ? "" : "+"}${Number(it.steps).toLocaleString()} ${tr("steps")}${it.mode === "set" ? ` (${tr("total")})` : ""}${it.brisk ? " 🏃" : ""}${it.walk ? " 🚶" : ""}` : `${(EX.find(x => x[0] === it.ex) || EX[7])[1]} ${esc(it.name || tr((EX.find(x => x[0] === it.ex) || EX[7])[2]))}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`;
   function list() {
     const rows = [...Q().map(x => [x, tr("waiting")]), ...S().map(x => [x, tr("sent")])].slice(0, 12);
     document.getElementById("sent").innerHTML = rows.map(([x, st]) => `<li><span>${label(x)}</span><span>${esc(x.date.slice(5).split("-").reverse().join("/"))} · ${esc(st)}</span></li>`).join("");
@@ -163,7 +166,7 @@
     const v = Object.fromEntries(new FormData(f)), it = { kind, date: v.date };
     const num = (x, min, max) => { const n = Number(String(x || "").replace(",", ".")); return x === "" || x == null ? null : (Number.isFinite(n) && n >= min && n <= max ? n : NaN); };
     if (kind === "weight") { it.weight = num(v.weight, 20, 400); it.time = v.time || ""; last.weight = it.weight; }
-    if (kind === "steps") { it.steps = num(v.steps, 0, 200000); it.mode = v.mode === "set" ? "set" : "add"; }
+    if (kind === "steps") { it.steps = num(v.steps, 0, 200000); it.mode = v.mode === "set" ? "set" : "add"; if (v.pace === "brisk") it.brisk = true; if (v.walk) { it.walk = true; if (v.wmin) it.minutes = num(v.wmin, 1, 1440); } }
     if (kind === "exercise") {
       it.ex = v.ex; const e = EX.find(x => x[0] === v.ex);
       if (v.name) it.name = v.name.trim().slice(0, 40);

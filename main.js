@@ -11,6 +11,8 @@ const crypto = require("crypto");
 const { writeXlsx } = require("./xlsx");
 const scale = require("./scale-reader");
 const coop = require("./coop");
+// walk.js (stride, km, minutes) is a page script: run here too, so steps from the phone count like those typed in the app
+const WALK = (() => { const w = {}; new Function("window", fs.readFileSync(path.join(__dirname, "walk.js"), "utf8"))(w); return w.WALK; })();
 // testing with no internet: WT_OFFLINE=1 makes every fetch of the main process fail (the page is cut off over the debugger)
 if (process.env.WT_OFFLINE) globalThis.fetch = () => Promise.reject(new Error("no internet (WT_OFFLINE)"));
 
@@ -1012,7 +1014,10 @@ function phoneApply(d, it) {
     // added to the day unless the phone says it's the day's total ("set")
     const had = d.activity.find((x) => x.date === it.date) || {}, add = it.mode !== "set";
     const steps = add ? (had.steps || 0) + Number(it.steps) : it.steps;
-    putActivity(d, it.date, { steps, walkMin: had.walkMin, water: had.water, note: had.note, brisk: add ? had.brisk : null });
+    const n = Math.round(Number(it.steps)) || 0, brisk = (add ? had.brisk || 0 : 0) + (it.brisk ? n : 0);   // 🏃 brisk or casual
+    const walk = it.walk && n > 0 ? WALK.oneWalk(n, !!it.brisk, Number(it.minutes) || 0, d) : null;   // 🚶 one walk, for its badges
+    putActivity(d, it.date, { steps, walkMin: WALK.dayMin({ steps: Number(steps) || 0, brisk }, d), water: had.water, note: had.note, brisk, ...(walk && { walk }) });
+    if (walk) return `🚶 ${walk.km} km, ${walk.minutes} min`;
     return add ? `👟 +${Math.round(it.steps).toLocaleString()} (${Math.round(steps).toLocaleString()})` : `👟 ${Math.round(it.steps).toLocaleString()}`;
   }
   if (it.kind === "exercise") {
