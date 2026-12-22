@@ -135,16 +135,6 @@
   /* hidden means hidden, even for boxes styled display: flex/grid (the treadmill note showed for people with no treadmill) */
   [hidden] { display: none !important; }
   .wi-card h2 { margin: 0 0 10px; }
-  .ch-row { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
-  .ch-row + .ch-row { border-top: 1px solid var(--border); }
-  .ch-icon { font-size: 22px; width: 30px; text-align: center; }
-  .ch-body { flex: 1; min-width: 0; }
-  .ch-body .bar { display: block; height: 6px; margin-top: 5px; }
-  .ch-body .bar > span { display: block; height: 100%; background: var(--series-1); border-radius: inherit; }
-  .ch-done .ch-body .bar > span { background: var(--goal); }
-  .ch-done .ch-body > div { color: var(--text-secondary); }
-  .ch-val { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 13.5px; white-space: nowrap; }
-  .ch-card .chart-head { margin-bottom: 4px; }
   .duel, .fam { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
   .duel-row { display: flex; gap: 8px; align-items: center; margin: 5px 0; }
   .duel-pos { width: 22px; text-align: center; font-weight: 650; }
@@ -1169,7 +1159,6 @@ async function refresh(d) {
   window.renderAchievements?.();
   window.checkAchievements?.();
   window.renderToday?.();
-  window.CHALLENGES?.check();
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -2097,7 +2086,7 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="figures.js" defer></script>
 <script src="exercise.js" defer></script>
 <script src="weight-insights.js" defer></script>
-<script src="challenges.js" defer></script>
+<script src="duel.js" defer></script>
 <script src="routemap.js" defer></script>
 <script>document.documentElement.classList.add("no-food");</script>
 <script src="achievements.js" defer></script>

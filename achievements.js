@@ -1,4 +1,4 @@
-// Achievements: badges for weigh-ins, weight lost, steps, routes, exercise, challenges, walking together and habits.
+// Achievements: badges for weigh-ins, weight lost, steps, routes, exercise, walking together and habits.
 // The page works out which are earned from the data; the server keeps the date each was unlocked.
 // A new one pops up like in a game (with a short chime, if the sound is on).
 // Uses helpers from index.html: api, esc, fmtDate, toast, dailyValues, trendSeries, DATA, showTab.
@@ -133,8 +133,7 @@
     f.climbM = window.EXTRAS?.climbed() || 0;
     // other exercise
     f.ex = window.EXERCISE?.totals() || { sessions: 0, squats: 0, pushups: 0, abs: 0, lunges: 0, plankMax: 0, rowKm: 0, bikeKm: 0, best: 0, days: 0 };
-    // weekly challenges and the duel
-    f.ch = window.CHALLENGES?.totals() || { done: 0, perfect: 0, duelWins: 0 };
+    f.duelWins = window.DUEL?.wins() || 0;   // the weekly duel
     // walk together (co-op)
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
@@ -250,14 +249,8 @@
     ["climb-1000", "Routes", "silver", "🐐", "Mountain goat", "Climb 1,000 m on your routes", f => L(f.climbM, 1000)],
     ["climb-3479", "Routes", "gold", "🏔️", "As high as the Mulhacén", "Climb 3,479 m on your routes, the height of the Mulhacén", f => L(f.climbM, 3479)],
     ["climb-8849", "Routes", "legend", "🗻", "Everest", "Climb 8,849 m on your routes, the height of Everest", f => L(f.climbM, 8849)],
-    ["ch-1", "Challenges", "bronze", "🎯", "Challenge accepted", "Finish a weekly challenge", f => L(f.ch.done, 1)],
-    ["ch-10", "Challenges", "silver", "🎖️", "Up for anything", "Finish 10 weekly challenges", f => L(f.ch.done, 10)],
-    ["ch-50", "Challenges", "gold", "🥇", "Challenge machine", "Finish 50 weekly challenges", f => L(f.ch.done, 50)],
-    ["perfect-1", "Challenges", "silver", "🌟", "Perfect week", "Finish all three challenges of a week", f => L(f.ch.perfect, 1)],
-    ["perfect-4", "Challenges", "gold", "💫", "Four perfect weeks", "Finish all three challenges in 4 different weeks", f => L(f.ch.perfect, 4)],
-    ["perfect-12", "Challenges", "legend", "👑", "Unstoppable", "12 perfect weeks", f => L(f.ch.perfect, 12)],
-    ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most km of everyone you walk with in a week (Monday to Sunday)", f => L(f.ch.duelWins, 1)],
-    ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.ch.duelWins, 5)],
+    ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most km of everyone you walk with in a week (Monday to Sunday)", f => L(f.duelWins, 1)],
+    ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.duelWins, 5)],
     ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover (from either end)", f => famAt(f, 125)],
     ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris (from either end)", f => famAt(f, 455)],
     ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid (from either end)", f => famAt(f, 1765)],
@@ -285,7 +278,6 @@
     ["secret-xmas", "Secret", "silver", "🎄", "Christmas walk", "A walk on Christmas Day", f => [f.xmas ? 1 : 0, 1]],
     ["secret-newyear", "Secret", "silver", "🥂", "New year, new me", "Weigh in on the 1st of January", f => [f.newYear ? 1 : 0, 1]],
     ["secret-comeback", "Secret", "bronze", "🔙", "Comeback", "Weigh in again after two weeks or more away", f => [f.comeback ? 1 : 0, 1]],
-    ["backup", "Habits", "bronze", "🛟", "Safe and sound", "Turn on the automatic weekly backup", f => [f.S.autoBackup ? 1 : 0, 1]],
   ];
   // milestone ladders: one badge per step, shown as a row of medals (ids kept from earlier versions where they existed)
   const K = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : n >= 1000 ? +(n / 1000).toFixed(1) + "K" : String(n);
@@ -314,8 +306,8 @@
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
-  const WHERE = { Weight: "weight", Body: "body", Activity: "activity:steps", Treadmill: "activity:treadmill", Routes: "activity:steps", Food: "diary", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise", Challenges: "today" };
-  const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "backup": "settings", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
+  const WHERE = { Weight: "weight", Body: "body", Activity: "activity:steps", Treadmill: "activity:treadmill", Routes: "activity:steps", Food: "diary", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise" };
+  const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
 
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
@@ -343,7 +335,7 @@
       challenges: since(real.challenges, "week"), sickDays: (real.sickDays || []).filter(d => d >= st),
       settings: { ...real.settings, startWeight: before ? +before.v.toFixed(1) : real.settings.startWeight, startDate: st },
       coop: real.coop && { ...real.coop, sentCheers: Math.max(0, (real.coop.sentCheers || 0) - (base.sent || 0)), gotCheers: Math.max(0, (real.coop.gotCheers || 0) - (base.got || 0)) } };
-    DATA = SD;   // the helpers (routes, exercise, challenges, streak…) read DATA: give them the data since the reset
+    DATA = SD;   // the helpers (routes, exercise, the duel, streak…) read DATA: give them the data since the reset
     try { const f = facts(SD); f.chat = 0; return f; } finally { DATA = real; }   // the coach was taken out: no chat badge
   }
   async function check() {
@@ -434,7 +426,10 @@
     }
     if (JSON.stringify(kept) !== before) localStorage.setItem(store, JSON.stringify(kept));
     const got = new Set((p.got || []).map(g => g.id));
-    return Object.entries(kept).filter(([b]) => !got.has(b)).map(([b, date]) => ({ id: b, date }));
+    const out = Object.entries(kept).filter(([b]) => !got.has(b)).map(([b, date]) => ({ id: b, date }));
+    // ⚖️ first weigh-in: their app sends how many days they've weighed themselves (weigh-10's progress), not which
+    if (!got.has("first-weigh") && (got.has("weigh-10") || (p.prog || []).some(g => g.id === "weigh-10" && g.value >= 1))) out.push({ id: "first-weigh", date: from });   // dated the start day: the friend's first was 21 Dec (the user said)
+    return out;
   }
   function whoBar(P) {
     if (!P.length) return "";
@@ -515,7 +510,6 @@
         </div>
         <label class="check" style="align-self:flex-start"><input type="checkbox" id="achSound" ${DATA.settings.achievementSound === false ? "" : "checked"}> Sound</label>
       </section>
-      ${window.CHALLENGES?.cardHtml() || ""}
       <div class="seg ach-filter" id="achFilter">${[["all", "All"], ["got", "Unlocked"], ["todo", "Still to do"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
       ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.filter(l => (!l.need || l.need(f)) && (FOOD_ON || l.key !== "food")).map(l => {
         const v = l.val(f), nextStep = l.steps.find(([, t]) => v < t), prevT = [...l.steps].reverse().find(([, t]) => v >= t)?.[1] || 0;

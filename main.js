@@ -77,7 +77,7 @@ const DEFAULT = {
   routeMoves: [], // 🎒 km moved by hand: { id, date, time, steps, from, to, km }; from/to are a route id or "bag" (the backpack)
   routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
   achievements: [], // unlocked achievements: { id, date }
-  challenges: [], // weekly challenges (challenges.js): { week (Monday), list: [{ id, t, g }], done: [id], duel: { won, me, best, n } }
+  challenges: [], // the weekly duel's results (duel.js; list and done are from the weekly challenges, taken out 2026-12-22): { week (Monday), list: [{ id, t, g }], done: [id], duel: { won, me, best, n } }
   customRoutes: [], // routes made in the app: { id: "c-…", name, end (emoji), stops: [[name, km]], geo: { stops: [[lat, lon]], legs: [[[lat, lon]…]] } }
   schedule: [], // 📅 the day's plan (schedule.js): { id, time "HH:MM", kind: walk|routine|treadmill|weigh|other, name, days "1234567" (Monday = 1) }
   scheduleLog: [], // answers to the reminders: { date, id, answer: go|later|no, until "HH:MM" (later) }
@@ -89,7 +89,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "gifts.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "history.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "gifts.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "history.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "duel.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -106,6 +106,7 @@ function load() {
   for (const k of Object.keys(DEFAULT)) if (k !== "settings") d[k] ||= [];
   d.settings = { ...DEFAULT.settings, ...d.settings };
   d.settings.treadmillOn = false; d.settings.getUpOn = false;   // the treadmill and the get-up reminder were taken out (2026-12-19); their data stays
+  d.achievements = d.achievements.filter((a) => !/^((ch|perfect)-\d+|backup)$/.test(a.id));   // badges taken out, earned or not: weekly challenges, Safe and sound (2026-12-22, the user asked)
   return d;
 }
 function save(d) {

@@ -197,7 +197,6 @@
       ${other ? "" : routeHtml}
       ${usHtml()}
       <div class="td-insights">${window.INSIGHTS?.todayHtml() || ""}</div>
-      ${window.CHALLENGES?.cardHtml(true) || ""}
       <div class="td-grid"><div></div><div>${achHtml}${tipsHtml}</div></div>`;
     window.HUD_AFTER?.(root, other);   // 🎮 the game screen goes on top (hud.js)
   }

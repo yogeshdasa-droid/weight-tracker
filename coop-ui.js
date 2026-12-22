@@ -68,7 +68,7 @@
     const last = standings("last"); if (last.length < 2) return;
     const meRow = last.find(x => x.me), others = last.filter(x => !x.me), best = Math.max(...others.map(x => x.km));
     if (!meRow.km && !best) return;
-    window.CHALLENGES?.saveDuel(weeks().lastMon, { won: meRow.km > best, me: +meRow.km.toFixed(2), best: +best.toFixed(2), n: last.length, unit: "km" });
+    window.DUEL?.save(weeks().lastMon, { won: meRow.km > best, me: +meRow.km.toFixed(2), best: +best.toFixed(2), n: last.length, unit: "km" });
   }
   // km walked between two dates: daily steps with my stride, plus treadmill km when they aren't in the steps already
   function walkedKm(from, to) {

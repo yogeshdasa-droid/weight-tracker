@@ -17,7 +17,7 @@ Pick a topic. Each one is a few short steps.
 1. **🧸 Simple mode** (Settings → You): only Today, steps and your route, exercise and badges; good for someone who just wants to walk. Each person chooses. The sections of **Settings** open and close with their title.
 2. Download **Weight-Tracker-Setup-x.y.z.exe** from the app's GitHub Releases page and run it. If Windows says "Windows protected your PC", click **More info**, then **Run anyway**.
 3. The first time, a one-minute setup asks your name, height, today's weight, your goal, whether a phone counts your steps, your step goal and a morning reminder.
-4. The app always opens on **Today**, a game screen: your route's map with everyone walking on it, your level and points (top left), rings for today's steps and your streak, your weight, the next stop, and big buttons to weigh in, add steps or exercise. **👥 At a glance** and your challenges are below it; click **At a glance** to open it.
+4. The app always opens on **Today**, a game screen: your route's map with everyone walking on it, your level and points (top left), rings for today's steps and your streak, your weight, the next stop, and big buttons to weigh in, add steps or exercise. **👥 At a glance** is below it; click it to open it.
 5. On the game screen, click the 👟 shoe or the ⚖️ weight: a small window asks for steps or your weight, for you or anyone on this PC (the buttons at its top). If the day already has steps, **➕ Add to it** adds what you type at its own pace, and **✏️ Replace it** changes the whole day. Drag any panel to move it; **–** makes it small and **+** opens it again; **↺ Reset layout** puts them back. The 🗺️ button on the right of the map changes the map style (satellite, topo, streets…); the route itself is chosen on the Activity tab.
 6. **📱 From your phone** (Settings → 📱 Your phone → Set up my phone): scan the QR code with your phone's camera and add the page to your home screen. There you can add a weigh-in, the day's steps or an exercise from anywhere; they reach the app the next time your PC is on. Each person on this PC has their own link.
 7. With more than one person on this PC, **Today** greets you all: click a name under the greeting to see that person's day (to change it, open their profile). **👥 At a glance** shows everyone side by side: weight, steps today and this week, route, exercise and badges, and the friends you walk with online (only what they share). **Open** switches to that person.
@@ -98,8 +98,7 @@ Pick a topic. Each one is a few short steps.
 
 1. Badges for weigh-ins, kilos lost, steps, finished routes, walking together and habits, in bronze, silver, gold and legend. Some are secret…
 2. A badge you haven't earned yet has **Go there →**, which takes you to the place where you can earn it.
-3. **🎯 This week's challenges** (on **Today** and here): three new ones every Monday, picked from what you did the weeks before: a few more steps than usual, weighing in, other exercise… Finish them for badges; all three is a **Perfect week**.
-4. When you walk with others, the buttons at the top show **Mine**, each person's badges (online friends: the ones they share; people on this PC: only you see theirs) or **All of us**: a table with a column per person, like on Steam.
+3. When you walk with others, the buttons at the top show **Mine**, each person's badges (online friends: the ones they share; people on this PC: only you see theirs) or **All of us**: a table with a column per person, like on Steam.
 
 <a id="backups-and-updates"></a>
 ## 💾 Backups and updates

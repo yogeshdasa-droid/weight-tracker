@@ -1,6 +1,6 @@
 // 🎮 The game screen (2026-12-19, the user chose "Juego (HUD)" for a whole new look): Today is your route's map, big, with
 // everyone walking on it, and a game-style HUD on top: level and points, rings for steps and the streak, today's weight,
-// the next stop, and big buttons. The rest of Today (Your day, challenges, At a glance…) stays underneath as before.
+// the next stop, and big buttons. The rest of Today (At a glance…) stays underneath as before.
 // The tab bar becomes a dock at the bottom (CSS in index.html, #tabs). Viewing another person's day shows the old tiles.
 // Uses: DATA, esc, fmt, dailyValues, quickAdd, showTab, WALK, TREADMILL, ROUTEMAP, COOP, STREAK, EXERCISE, ACH_LEVEL.
 (() => {
