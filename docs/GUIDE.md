@@ -37,7 +37,7 @@ Pick a topic. Each one is a few short steps.
 ## 👟 Steps and Log a day
 
 1. The **Activity** tab has two tabs of its own: **👟 Steps and route** and **💪 Exercise**.
-2. **Activity → Log a day**: type your steps (or only the km you walked) and choose the **Pace**: 🚶 **Casual** or 🏃 **Brisk**. Brisk steps are longer (77 cm where casual is 68.5), so the same steps make more km, and the time is worked out at 4.8 km/h casual or 5.8 km/h brisk. A day can have both: add a casual walk and a brisk one.
+2. **Activity → Log a day**: type your steps (or only the km you walked) and choose the **Pace**: 🚶 **Casual** or 🏃 **Brisk**. Brisk steps are longer (75.5 cm where casual is 68.5), so the same steps make more km, and the time is worked out at 4.8 km/h casual or 5.5 km/h brisk. A day can have both: add a casual walk and a brisk one.
 3. If the day already has data, choose whether what you type **➕ adds to it** (for example, a walk on top of what your phone counted) or **✏️ replaces it** (to put the right total).
 4. With Samsung Health: on your phone, **Samsung Health → Settings → Download personal data**, copy the folder to the PC, then **⇪ Import** on the Activity tab. The app reminds you once a week.
 5. **Daily log** (under the chart) shows a coloured card for each day: steps and distance. The buttons at its top show the days of the others on this PC and of the people you walk with.

@@ -20,7 +20,7 @@
         <label>Date <input type="date" name="date" required></label>
         <label>Steps <input type="number" name="steps" min="0" step="1" placeholder="8000"></label>
         <label>Km <input type="number" name="km" min="0" max="200" step="0.01" placeholder="5.5"></label>
-        <label title="Brisk walking takes longer steps (77 cm where casual is 68.5), so the same steps make more km, and it goes faster">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>
+        <label title="Brisk walking takes longer steps (75.5 cm where casual is 68.5), so the same steps make more km, and it goes faster">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>
         <input type="hidden" name="walkMin">
         <span class="muted act-est" id="actEst" aria-live="polite"></span>
         <input type="hidden" name="water">
@@ -299,7 +299,7 @@
     }
     // how many of the day's steps were brisk: added to what it had, or the new count when replacing
     b.brisk = typed == null ? String(had?.brisk ?? "") : String((had && add ? had.brisk || 0 : 0) + (brisk ? typed : 0));
-    // the day's walking time from its steps (casual 4.8 km/h, brisk 5.8 km/h)
+    // the day's walking time from its steps (casual 4.8 km/h, brisk 5.5 km/h)
     b.walkMin = b.steps !== "" ? String(WALK.dayMin({ steps: +b.steps, brisk: +b.brisk || 0 }, PD)) : String(had?.walkMin ?? "");
     if (had && add && had.steps != null && b.steps !== "") msg = `Added: the day now has ${(+b.steps).toLocaleString()} steps`;
     try {

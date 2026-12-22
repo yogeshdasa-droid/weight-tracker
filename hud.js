@@ -362,7 +362,7 @@
       <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
       <input name="v" inputmode="decimal" aria-label="${esc(isW ? tr("Weight (kg)") : tr("Steps"))}">
-      ${isW ? "" : `<label class="hq-date" title="Brisk walking takes longer steps (77 cm where casual is 68.5)">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>`}
+      ${isW ? "" : `<label class="hq-date" title="Brisk walking takes longer steps (75.5 cm where casual is 68.5)">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>`}
       <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
     document.body.appendChild(ov);
     const f = ov.querySelector("form"), inp = f.v, close = () => ov.remove();

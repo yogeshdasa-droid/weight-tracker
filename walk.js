@@ -8,8 +8,8 @@ window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the 
 
 (() => {
   // casual stride: set by hand (Settings → You, cm), else from height (0.415 × height: 68.5 cm).
-  // 🏃 brisk walking takes longer steps: 77 cm where casual is 68.5 (the user chose these, 2026-12-20), and goes faster.
-  const BRISK = 77 / 68.5, CASUAL_KMH = 4.8, BRISK_KMH = 5.8;
+  // 🏃 brisk walking takes longer steps: 75.5 cm where casual is 68.5 (measured on a real walk, 2026-12-22: 9.00 km, 11,920 steps, 5.5 km/h).
+  const BRISK = 75.5 / 68.5, CASUAL_KMH = 4.8, BRISK_KMH = 5.5;
   const strideM = (D, brisk) => { const s = D.settings || {}; const c = s.strideCm >= 30 && s.strideCm <= 150 ? s.strideCm / 100 : s.heightCm ? s.heightCm * 0.415 / 100 : 0.7; return brisk ? c * BRISK : c; };
   // steps of one session: what the display showed, or worked out from the distance
   const sessionSteps = (t, D) => t.steps != null ? t.steps : Math.round(t.km * 1000 / strideM(D));
@@ -37,7 +37,7 @@ window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the 
   // (a.km typed from a phone app is no longer written, 2026-12-20, but still read if there)
   const briskOf = a => Math.max(0, Math.min(a.steps || 0, a.brisk || 0));
   const dayKm = (a, D) => a.km != null ? a.km + (a.tmSteps ? stepsToKm(a.tmSteps, D) : 0) : a.steps != null ? stepsToKm(a.steps - briskOf(a), D) + stepsToKm(briskOf(a), D, true) : null;
-  // a day's walking minutes worked out from its steps: casual at 4.8 km/h, brisk at 5.8 km/h
+  // a day's walking minutes worked out from its steps: casual at 4.8 km/h, brisk at 5.5 km/h
   const dayMin = (a, D) => Math.round((stepsToKm((a.steps || 0) - briskOf(a), D) / CASUAL_KMH + stepsToKm(briskOf(a), D, true) / BRISK_KMH) * 60);
   // km per step on that day (for parts of a day, like a route switch at some step)
   const kmPerStep = (a, D) => a.steps ? dayKm(a, D) / a.steps : stepsToKm(1, D);
