@@ -35,6 +35,10 @@
   .hq-who button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .hq-who .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); overflow: hidden; font-size: 16px; }
   .hq-who .av img { width: 100%; height: 100%; object-fit: cover; }
+  .hq-mode { display: flex; justify-content: center; gap: 8px; margin-top: 8px; } .hq-mode[hidden] { display: none; }
+  .hq-mode label { display: flex; align-items: center; gap: 5px; padding: 5px 11px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface-2); font-size: 13.5px; font-weight: 650; cursor: pointer; }
+  .hq-mode label:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .hq p.hq-sum { margin: 8px 0 0; min-height: 1.3em; font-variant-numeric: tabular-nums; }
   .hq .row button { min-width: 110px; }
   .hud-map .rm-tip { font-size: 11px; }
   .hud-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 60px; }
@@ -366,20 +370,35 @@
       <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
       <input name="v" inputmode="decimal" aria-label="${esc(isW ? tr("Weight (kg)") : tr("Steps"))}">
-      ${isW ? "" : `<label class="hq-date" title="Brisk walking takes longer steps (75.5 cm where casual is 68.5)">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>`}
+      ${isW ? "" : `<label class="hq-date" title="Brisk walking takes longer steps (75.5 cm where casual is 68.5)">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>
+      <div class="hq-mode" role="radiogroup" aria-label="This day already has steps" hidden><label><input type="radio" name="mode" value="add"> ➕ Add to it</label><label><input type="radio" name="mode" value="set"> ✏️ Replace it</label></div>
+      <p class="muted hq-sum" aria-live="polite"></p>`}
       <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
     document.body.appendChild(ov);
     const f = ov.querySelector("form"), inp = f.v, close = () => ov.remove();
+    // 👟 a day that already has steps: ➕ adds what's typed, at its own pace (at first), ✏️ replaces the whole day. It only replaced
+    // before, so an evening's casual total wiped the morning's brisk walk (2026-12-22)
+    const dayOf = d => (d.activity || []).find(x => x.date === today) || {};
+    const typed = () => Math.round(String(inp.value).replace(/[\s.,]/g, "") * 1) || 0;
+    const newDay = d => { const a = dayOf(d), n = typed(), add = a.steps > 0 && f.mode.value === "add", br = f.pace.value === "brisk" ? n : 0;
+      const x = { steps: (add ? a.steps : 0) + n, brisk: (add ? a.brisk || 0 : 0) + br }; return { ...x, walkMin: WALK.dayMin(x, d) }; };
+    const sum = () => { if (isW) return; const x = newDay(D), had = dayOf(D).steps > 0;
+      f.querySelector(".hq-sum").textContent = typed() ? `${had && f.mode.value === "add" ? "The day will have" : "The day:"} ${n0(x.steps)} steps${x.brisk && x.brisk < x.steps ? ` (${n0(x.brisk)} brisk)` : ""} · ${n1(WALK.dayKm(x, D))} km` : ""; };
+    const fill = () => { const a = dayOf(D), add = a.steps > 0 && f.mode.value === "add"; inp.value = !add && a.steps != null ? a.steps : ""; inp.placeholder = add ? "2000" : "8000"; sum(); };
     const show = () => {
       ov.querySelectorAll("[data-hq-who]").forEach(b => { const on = b.dataset.hqWho === who; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
-      const a = (D.activity || []).find(x => x.date === today) || {}, DV = dailyValues(D.entries || []), last = DV[DV.length - 1];
-      f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : today === now ? tr("Today's total (it replaces what's there)") : tr("That day's total (it replaces what's there)");
-      inp.placeholder = isW ? (last ? fmt(last.weight, 1) : "70.0") : "8000";
-      inp.value = !isW && a.steps != null ? a.steps : "";
-      if (!isW) f.pace.value = a.brisk && a.brisk >= (a.steps || 0) / 2 ? "brisk" : "casual";
+      const a = dayOf(D), DV = dailyValues(D.entries || []), last = DV[DV.length - 1];
+      f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : a.steps > 0 ? `${today === now ? "Today" : "That day"} has ${n0(a.steps)} steps${a.brisk ? ` (${n0(a.brisk)} brisk)` : ""}` : today === now ? "Today's steps so far" : "That day's steps";
+      if (isW) { inp.placeholder = last ? fmt(last.weight, 1) : "70.0"; inp.value = ""; }
+      else { f.querySelector(".hq-mode").hidden = !(a.steps > 0); f.mode.value = a.steps > 0 ? "add" : "set"; f.pace.value = "casual"; fill(); }
       setTimeout(() => { inp.focus(); inp.select(); }, 30);
     };
     show();
+    f.addEventListener("input", ev => { if (ev.target.name === "v") sum(); });
+    f.addEventListener("change", ev => {
+      if (ev.target.name === "pace") sum();
+      if (ev.target.name === "mode") { const a = dayOf(D); f.pace.value = f.mode.value === "set" && a.brisk >= a.steps / 2 ? "brisk" : "casual"; fill(); inp.focus(); inp.select(); }
+    });
     ov.addEventListener("click", async ev => {
       if (ev.target === ov || ev.target.closest("[data-hq-x]")) return close();
       const b = ev.target.closest("[data-hq-who]"); if (!b) return;
@@ -392,7 +411,8 @@
     f.addEventListener("submit", async ev => {
       ev.preventDefault();
       const mine = who === window.PROFILE_ID, name = first(people.find(p => p.id === who) || {});
-      const a = (D.activity || []).find(x => x.date === today) || {};
+      D = mine ? DATA : await desktop.personData(who).catch(() => null) || D;   // the phone may have added steps meanwhile
+      const a = dayOf(D);
       const keep = { date: today, walkMin: a.walkMin ?? "", water: a.water ?? "", note: a.note || "" };
       try {
         if (isW) {
@@ -405,12 +425,12 @@
           } else await desktop.personWeigh(who, { date: today, time, weight: v });
           toast(mine ? say("Saved: {} kg ✓", fmt(v, 1)) : say("Saved for {}: {} kg ✓", name, fmt(v, 1)));
         } else {
-          const n = Math.round(String(inp.value).replace(/[\s.,]/g, "") * 1);
-          const pace = n => { const brisk = f.pace.value === "brisk" ? n : 0; return { steps: n, brisk, walkMin: WALK.dayMin({ steps: n, brisk }, D) }; };
-          if (!(n >= 0 && n <= 150000)) return inp.focus();
-          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, ...pace(n) }));
-          else await desktop.personLogDay(who, today, { ...keep, ...pace(n) });   // km and time from the steps (their stride, 🏃 brisk or casual)
-          toast(mine ? say("Saved: {} steps ✓", n0(n)) : say("Saved for {}: {} steps ✓", name, n0(n)));
+          const add = a.steps > 0 && f.mode.value === "add", day = newDay(D), n = day.steps;
+          if (!/\d/.test(inp.value) || (add && typed() < 1) || !(n >= 0 && n <= 150000)) return inp.focus();
+          if (add && typed() === a.steps && !confirm(`That day already has ${n0(a.steps)} steps. Add the same number again?`)) return;
+          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, ...day }));
+          else await desktop.personLogDay(who, today, { ...keep, ...day });   // km and time from the steps (their stride, 🏃 brisk or casual)
+          toast((mine ? "" : `${name}: `) + (add ? `Added ✓ The day now has ${n0(n)} steps` : `Saved: ${n0(n)} steps ✓`));
         }
         close();
         if (!mine) { window.COOP?.sync?.({ force: true }); window.renderToday?.(); }
