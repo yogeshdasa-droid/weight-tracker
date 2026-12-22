@@ -8,7 +8,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node tools/smoke-test.js",
+    "test": "node tools/test-gifts.js && node tools/smoke-test.js",
     "dist": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always"
   },
@@ -21,6 +21,7 @@
       "index.html",
       "walk.js",
       "shop.js",
+      "gifts.js",
       "phone.js",
       "streak.js",
       "setup.js",

@@ -63,6 +63,8 @@ const DEFAULT = {
   measures: [],
   pressure: [], // ❤️ blood pressure, one a day (2026-12-21, the user asked): { date, time, sys, dia, pulse }
   shop: [], // 🛒 healthy treats bought with points (shop.js): { id, date, time, item, cost, eaten } (eaten: the date, once had)
+  gifts: [], // 🎁 presents I left on a route (gifts.js, coop.js dropGift)
+  giftsGot: [], // 🎁 presents I found: { id, from, fromName, date, what, pts | item, km, routeName }
   diary: [],
   recipes: [],
   favorites: [],
@@ -87,7 +89,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "gifts.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -487,11 +489,19 @@ async function handle(req) {
       d.shop = d.shop.slice(-2000);
     } else if (m === "PUT" && p.startsWith("/api/shop/")) {
       const x = d.shop.find((s) => s.id === last); if (!x) throw new Error("not found");
+      if (x.gave) throw new Error("you left that one on the road as a present");
       if (b.eaten) x.eaten = new Date().toLocaleDateString("en-CA"); else delete x.eaten;
     } else if (m === "DELETE" && p.startsWith("/api/shop/")) {
       const x = d.shop.find((s) => s.id === last);
+      if (x?.gave || x?.from) throw new Error("a present can't be given back for points");
       if (x?.eaten) throw new Error("already eaten: it can't be given back");
       d.shop = d.shop.filter((s) => s.id !== last);   // given back: the points return
+
+    // 🎁 presents left on the route for the next one to walk past
+    } else if (m === "POST" && p === "/api/gifts") {
+      coop.dropGift(d, b);
+    } else if (m === "DELETE" && p.startsWith("/api/gifts/")) {
+      coop.takeBack(d, last);
 
     // body progress photos
     } else if (m === "POST" && p === "/api/progress") {
@@ -715,12 +725,25 @@ ipcMain.handle("coop-sync", async (_e, req) => {
     if (last && last.key === key && Date.now() - last.at < 30 * 60e3) continue;
     await coop.cloud("PUT", cc, o.id, o).then(() => homePushed.set(o.id, { key, at: Date.now() })).catch(() => {});
   }
-  return coopSave((d) => {
+  const out = coopSave((d) => {
     d.coop.card = mine;
     let changed = home.length ? coop.merge(d, home, "home") : false;
     for (const [via, cards] of got) changed = coop.merge(d, cards.filter((c) => !homeIds.has(c?.id)), via) || changed;   // someone on this PC stays "home"
-    d.coop.status = { ...d.coop.status, ...status }; return { changed, status };
+    d.coop.status = { ...d.coop.status, ...status };
+    const cards = Object.values(d.coop.friends), g = coop.settleGifts(d, cards) + coop.collectGifts(d, cards);   // 🎁
+    return { changed, status, giftNews: g, gifts: d.gifts, giftsGot: d.giftsGot, shop: d.shop };
   });
+  // 🎁 the others on this PC: their presents found, and the ones they found, with the news I have (their profile may stay closed for days)
+  for (const x of others) out.giftNews += withProfile(x, () => {
+    const d = load(); if (!d.settings.setupDone || !d.coop?.me) return 0;
+    const by = new Map(Object.values(d.coop.friends || {}).map((c) => [c.id, c]));
+    for (const c of [...Object.values(out.coop.friends), coop.cleanCard(mine)]) if (c && !(by.get(c.id)?.updated > c.updated)) by.set(c.id, c);
+    by.delete(d.coop.me);
+    const n = coop.settleGifts(d, [...by.values()]) + coop.collectGifts(d, [...by.values()]);
+    if (n) save(d);
+    return n;
+  });
+  return out;
 });
 ipcMain.handle("coop-start", async (_e, req) => {
   if (!coop.DEFAULT_SERVER) throw new Error("The online service isn't set up yet.");
@@ -758,7 +781,7 @@ ipcMain.handle("coop-send-file", async (_e, req) => {
     filters: [{ name: "Weight Tracker progress", extensions: ["wtcoop"] }],
   });
   if (r.canceled || !r.filePath) return { ok: false };
-  fs.writeFileSync(r.filePath, JSON.stringify(mine));
+  fs.writeFileSync(r.filePath, JSON.stringify(coop.outside(mine)));
   const copied = await copyFile(r.filePath);
   if (!copied) shell.showItemInFolder(r.filePath);
   return { ok: true, file: r.filePath, copied };

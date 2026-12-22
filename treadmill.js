@@ -393,7 +393,7 @@
       mapEl.removeEventListener("walkdone", onWalkDone);
       onWalkDone = () => { startTalk(w, t => window.ROUTEMAP?.say(mapEl, t)); postcard(); };
       mapEl.addEventListener("walkdone", onWalkDone, { once: true });
-      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from, pals, force: again, icon: S().walkerIcon || "🚶", photo: S().walkerPhoto || "", memo: "tm" }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
+      window.ROUTEMAP?.draw(mapEl, w.r, w.km, { from, pals, force: again, icon: S().walkerIcon || "🚶", photo: S().walkerPhoto || "", memo: "tm", gifts: window.GIFTS?.onMap(w.r, w.km) || [] }).catch(err => { view = "simple"; renderRoute(); toast("The map couldn't be shown: " + err.message); });
     }
     const me = box.querySelector(".tm-me"), bubble = box.querySelector(".tm-say");
     // the bubble sits over the walker (kept inside the card near the ends)

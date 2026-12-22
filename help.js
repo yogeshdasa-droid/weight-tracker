@@ -56,6 +56,7 @@
         ]],
         ["👫", "Walk together", [
           "**📅 Last week together**: on Monday (until Wednesday) Today shows last week's km for everyone, the km together and the badges each one earned; **📋 Copy as a picture** to paste it into WhatsApp.",
+          "**🎁 Drop a present** (on **Today**, or next to a treat in the 🛒 Shop; with more people on this PC): leave a treat you bought, or some points, where your walker is. A 🎁 shows on the map, and the next one on this PC to walk past it finds out what's inside and keeps it. Whoever was already ahead can't get it. **↩ Take it back** works until someone finds it. Online friends don't see presents.",
           "**🎯 Team goal this week** (on the route card): anyone sets km for the whole group; everyone's km this week fill one bar.",
           "**🏠 Between our homes**: write your town in Settings → 👫 Walk together (🔎 Find). With each friend who does too, there's a road between your homes; what you both walk brings you closer, then the way back. Only the town is shared, never your address. **🗺️ Map** shows the road on a topo map from one home to the other, with each one's part in their colour and their picture where they are; it opens by itself once a week, on Monday. **📋 Copy as a picture** puts it in WhatsApp with Ctrl+V.",
           "**🧭 Who's where** (under the route): a lane per person on your route, how far ahead or behind you they are and their steps today. Your phone page shows it too.",

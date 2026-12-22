@@ -106,6 +106,7 @@
     const last = [...(DATA.achievements || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const a = last && window.ACH_INFO?.(last.id);
     if (a) c.lastBadge = { icon: a.icon, title: a.title, date: last.date };
+    if (window.GIFTS) c.drops = GIFTS.cardDrops();   // 🎁 presents left on the route (gifts.js)
     if (S.walkerPhoto) c.photo = S.walkerPhoto;
     if (S.home?.name) c.home = S.home;
     const pr = window.HOMES?.pairsOut?.(); if (pr?.length) c.pairs = pr;   // the road lengths I measured (agreed with K-Fitness)
@@ -383,7 +384,10 @@
     if (!r?.coop) return;
     DATA.coop = r.coop;
     if (r.invite != null) info.invite = r.invite;
+    if (r.gifts) { DATA.gifts = r.gifts; DATA.giftsGot = r.giftsGot; DATA.shop = r.shop; }
     announce(before);
+    window.GIFTS?.news();
+    if (r.giftNews) { window.renderShop?.(); setTimeout(() => sync({ force: true }), 1500); }   // 🎁 a present changed hands: tell the others now
     offerNews();
     duelResult();
     window.renderActivity?.();
