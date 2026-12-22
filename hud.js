@@ -97,6 +97,7 @@
   @media (max-height: 700px) { .hud-ww { display: none; } }
   .hud-refresh { position: absolute; z-index: 850; left: 14px; bottom: 30px; font-size: 13px; font-weight: 700; padding: 6px 14px;
     background: color-mix(in srgb, var(--surface-1) 84%, transparent); backdrop-filter: blur(8px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .hud-3d { bottom: 72px; }
   .hud-refresh[disabled] i { display: inline-block; animation: hudspin 1s linear infinite; }
   @keyframes hudspin { to { transform: rotate(360deg); } }
   .hud-fold > h2 { cursor: pointer; margin: 0; } .hud-fold > h2::after { content: " ▾"; color: var(--text-secondary); font-size: 14px; }
@@ -192,9 +193,9 @@
         MINI.ww = `🧭 ${lead.me ? tr("You lead") : say("{} leads", lead.name)}`;
         h += `<div class="hud-g hud-ww" data-go="activity:steps"><div class="ww-t">🧭 ${esc(tr("Who's where"))}</div>${all.map(p => {
           const d = p.km - Math.min(w.km, len);
-          const bits = [place(p.km), p.me ? "" : Math.abs(d) < 0.05 ? tr("level with you") : say(d > 0 ? "{} km ahead" : "{} km behind", n1(Math.abs(d))), p.steps ? say("{} steps today", n0(p.steps)) : ""].filter(Boolean);
+          const bits = [place(p.km), p.me ? "" : !WALK.gapTxt(d) ? tr("level with you") : say(d > 0 ? "{} ahead" : "{} behind", WALK.gapTxt(d)), p.steps ? say("{} steps today", n0(p.steps)) : ""].filter(Boolean);
           return `<div class="ww-r"><span class="ww-a" style="border-color:${p.color}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>
-            <div><b data-notr>${esc(p.name)}</b> <span class="ww-k">${n1(p.km)} km</span><div class="ww-s">${bits.map(esc).join(" · ")}</div></div></div>`;
+            <div><b data-notr>${esc(p.name)}</b> <span class="ww-k">${p.km.toFixed(2)} km</span><div class="ww-s">${bits.map(esc).join(" · ")}</div></div></div>`;
         }).join("")}</div>`;
       }
     }
@@ -425,7 +426,7 @@
     root.classList.toggle("hud-on", !other);
     if (other) { hud?.remove(); return; }
     if (!hud) { hud = document.createElement("section"); hud.className = "hud"; hud.innerHTML = `<div class="hud-map"></div><div class="hud-over"></div>`; }
-    hud.querySelector(".hud-over").innerHTML = overlay(root) + `<button class="hud-refresh" data-hud-refresh title="${esc(tr("Load the latest steps and watch everyone walk today's part again"))}"><i>🔄</i> ${esc(tr("Refresh"))}</button>`;
+    hud.querySelector(".hud-over").innerHTML = overlay(root) + `<button class="hud-refresh" data-hud-refresh title="${esc(tr("Load the latest steps and watch everyone walk today's part again"))}"><i>🔄</i> ${esc(tr("Refresh"))}</button><button class="hud-refresh hud-3d" data-3d title="See the route in 3D: the mountains, everyone's walker and the stops">🏔 3D</button>`;
     layout();
     root.prepend(hud);
     // 👥 At a glance folds (closed at first) so the page stays short

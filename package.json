@@ -22,6 +22,7 @@
       "walk.js",
       "shop.js",
       "gifts.js",
+      "map3d.js",
       "phone.js",
       "streak.js",
       "setup.js",

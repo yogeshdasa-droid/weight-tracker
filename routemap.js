@@ -25,6 +25,16 @@
   }
   const tr = s => window.tr ? window.tr(s) : s;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  // 🏔 3D (map3d.js)
+  function view3d(map) {
+    const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
+      const box = L.DomUtil.create("div", "leaflet-bar rm-colors");
+      box.innerHTML = `<button type="button" class="rm-cbtn" data-3d title="See the route in 3D" aria-label="See the route in 3D" style="font-weight:800;font-size:13px">3D</button>`;
+      L.DomEvent.disableClickPropagation(box);
+      return box;
+    } });
+    new C().addTo(map);
+  }
   const maps = new WeakMap();
   // trail colours (🎨 on the map): what's left to walk, and what's walked; a dark edge keeps both easy to see
   const PALETTES = {
@@ -254,6 +264,7 @@
       colorControl(map, () => draw(el, m.route, m.km, { pals: m.pals, icon: m.icon, photo: m.photo, gifts: m.gifts }));
       usControl(map, m, el);
       offlineControl(map, m);
+      view3d(map);
     }
     watchSize(el, m);
     cancelAnimationFrame(m.raf);
@@ -602,5 +613,7 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
   // the point at route km `km`: [lat, lon] (a postcard between stops looks around it); null without a shape
   const pointAt = (route, km) => load().then(() => { const geo = route.geo || GEO[route.id]; return geo ? at(pathOf(route, geo), km).p : null; });
   const stopCoords = route => load().then(() => (route.geo || GEO[route.id])?.stops || null);
-  window.ROUTEMAP = { geoNow: id => GEO[id] || null, focus, samples, pointAt, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
+  // for the 3D view (map3d.js): the route's line with its km
+  const path = route => load().then(() => { const geo = route.geo || GEO[route.id]; return geo ? pathOf(route, geo) : null; });
+  window.ROUTEMAP = { path, at, colors, loadGL, inSpain, IGN_ATTR, EOX_ATTR, geoNow: id => GEO[id] || null, focus, samples, pointAt, stopCoords, draw, say, load, editor, startOf, toGpx, has: id => load().then(() => !!GEO[id]), cut, dist };
 })();

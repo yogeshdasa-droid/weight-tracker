@@ -43,5 +43,7 @@ window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the 
   const kmPerStep = (a, D) => a.steps ? dayKm(a, D) / a.steps : stepsToKm(1, D);
   // km walked over some days
   const sumKm = (A, D) => A.reduce((t, a) => t + (a.steps ? dayKm(a, D) : 0), 0);
-  window.WALK = { strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
+  // how far apart two walkers are: metres under 1 km ("20 m"), else km; "" when they're level (under 5 m)
+  const gapTxt = km => { const m = Math.round(Math.abs(km) * 100) * 10; return !m ? "" : m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km"; };
+  window.WALK = { gapTxt, strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
 })();

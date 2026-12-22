@@ -89,7 +89,7 @@ const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coach
 const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "gifts.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
+const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "gifts.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "challenges.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -824,17 +824,20 @@ const RASTER = {
   mtn: { url: (z, x, y) => ign("mapa-raster", "MTN", z, x, y), max: 20 },
   base: { url: (z, x, y) => ign("ign-base", "IGNBaseTodo", z, x, y), max: 20 },
   eox: { url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/${z}/${y}/${x}.jpg`, max: 14 },
+  // heights for the 🏔 3D view (map3d.js): Terrain Tiles on AWS Open Data, free, no key; PNGs whose colours are metres
+  dem: { url: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, max: 14, png: true },
 };
 const ign = (svc, layer, z, x, y) => `https://www.ign.es/wmts/${svc}?layer=${layer}&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix=${z}&TileCol=${x}&TileRow=${y}`;
-const tilePath = (l, z, x, y) => l === "ofm" ? path.join(DATA_DIR, "maps", "ofm-planet", String(z), String(x), y + ".pbf") : path.join(DATA_DIR, "maps", l, String(z), String(x), y + ".jpg");
+const tilePath = (l, z, x, y) => l === "ofm" ? path.join(DATA_DIR, "maps", "ofm-planet", String(z), String(x), y + ".pbf") : path.join(DATA_DIR, "maps", l, String(z), String(x), y + (RASTER[l]?.png ? ".png" : ".jpg"));
 const isJpeg = (b) => b.length > 4 && b[0] === 0xff && b[1] === 0xd8 && b[b.length - 2] === 0xff && b[b.length - 1] === 0xd9;
+const isPng = (b) => b.length > 60 && b.readUInt32BE(0) === 0x89504e47 && b.subarray(-8, -4).toString("latin1") === "IEND";
 async function fetchTile(l, z, x, y) {
   if (l === "ofm") return (await ofmGet(await ofmTileRel(z, x, y))).body;
   const r = await fetch(RASTER[l].url(z, x, y), { signal: AbortSignal.timeout(30000), headers: { "User-Agent": UA } });
   if (r.status === 403 || r.status === 429) throw Object.assign(new Error("The map service said no"), { stop: true });
   if (!r.ok) throw new Error("map " + r.status);
   const b = Buffer.from(await r.arrayBuffer());
-  if (!isJpeg(b)) throw new Error("not a picture");
+  if (!(RASTER[l].png ? isPng : isJpeg)(b)) throw new Error("not a picture");
   const f = tilePath(l, z, x, y);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, b);
@@ -846,7 +849,7 @@ async function tile(p) {
   const f = tilePath(l, +z, +x, +y);
   let b = fs.existsSync(f) ? fs.readFileSync(f) : null;
   if (!b) try { b = await fetchTile(l, +z, +x, +y); } catch { return json({ error: "no tile" }, 404); }
-  return new Response(b, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "max-age=604800" } });
+  return new Response(b, { headers: { "Content-Type": RASTER[l].png ? "image/png" : "image/jpeg", "Cache-Control": "max-age=604800" } });
 }
 
 // OpenFreeMap through the app: its style and TileJSON (with its address swapped for ours), sprites, fonts and tiles.

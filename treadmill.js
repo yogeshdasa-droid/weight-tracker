@@ -20,7 +20,7 @@
     const at = r.stops.find(([, k]) => Math.abs(k - km) < 0.15);
     const prev = [...r.stops].reverse().find(([, k]) => k <= km), next = r.stops.find(([, k]) => k > km);
     const where = at ? T("At {}").replace("{}", at[0]) : prev && next ? T("Between {} and {}").replace("{}", prev[0]).replace("{}", next[0]) : km >= len ? T("At the finish") : "";
-    const lead = Math.abs(d) < 0.05 ? T("Level with you.") : (d > 0 ? T("{} km ahead of you.") : T("{} km behind you.")).replace("{}", num(Math.abs(d)));
+    const lead = !WALK.gapTxt(d) ? T("Level with you.") : (d > 0 ? T("{} ahead of you.") : T("{} behind you.")).replace("{}", WALK.gapTxt(d));
     return `<b data-notr>${esc(p.name)}</b><span>${esc((hgt != null ? T("Km {} · {} m high") : T("Km {}")).replace("{}", num(km)).replace("{}", Math.round(hgt || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB")))}</span>${where ? `<span>${esc(where)}</span>` : ""}<span>${esc(lead)}</span>`;
   }
   // 🧭 Who's where (idea from K-Fitness): a lane per person on this route, their walker at their km, where they are,
@@ -36,7 +36,7 @@
     const row = p => {
       const km = Math.min(p.km, len), d = km - Math.min(myKm, len), f = F[p.id];
       const bits = [where(km)];
-      if (!p.me) bits.push(Math.abs(d) < 0.05 ? T("Level with you.").replace(/\.$/, "") : (d > 0 ? T("{} km ahead of you.") : T("{} km behind you.")).replace("{}", num(Math.abs(d))).replace(/\.$/, ""));
+      if (!p.me) bits.push(!WALK.gapTxt(d) ? T("Level with you.").replace(/\.$/, "") : (d > 0 ? T("{} ahead of you.") : T("{} behind you.")).replace("{}", WALK.gapTxt(d)).replace(/\.$/, ""));
       const st = p.me ? (WALK.activity(DATA).find(a => a.date === today)?.steps || 0) : f?.todayDate === today ? f.todaySteps || 0 : 0;
       if (st) bits.push(T("{} steps today").replace("{}", Math.round(st).toLocaleString(ES ? "es-ES" : "en-GB")));
       const x = Math.max(0, Math.min(1, km / len)) * 100;
