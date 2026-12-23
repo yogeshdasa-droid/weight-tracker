@@ -36,9 +36,12 @@ window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the 
   // a day's km: its brisk steps (a.brisk, how many of the day's steps were brisk) with the brisk stride, the rest casual
   // (a.km typed from a phone app is no longer written, 2026-12-20, but still read if there)
   const briskOf = a => Math.max(0, Math.min(a.steps || 0, a.brisk || 0));
-  const dayKm = (a, D) => a.km != null ? a.km + (a.tmSteps ? stepsToKm(a.tmSteps, D) : 0) : a.steps != null ? stepsToKm(a.steps - briskOf(a), D) + stepsToKm(briskOf(a), D, true) : null;
+  // 🚶 walks with their km measured by the phone or watch (`real`, 2026-12-23) count with those km and minutes; `rest` is the day without them
+  const realOf = a => (a.walks || []).filter(w => w.real);
+  const rest = a => { const R = realOf(a), sum = (k, L = R) => L.reduce((t, w) => t + w[k], 0); return { km: sum("km"), min: sum("minutes"), a: { steps: Math.max(0, (a.steps || 0) - sum("steps")), brisk: Math.max(0, briskOf(a) - sum("steps", R.filter(w => w.brisk))) } }; };
+  const dayKm = (a, D) => a.steps != null && realOf(a).length ? (r => r.km + dayKm(r.a, D))(rest(a)) : a.km != null ? a.km + (a.tmSteps ? stepsToKm(a.tmSteps, D) : 0) : a.steps != null ? stepsToKm(a.steps - briskOf(a), D) + stepsToKm(briskOf(a), D, true) : null;
   // a day's walking minutes worked out from its steps: casual at 4.8 km/h, brisk at 5.5 km/h
-  const dayMin = (a, D) => Math.round((stepsToKm((a.steps || 0) - briskOf(a), D) / CASUAL_KMH + stepsToKm(briskOf(a), D, true) / BRISK_KMH) * 60);
+  const dayMin = (a, D) => realOf(a).length ? (r => r.min + dayMin(r.a, D))(rest(a)) : Math.round((stepsToKm((a.steps || 0) - briskOf(a), D) / CASUAL_KMH + stepsToKm(briskOf(a), D, true) / BRISK_KMH) * 60);
   // km per step on that day (for parts of a day, like a route switch at some step)
   const kmPerStep = (a, D) => a.steps ? dayKm(a, D) / a.steps : stepsToKm(1, D);
   // km walked over some days
@@ -46,6 +49,10 @@ window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the 
   // how far apart two walkers are: metres under 1 km ("20 m"), else km; "" when they're level (under 5 m)
   const gapTxt = km => { const m = Math.round(Math.abs(km) * 100) * 10; return !m ? "" : m < 1000 ? m + " m" : (m / 1000).toFixed(1) + " km"; };
   // 🚶 one walk without stopping, from its steps, pace and minutes (left out: worked out from the pace), as saved in the day's `walks`
-  const oneWalk = (steps, brisk, minutes, D) => { const x = { steps, brisk: brisk ? steps : 0 }; return { steps, brisk: !!brisk, minutes: minutes > 0 ? Math.round(minutes) : Math.max(1, dayMin(x, D)), km: +dayKm(x, D).toFixed(2) }; };
-  window.WALK = { oneWalk, gapTxt, strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
+  // km: as measured by the phone or watch, kept (`real`) when they fit the steps (30 cm to 1.5 m each); left out: from the stride
+  const kmFit = (steps, km) => km > 0 && steps > 0 && km * 1000 / steps >= 0.3 && km * 1000 / steps <= 1.5;
+  const oneWalk = (steps, brisk, minutes, D, km) => { const x = { steps, brisk: brisk ? steps : 0 };
+    if (kmFit(steps, km)) return { steps, brisk: !!brisk, minutes: minutes > 0 ? Math.round(minutes) : Math.max(1, Math.round(km / (brisk ? BRISK_KMH : CASUAL_KMH) * 60)), km: +km.toFixed(2), real: true };
+    return { steps, brisk: !!brisk, minutes: minutes > 0 ? Math.round(minutes) : Math.max(1, dayMin(x, D)), km: +dayKm(x, D).toFixed(2) }; };
+  window.WALK = { oneWalk, kmFit, gapTxt, strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
 })();

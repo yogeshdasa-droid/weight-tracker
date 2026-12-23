@@ -1,6 +1,6 @@
 // Smoke test: opens the app in a throwaway copy with made-up data (never your own), goes through every tab
-// and reports errors on the page (exceptions, console errors). Before that it types into the forms key by key,
-// on an English PC and on a Spanish one (comma decimals), and checks what was saved.
+// and reports errors on the page (exceptions, console errors). Before that it types into the forms key by key
+// and checks what was saved.
 // Run: npm test   (or node tools/smoke-test.js; add --keep to leave the test folder for a look)
 // Exit code 1 when something was found.
 const { spawn } = require("child_process");
@@ -8,10 +8,10 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const electron = require("electron");
 
 const ROOT = path.join(__dirname, "..");
-// --only=en | es | tabs runs one part (the forms on an English PC, on a Spanish one, or every tab), so the three can run at the same time
+// --only=en | tabs runs one part (the forms, or every tab), so the two can run at the same time
 const ONLY = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7);
 const part = p => !ONLY || ONLY === p;
-const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "es", "tabs"].indexOf(ONLY));
+const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "tabs"].indexOf(ONLY));
 const DIR = path.join(os.tmpdir(), "wt-smoke-" + (ONLY ? ONLY + "-" : "") + Date.now());
 const KEEP = process.argv.includes("--keep");
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -102,13 +102,12 @@ async function run(lang) {
 
 // ---------- typing like a person: a new install's setup, then each form, key by key ----------
 // Fills every form by real key presses (Input.insertText), then checks what was saved is exactly what was typed.
-// In Spanish the PC itself is Spanish too (--lang=es-ES), so decimals are typed with a comma, as a Spanish user would.
 async function forms(lang) {
   const dir = DIR + "-forms-" + lang;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "weights.json"), JSON.stringify({ settings: { lang, achievementSound: false } }));
-  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, `--lang=${lang === "es" ? "es-ES" : "en-GB"}`], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
-  const fails = [], dec = s => lang === "es" ? s.replace(".", ",") : s;
+  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
+  const fails = [];
   try {
     // a question like "Add this one anyway?" stops the page until it's answered: say yes, as a person would
     let page;
@@ -133,7 +132,7 @@ async function forms(lang) {
 
     // the first-time setup
     await type("#suName", "Pat"); await click(".su-sheet [data-act=next], .sheet [data-act=next]");
-    await type("#suH", "165"); await type("#suW", dec("72.5"));
+    await type("#suH", "165"); await type("#suW", "72.5");
     await expect("setup height box", "document.querySelector('#suH').value", "165");
     await expect("setup weight box", "document.querySelector('#suW').value", "72.5");
     await click(".sheet [data-act=next]");
@@ -149,7 +148,7 @@ async function forms(lang) {
 
     // a weigh-in
     await ev(`showTab("weight"); 1`); await wait(300);
-    await type("#addForm [name=weight]", dec("71.8"));
+    await type("#addForm [name=weight]", "71.8");
     await ev(`document.querySelector("#addForm").requestSubmit(); 1`); await wait(1500);
     // any entry, not the last: the form's time is filled in when it's drawn, so across a minute it can sort before the setup's weigh-in
     await expect("weigh-in saved", "DATA.entries.some(e => e.weight === 71.8) ? 71.8 : DATA.entries.map(e => e.weight).join(' / ')", 71.8);
@@ -177,6 +176,17 @@ async function forms(lang) {
     await expect("replaced: walks and brisk kept", `${day}.steps + " " + ${day}.walks.length + " " + ${day}.brisk`, "9000 2 8000");
     await expect("single walk badges", `["tm-30min","tm-60min","walk-3","walk-5","tm-5kmh","secret-double"].filter(id => !DATA.achievements.some(a => a.id === id)).join() || "all"`, "all");
 
+    // 🚶 a walk measured by the phone, in the game screen's 👟 Steps window: its km and minutes are used as they are
+    await ev(`showTab("today"); 1`); await wait(1000);
+    await ev(`document.querySelector(".hud [data-quick=steps]").click(); 1`); await wait(300);
+    await ev(`document.querySelector(".hq [name=walk]").click(); document.querySelector(".hq [name=pace]").value = "brisk"; 1`);
+    await type(".hq [name=v]", "12563"); await type(".hq [name=wmin]", "99"); await type(".hq [name=wkm]", "10.02");
+    console.log("   ", await ev(`document.querySelector(".hq-sum").textContent`));
+    await ev(`document.querySelector(".hq").requestSubmit(); 1`); await wait(1500);
+    await expect("measured walk: its km kept", `${day}.steps + " " + ${day}.walks.at(-1).km + " " + ${day}.walks.at(-1).minutes`, "21563 10.02 99");
+    await expect("measured walk: the day's km", `(WALK.dayKm(${day}, DATA) - WALK.dayKm({ steps: 9000, brisk: 8000 }, DATA)).toFixed(2)`, "10.02");
+    await expect("measured walk badges", `["tm-6kmh","walk-10","rato-90"].filter(id => !DATA.achievements.some(a => a.id === id)).join() || "all"`, "all");
+
     // other exercise
     await ev(`showTab("activity:exercise"); 1`); await wait(300);
     await click("[data-ex=squats]");
@@ -200,9 +210,9 @@ async function forms(lang) {
     console.log("\n=== Installer file list ===\n" + (miss.length ? miss.map(x => `  ✗ ${x} is not in package.json build.files`).join("\n") : "  ✓ every script is packaged"));
     bad += miss.length;
   }
-  for (const lang of ["en", "es"].filter(part)) {
+  for (const lang of ["en"].filter(part)) {
     const f = await forms(lang);
-    console.log(`\n=== Typing into the forms (${lang === "en" ? "English PC" : "Spanish PC, comma decimals"}) ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));
+    console.log(`\n=== Typing into the forms ===\n` + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ everything saved as typed"));
     bad += f.length;
   }
   for (const lang of part("tabs") ? ["en"] : []) {   // the app is English only since 2026-12-19

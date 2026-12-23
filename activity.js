@@ -32,7 +32,7 @@
         <button class="primary" type="submit" id="actSave">Save day</button>
         <button type="button" class="link" id="actCancel" hidden>Cancel edit</button>
       </form>
-      <p class="muted" style="margin:8px 0 0">Type the steps (or only the km): the km and the time are worked out (your stride from your height, walking at 4.8 km/h). For a day that already has data, you choose whether what you type adds to it or replaces it. Tick 🚶 One walk when it was a single walk: it counts for the badges for long and fast walks.</p>
+      <p class="muted" style="margin:8px 0 0">Type the steps (or only the km): the km and the time are worked out (your stride from your height, walking at 4.8 km/h). For a day that already has data, you choose whether what you type adds to it or replaces it. Tick 🚶 One walk when it was a single walk: it counts for the badges for long and fast walks. Type its km and minutes too if your phone or watch measured them, and they're used as they are.</p>
     </section>
     <section class="card">
       <div class="chart-head">
@@ -207,7 +207,7 @@
         <div class="dl-line"><span class="dl-ic">🚶</span><span>${a.steps != null ? `${n0(a.steps)} <span>steps</span>` : "–"}</span>${goal && a.steps >= goal ? ' <span class="down" title="Goal reached">✓</span>' : ""}</div>
         ${a.km != null ? `<div class="dl-line"><span class="dl-ic">📍</span><span>${dist(a.km)}</span></div>` : ""}
         ${extra || a.note ? `<div class="dl-more muted">${extra}${extra && a.note ? " · " : ""}${esc(a.note || "")}</div>` : ""}
-        ${(a.walks || []).map(w => `<div class="dl-more muted">🚶 One walk: ${fmt(w.km, 2)} km · ${w.minutes} min${mine ? ` <button class="link" data-act="unwalk" data-walk="${esc(w.id)}" title="Not a single walk (the steps stay)" aria-label="Remove this walk's mark">✕</button>` : ""}</div>`).join("")}</div>
+        ${(a.walks || []).map(w => `<div class="dl-more muted">🚶 One walk: ${fmt(w.km, 2)} km · ${w.minutes} min · ${fmt(w.km / w.minutes * 60, 1)} km/h${mine ? ` <button class="link" data-act="unwalk" data-walk="${esc(w.id)}" title="Not a single walk (the steps stay)" aria-label="Remove this walk's mark">✕</button>` : ""}</div>`).join("")}</div>
       ${mine ? `<div class="dl-act">${a.onlyTreadmill ? `<span class="muted" style="font-size:12px">from the treadmill</span>` : `<button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button>`}</div>` : ""}</div>`;
   }
   async function loadPerson(id) {
@@ -283,7 +283,7 @@
     // steps typed (or only km → steps from the stride); 🚶 casual or 🏃 brisk (longer stride, faster); km and time worked out
     const PD = who ? await desktop.personData(who).catch(() => null) || DATA : DATA;   // their height, their stride
     const km = parseFloat(String(b.km || "").replace(",", ".")), brisk = b.pace === "brisk";
-    delete b.km; delete b.pace;   // typed km not kept: the km and time always come from the steps and the stride (the user decided 2026-12-20)
+    delete b.km; delete b.pace;   // typed km kept only for 🚶 one walk (measured, 2026-12-23); for a day not: the km and time always come from the steps and the stride (the user decided 2026-12-20)
     const est = b.steps === "" && km > 0 ? Math.round(km * 1000 / WALK.strideM(PD, brisk)) : null;
     if (est) b.steps = String(est);
     const typed = b.steps !== "" ? +b.steps : null;
@@ -293,6 +293,7 @@
     if (who) try { otherHad = await desktop.personDay(who, b.date); otherKey = who + "|" + b.date; } catch (err) { return toast(err.message); }
     const had = !b.oldDate && (who ? otherHad : DATA.activity.find(a => a.date === b.date));
     if (isWalk && !(typed > 0)) return toast("Type the walk's steps");
+    if (isWalk && km > 0 && !WALK.kmFit(typed, km)) return toast(`${fmt(km, 2)} km don't fit ${n0(typed)} steps: check both`);
     if (had && inIt && isWalk && typed > (had.steps || 0)) return toast(`The day has ${n0(had.steps || 0)} steps, fewer than this walk: choose ➕ adds to it`);
     // the same steps typed again for a day that has them: most likely the same walk twice, not a second walk
     if (had && add && b.steps !== "" && +b.steps === +had.steps && !confirm(tr(`This day already has ${(+had.steps).toLocaleString()} steps. Add another ${(+b.steps).toLocaleString()} (OK), or keep the day as it is (Cancel)?`))) return;
@@ -307,7 +308,7 @@
     b.brisk = had && inIt ? String(Math.max(had.brisk || 0, brisk ? typed : 0)) : typed == null ? String(had?.brisk ?? "") : String((had && add ? had.brisk || 0 : 0) + (brisk ? typed : 0));
     // the day's walking time from its steps (casual 4.8 km/h, brisk 5.5 km/h)
     b.walkMin = b.steps !== "" ? String(WALK.dayMin({ steps: +b.steps, brisk: +b.brisk || 0 }, PD)) : String(had?.walkMin ?? "");
-    if (isWalk) { b.walk = WALK.oneWalk(typed, brisk, wmin, PD); msg = `🚶 Walk saved: ${fmt(b.walk.km, 2)} km in ${b.walk.minutes} min`; }
+    if (isWalk) { b.walk = WALK.oneWalk(typed, brisk, wmin, PD, km); msg = `🚶 Walk saved: ${fmt(b.walk.km, 2)} km in ${b.walk.minutes} min, ${fmt(b.walk.km / b.walk.minutes * 60, 1)} km/h`; }
     else if (had && add && had.steps != null && b.steps !== "") msg = `Added: the day now has ${(+b.steps).toLocaleString()} steps`;
     try {
       if (who) {
@@ -336,6 +337,11 @@
     const walking = form.walk.checked && !form.oldDate.value;
     root.querySelector("#actWminL").hidden = !walking;
     form.wmin.placeholder = n ? WALK.dayMin({ steps: n, brisk: bk ? n : 0 }, DATA) : "";
+    if (walking && WALK.kmFit(n, km)) {   // a walk measured by the phone or watch: its own km and speed
+      const w = WALK.oneWalk(n, bk, +form.wmin.value || 0, DATA, km);
+      root.querySelector("#actEst").textContent = `${est ? `≈ ${est.toLocaleString()} steps · ` : ""}${w.minutes} min · ${fmt(w.km / w.minutes * 60, 1)} km/h`;
+      form.wmin.placeholder = w.minutes;
+    }
     fillWho();
     const who = form.oldDate.value ? "" : form.who.value;
     if (who && otherKey !== who + "|" + form.date.value) loadOther();

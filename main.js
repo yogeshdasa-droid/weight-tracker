@@ -278,6 +278,7 @@ function putActivity(d, date, b) {
   if (b.walk) {
     const w = { id: id(), steps: Math.round(num(b.walk.steps, 1, 200000, "the walk's steps")), minutes: Math.round(num(b.walk.minutes, 1, 1440, "the walk's minutes")), km: num(b.walk.km, 0, 300, "the walk's km", 2) };
     if (b.walk.brisk) w.brisk = true;
+    if (b.walk.real) w.real = true;   // its km were measured (walk.js)
     walks.push(w);
   }
   let room = a.steps || 0;
@@ -286,6 +287,7 @@ function putActivity(d, date, b) {
     a.walks = fit.slice(-20);
     const bk = Math.min(a.steps, Math.max(a.brisk || 0, fit.reduce((t, w) => t + (w.brisk ? w.steps : 0), 0)));
     if (bk) a.brisk = bk;
+    if (a.walks.some((w) => w.real)) a.walkMin = Math.min(1440, WALK.dayMin(a, d));   // a measured walk's own minutes
   }
   if (had?.source && had.steps === a.steps) a.source = had.source; // steps still from the phone import
   if (b.oldDate && b.oldDate !== date) d.activity = d.activity.filter((x) => x.date !== b.oldDate);
@@ -401,7 +403,11 @@ async function handle(req) {
       if (b.heightCm != null) d.settings.heightCm = num(b.heightCm, 100, 250, "height", 1);
       d.settings.lastStepImport = new Date().toISOString();
     } else if (m === "DELETE" && p.startsWith("/api/walks/")) {   // only the mark: the day keeps its steps
-      for (const a of d.activity) if (a.walks) { a.walks = a.walks.filter((w) => w.id !== last); if (!a.walks.length) delete a.walks; }
+      for (const a of d.activity) if (a.walks) {
+        const real = a.walks.some((w) => w.id === last && w.real);
+        a.walks = a.walks.filter((w) => w.id !== last); if (!a.walks.length) delete a.walks;
+        if (real) a.walkMin = WALK.dayMin(a, d);
+      }
     } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
       d.activity = d.activity.filter((x) => x.date !== last);
 
