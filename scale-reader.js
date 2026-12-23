@@ -84,34 +84,4 @@ async function readScale(dataUrl) {
   return { ok: true, weight: Math.round(r.weight_kg * 100) / 100, display: r.display_text };
 }
 
-// the summary a walking treadmill shows at the end of a session
-const TreadmillReading = z.object({
-  readable: z.boolean().describe("false if no treadmill display, or nothing can be read with confidence"),
-  minutes: z.number().nullable().describe("time walked, in minutes (e.g. 32:15 on the display is 32.25)"),
-  distance: z.number().nullable().describe("distance as shown"),
-  distance_unit: z.enum(["km", "mi"]).nullable().describe("unit of the distance; km unless the display says miles/MI"),
-  speed: z.number().nullable().describe("speed as shown, in the same unit system as the distance (km/h or mph)"),
-  incline: z.number().nullable().describe("incline level or percent, if shown"),
-  calories: z.number().nullable().describe("calories, if shown"),
-  steps: z.number().nullable().describe("steps, if shown"),
-  heart_rate: z.number().nullable().describe("heart rate in bpm, if shown"),
-  display_text: z.string().describe("what the display shows, briefly"),
-});
-const TREADMILL_PROMPT = `This is a photo of a walking treadmill's display (console or remote), usually at the end of a session. Read each value it shows: time, distance, speed, incline, calories, steps, heart rate. Leave a value null if it isn't shown.
-
-Many displays cycle through values or show labels like TIME, DIST, SPEED, CAL, STEP. Seven-segment digits are easy to confuse (1/7, 3/8, 5/6, 0/8), so look carefully. Time like 32:15 means 32 minutes 15 seconds. If you can't read the display with confidence, set readable to false.`;
-async function readTreadmill(dataUrl) {
-  const res = await readPhoto(dataUrl, TreadmillReading, TREADMILL_PROMPT, "the numbers");
-  if (!res.ok) return res;
-  const r = res.parsed;
-  if (!r.readable) return { ok: false, reason: "unreadable", message: "The display isn't readable in this photo. Please type the numbers.", display: r.display_text };
-  const mi = r.distance_unit === "mi", k = mi ? 1.609344 : 1;
-  const round = (v, d) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
-  return {
-    ok: true, display: r.display_text,
-    minutes: round(r.minutes, 1), km: round(r.distance == null ? null : r.distance * k, 2), speed: round(r.speed == null ? null : r.speed * k, 1),
-    incline: r.incline, kcal: r.calories, steps: r.steps, hr: r.heart_rate,
-  };
-}
-
-module.exports = { client, init, hasSavedKey, saveKey, removeKey, readScale, readTreadmill };
+module.exports = { client, init, hasSavedKey, saveKey, removeKey, readScale };

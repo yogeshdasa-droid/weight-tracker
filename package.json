@@ -24,6 +24,8 @@
       "map3d.js",
       "phone.js",
       "streak.js",
+      "keep.js",
+      "days.js",
       "setup.js",
       "activity.js",
       "treadmill.js",

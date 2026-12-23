@@ -8,15 +8,15 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const electron = require("electron");
 
 const ROOT = path.join(__dirname, "..");
-// --only=en | tabs runs one part (the forms, or every tab), so the two can run at the same time
+// --only=en | tabs | phone runs one part (the forms, every tab, or the phone page), so the three can run at the same time
 const ONLY = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7);
 const part = p => !ONLY || ONLY === p;
-const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "tabs"].indexOf(ONLY));
+const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "tabs", "phone"].indexOf(ONLY));
 const DIR = path.join(os.tmpdir(), "wt-smoke-" + (ONLY ? ONLY + "-" : "") + Date.now());
 const KEEP = process.argv.includes("--keep");
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-// ---------- made-up data: 60 days of a person losing weight, walking, a treadmill and some exercise ----------
+// ---------- made-up data: 60 days of a person losing weight, walking, some exercise (and old treadmill sessions) ----------
 function fakeData(lang) {
   const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   const id = () => Math.random().toString(16).slice(2, 12);
@@ -31,8 +31,7 @@ function fakeData(lang) {
   }
   return {
     settings: { name: "Sam", heightCm: 175, startWeight: 92, startDate: day(60), goal: 80, setupDone: true, lang,
-      routeSource: "steps", tmRoute: "", treadmillOn: true, achievementSound: false, weeklyReminder: false, importReminder: false,
-      mealReminder: false, reminderOn: false, coachEngine: "local", localUrl: "http://127.0.0.1:9/v1" },
+      tmRoute: "", achievementSound: false, importReminder: false, reminderOn: false },
     entries, activity, treadmill, workouts, measures,
     achievements: [{ id: "first-weigh", date: day(60) }],   // not a first check: no summary pop-up
   };
@@ -66,7 +65,7 @@ function cdp(url, onEvent) {
 // every tab, every fold opened, plus the Help guide
 const VISIT = `(async () => {
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "history", "achievements", "shop", "settings"];
+  const tabs = ["today", "weight", "activity:steps", "activity:exercise", "history:all", "history:days", "achievements", "shop", "settings"];
   for (const t of tabs) {
     showTab(t); await pause(700);
     document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
@@ -74,8 +73,37 @@ const VISIT = `(async () => {
   }
   // an exercise tile opens its form; the Samsung steps folder section draws
   showTab("activity:exercise"); await pause(300); document.querySelector("[data-ex=squats]")?.click(); await pause(300); document.querySelector("[data-ex-cancel]")?.click();
+  // Today: each window over it, and the ⋯ More menu
+  showTab("today"); await pause(300); document.querySelector("#side [data-sheet=glance]")?.click(); await pause(300); document.querySelector("#tdSheet [data-close]")?.click();
+  document.querySelector("#moreBtn").click(); await pause(200); document.querySelector("#moreBtn").click();
   if (window.HELP) { HELP.open(0); await pause(500); }
   return tabs.length;
+})()`;
+// 🎯 Keep it (keep.js): what it works out from made-up weigh-ins, then the real thing: the goal is reached, the window, the
+// range, the card on Weight, the badge. Returns what's wrong.
+const KEEPIT = `(async () => {
+  const pause = ms => new Promise(r => setTimeout(r, ms)), bad = [], ok = (what, x) => { if (!x) bad.push("Keep it: " + what); };
+  const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString("en-CA"); };
+  const D = f => ({ settings: { startWeight: 90, goal: 80, keepBand: 1, heightCm: 175 }, entries: Array.from({ length: 43 }, (_, i) => ({ date: day(42 - i), time: "08:00", weight: f(42 - i) })) });
+  const a = KEEP.state(D(() => 80)), b = KEEP.state(D(n => n < 14 ? 82 : 80)), c = KEEP.state(D(() => 77)), e = KEEP.state(D(n => n === 5 ? 79.5 : 83));
+  ok("in range: " + JSON.stringify([a.on, a.where, a.run, a.best]), a.on && a.where === "in" && a.run === 5 && a.best === 5);
+  ok("over: " + JSON.stringify([b.where, b.by, b.run, b.best]), b.where === "over" && Math.abs(b.by - 1) < 0.01 && b.run === 0 && b.best === 4);
+  ok("under: " + JSON.stringify([c.where, c.by]), c.where === "under" && Math.abs(c.by - 2) < 0.01);
+  ok("one light day isn't the goal", !e.on);
+  ok("window.DATA is the page's data", window.DATA === DATA);
+  document.querySelectorAll(".overlay.show").forEach(o => o.classList.remove("show"));
+  ok("off before the goal", !KEEP.state().on);
+  showTab("today"); await refresh(await api("PUT", "/api/settings", { goal: 89 })); await pause(500);
+  const hello = document.querySelector("#keepHello"); if (!hello) return [...bad, "Keep it: no window when the goal is reached"];
+  hello.querySelector("[data-keep-band='1.5']").click(); await pause(700);
+  ok("range saved", DATA.settings.keepBand === 1.5);
+  hello.querySelector("[data-keep-ok]").click(); await pause(200); renderToday();
+  ok("the window opens once", !document.querySelector("#keepHello"));
+  ok("Today's panel", /keep it/i.test(document.querySelector("#side .sd-goal").textContent));
+  showTab("weight"); await pause(400);
+  ok("card on the Weight tab", !document.querySelector("#keepCard").hidden && !!document.querySelector("#keepCard .kg"));
+  await pause(1200); ok("badge for a week kept", DATA.achievements.some(x => x.id === "keep-1"));
+  return bad;
 })()`;
 async function run(lang) {
   fs.mkdirSync(DIR, { recursive: true });
@@ -91,7 +119,7 @@ async function run(lang) {
     for (let i = 0; i < 40 && !(await page.evaluate("typeof DATA !== 'undefined' && !!DATA && document.readyState === 'complete'").catch(() => false)); i++) await wait(500);
     await wait(1500);
     await page.evaluate(VISIT);
-    const left = [];
+    const left = await page.evaluate(KEEPIT);
     page.close();
     return { errors, left };
   } finally {
@@ -142,12 +170,13 @@ async function forms(lang) {
     await click(".sheet [data-act=next]");
     await type("#suG", "65"); await expect("setup goal box", "document.querySelector('#suG').value", "65");
     await click(".sheet [data-act=next]");
-    await click("[data-k=phone][data-v=yes]"); await click(".sheet [data-act=next]");
+    await click(".sheet [data-steps='10000']"); await click(".sheet [data-act=next]");
     await click(".sheet [data-act=finish]"); await wait(1500);
     await expect("setup: height saved", "DATA.settings.heightCm", 165);
     await expect("setup: weight saved", "DATA.entries[0]?.weight", 72.5);
     await expect("setup: goal saved", "DATA.settings.goal", 65);
     await expect("setup: name saved", "DATA.settings.name", "Pat");
+    await expect("setup: step goal saved", "DATA.settings.stepGoal", 10000);
     await click(".sheet [data-act=close]");
 
     // a weigh-in
@@ -189,9 +218,16 @@ async function forms(lang) {
     await expect("replaced: walks and brisk kept", `${day}.steps + " " + ${day}.walks.length + " " + ${day}.brisk`, "9000 2 8000");
     await expect("single walk badges", `["tm-30min","tm-60min","walk-3","walk-5","tm-5kmh","secret-double"].filter(id => !DATA.achievements.some(a => a.id === id)).join() || "all"`, "all");
 
+    // ✏️ a past day changed from History → Day by day: back to History when saved, and its brisk steps stay
+    await ev(`showTab("history:days"); 1`); await wait(500);
+    await click("#hiDays [data-date='" + today + "'] [data-act=edit]"); await wait(300);
+    await type("#actForm [name=note]", "windy");
+    await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1200);
+    await expect("a day changed from History", `${day}.steps + " " + ${day}.brisk + " " + ${day}.note + " " + ${day}.walks.length + " " + TAB`, "9000 8000 windy 2 history");
+
     // 🚶 a walk measured by the phone, in the game screen's 👟 Steps window: its km and minutes are used as they are
     await ev(`showTab("today"); 1`); await wait(1000);
-    await ev(`document.querySelector(".hud [data-quick=steps]").click(); 1`); await wait(300);
+    await click("#side [data-quick=steps]"); await wait(300);
     await ev(`document.querySelector(".hq [name=walk]").click(); document.querySelector(".hq [name=pace]").value = "brisk"; 1`);
     await type(".hq [name=v]", "12563"); await type(".hq [name=wmin]", "99"); await type(".hq [name=wkm]", "10.02");
     console.log("   ", await ev(`document.querySelector(".hq-sum").textContent`));
@@ -204,13 +240,21 @@ async function forms(lang) {
     // put until the tab was changed, the map was drawn before their card was ready)
     const sam = `(() => { const f = COOP.friends().find(x => x.name === "Sam"); return f ? JSON.parse(localStorage.getItem("rmShown:hud:frances") || "{}")[f.id] ?? "not on the map" : "no Sam"; })()`;
     await ev(`location.reload(); 1`); await wait(3000);   // the people's names are read when the page opens
-    for (let i = 0; i < 20 && !(await ev(`!!window.COOP && !!document.querySelector(".hud [data-quick=steps]") && (window.PEOPLE || []).length > 1`).catch(() => false)); i++) await wait(500);
+    for (let i = 0; i < 20 && !(await ev(`!!window.COOP && !!document.querySelector("#side [data-quick=steps]") && (window.PEOPLE || []).length > 1`).catch(() => false)); i++) await wait(500);
     await ev(`showTab("weight"); showTab("today"); COOP.sync({ force: true }).then(() => 1)`); await wait(1500);
-    await ev(`document.querySelector(".hud [data-quick=steps]").click(); 1`); await wait(300);
+    await click("#side [data-quick=steps]"); await wait(300);
     await click(".hq [data-hq-who=a512345678]"); await type(".hq [name=v]", "8000");
     await ev(`COOP.sync(); document.querySelector(".hq").requestSubmit(); 1`);   // even with another sync on its way
     await wait(1500);
     await expect("steps for the other person: their walker moves", sam, "5.48");
+
+    // Sam's day in the panel: a weigh-in saved for them, not for me
+    await click("#side [data-view=a512345678]"); await wait(400);
+    await expect("the panel shows the other person", `document.querySelector("#side .sd-lv b").textContent`, "Sam's day");
+    await click("#side [data-quick=weight]"); await wait(300); await type(".hq [name=v]", "59.5");
+    await ev(`document.querySelector(".hq").requestSubmit(); 1`); await wait(1200);
+    await expect("weigh-in for the other person", `desktop.personData("a512345678").then(d => d.entries.at(-1).weight + " " + DATA.entries.some(e => e.weight === 59.5))`, "59.5 false");
+    await click("#side [data-view='']");
 
     // other exercise
     await ev(`showTab("activity:exercise"); 1`); await wait(300);
@@ -222,6 +266,61 @@ async function forms(lang) {
     page.close();
   } catch (e) { fails.push("stopped: " + e.message); }
   finally { app.kill(); await wait(800); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} }
+  return fails;
+}
+
+// ---------- 📱 the phone page, from end to end, with the co-op service running here ----------
+// Two people's phones: set up from Settings, weight and steps typed on one screen, and the PC adds them to the right person.
+async function phone() {
+  const dir = DIR + "-phone", fails = [], srv = await require("./local-worker").start(PORT + 50);
+  fs.mkdirSync(path.join(dir, "people", "a512345678"), { recursive: true });
+  const today = new Date().toLocaleDateString("en-CA"), S = { achievementSound: false, setupDone: true, heightCm: 165, stepGoal: 8000, goal: 60, importReminder: false, duelNudge: false };
+  fs.writeFileSync(path.join(dir, "weights.json"), JSON.stringify({ settings: { ...S, name: "Pat", startWeight: 72 }, entries: [{ id: "aaaaaaaaaa", date: "2026-01-05", time: "08:00", weight: 72 }], activity: [{ date: today, steps: 3000 }] }));
+  fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ current: "main", ids: ["main", "a512345678"] }));
+  fs.writeFileSync(path.join(dir, "people", "a512345678", "weights.json"), JSON.stringify({ settings: { ...S, name: "Sam", startWeight: 60 }, entries: [{ id: "bbbbbbbbbb", date: "2026-01-05", time: "08:00", weight: 60 }], activity: [] }));
+  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: srv.url }, stdio: "ignore" });
+  try {
+    const page = await cdp(await connect(), m => { if (m.method === "Runtime.exceptionThrown") fails.push("exception: " + (m.params.exceptionDetails.exception?.description || "").slice(0, 300)); });
+    await page.send("Runtime.enable"); await page.send("Page.enable");
+    const ev = x => page.evaluate(x), until = async (x, n = 40) => { for (let i = 0; i < n; i++) { if (await ev(x).catch(() => false)) return true; await wait(250); } return false; };
+    const expect = async (what, expr, want) => { let got; for (let i = 0; i < 12; i++) { got = await ev(expr).catch(e => "error: " + e.message); if (String(got) === String(want)) return; await wait(300); } fails.push(`${what}: expected ${want}, got ${got}`); };
+    const open = async url => { await page.send("Page.navigate", { url }); await wait(600); };
+    const put = (sel, v) => ev(`(e => { e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return 1; })(document.querySelector(${JSON.stringify(sel)}))`);
+    await until("typeof DATA !== 'undefined' && !!DATA?.settings && !!document.querySelector('.hud') && (window.PEOPLE || []).length > 1");
+    await ev(`showTab("settings"); 1`); await until("document.querySelectorAll('#phoneCard [data-ph=setup]').length === 2");
+    await ev(`document.querySelector("#phoneCard [data-ph=setup][data-id=a512345678]").click(); 1`); await until("!!document.querySelector('#phoneCard img')");
+    await ev(`document.querySelector("#phoneCard [data-ph=setup]").click(); 1`); await until("document.querySelectorAll('#phoneCard img').length === 2");
+    const urls = Object.fromEntries((await ev("desktop.phoneInfo()")).map(p => [p.name, p.url]));
+    if (!urls.Pat || !urls.Sam || urls.Pat === urls.Sam) { fails.push("two phones, each with their own link: " + JSON.stringify(urls)); return fails; }
+    await ev("refresh().then(() => 1)"); await wait(800);   // the route goes to the phone page
+    // Pat's phone: weight and steps together, then a brisk measured walk yesterday
+    await open(urls.Pat); await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await expect("phone: the name", "document.querySelector('#hello').textContent", "Hi, Pat!");
+    await expect("phone: the route from the PC", "!document.querySelector('#rt').hidden", true);
+    await put("[name=weight]", "71,4"); await put("[name=steps]", "1500");
+    await expect("phone: the day's steps so far", "document.querySelector('#so').textContent", "3,000 so far today → 4,500");
+    await ev("document.querySelector('#f').requestSubmit(); 1");
+    await expect("phone: both sent", "document.querySelector('#msg').className + ' ' + document.querySelectorAll('#sent li').length", "ok 2");
+    await expect("phone: an empty form after sending", "document.querySelector('[name=weight]').value + document.querySelector('[name=steps]').value", "");
+    await ev("document.querySelectorAll('[data-day]')[1].click(); document.querySelector('details').open = true; document.querySelector('[name=walk]').click(); document.querySelector('[name=pace]').value = 'brisk'; 1");
+    await put("[name=steps]", "12563"); await put("[name=wkm]", "10.02"); await put("[name=wmin]", "99");
+    await expect("phone: the walk's speed", "document.querySelector('#wv').textContent", "10.02 km · 99 min · 6.1 km/h");
+    await ev("document.querySelector('#f').requestSubmit(); 1"); await expect("phone: walk sent", "document.querySelectorAll('#sent li').length", 3);
+    // Sam's phone
+    await open(urls.Sam); await expect("the other phone: the name", "document.querySelector('#hello').textContent", "Hi, Sam!");
+    await expect("the other phone: nothing of Pat's", "document.querySelectorAll('#sent li').length", 0);
+    await put("[name=weight]", "59.8"); await ev("document.querySelector('#f').requestSubmit(); 1"); await expect("the other phone: sent", "document.querySelector('#msg').className", "ok");
+    // back on the PC
+    await open("app://local/index.html"); await page.send("Emulation.clearDeviceMetricsOverride");
+    await until("typeof DATA !== 'undefined' && !!DATA?.settings && !!document.querySelector('.hud')");
+    await ev("desktop.phoneCheck().then(() => 1)"); await wait(600); await ev("refresh(null).then(() => 1)").catch(() => {});
+    const y = new Date(); y.setDate(y.getDate() - 1); const yd = y.toLocaleDateString("en-CA");
+    await expect("on the PC: weight and steps", `DATA.entries.at(-1).weight + " " + DATA.activity.find(a => a.date === "${today}")?.steps`, "71.4 4500");
+    await expect("on the PC: the measured walk", `(a => a?.steps + " " + a?.brisk + " " + a?.walks?.[0].km + " " + a?.walks?.[0].minutes)(DATA.activity.find(a => a.date === "${yd}"))`, "12563 12563 10.02 99");
+    await expect("on the PC: the other person's weight", `desktop.personData("a512345678").then(d => d.entries.at(-1).weight + " " + DATA.entries.some(e => e.weight === 59.8))`, "59.8 false");
+    page.close();
+  } catch (e) { fails.push("stopped: " + e.message); }
+  finally { app.kill(); await srv.close(); await wait(800); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} }
   return fails;
 }
 
@@ -242,11 +341,16 @@ async function forms(lang) {
   }
   for (const lang of part("tabs") ? ["en"] : []) {   // the app is English only since 2026-12-19
     const { errors, left } = await run(lang);
-    console.log(`\n=== ${lang === "en" ? "English" : "Spanish"} ===`);
-    // offline services in the test (co-op, local AI) are expected to fail: only page errors count
+    console.log("\n=== Every tab, and Keep it ===");
+    // the co-op service is off in this test, so its errors are expected: only page errors count
     const real = errors.filter(e => !/Failed to fetch|ERR_CONNECTION_REFUSED|net::ERR|127\.0\.0\.1:9/.test(e));
-    console.log(real.length ? real.map(e => "  ✗ " + e).join("\n") : "  ✓ no errors");
+    console.log([...real, ...left].length ? [...real, ...left].map(e => "  ✗ " + e).join("\n") : "  ✓ no errors");
     bad += real.length + left.length;
+  }
+  if (part("phone")) {
+    const f = await phone();
+    console.log("\n=== The phone page ===\n" + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ weight, steps and a walk reach the right person"));
+    bad += f.length;
   }
   if (!KEEP) try { fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} else console.log("\nTest folder kept: " + DIR);
   console.log(bad ? `\n${bad} problems` : "\nAll good");

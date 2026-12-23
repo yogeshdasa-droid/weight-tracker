@@ -4,14 +4,13 @@
 //   - the pace: too fast (over 1% of your weight a week), a good pace, or going up
 //   - no weigh-in for a week
 // Uses helpers from index.html: dailyValues, trendSeries, forecast, fmt, fmtDate, esc, DATA, DAY; WALK from walk.js.
-// Each sentence is its own element with no markup inside, so i18n.js can translate it whole ({} patterns).
+//   - 🎯 after the goal: the average out of the range to keep (keep.js)
 (() => {
   const iso = d => d.toLocaleDateString("en-CA");
   const dayMs = ds => new Date(ds + "T12:00").getTime();
   const n0 = v => Math.round(v).toLocaleString();
 
-  // the English with its values filled in, then translated as a whole (i18n.js matches the {} patterns)
-  const say = (s, ...v) => { let t = s; for (const x of v) t = t.replace("{}", x); return tr(t); };
+  const say = (s, ...v) => { let t = s; for (const x of v) t = t.replace("{}", x); return t; };
   // average steps a day between two dates (days with steps only)
   function stepsAvg(fromMs, toMs) {
     const A = (window.WALK?.activity(DATA) || DATA.activity).filter(a => a.steps != null && dayMs(a.date) > fromMs && dayMs(a.date) <= toMs);
@@ -28,7 +27,19 @@
     if (!s || D.length < 2) return [];
     const out = [], T = trendSeries(), now = T[T.length - 1], last = D[D.length - 1];
     const today = dayMs(iso(new Date())), sinceLast = Math.round((today - dayMs(last.date)) / DAY);
-    const atGoal = s.goal != null && now.v <= s.goal;
+    const K = window.KEEP?.state() || { on: false }, kg = v => fmt(v, 1);   // 🎯 after the goal: keep it (keep.js)
+    const atGoal = K.on || (s.goal != null && now.v <= s.goal);
+
+    // keeping it: the average has left the range (a kind note, not an alarm)
+    if (K.on && K.where === "over") out.push({ id: "keep-over", icon: "🎯", tone: "warn", title: say("{} kg over your range", kg(K.by)), lines: [
+      say("Your 7-day average is {} kg and your range ends at {}. No drama: it's easiest to turn around now, while it's little.", kg(K.avg), kg(K.hi)),
+      stepsLine(2),
+      say("One thing is enough: about 1,500 more steps a day, or a look at snacks and drinks for two weeks."),
+    ].filter(Boolean) });
+    if (K.on && K.where === "under") out.push({ id: "keep-under", icon: "🎯", tone: "warn", title: say("{} kg under your range", kg(K.by)), lines: [
+      say("Your 7-day average is {} kg and your range starts at {}. You've done the losing: eat a little more, with enough protein.", kg(K.avg), kg(K.lo)),
+      say("If it keeps going down without you meaning it to, tell your doctor."),
+    ] });
 
     // a jump since the weigh-in before (if the last one is recent)
     const prev = D[D.length - 2], gap = (dayMs(last.date) - dayMs(prev.date)) / DAY, diff = last.weight - prev.weight;
@@ -88,28 +99,18 @@
     return out;
   }
 
-  const item = (x, short) => `<div class="wi-item wi-${x.tone}" data-wi="${x.id}"><div class="wi-icon" aria-hidden="true">${x.icon}</div><div>
-    <div class="wi-title">${esc(x.title)}</div>${(short ? x.lines.slice(0, 1) : x.lines).map(l => `<p>${esc(l)}</p>`).join("")}</div></div>`;
+  const item = x => `<div class="wi-item wi-${x.tone}" data-wi="${x.id}"><div class="wi-icon" aria-hidden="true">${x.icon}</div><div>
+    <div class="wi-title">${esc(x.title)}</div>${x.lines.map(l => `<p>${esc(l)}</p>`).join("")}</div></div>`;
 
   // the card under the Weight tab's numbers
   const host = document.createElement("section");
   host.className = "card wi-card"; host.id = "wiCard"; host.hidden = true;
-  document.getElementById("stats").after(host);
+  (document.getElementById("keepCard") || document.getElementById("stats")).after(host);
   function render() {
     const L = list();
     host.hidden = !L.length;
     host.innerHTML = L.length ? `<h2>💡 What your weight is telling you</h2>${L.map(x => item(x)).join("")}` : "";
   }
-  // on Today: the one that matters most (a jump, a plateau, too fast), not the everyday "good pace"
-  function todayHtml() {
-    const x = list().find(x => x.id !== "pace" && x.id !== "none");
-    return x ? `<section class="card wi-card" data-go="weight" style="cursor:pointer">${item(x, true)}</section>` : "";
-  }
-  function coachLine() {
-    const L = list();
-    return L.length ? "Weight notes: " + L.map(x => x.title).join("; ") : null;
-  }
-  window.INSIGHTS = { list, render, todayHtml, coachLine };
+  window.INSIGHTS = { list, render };   // Today shows the one that matters most in a line (today.js)
   window.renderInsights = render;
-  if (typeof DATA !== "undefined" && DATA?.settings) render();
 })();

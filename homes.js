@@ -60,8 +60,7 @@
   // (444 km in two days). Now they're worked out from scratch every time: nothing is added up.
   const RESTART_KEY = "2026-12-21c";
   // my km from a day on, from my own days (the same count as the card's famKm)
-  const mineFrom = since => window.TREADMILL?.source() === "treadmill" ? (DATA.treadmill || []).filter(t => t.date >= since).reduce((s, t) => s + (t.km || 0), 0)
-    : WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= since), DATA);
+  const mineFrom = since => WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= since), DATA);
   function roads() {
     const me = DATA.settings.home, C = window.COOP; if (!hasPt(me) || !C?.friends) return [];
     const out = [], other = !!window.DATA_OF_OTHER;   // someone else's data for a moment (their badges): nothing saved or said

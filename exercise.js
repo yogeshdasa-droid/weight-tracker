@@ -1,7 +1,7 @@
 // 💪 Other exercise, on the Activity tab: squats, push-ups, abs, lunges, plank, rowing machine, exercise bike, or any other.
 // Each session: { id, date, time, ex, name (for "other"), sets, reps, sec (plank: each hold), minutes, km, note }.
-// Shown: today's chips, this week against last week, a streak, and all sessions (folded). Also on Today, in ＋ Add,
-// in the coach's data, the Excel export and the badges (achievements.js reads EXERCISE.totals()).
+// Shown: today's chips, this week against last week, a streak, and all sessions (folded). Also on Today, in the Excel
+// export and in the badges (achievements.js reads EXERCISE.totals()).
 // Uses helpers from index.html: api, toast, esc, refresh, fmtDate, DATA.
 (() => {
   const tab = document.getElementById("tab-activity");
@@ -60,7 +60,7 @@
 
   const card = document.createElement("section");
   card.className = "card"; card.id = "exCard";
-  (document.getElementById("tmCard") || tab.lastElementChild).after(card);
+  tab.append(card);
   let picked = null, showAll = false, preset = null;
 
   function form(e) {
@@ -154,19 +154,6 @@
     } catch (err) { toast(err.message); }
   });
 
-  // on the Today tab: what's done today, and a button to log
-  function todayTile() {
-    const today = iso(new Date()), T = W().filter(w => w.date === today);
-    return `<div class="td-tile ${T.length ? "done" : ""}" data-go="activity:exercise"><div class="td-big">💪</div><div><div class="k">Exercise today</div>
-      <div class="v">${T.length ? `${T.length} <small>${T.length === 1 ? "session" : "sessions"}</small>` : "Not yet"}</div>
-      <div class="s">${T.length ? T.map(w => `${exOf(w.ex).icon} ${esc(amount(w))}`).join(" · ") : "Squats, push-ups, abs, rowing…"}</div>
-      <div class="act"><button data-add="exercise">+ Log</button></div></div></div>`;
-  }
-  // for the coach: the last 28 days
-  function coachLine() {
-    const from = iso(new Date(Date.now() - 28 * DAY)), L = W().filter(w => w.date >= from);
-    return L.length ? "Other exercise, last 28 days: " + L.map(w => `${w.date} ${label(w)} ${amount(w)}`).join("; ") : "";
-  }
   function sheet() {
     return { name: "Exercise", rows: [["Date", "Time", "Exercise", "Sets", "Reps each", "Seconds each", "Minutes", "Distance (km)", "Note"],
       ...W().map(w => [w.date, w.time || "", label(w), w.sets ?? null, w.reps ?? null, w.sec ?? null, w.minutes ?? null, w.km ?? null, w.note || ""])] };
@@ -175,5 +162,5 @@
 
   const prev = window.renderActivity;
   window.renderActivity = () => { prev?.(); if (!tab.hidden) render(); };
-  window.EXERCISE = { EX, totals, streak, todayTile, coachLine, sheet, open, amount, label, plan };
+  window.EXERCISE = { EX, totals, streak, sheet, open, amount, label, plan };
 })();

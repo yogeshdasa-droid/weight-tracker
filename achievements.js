@@ -82,14 +82,7 @@
     f.maxDayKm = Math.max(0, ...A.map(a => a.steps ? WALK.dayKm(a, D) || 0 : 0));   // the most km in one day (from the steps)
     f.goalDays = A.filter(a => a.steps >= (S.stepGoal || 10000)).length;
     f.goalRun = longestRun(A.filter(a => a.steps >= (S.stepGoal || 10000)).map(a => a.date));
-    f.waterDays = A.filter(a => a.water >= (S.waterGoal || 8)).length;
-    const TM = D.treadmill || [];
-    f.tmCount = TM.length;
-    f.tmKm = TM.reduce((t, x) => t + x.km, 0);
-    f.tmLongest = Math.max(0, ...TM.map(x => x.minutes));
-    f.tmFastest = Math.max(0, ...TM.filter(x => x.minutes >= 10).map(x => x.speed || 0));
-    f.tmRun = longestRun(TM.map(x => x.date));
-    f.tmIncline = TM.some(x => x.incline >= 5 && x.minutes >= 20);
+    const TM = D.treadmill || [];   // old sessions (the treadmill was taken out): they still count as walks
     // 🚶 single walks: those marked "One walk" when logging steps (a day's `walks`), and treadmill sessions (2026-12-22, the user asked)
     const ONE = [...TM, ...(D.activity || []).flatMap(a => (a.walks || []).map(w => ({ ...w, date: a.date, speed: w.minutes ? w.km / w.minutes * 60 : 0 })))];
     f.oneLongest = Math.max(0, ...ONE.map(x => x.minutes || 0));
@@ -98,28 +91,12 @@
     const R = window.TREADMILL;
     f.routeKm = R ? Object.fromEntries(R.ROUTES.map(r => [r.id, R.kmOn(r.id)])) : {};   // worked out here, so after the reset (resetFacts) only its km count
     f.routesDone = R ? R.ROUTES.filter(r => f.routeKm[r.id] >= R.routeLen(r)).map(r => r.id) : [];
-    const foodDays = [...new Set((D.diary || []).map(e => e.date))].sort();
-    f.foodDays = foodDays.length;
-    f.foodRun = longestRun(foodDays);
-    f.proteinDays = 0; f.fiberDays = 0;
-    if (window.NUTRITION?.foods()) for (const d of foodDays) {
-      const t = NUTRITION.forDay(D.diary, D.recipes, d);
-      if (t.protein >= (S.proteinGoal || 80)) f.proteinDays++;
-      if (t.fiber >= (S.fiberGoal || 30)) f.fiberDays++;
-    }
-    f.recipes = (D.recipes || []).length;
-    f.favs = (D.favorites || []).length;
-    f.myFoods = (D.myFoods || []).length;
-    f.photos = (D.progress || []).length;
-    f.measures = (D.measures || []).filter(m => m.waist != null);
-    f.waistDown = f.measures.length > 1 ? f.measures[0].waist - Math.min(...f.measures.map(m => m.waist)) : 0;
-    f.chat = (() => { try { return JSON.parse(localStorage.getItem("coachChat") || "[]").filter(m => m.role === "user").length; } catch { return 0; } })();
+    f.keepBest = window.KEEP?.state(D).best || 0;   // 🎯 weeks kept in a row since the goal
+    f.waistHalf = !!window.KEEP?.waist(D)?.ok;
     f.scalePhotos = D.entries.filter(e => e.photo).length;
     // for the secret ones
     const perDay = {}; for (const x of ONE) perDay[x.date] = (perDay[x.date] || 0) + 1;
     f.twoWalks = Object.values(perDay).some(n => n >= 2);
-    f.tmNight = TM.some(x => x.time && x.time >= "00:00" && x.time < "05:00");
-    f.tmEarly = TM.some(x => x.time && x.time >= "05:00" && x.time < "07:00");
     f.lucky7 = A.some(a => a.steps === 7777);
     f.palindrome = A.some(a => a.steps >= 10000 && String(a.steps) === [...String(a.steps)].reverse().join(""));
     f.roundKg = D.entries.some(e => Number.isInteger(e.weight));
@@ -127,7 +104,6 @@
     f.newYear = D.entries.some(e => e.date.slice(5) === "01-01");
     const wd = [...f.weighDays].sort();
     f.comeback = wd.some((d, i) => i && (new Date(d + "T12:00") - new Date(wd[i - 1] + "T12:00")) / DAY >= 14);
-    f.allTabs = !!S.autoBackup;
     // postcards from the stops reached, metres climbed (from the elevation profiles known so far)
     f.postcards = window.EXTRAS?.postcards() || 0;
     f.climbM = window.EXTRAS?.climbed() || 0;
@@ -138,7 +114,6 @@
     const co = D.coop || {}, pals = Object.values(co.friends || {});
     f.pals = pals.length;
     f.homes = window.HOMES?.stats?.() || { met: 0, back: 0, longest: 0 };
-    f.fam = null;   // the family road was taken out (2026-12-20); its badges show only if earned (GONE)
     f.cheersSent = co.sentCheers || 0;
     f.cheersGot = co.gotCheers || 0;
     // shared with K-Fitness (2026-12-16): active days and weeks, the WHO's 150 minutes, single walks, reps, records, whole body
@@ -153,8 +128,6 @@
 
   // [id, category, tier, icon, title, how to earn it, progress(f) -> [value, target]]
   const L = (v, t) => [Math.min(v, t), t];
-  // a town of the family road (km from London), reached from either end: the London side at a, the Lanjarón side at b
-  const famAt = (f, km) => !f.fam ? [0, km] : L(Math.max(f.fam.a, (2415 - f.fam.b) * km / (2415 - km)), km);
   const DEFS = [
     ["first-weigh", "Weight", "bronze", "⚖️", "First step", "Log your first weigh-in", f => L(f.weighIns, 1)],
     ["weigh-run-7", "Weight", "silver", "📆", "A week on the scale", "Weigh in 7 days in a row", f => L(f.weighRun, 7)],
@@ -168,11 +141,13 @@
     ["halfway", "Weight", "silver", "🌗", "Halfway there", "Lose half of what you set out to lose", f => f.toGoal > 0 ? L(Math.max(0, f.lost), f.toGoal / 2) : [0, 1]],
     ["goal", "Weight", "legend", "🏆", "Goal reached", "Your 7-day average reaches your goal weight", f => f.toGoal > 0 ? L(Math.max(0, f.lost), f.toGoal) : [0, 1]],
     ["bmi-25", "Weight", "gold", "💚", "Healthy range", "7-day average BMI under 25", f => f.bmi ? [f.bmi < 25 ? 1 : 0, 1] : [0, 1]],
-    ["first-waist", "Body", "bronze", "📏", "Tape measure", "Log your first waist measurement", f => L(f.measures.length, 1)],
-    ["waist-3", "Body", "silver", "🎯", "Belt notch", "Your waist is 3 cm smaller than your first measurement", f => L(Math.max(0, f.waistDown), 3)],
-    ["waist-6", "Body", "gold", "👖", "New jeans", "Your waist is 6 cm smaller than your first measurement", f => L(Math.max(0, f.waistDown), 6)],
-    ["first-photo", "Body", "bronze", "🪞", "Mirror, mirror", "Add your first progress photo", f => L(f.photos, 1)],
-    ["photos-6", "Body", "silver", "🖼️", "Before and after", "Add 6 progress photos", f => L(f.photos, 6)],
+    // 🎯 after the goal (keep.js): weeks kept in the range, one after another
+    ["keep-1", "Weight", "bronze", "🎯", "A week kept", "Reach your goal, then stay in your range for a week", f => L(f.keepBest, 1)],
+    ["keep-4", "Weight", "silver", "🪴", "A month kept", "Stay in your range 4 weeks in a row after reaching your goal", f => L(f.keepBest, 4)],
+    ["keep-12", "Weight", "gold", "🌳", "Three months kept", "Stay in your range 12 weeks in a row after reaching your goal", f => L(f.keepBest, 12)],
+    ["keep-26", "Weight", "gold", "🏡", "Half a year kept", "Stay in your range 26 weeks in a row after reaching your goal", f => L(f.keepBest, 26)],
+    ["keep-52", "Weight", "legend", "👑", "A whole year kept", "Stay in your range 52 weeks in a row after reaching your goal", f => L(f.keepBest, 52)],
+    ["waist-half", "Weight", "gold", "📏", "Half your height", "Your waist is under half your height, the size to aim for (Settings → 📏 Waist)", f => [f.waistHalf ? 1 : 0, 1]],
     ["steps-5k", "Activity", "bronze", "👟", "5,000 steps", "Walk 5,000 steps in a day", f => L(f.maxSteps, 5000)],
     ["steps-10k", "Activity", "silver", "🥾", "10,000 steps", "Walk 10,000 steps in a day", f => L(f.maxSteps, 10000)],
     ["steps-15k", "Activity", "gold", "🚀", "15,000 steps", "Walk 15,000 steps in a day", f => L(f.maxSteps, 15000)],
@@ -184,25 +159,11 @@
     ["km-dia-12", "Activity", "gold", "🏔️", "12 km in a day", "Walk 12 km or more in one day", f => L(f.maxDayKm, 12)],
     ["goal-days-7", "Activity", "bronze", "✅", "On target", "Reach your step goal on 7 days", f => L(f.goalDays, 7)],
     ["goal-run-7", "Activity", "gold", "🔥", "Week on fire", "Reach your step goal 7 days in a row", f => L(f.goalRun, 7)],
-    ["water-7", "Activity", "bronze", "💧", "Well watered", "Reach your water goal on 7 days", f => L(f.waterDays, 7)],
     ["tm-30min", "Activity", "bronze", "⏱️", "Half an hour", "One walk of 30 minutes or more, without stopping", f => L(f.oneLongest, 30)],
     ["tm-60min", "Activity", "silver", "⌛", "The full hour", "One walk of 60 minutes or more, without stopping", f => L(f.oneLongest, 60)],
     ["rato-90", "Activity", "gold", "🕰️", "An hour and a half", "One walk of 90 minutes or more, without stopping", f => L(f.oneLongest, 90)],   // K-Fitness's id
     ["tm-5kmh", "Activity", "silver", "⚡", "Brisk walker", "One walk of 10+ minutes at 5 km/h or more on average", f => L(f.oneFastest, 5)],
     ["tm-6kmh", "Activity", "gold", "💨", "Power walker", "One walk of 10+ minutes at 6 km/h or more on average", f => L(f.oneFastest, 6)],
-    ["tm-hill", "Treadmill", "silver", "⛰️", "Hill climber", "20+ minutes at an incline of 5 or more", f => [f.tmIncline ? 1 : 0, 1]],
-    ["tm-run-3", "Treadmill", "bronze", "🔥", "Three in a row", "Treadmill on 3 days in a row", f => L(f.tmRun, 3)],
-    ["tm-run-7", "Treadmill", "gold", "☄️", "Seven in a row", "Treadmill on 7 days in a row", f => L(f.tmRun, 7)],
-    ["food-first", "Food", "bronze", "🥗", "Food diary", "Log your first meal", f => L(f.foodDays, 1)],
-    ["food-run-7", "Food", "silver", "🍽️", "Week of meals", "Log food 7 days in a row", f => L(f.foodRun, 7)],
-    ["protein-1", "Food", "bronze", "💪", "Protein goal", "Reach your protein goal in a day", f => L(f.proteinDays, 1)],
-    ["protein-7", "Food", "silver", "🫘", "Protein habit", "Reach your protein goal on 7 days", f => L(f.proteinDays, 7)],
-    ["fiber-1", "Food", "bronze", "🌾", "Fiber goal", "Reach your fiber goal in a day", f => L(f.fiberDays, 1)],
-    ["recipe", "Food", "bronze", "👩‍🍳", "Home cook", "Save your first recipe", f => L(f.recipes, 1)],
-    ["favs-5", "Food", "bronze", "⭐", "Favourites", "Star 5 foods", f => L(f.favs, 5)],
-    ["my-food", "Food", "bronze", "🏷️", "Label reader", "Add your own food from a label", f => L(f.myFoods, 1)],
-    ["coach-1", "Habits", "bronze", "💬", "Hello, coach", "Ask the coach a question", f => L(f.chat, 1)],
-    ["coach-10", "Habits", "silver", "🧠", "Good student", "Ask the coach 10 questions", f => L(f.chat, 10)],
     ["ex-first", "Exercise", "bronze", "💪", "Let's move", "Log your first session of other exercise", f => L(f.ex.sessions, 1)],
     ["squats-100", "Exercise", "bronze", "🏋️", "100 squats", "Do 100 squats in all", f => L(f.ex.squats, 100)],
     ["squats-1000", "Exercise", "gold", "🦿", "1,000 squats", "Do 1,000 squats in all", f => L(f.ex.squats, 1000)],
@@ -213,7 +174,6 @@
     ["plank-180", "Exercise", "gold", "🪨", "Three-minute plank", "Hold a plank for three minutes", f => L(f.ex.plankMax, 180)],
     ["row-5", "Exercise", "silver", "🚣", "5 km rowed", "Row 5 km in all on the rowing machine", f => L(f.ex.rowKm, 5)],
     ["row-42", "Exercise", "gold", "🛶", "Rowed a marathon", "Row 42.2 km in all on the rowing machine", f => L(f.ex.rowKm, 42.195)],
-    ["bike-100", "Exercise", "silver", "🚴", "100 km on the bike", "Ride 100 km in all on the exercise bike", f => L(f.ex.bikeKm, 100)],
     ["plank-30", "Exercise", "bronze", "⏱️", "Half-minute plank", "Hold a plank for 30 seconds", f => L(f.ex.plankMax, 30)],
     ["plank-120", "Exercise", "silver", "🧱", "Two-minute plank", "Hold a plank for two minutes", f => L(f.ex.plankMax, 120)],
     ["kinds-5", "Exercise", "bronze", "🧩", "Trying things", "Try 5 different exercises", f => L(f.kinds, 5)],
@@ -251,15 +211,11 @@
     ["climb-8849", "Routes", "legend", "🗻", "Everest", "Climb 8,849 m on your routes, the height of Everest", f => L(f.climbM, 8849)],
     ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most km of everyone you walk with in a week (Monday to Sunday)", f => L(f.duelWins, 1)],
     ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.duelWins, 5)],
-    ["fam-dover", "Together", "bronze", "⛴️", "To the ferry", "On the family road, reach Dover (from either end)", f => famAt(f, 125)],
-    ["fam-paris", "Together", "silver", "🗼", "Together in Paris", "On the family road, reach Paris (from either end)", f => famAt(f, 455)],
-    ["fam-madrid", "Together", "gold", "🐻", "Together in Madrid", "On the family road, reach Madrid (from either end)", f => famAt(f, 1765)],
     // the walk between homes; same ids as K-Fitness (buzón 61), so they match by themselves
     ["road-met-1", "Together", "silver", "🫂", "Halfway hug", "Meet someone on the road between your homes", f => L(f.homes.met, 1)],
     ["road-met-3", "Together", "gold", "👨‍👩‍👧", "Three meetings", "Meet 3 people on the roads between your homes", f => L(f.homes.met, 3)],
     ["road-back-1", "Together", "gold", "🏡", "There and back", "Meet someone between your homes, then both walk back home", f => L(f.homes.back, 1)],
     ["road-long-1000", "Together", "legend", "🌍", "A long way for a hug", "Meet someone on a road of 1,000 km or more", f => f.homes.longest >= 1000 ? [1, 1] : [0, 1]],
-    ["fam-home", "Together", "legend", "🤝", "You met!", "Meet on the family road: one side from London, the other from Lanjarón (2,415 km between you)", f => f.fam?.met ? [1, 1] : [Math.min(f.famKm / 2415, 0.99), 1]],
     ["both-route", "Together", "gold", "🎌", "Both at the finish", "You and someone you walk with have both finished the same route", f => [f.bothRoute ? 1 : 0, 1]],
     ["both-days-7", "Together", "silver", "👣", "Side by side", "You and someone you walk with both walk 7 days in a row, the same days", f => L(f.bothDays, 7)],
     ["pal-1", "Together", "bronze", "👫", "Walking buddies", "Walk together with someone: Settings → Walk together", f => L(f.pals, 1)],
@@ -270,8 +226,6 @@
     ["team-500", "Together", "gold", "🌍", "Team 500", "Walk 500 km on routes, all of you together", f => L(f.teamKm, 500)],
     // secret: hidden until earned
     ["secret-double", "Secret", "gold", "✌️", "Double shift", "Two separate walks on the same day", f => [f.twoWalks ? 1 : 0, 1]],
-    ["secret-night", "Secret", "gold", "🦉", "Night owl", "A treadmill walk after midnight", f => [f.tmNight ? 1 : 0, 1]],
-    ["secret-early", "Secret", "silver", "🐓", "Early bird", "A treadmill walk before 7 in the morning", f => [f.tmEarly ? 1 : 0, 1]],
     ["secret-777", "Secret", "gold", "🎰", "Lucky sevens", "Exactly 7,777 steps in a day", f => [f.lucky7 ? 1 : 0, 1]],
     ["secret-palindrome", "Secret", "gold", "🔁", "Palindrome", "A day's steps read the same backwards, like 12,321", f => [f.palindrome ? 1 : 0, 1]],
     ["secret-round", "Secret", "silver", "🎯", "Bang on", "A weigh-in of an exact whole number of kilos", f => [f.roundKg ? 1 : 0, 1]],
@@ -279,6 +233,19 @@
     ["secret-newyear", "Secret", "silver", "🥂", "New year, new me", "Weigh in on the 1st of January", f => [f.newYear ? 1 : 0, 1]],
     ["secret-comeback", "Secret", "bronze", "🔙", "Comeback", "Weigh in again after two weeks or more away", f => [f.comeback ? 1 : 0, 1]],
   ];
+  // badges for what was taken out (treadmill, body photos, water, food, the coach, the bike, the family road): no longer
+  // earned, and shown only by whoever has them already
+  const OLD = [
+    ["first-waist", "bronze", "📏", "Tape measure"], ["waist-3", "silver", "🎯", "Belt notch"], ["waist-6", "gold", "👖", "New jeans"], ["first-photo", "bronze", "🪞", "Mirror, mirror"], ["photos-6", "silver", "🖼️", "Before and after"],
+    ["water-7", "bronze", "💧", "Well watered"], ["bike-100", "silver", "🚴", "100 km on the bike"], ["coach-1", "bronze", "💬", "Hello, coach"], ["coach-10", "silver", "🧠", "Good student"],
+    ["tm-hill", "silver", "⛰️", "Hill climber"], ["tm-run-3", "bronze", "🔥", "Three in a row"], ["tm-run-7", "gold", "☄️", "Seven in a row"], ["tm-first", "bronze", "🚶", "First treadmill walk"], ["tm-10", "silver", "🚶", "10 treadmill sessions"],
+    ["tm-50", "gold", "🚶", "50 treadmill sessions"], ["tm-100s", "legend", "🚶", "100 treadmill sessions"], ["tm-10km", "bronze", "🛤️", "10 km on the treadmill"], ["tm-42", "silver", "🛤️", "A treadmill marathon"], ["tm-100", "gold", "🛤️", "100 km on the treadmill"],
+    ["tm-250", "gold", "🛤️", "250 km on the treadmill"], ["tm-500", "legend", "🛤️", "500 km on the treadmill"], ["tm-1000", "legend", "🛤️", "1,000 km on the treadmill"],
+    ["secret-night", "gold", "🦉", "Night owl"], ["secret-early", "silver", "🐓", "Early bird"],
+    ["food-first", "bronze", "🥗", "Food diary"], ["food-run-7", "silver", "🍽️", "Week of meals"], ["protein-1", "bronze", "💪", "Protein goal"], ["protein-7", "silver", "🫘", "Protein habit"], ["fiber-1", "bronze", "🌾", "Fiber goal"], ["recipe", "bronze", "👩‍🍳", "Home cook"],
+    ["favs-5", "bronze", "⭐", "Favourites"], ["my-food", "bronze", "🏷️", "Label reader"], ["food-7d", "bronze", "🥗", "7 days of food"], ["food-30", "silver", "🥗", "30 days of food"], ["food-100", "gold", "🥗", "100 days of food"], ["food-365", "legend", "🥗", "365 days of food"],
+    ["fam-dover", "bronze", "⛴️", "To the ferry"], ["fam-paris", "silver", "🗼", "Together in Paris"], ["fam-madrid", "gold", "🐻", "Together in Madrid"], ["fam-home", "legend", "🤝", "You met!"],
+  ].map(([id, tier, icon, title]) => [id, "Earlier", tier, icon, title, "From a part of the app that was taken out", () => [0, 1]]);
   // milestone ladders: one badge per step, shown as a row of medals (ids kept from earlier versions where they existed)
   const K = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + "M" : n >= 1000 ? +(n / 1000).toFixed(1) + "K" : String(n);
   const LADDERS = [
@@ -286,11 +253,7 @@
       steps: [["total-10k", 1e4, "bronze"], ["total-50k", 5e4, "bronze"], ["steps-100k", 1e5, "silver"], ["total-250k", 2.5e5, "silver"], ["steps-500k", 5e5, "gold"], ["steps-1m", 1e6, "gold"], ["total-2500k", 2.5e6, "legend"], ["total-5m", 5e6, "legend"]], label: K },
     { key: "walked", title: "Distance walked (from your steps)", icon: "🧭", unit: "km", fmt: v => Math.round(v).toLocaleString() + " km", val: f => f.walkedKm,
       steps: [["walked-10", 10, "bronze"], ["walked-50", 50, "bronze"], ["walked-100", 100, "silver"], ["walked-250", 250, "silver"], ["walked-500", 500, "gold"], ["walked-1000", 1000, "legend"]], label: v => v + " km" },
-    { key: "tmkm", title: "Treadmill distance", icon: "🛤️", unit: "km", fmt: v => (+v).toFixed(1) + " km", val: f => f.tmKm, need: f => f.S.treadmillOn !== false || f.tmCount,
-      steps: [["tm-10km", 10, "bronze"], ["tm-42", 42.2, "silver"], ["tm-100", 100, "gold"], ["tm-250", 250, "gold"], ["tm-500", 500, "legend"], ["tm-1000", 1000, "legend"]], label: v => v + " km" },
-    { key: "tmn", title: "Treadmill sessions", icon: "🚶", unit: "sessions", fmt: v => String(v), val: f => f.tmCount, need: f => f.S.treadmillOn !== false || f.tmCount,
-      steps: [["tm-first", 1, "bronze"], ["tm-10", 10, "silver"], ["tm-50", 50, "gold"], ["tm-100s", 100, "legend"]], label: String },
-    { key: "active", title: "Active days (exercise, a treadmill walk or your step goal)", icon: "⚡", unit: "days", fmt: v => String(v), val: f => f.activeDays,
+    { key: "active", title: "Active days (exercise or your step goal)", icon: "⚡", unit: "days", fmt: v => String(v), val: f => f.activeDays,
       steps: [["active-5", 5, "bronze"], ["active-20", 20, "bronze"], ["active-50", 50, "silver"], ["active-100", 100, "gold"], ["active-250", 250, "legend"]], label: String },
     { key: "exn", title: "Exercises done", icon: "💪", unit: "exercises", fmt: v => String(v), val: f => f.exSessions,
       steps: [["exn-1", 1, "bronze"], ["exn-25", 25, "silver"], ["exn-100", 100, "gold"], ["exn-300", 300, "legend"]], label: String },
@@ -298,30 +261,24 @@
       steps: [["reps-500", 500, "bronze"], ["reps-2000", 2000, "silver"], ["reps-10000", 10000, "gold"]], label: K },
     { key: "weigh", title: "Weigh-ins", icon: "⚖️", unit: "weigh-ins", fmt: v => String(v), val: f => f.weighIns,
       steps: [["weigh-10", 10, "bronze"], ["weigh-50", 50, "silver"], ["weigh-100", 100, "gold"], ["weigh-250", 250, "gold"], ["weigh-365", 365, "legend"]], label: String },
-    { key: "food", title: "Days with food logged", icon: "🥗", unit: "days", fmt: v => String(v), val: f => f.foodDays,
-      steps: [["food-7d", 7, "bronze"], ["food-30", 30, "silver"], ["food-100", 100, "gold"], ["food-365", 365, "legend"]], label: String },
   ];
-  const ladderDefs = () => LADDERS.filter(l => FOOD_ON || l.key !== "food").flatMap(l => l.steps.map(([id, target, tier]) =>
+  const ladderDefs = () => LADDERS.flatMap(l => l.steps.map(([id, target, tier]) =>
     [id, "Milestones", tier, l.icon, l.unit === "km" ? l.label(target) : `${l.label(target)} ${target === 1 ? l.unit.replace(/s$/, "") : l.unit}${l.key === "steps" ? " in total" : ""}`, `${l.title}: reach ${l.fmt(target)}`, f => L(l.val(f), target), l.key]));
 
   // one achievement per virtual route finished
   // where in the app each achievement is earned
-  const WHERE = { Weight: "weight", Body: "body", Activity: "activity:steps", Treadmill: "activity:treadmill", Routes: "activity:steps", Food: "diary", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise" };
-  const goTo = a => ({ "favs-5": "foods", "my-food": "foods", "coach-1": "coach", "coach-10": "coach", "pal-1": "settings" })[a.id] || WHERE[a.cat];
+  const WHERE = { Weight: "weight", Activity: "activity:steps", Routes: "activity:steps", Milestones: "activity:steps", Together: "activity:steps", Exercise: "activity:exercise" };
+  const goTo = a => ({ "pal-1": "settings", "waist-half": "body" })[a.id] || WHERE[a.cat];
 
   function routeDefs() {
     const R = window.TREADMILL; if (!R) return [];
-    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.custom || r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps or on the treadmill`, f => L(Math.min(f?.routeKm?.[r.id] ?? R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
+    return R.ROUTES.map(r => [`route-${r.id}`, "Routes", r.custom || r.group.startsWith("Near") ? "gold" : "legend", r.end, r.name, `Walk all of ${r.name} (${r.stops[0][0]} → ${r.stops[r.stops.length - 1][0]}, ${R.routeLen(r)} km), with your steps`, f => L(Math.min(f?.routeKm?.[r.id] ?? R.kmOn(r.id), R.routeLen(r)), R.routeLen(r))]);
   }
-  const all = () => [...ladderDefs(), ...DEFS, ...routeDefs()].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }))
-    .filter(a => FOOD_ON || (a.cat !== "Food" && a.ladder !== "food"))   // food badges only while the Food section is on
-    .filter(a => !GONE(a) || (DATA.achievements || []).some(x => x.id === a.id));   // badges for what was taken out stay only if earned
-  // taken out on 2026-12-19 (the user asked): the treadmill, the Body tab (measurements, progress photos) and water
-  // badges for what was taken out (treadmill, body, water 2026-12-19; food and the coach too): shown only if earned
-  const GONE = a => /^fam-/.test(a.id) || a.cat === "Treadmill" || a.cat === "Body" || a.cat === "Food" || /^coach-/.test(a.id) || a.id === "water-7" || a.id === "bike-100" || ["tmkm", "tmn", "food"].includes(a.ladder);
+  const all = () => [...ladderDefs(), ...DEFS, ...routeDefs(), ...OLD].map(([id, cat, tier, icon, title, how, prog, ladder]) => ({ id, cat, tier, icon, title, how, prog, ladder }))
+    .filter(a => a.cat !== "Earlier" || (DATA.achievements || []).some(x => x.id === a.id));
 
   /* ---------- checking ---------- */
-  let checking = false, queue = [], showing = false;
+  let checking = false, queue = [], showing = false, soon = null;
   // ↺ one reset of the badges (settings.achStart; 2026-12-20, the user asked: the competition starts on Monday 21 Dec, one reset
   // and that's it, no seasons): badges count only what's done from that day. The data before stays; the badges earned before are kept in achievementsBefore.
   // Weight counts from the 7-day average just before the start; cheers from the counts at the start (settings.achBase).
@@ -331,12 +288,12 @@
     const real = DATA, T = typeof trendSeries === "function" ? trendSeries() : [], before = T.filter(x => x.date < st).pop();
     const since = (L, k = "date") => (L || []).filter(x => String(x[k] || "") >= st), base = real.settings.achBase || {};
     const SD = { ...real, entries: since(real.entries), activity: since(real.activity), treadmill: since(real.treadmill), workouts: since(real.workouts),
-      measures: since(real.measures), diary: since(real.diary), progress: since(real.progress), routeMoves: since(real.routeMoves),
+      measures: since(real.measures), routeMoves: since(real.routeMoves),
       challenges: since(real.challenges, "week"), sickDays: (real.sickDays || []).filter(d => d >= st),
       settings: { ...real.settings, startWeight: before ? +before.v.toFixed(1) : real.settings.startWeight, startDate: st },
       coop: real.coop && { ...real.coop, sentCheers: Math.max(0, (real.coop.sentCheers || 0) - (base.sent || 0)), gotCheers: Math.max(0, (real.coop.gotCheers || 0) - (base.got || 0)) } };
     DATA = SD;   // the helpers (routes, exercise, the duel, streak…) read DATA: give them the data since the reset
-    try { const f = facts(SD); f.chat = 0; return f; } finally { DATA = real; }   // the coach was taken out: no chat badge
+    try { return facts(SD); } finally { DATA = real; }
   }
   async function check() {
     if (checking || !DATA?.settings) return;
@@ -511,7 +468,7 @@
         <label class="check" style="align-self:flex-start"><input type="checkbox" id="achSound" ${DATA.settings.achievementSound === false ? "" : "checked"}> Sound</label>
       </section>
       <div class="seg ach-filter" id="achFilter">${[["all", "All"], ["got", "Unlocked"], ["todo", "Still to do"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
-      ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.filter(l => (!l.need || l.need(f)) && (FOOD_ON || l.key !== "food")).map(l => {
+      ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.map(l => {
         const v = l.val(f), nextStep = l.steps.find(([, t]) => v < t), prevT = [...l.steps].reverse().find(([, t]) => v >= t)?.[1] || 0;
         const p = nextStep ? (v - prevT) / (nextStep[1] - prevT) : 1;
         return `<div class="lad"><div class="lad-head"><span class="lad-ico" aria-hidden="true">${l.icon}</span><b>${esc(l.title)}</b><span class="muted">${l.fmt(v)}${nextStep ? ` · next: ${l.label(nextStep[1])}` : " · all done! 🎉"}</span></div>
@@ -558,7 +515,6 @@
     for (const a of A) {
       if (got.has(a.id) || a.cat === "Secret") continue;
       const lad = a.ladder && LADDERS.find(l => l.key === a.ladder);
-      if (lad?.need && !lad.need(f)) continue;
       const [v, t] = a.prog(f); if (!(t > 0) || v >= t) continue;
       if (lad && A.some(b => b.ladder === a.ladder && !got.has(b.id) && b.prog(f)[1] < t)) continue;   // only the next step of a ladder
       if (v / t > bp) { bp = v / t; best = { ...a, v, t, pct: v / t, go: goTo(a) }; }
@@ -566,14 +522,13 @@
     return best;
   };
   // 🎯 badges not earned yet and how far along, for the card's share.goalsProgress (agreed with K-Fitness 2026-12-16):
-  // no secret ones, nothing about weight, BMI or waist (Weight and Body), only the next step of a ladder, at most 200
+  // no secret ones, nothing about weight, BMI or waist (Weight), only the next step of a ladder, at most 200
   window.ACH_PROGRESS = () => {
     if (!DATA?.settings) return [];
     const f = resetFacts(), got = new Set((DATA.achievements || []).map(a => a.id)), A = all(), out = [];
     for (const a of A) {
-      if (got.has(a.id) || ["Secret", "Weight", "Body"].includes(a.cat)) continue;
+      if (got.has(a.id) || ["Secret", "Weight", "Earlier"].includes(a.cat)) continue;
       const lad = a.ladder && LADDERS.find(l => l.key === a.ladder);
-      if (lad?.need && !lad.need(f)) continue;
       let v, t; try { [v, t] = a.prog(f); } catch { continue; }
       if (!(t > 0) || !(v >= 0) || v >= t) continue;
       if (lad && A.some(b => b.ladder === a.ladder && !got.has(b.id) && b.prog(f)[1] < t)) continue;
@@ -583,7 +538,6 @@
   };
   // one badge's icon and title (the co-op card shows the latest one to the others)
   window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title, how: a.how, pts: TIER[a.tier]?.pts || 0 }; };   // pts: what it adds to points (and to the 🛒 shop)
-  // check after every change of data (refresh calls this), once the foods are loaded for the food ones
   // 👥 the badges another person on this PC has earned and not got yet, from their data (DATA swapped, like their card).
   // Steps typed for the other person from one person's profile never earned her a badge: check() only runs for the open profile (2026-12-21).
   window.ACH_EARNED_FOR = d => {
@@ -596,6 +550,7 @@
     } catch (e) { console.warn("badges for", d.settings.name, e); return []; }
     finally { DATA = keep; window.DATA_OF_OTHER = false; }
   };
-  window.checkAchievements = () => { const go = () => setTimeout(check, 600); window.NUTRITION ? NUTRITION.loadFoods().then(go, go) : go(); };
+  // after every change of data (refresh calls this)
+  window.checkAchievements = () => { clearTimeout(soon); soon = setTimeout(check, 600); };
   window.checkAchievements();
 })();

@@ -71,11 +71,9 @@
   }
   const spent = () => (DATA.shop || []).reduce((t, s) => t + (s.cost || 0), 0) + (DATA.gifts || []).reduce((t, g) => t + (g.pts || 0), 0);   // 🎁 points left on the road are spent
   const balance = () => earnings().reduce((t, e) => t + e.pts, 0) - spent();
-  window.SHOP_POINTS = balance;   // for the game screen
   // a treat someone left for you (🎁) carries its own icon and name: another app's shop may have other things
   const lookOf = s => { const it = ITEMS.find(i => i.id === s.item); return { icon: s.icon || it?.icon || "🎁", name: s.name || it?.name || s.item, portion: s.portion || it?.portion || "" }; };
   const waitingNow = () => (DATA.shop || []).filter(s => !s.eaten && !s.gave);
-  window.SHOP_WAITING = () => waitingNow().map(s => ({ id: s.id, item: s.item, ...lookOf(s) }));
 
   let root = null;
   function css() {

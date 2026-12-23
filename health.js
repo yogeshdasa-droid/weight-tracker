@@ -1,7 +1,7 @@
 // Health (2026-12-18, the user asked "para la salud todo"):
 //   - 👣 Steps and your weight (Weight tab, under the chart): the last 12 weeks, a bar for the week's average steps a day
 //     and a line for the week's average weight, with one sentence comparing the more active weeks with the others.
-//   - 🎯 A step goal that fits you (Activity → Steps, above the numbers): once a week, when your last 2 weeks are well
+//   - 🎯 A step goal that fits you (Activity → Steps, at the top): once a week, when your last 2 weeks are well
 //     above or below your step goal, it offers a goal a little above what you really walk (+10%, rounded to 500).
 //     "Not now" hides it until next Monday.
 // Uses helpers from index.html: DATA, dailyValues, api, refresh, toast, esc; WALK from walk.js. Sentences are filled in
@@ -76,7 +76,7 @@
       <text x="${w - R + 6}" y="${yW(lo + pad) + 4}" font-size="11" fill="#e8891c">${(lo + pad).toFixed(1)}</text>`;
     const s = sentence(W);
     wbox.innerHTML = `<h2>👣 Steps and your weight</h2>
-      <p class="muted" style="margin-top:-4px">Week by week: green bars are your average steps a day (darker at your goal), the orange line your average weight that week.</p>
+      <p class="muted" style="margin-top:-4px">Week by week: the bars are your average steps a day (darker at your goal), the orange line your average weight that week.</p>
       <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">${gl}${bars}<path d="${line}" fill="none" stroke="#e8891c" stroke-width="2.5"/>${dots}${labels}${axis}</svg>
       ${s ? `<p style="margin:6px 0 0">${esc(s)}</p>` : `<p class="muted" style="margin:6px 0 0">${esc(tr("A few more weeks of steps and weigh-ins and this will tell you how your steps move your weight."))}</p>`}`;
   }
@@ -104,9 +104,9 @@
       <div class="row" style="gap:8px"><button class="primary" data-sg-use="${g.next}">${esc(say("Use {} steps", n0(g.next)))}</button><button data-sg-shut>Not now</button></div></div>`;
   }
   function renderStep() {
-    const stats = document.querySelector("#tab-activity #actStats"); if (!stats || !DATA?.settings) return;
+    const log = document.getElementById("actLog"); if (!log || !DATA?.settings) return;
     let box = document.getElementById("stepSugBox");
-    if (!box) { box = document.createElement("div"); box.id = "stepSugBox"; stats.before(box); }
+    if (!box) { box = document.createElement("div"); box.id = "stepSugBox"; log.before(box); }
     box.innerHTML = stepHtml();
   }
   document.addEventListener("click", async e => {
@@ -120,6 +120,6 @@
   });
 
   const prev = window.renderActivity;
-  window.renderActivity = (...a) => { const r = prev?.(...a); try { renderStep(); renderWeight(); } catch (err) { console.error(err); } return r; };
+  window.renderActivity = (...a) => { const r = prev?.(...a); try { renderStep(); } catch (err) { console.error(err); } return r; };
   window.HEALTH_UI = { weeks, suggestion, renderWeight, renderStep };
 })();

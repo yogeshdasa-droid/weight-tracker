@@ -19,13 +19,13 @@
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 0 14px calc(30px + env(safe-area-inset-bottom)); min-height: 100vh; }
   .muted { color: var(--muted); font-size: 13.5px; }
   [hidden] { display: none !important; }
-  .band { margin: 0 -14px; padding: calc(18px + env(safe-area-inset-top)) 18px 46px; color: #fff; position: relative; overflow: hidden;
+  .band { margin: 0 -14px; padding: calc(14px + env(safe-area-inset-top)) 18px 40px; color: #fff; position: relative; overflow: hidden;
     background: linear-gradient(160deg, var(--g1), var(--g2) 60%, var(--g3)); border-radius: 0 0 28px 28px; }
   .band::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; opacity: .55; pointer-events: none;
     background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 46' preserveAspectRatio='none'><path d='M0 46 L0 30 Q40 8 80 26 T160 22 T240 14 T320 26 T400 18 L400 46Z' fill='%23123020'/><path d='M0 46 L0 38 Q60 22 120 36 T240 32 T400 34 L400 46Z' fill='%230e1712'/></svg>") bottom / 100% 100% no-repeat; }
   .band h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; } .band .muted { color: rgba(255,255,255,.78); margin-top: 2px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 14px 16px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  .rt { margin: -30px 0 0; position: relative; z-index: 1; background: rgba(23,40,30,.92); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .rt { margin: 14px 0 0; }
   .rt h2 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; gap: 8px; } .rt h2 small { color: var(--muted); font-weight: 500; white-space: nowrap; }
   .trail { display: block; width: 100%; height: auto; aspect-ratio: 320 / 130; margin: 4px 0 2px; overflow: visible; }
   .trail .t-bg { fill: none; stroke: rgba(239,230,214,.18); stroke-width: 9; stroke-linecap: round; }
@@ -34,21 +34,28 @@
   .trail .w circle { stroke: #fff; stroke-width: 2.5; } .trail .w text { font-size: 17px; text-anchor: middle; dominant-baseline: central; }
   .trail .w .nm { font-size: 10px; font-weight: 700; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.6); stroke-width: 3px; }
   .next { display: flex; align-items: center; gap: 8px; font-size: 15px; } .next b { color: var(--sand); }
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
-  .tabs button { padding: 14px 4px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14.5px; font-weight: 650; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: -26px 0 10px; position: relative; z-index: 1; }
+  .tabs button { padding: 12px 4px; border-radius: 999px; border: 1px solid var(--border); background: #1b2f23; color: var(--text); font-size: 15px; font-weight: 650; }
   .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(232,137,28,.35); }
-  .tabs b { display: block; font-size: 28px; line-height: 1.2; }
   form { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px; }
   label { display: block; margin: 0 0 12px; color: var(--muted); font-size: 14px; }
   input, select { display: block; width: 100%; margin-top: 5px; padding: 12px 14px; font-size: 20px; border-radius: 14px; border: 1px solid var(--border); background: rgba(0,0,0,.28); color: var(--text); }
   input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .day { display: flex; gap: 8px; margin: 0 0 14px; }
+  .day button, .seg button { flex: 1; padding: 10px 6px; border-radius: 999px; border: 1px solid var(--border); background: rgba(0,0,0,.22); color: var(--text); font-size: 15px; font-weight: 600; }
+  .day button.on, .seg button.on { background: var(--sand); border-color: var(--sand); color: #1a2a20; }
+  .day label { flex: 1.3; margin: 0; } .day input { margin: 0; padding: 8px 10px; font-size: 15px; border-radius: 999px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two label { margin: 0 0 8px; }
+  .seg { display: flex; gap: 8px; margin: 0 0 6px; }
+  .so { margin: 0 0 12px; min-height: 19px; }
+  details { margin: 0 0 12px; } summary { padding: 8px 2px; color: var(--muted); font-size: 14.5px; } details[open] summary { margin-bottom: 6px; }
   .row { display: flex; gap: 10px; } .row > label { flex: 1; }
-  .big { font-size: 38px; text-align: center; font-weight: 700; padding: 14px; }
+  .big { font-size: 32px; text-align: center; font-weight: 700; padding: 14px 6px; } .big::placeholder { color: rgba(241,239,232,.28); font-weight: 500; }
   button.go { width: 100%; padding: 16px; font-size: 18px; font-weight: 700; border: 0; border-radius: 999px; background: var(--accent); color: #fff; margin-top: 6px; box-shadow: 0 6px 18px rgba(232,137,28,.3); }
   button.go:disabled { opacity: .5; }
   #msg { min-height: 24px; margin: 12px 4px; font-size: 15px; }
   #msg.ok { color: var(--green); }
-  .hist { margin-top: 4px; }
+  .hist { margin-top: 14px; }
   ul { list-style: none; padding: 0; margin: 6px 0 0; }
   li { padding: 9px 0; border-top: 1px solid var(--border); font-size: 14.5px; display: flex; gap: 8px; }
   li:first-child { border-top: 0; }
@@ -71,155 +78,181 @@
 </head>
 <body>
 <div id="app" hidden>
-  <div class="band"><h1 id="hello"></h1><div class="muted" id="sub"></div></div>
-  <div class="card rt" id="rt" hidden></div>
+  <div class="band"><h1 id="hello"></h1><div class="muted">Your PC adds it to the app the next time it's on.</div></div>
   <div class="tabs">
-    <button type="button" data-k="weight" class="on"><b>⚖️</b><span data-t="Weight"></span></button>
-    <button type="button" data-k="steps"><b>👟</b><span data-t="Steps"></span></button>
-    <button type="button" data-k="exercise"><b>💪</b><span data-t="Exercise"></span></button>
+    <button type="button" data-k="day" class="on">⚖️ Weight · 👟 Steps</button>
+    <button type="button" data-k="exercise">💪 Exercise</button>
   </div>
   <form id="f" autocomplete="off"></form>
   <div id="msg" role="status"></div>
-  <div class="card hist"><div class="muted" data-t="Sent from this phone"></div><ul id="sent"></ul></div>
+  <div class="card rt" id="rt" hidden></div>
+  <div class="card hist"><div class="muted">Sent from this phone</div><ul id="sent"></ul></div>
 </div>
 <div id="none" class="none" hidden>
   <h1>📱 Weight Tracker</h1>
-  <p class="muted" data-t="Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone."></p>
+  <p class="muted">Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone.</p>
 </div>
 <script>
 // The phone page of Weight Tracker: what you type goes to your own inbox on this server (a secret link per person)
 // and the app on your PC picks it up and adds it. Nothing else is kept here; the PC empties the inbox.
 (() => {
-  const ES = {
-    "Weight": "Peso", "Steps": "Pasos", "Exercise": "Ejercicio", "Sent from this phone": "Enviado desde este móvil",
-    "Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone.": "Abre esta página con el enlace o el código QR de la app del PC: Ajustes → 📱 Tu móvil.",
-    "Hi, {}!": "¡Hola, {}!", "Hi!": "¡Hola!", "Your PC adds it to the app the next time it's on.": "Tu PC lo añade a la app la próxima vez que esté encendido.",
-    "Weight (kg)": "Peso (kg)", "Date": "Fecha", "Time": "Hora", "Save": "Guardar", "➕ Add them to that day": "➕ Sumarlos a ese día", "✏️ It's the day's total": "✏️ Es el total del día", "added": "sumados", "Pace": "Ritmo", "Casual": "Tranquilo", "Brisk": "Rápido", "🚶 One walk, without stopping": "🚶 Un solo paseo, sin parar", "Minutes (empty: worked out)": "Minutos (vacío: se calculan)", "Km (empty: worked out)": "Km (vacío: se calculan)", "{} km don't fit those steps: check both.": "{} km no cuadran con esos pasos: revisa los dos.", "total": "total",
-    "What": "Qué", "Sets": "Series", "Reps per set": "Repeticiones por serie", "Seconds per set": "Segundos por serie", "Minutes": "Minutos", "Metres": "Metros", "Km": "Km", "Name": "Nombre",
-    "Squats": "Sentadillas", "Push-ups": "Flexiones", "Abs (crunches)": "Abdominales", "Lunges": "Zancadas", "Plank": "Plancha", "Rowing machine": "Remo", "Exercise bike": "Bici estática", "Other": "Otro",
-    "✓ Sent. Your PC will add it.": "✓ Enviado. Tu PC lo añadirá.", "No signal: kept on this phone, it goes when there's internet.": "Sin conexión: se guarda en el móvil y se envía cuando haya internet.",
-    "That doesn't look right.": "Eso no parece correcto.", "{} of {} km": "{} de {} km", "Next: {} in {} km": "Siguiente: {} en {} km", "Route complete!": "¡Ruta completada!", "🧭 Who's where": "🧭 Quién va por dónde", "You": "Tú", "{} steps today": "{} pasos hoy", "Updated {}": "Actualizado {}", "waiting": "esperando", "sent": "enviado", "steps": "pasos",
-  };
   addEventListener("hashchange", () => location.reload());   // a new link opened on a page already open
   const P = new URLSearchParams(location.hash.slice(1));
-  if (P.get("t")) { try { if (JSON.parse(localStorage.getItem("me") || "{}").t !== P.get("t")) localStorage.removeItem("sent"); } catch {} localStorage.setItem("me", JSON.stringify({ t: P.get("t"), n: P.get("n") || "", l: P.get("l") || "" })); history.replaceState(null, "", "/m"); }
+  if (P.get("t")) { try { if (JSON.parse(localStorage.getItem("me") || "{}").t !== P.get("t")) for (const k of ["sent", "view", "last"]) localStorage.removeItem(k); } catch {} localStorage.setItem("me", JSON.stringify({ t: P.get("t"), n: P.get("n") || "" })); history.replaceState(null, "", "/m"); }
   let me = null; try { me = JSON.parse(localStorage.getItem("me")); } catch {}
-  const lang = me?.l || (navigator.language || "").slice(0, 2);
-  const tr = s => (lang === "es" && ES[s]) || s;
-  document.documentElement.lang = lang === "es" ? "es" : "en";
-  for (const el of document.querySelectorAll("[data-t]")) el.textContent = tr(el.dataset.t);
   if (!me || !/^[a-f0-9]{32}$/.test(me.t)) { document.getElementById("none").hidden = false; return; }
   document.getElementById("app").hidden = false;
-  document.getElementById("hello").textContent = me.n ? tr("Hi, {}!").replace("{}", me.n) : tr("Hi!");
-  document.getElementById("sub").textContent = tr("Your PC adds it to the app the next time it's on.");
+  document.getElementById("hello").textContent = me.n ? `Hi, ${me.n}!` : "Hi!";
 
-  const EX = [["squats", "🏋️", "Squats", "reps"], ["pushups", "💪", "Push-ups", "reps"], ["abs", "🔥", "Abs (crunches)", "reps"], ["lunges", "🦵", "Lunges", "reps"],
-    ["plank", "🧘", "Plank", "hold"], ["rowing", "🚣", "Rowing machine", "m"], ["bike", "🚴", "Exercise bike", "km", "gone"], ["other", "✨", "Other", "free", "gone"]];   // gone: no longer offered (2026-12-22), kept for the names in the list below
-  const pad = n => String(n).padStart(2, "0"), now = new Date();
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  const last = JSON.parse(localStorage.getItem("last") || "{}");
+  const EX = [["squats", "🏋️", "Squats", "reps"], ["pushups", "💪", "Push-ups", "reps"], ["abs", "🔥", "Abs (crunches)", "reps"], ["lunges", "🦵", "Lunges", "reps"], ["plank", "🧘", "Plank", "hold"], ["rowing", "🚣", "Rowing machine", "m"]];
+  const pad = n => String(n).padStart(2, "0"), dayOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, today = () => dayOf(new Date());
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayOf(d); };
+  const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const last = read("last", {});
   const f = document.getElementById("f"), msg = document.getElementById("msg");
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const L = (k, inner) => `<label>${esc(tr(k))}${inner}</label>`;
-  let kind = "weight";
+  const L = (k, inner) => `<label>${k}${inner}</label>`;
+  const say = (t, ok) => { msg.className = ok ? "ok" : ""; msg.textContent = t; };
+  // the day being logged: today unless another is picked; an open page never keeps yesterday's date (asked again whenever it's drawn or shown)
+  let kind = "day", day = today(), drawnOn = today(), mode = "add";
+  const dayRow = () => `<div class="day"><button type="button" data-day="${today()}" class="${day === today() ? "on" : ""}">Today</button><button type="button" data-day="${yesterday()}" class="${day === yesterday() ? "on" : ""}">Yesterday</button>
+    <label><input type="date" name="date" aria-label="Another day" value="${day}" max="${today()}" required></label></div>`;
   function draw() {
+    drawnOn = today();
     for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.k === kind);
-    const date = L("Date", `<input type="date" name="date" value="${today}" max="${today}" required>`);
-    if (kind === "weight") f.innerHTML = L("Weight (kg)", `<input class="big" name="weight" type="text" inputmode="decimal" pattern="[0-9]{2,3}([.,][0-9]{1,2})?" value="${esc(last.weight || "")}" required>`) + `<div class="row">${date}${L("Time", `<input type="time" name="time" value="${hhmm}">`)}</div>`;
-    if (kind === "steps") f.innerHTML = L("Steps", `<input class="big" name="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" required>`)
-      + `<div class="pick"><label><input type="radio" name="mode" value="add" checked> ${esc(tr("➕ Add them to that day"))}</label><label><input type="radio" name="mode" value="set"> ${esc(tr("✏️ It's the day's total"))}</label></div>`
-      + L("Pace", `<select name="pace"><option value="casual">🚶 ${esc(tr("Casual"))}</option><option value="brisk">🏃 ${esc(tr("Brisk"))}</option></select>`)
-      + `<div class="pick"><label><input type="checkbox" name="walk"> ${esc(tr("🚶 One walk, without stopping"))}</label></div><div id="wm" hidden><div class="row">${L("Km (empty: worked out)", `<input name="wkm" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?">`)}${L("Minutes (empty: worked out)", `<input name="wmin" type="number" inputmode="numeric" min="1" max="1440" step="1">`)}</div><p class="muted" id="wv" aria-live="polite"></p></div>` + date;
-    if (kind === "steps") f.querySelector("[name=walk]").onchange = ev => { f.querySelector("#wm").hidden = !ev.target.checked; };
-    // 🚶 km and minutes as the phone or watch measured them: the speed, as it's typed
-    f.oninput = kind !== "steps" ? null : () => { const k = Number(f.wkm.value.replace(",", ".")), m = +f.wmin.value; f.querySelector("#wv").textContent = k > 0 && m > 0 ? `${k} km · ${m} min · ${(k / m * 60).toFixed(1)} km/h` : ""; };
-    if (kind === "exercise") {
-      const ex = EX.some(x => x[0] === last.ex && !x[4]) ? last.ex : "squats", e = EX.find(x => x[0] === ex) || EX[0];
-      f.innerHTML = L("What", `<select name="ex">${EX.filter(x => !x[4]).map(x => `<option value="${x[0]}" ${x[0] === ex ? "selected" : ""}>${x[1]} ${esc(tr(x[2]))}</option>`).join("")}</select>`)
-        + (e[3] === "free" ? L("Name", `<input name="name" maxlength="40" required>`) : "")
+    if (kind === "day") {
+      f.innerHTML = dayRow() + `<div class="two">${L("Weight (kg)", `<input class="big" name="weight" type="text" inputmode="decimal" pattern="[0-9]{2,3}([.,][0-9]{1,2})?" placeholder="${esc(last.weight || "0.0")}">`)}
+          ${L("Steps", `<input class="big" name="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" placeholder="0">`)}</div>
+        <div class="seg" role="group" aria-label="What the steps are"><button type="button" data-mode="add" class="${mode === "add" ? "on" : ""}">➕ Add to the day</button><button type="button" data-mode="set" class="${mode === "set" ? "on" : ""}">✏️ The day's total</button></div>
+        <p class="muted so" id="so" aria-live="polite"></p>
+        <details><summary>🏃 Pace, one walk, time…</summary>
+          ${L("Pace of these steps", `<select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select>`)}
+          <div class="pick"><label><input type="checkbox" name="walk"> 🚶 One walk, without stopping</label></div>
+          <div id="wm" hidden><div class="row">${L("Km (if measured)", `<input name="wkm" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?">`)}${L("Minutes (if measured)", `<input name="wmin" type="number" inputmode="numeric" min="1" max="1440" step="1">`)}</div><p class="muted" id="wv" aria-live="polite"></p></div>
+          ${L("Weighed at (empty: now)", `<input type="time" name="time">`)}
+        </details>`;
+      f.querySelector("[name=walk]").onchange = ev => { f.querySelector("#wm").hidden = !ev.target.checked; };
+      soFar();
+    } else {
+      const ex = EX.some(x => x[0] === last.ex) ? last.ex : "squats", e = EX.find(x => x[0] === ex);
+      f.innerHTML = dayRow() + L("What", `<select name="ex">${EX.map(x => `<option value="${x[0]}" ${x[0] === ex ? "selected" : ""}>${x[1]} ${esc(x[2])}</option>`).join("")}</select>`)
         + (e[3] === "reps" ? `<div class="row">${L("Sets", `<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="3">`)}${L("Reps per set", `<input name="reps" type="number" inputmode="numeric" min="1" max="5000" required>`)}</div>` : "")
         + (e[3] === "hold" ? `<div class="row">${L("Sets", `<input name="sets" type="number" inputmode="numeric" min="1" max="20" value="2">`)}${L("Seconds per set", `<input name="sec" type="number" inputmode="numeric" min="1" max="1800" required>`)}</div>` : "")
-        + (e[3] === "m" || e[3] === "km" || e[3] === "free" ? `<div class="row">${L("Minutes", `<input name="minutes" type="number" inputmode="numeric" min="0" max="600" ${e[3] === "free" ? "" : "required"}>`)}${e[3] === "free" ? "" : L(e[3] === "m" ? "Metres" : "Km", `<input name="dist" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?">`)}</div>` : "")
-        + date;
+        + (e[3] === "m" ? `<div class="row">${L("Minutes", `<input name="minutes" type="number" inputmode="numeric" min="0" max="600" required>`)}${L("Metres", `<input name="dist" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?">`)}</div>` : "");
       f.querySelector("[name=ex]").onchange = ev => { last.ex = ev.target.value; draw(); };
     }
-    f.insertAdjacentHTML("beforeend", `<button class="go" type="submit">${esc(tr("Save"))}</button>`);
+    f.insertAdjacentHTML("beforeend", `<button class="go" type="submit">Save</button>`);
   }
+  // the steps the PC had for today, when it last sent them, and the total with what's typed
+  function soFar() {
+    const el = f.querySelector("#so"); if (!el) return;
+    const v = read("view", null), mine = v?.at && dayOf(new Date(v.at)) === today() && day === today() ? v.people?.find(p => p.me)?.steps || 0 : null, n = +f.steps.value || 0;
+    const waiting = [...read("sent", []).filter(x => v?.at && x.sentAt > v.at).reverse(), ...read("queue", [])].filter(x => x.kind === "steps" && x.date === today());   // not in the PC's count yet
+    if (mine == null) { el.textContent = ""; return; }
+    let t = mine; for (const x of waiting) t = x.mode === "set" ? +x.steps : t + +x.steps;
+    el.textContent = !t ? "" : !n ? `${t.toLocaleString("en-GB")} steps so far today` : mode === "add" ? `${t.toLocaleString("en-GB")} so far today → ${(t + n).toLocaleString("en-GB")}` : `Instead of the ${t.toLocaleString("en-GB")} so far today`;
+  }
+  f.oninput = () => {
+    if (kind !== "day") return;
+    soFar();
+    // 🚶 km and minutes as the phone or watch measured them: the speed, as it's typed
+    const k = Number(f.wkm.value.replace(",", ".")), m = +f.wmin.value; f.querySelector("#wv").textContent = k > 0 && m > 0 ? `${k} km · ${m} min · ${(k / m * 60).toFixed(1)} km/h` : "";
+  };
+  const paintDay = () => { for (const b of f.querySelectorAll("[data-day]")) b.classList.toggle("on", b.dataset.day === day); f.date.value = day; soFar(); };
+  f.onclick = ev => {
+    const d = ev.target.closest("[data-day]"), m = ev.target.closest("[data-mode]");
+    if (d) { day = d.dataset.day; paintDay(); }
+    if (m) { mode = m.dataset.mode; for (const b of f.querySelectorAll("[data-mode]")) b.classList.toggle("on", b === m); soFar(); }
+  };
+  f.onchange = ev => { if (ev.target.name === "date" && ev.target.value) { day = ev.target.value; paintDay(); } };
   document.querySelector(".tabs").onclick = ev => { const b = ev.target.closest("[data-k]"); if (b) { kind = b.dataset.k; msg.textContent = ""; draw(); } };
 
   // what's waiting to go (no signal) and what went, kept on this phone
-  const Q = () => JSON.parse(localStorage.getItem("queue") || "[]"), S = () => JSON.parse(localStorage.getItem("sent") || "[]");
-  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${it.mode === "set" ? "" : "+"}${Number(it.steps).toLocaleString()} ${tr("steps")}${it.mode === "set" ? ` (${tr("total")})` : ""}${it.brisk ? " 🏃" : ""}${it.walk ? " 🚶" : ""}${it.km ? ` ${it.km} km` : ""}${it.minutes ? ` ${it.minutes} min` : ""}` : `${(EX.find(x => x[0] === it.ex) || EX[7])[1]} ${esc(it.name || tr((EX.find(x => x[0] === it.ex) || EX[7])[2]))}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`;
+  const Q = () => read("queue", []), S = () => read("sent", []);
+  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${it.mode === "set" ? "" : "+"}${Number(it.steps).toLocaleString("en-GB")} steps${it.mode === "set" ? " (total)" : ""}${it.brisk ? " 🏃" : ""}${it.walk ? " 🚶" : ""}${it.km ? ` ${it.km} km` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`
+    : (e => `${e?.[1] || "💪"} ${esc(it.name || e?.[2] || it.ex)}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`)(EX.find(x => x[0] === it.ex));
   function list() {
-    const rows = [...Q().map(x => [x, tr("waiting")]), ...S().map(x => [x, tr("sent")])].slice(0, 12);
-    document.getElementById("sent").innerHTML = rows.map(([x, st]) => `<li><span>${label(x)}</span><span>${esc(x.date.slice(5).split("-").reverse().join("/"))} · ${esc(st)}</span></li>`).join("");
+    const rows = [...Q().map(x => [x, "waiting"]), ...S().map(x => [x, "sent"])].slice(0, 12);
+    document.getElementById("sent").innerHTML = rows.map(([x, st]) => `<li><span>${label(x)}</span><span>${esc(x.date.slice(5).split("-").reverse().join("/"))} · ${st}</span></li>`).join("");
   }
-  async function flush() {
-    let q = Q();
-    while (q.length) {
-      const r = await fetch("/v1/in/" + me.t, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q[0]) });
+  // everything waiting goes in one request, so nothing is lost between two; one at a time, or the same could go twice
+  let going = null;
+  const flush = () => going ||= (async () => {
+    for (let q = Q(); q.length; q = Q()) {
+      const part = q.slice(0, 10), ids = new Set(part.map(x => x.id));
+      const r = await fetch("/v1/in/" + me.t, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(part) });
       if (!r.ok) throw new Error(r.status >= 500 ? "server" : "refused " + r.status);
-      localStorage.setItem("sent", JSON.stringify([q[0], ...S()].slice(0, 30)));
-      q = q.slice(1); localStorage.setItem("queue", JSON.stringify(q));
+      const at = new Date().toISOString();
+      localStorage.setItem("sent", JSON.stringify([...part.map(x => ({ ...x, sentAt: at })).reverse(), ...S()].slice(0, 30)));
+      localStorage.setItem("queue", JSON.stringify(Q().filter(x => !ids.has(x.id))));
     }
-  }
+  })().finally(() => { going = null; });
+  const num = (x, min, max) => { if (x === "" || x == null) return null; const n = Number(String(x).replace(",", ".")); return Number.isFinite(n) && n >= min && n <= max ? n : NaN; };
   f.onsubmit = async ev => {
     ev.preventDefault();
-    const v = Object.fromEntries(new FormData(f)), it = { kind, date: v.date };
-    const num = (x, min, max) => { const n = Number(String(x || "").replace(",", ".")); return x === "" || x == null ? null : (Number.isFinite(n) && n >= min && n <= max ? n : NaN); };
-    if (kind === "weight") { it.weight = num(v.weight, 20, 400); it.time = v.time || ""; last.weight = it.weight; }
-    if (kind === "steps") { it.steps = num(v.steps, 0, 200000); it.mode = v.mode === "set" ? "set" : "add"; if (v.pace === "brisk") it.brisk = true; if (v.walk) { it.walk = true; if (v.wmin) it.minutes = num(v.wmin, 1, 1440); if (v.wkm) it.km = num(v.wkm, 0.01, 300); }
-      // the same check as the app's (walk.js kmFit): 30 cm to 1.5 m a step
-      if (it.km && !(it.km * 1000 / it.steps >= 0.3 && it.km * 1000 / it.steps <= 1.5)) { msg.className = ""; msg.textContent = tr("{} km don't fit those steps: check both.").replace("{}", it.km); return; } }
-    if (kind === "exercise") {
-      it.ex = v.ex; const e = EX.find(x => x[0] === v.ex);
-      if (v.name) it.name = v.name.trim().slice(0, 40);
+    const v = Object.fromEntries(new FormData(f)), items = [], add = it => items.push({ ...it, date: v.date, id: Math.random().toString(36).slice(2, 12) });
+    if (kind === "day") {
+      const w = num(v.weight, 20, 400), n = num(v.steps, 0, 200000);
+      if (w == null && n == null) return say("Type your weight, your steps, or both.");
+      if (w != null) { const d = new Date(); add({ kind: "weight", weight: w, time: v.time || (v.date === today() ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : "08:00") }); }
+      if (n != null) {
+        const it = { kind: "steps", steps: n, mode };
+        if (v.pace === "brisk") it.brisk = true;
+        if (v.walk) { it.walk = true; if (v.wmin) it.minutes = num(v.wmin, 1, 1440); if (v.wkm) it.km = num(v.wkm, 0.01, 300);
+          // the same check as the app's (walk.js kmFit): 30 cm to 1.5 m a step
+          if (it.km && !(it.km * 1000 / n >= 0.3 && it.km * 1000 / n <= 1.5)) return say(`${it.km} km don't fit those steps: check both.`); }
+        add(it);
+      }
+      if (w > 0) last.weight = w;
+    } else {
+      const e = EX.find(x => x[0] === v.ex), it = { kind: "exercise", ex: v.ex };
       for (const [k, max] of [["sets", 20], ["reps", 5000], ["sec", 1800], ["minutes", 600]]) if (v[k] != null && v[k] !== "") it[k] = num(v[k], 0, max);
-      if (v.dist) it.km = e[3] === "m" ? num(v.dist, 0, 100000) / 1000 : num(v.dist, 0, 500);
+      if (v.dist) it.km = num(v.dist, 0, 100000) / 1000;
+      add(it);
     }
-    if (Object.values(it).some(x => Number.isNaN(x))) { msg.className = ""; msg.textContent = tr("That doesn't look right."); return; }
-    it.id = Math.random().toString(36).slice(2, 12);
+    if (items.some(it => Object.values(it).some(x => Number.isNaN(x)))) return say("That doesn't look right.");
     localStorage.setItem("last", JSON.stringify(last));
-    localStorage.setItem("queue", JSON.stringify([...Q(), it]));
-    const b = f.querySelector(".go"); b.disabled = true;
-    try { await flush(); msg.className = "ok"; msg.textContent = tr("✓ Sent. Your PC will add it."); draw(); }
-    catch { msg.className = ""; msg.textContent = tr("No signal: kept on this phone, it goes when there's internet."); b.disabled = false; }
-    list();
+    localStorage.setItem("queue", JSON.stringify([...Q(), ...items]));
+    const what = items.map(label).join(" · ");
+    day = today(); mode = "add"; draw();   // saved here already: an empty form, so nothing is sent twice
+    try { await going?.catch(() => {}); await flush(); say(`✓ Sent: ${what}. Your PC will add it.`, true); }
+    catch { say(`No signal: ${what} kept on this phone, it goes when there's internet.`); }
+    list(); soFar();
   };
   // 🗺️ your route and who's where, as your PC last sent it (kept here for when there's no signal)
   function route(v) {
     const box = document.getElementById("rt"); if (!v?.route) { box.hidden = true; return; }
-    const r = v.route, nf = (x, d = 1) => (+x).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+    const r = v.route, nf = (x, d = 1) => (+x).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
     const P = [...v.people].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || b.km - a.km);
     const col = p => /^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : "#e8891c", frac = km => Math.max(0, Math.min(1, km / r.len));
     // each person's own picture when the PC sends one (a small data: image), else their emoji
     const pic = p => typeof p.photo === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(p.photo) ? p.photo : "";
     const D = "M14,112 C70,112 60,54 118,58 S170,120 214,98 S262,42 306,52";
-    box.innerHTML = `<h2><span>🗺️ ${esc(r.name)}</span><small>${esc(tr("{} of {} km").replace("{}", nf(r.km)).replace("{}", nf(r.len)))}</small></h2>
+    box.innerHTML = `<h2><span>🗺️ ${esc(r.name)}</span><small>${nf(r.km)} of ${nf(r.len)} km</small></h2>
       <svg class="trail" viewBox="0 0 320 130" aria-hidden="true"><path class="t-bg" d="${D}"/><path class="t-dash" d="${D}"/><path class="t-on" d="${D}"/>
         <text x="306" y="36" font-size="18" text-anchor="middle">🏁</text><g class="ws"></g></svg>
-      <div class="next">${r.next ? `📍 <span>${esc(tr("Next: {} in {} km").replace("{}", "\u0000").replace("{}", nf(r.next[1]))).replace("\u0000", `<b>${esc(r.next[0])}</b>`)}</span>` : `🏅 <b>${esc(tr("Route complete!"))}</b>`}</div>
-      ${P.length > 1 ? `<div class="ww"><b style="font-size:14px">${esc(tr("🧭 Who's where"))}</b>${P.map(p => { const x = frac(p.km) * 100;
-        return `<div class="ww-r"><div><b>${esc(p.me ? tr("You") : p.name)}</b>${p.steps ? ` <span class="muted">· ${esc(tr("{} steps today").replace("{}", Number(p.steps).toLocaleString(lang === "es" ? "es-ES" : "en-GB")))}</span>` : ""}</div><div class="km">${nf(p.km)} km</div>
+      <div class="next">${r.next ? `📍 <span>Next: <b>${esc(r.next[0])}</b> in ${nf(r.next[1])} km</span>` : `🏅 <b>Route complete!</b>`}</div>
+      ${P.length > 1 ? `<div class="ww"><b style="font-size:14px">🧭 Who's where</b>${P.map(p => { const x = frac(p.km) * 100;
+        return `<div class="ww-r"><div><b>${esc(p.me ? "You" : p.name)}</b>${p.steps ? ` <span class="muted">· ${Number(p.steps).toLocaleString("en-GB")} steps today</span>` : ""}</div><div class="km">${nf(p.km)} km</div>
           <div class="ww-l"><i style="width:${x}%;background:${col(p)}"></i><span style="left:${Math.max(4, Math.min(96, x))}%">${pic(p) ? `<img src="${pic(p)}" alt="" style="border-color:${col(p)}">` : esc(p.icon || "🚶")}</span></div></div>`; }).join("")}</div>` : ""}
-      ${v.at ? `<div class="muted upd">${esc(tr("Updated {}").replace("{}", new Date(v.at).toLocaleString(lang === "es" ? "es-ES" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })))}</div>` : ""}`;
+      ${v.at ? `<div class="muted upd">Updated ${esc(new Date(v.at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</div>` : ""}`;
     // the walked part of the trail and everyone's walker at their km (those close together stand one above the other)
     const path = box.querySelector(".t-on"), L = path.getTotalLength(), me = P.find(p => p.me) || P[0];
     path.style.strokeDasharray = `${L * frac(me.km)} ${L}`;
     const rows = [], out = [...P].reverse().map((p, i) => {
-      const f = frac(p.km); let row = 0; while (rows.some(q => q.row === row && Math.abs(q.f - f) < .07)) row++; rows.push({ f, row });
+      const f = frac(p.km); let row = 0; while (rows.some(q => q.row === row && Math.abs(q.f - f) < .17)) row++; rows.push({ f, row });
       const pt = path.getPointAtLength(L * f), y = pt.y - 18 - row * 26;
       return `<g class="w"><line x1="${pt.x}" y1="${pt.y}" x2="${pt.x}" y2="${y}" stroke="${col(p)}" stroke-width="2"/><circle cx="${pt.x}" cy="${y}" r="12" fill="${col(p)}"/>${pic(p) ? `<clipPath id="wc${i}"><circle cx="${pt.x}" cy="${y}" r="11"/></clipPath><image href="${pic(p)}" x="${pt.x - 11}" y="${y - 11}" width="22" height="22" clip-path="url(#wc${i})"/>` : `<text x="${pt.x}" y="${y + 1}">${esc(p.icon || "🚶")}</text>`}
-        ${P.length > 1 ? `<text class="nm" x="${pt.x + 16}" y="${y + 4}" text-anchor="start">${esc(p.me ? tr("You") : p.name)}</text>` : ""}</g>`;
+        ${P.length > 1 ? `<text class="nm" x="${pt.x + 16}" y="${y + 4}" text-anchor="start">${esc(p.me ? "You" : p.name)}</text>` : ""}</g>`;
     });
     box.querySelector(".ws").innerHTML = out.join("");
     box.hidden = false;
   }
   try { route(JSON.parse(localStorage.getItem("view") || "null")); } catch {}
-  const getView = () => fetch("/v1/view/" + me.t, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(v => { if (v?.route) { localStorage.setItem("view", JSON.stringify(v)); route(v); } }).catch(() => {});
+  const getView = () => fetch("/v1/view/" + me.t, { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(v => { if (v?.route) { localStorage.setItem("view", JSON.stringify(v)); route(v); soFar(); } }).catch(() => {});
   getView();
   // a page added to the home screen stays open in the background: look again whenever it's shown, and every minute
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { getView(); flush().then(list, () => {}); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (drawnOn !== today()) { day = today(); draw(); } getView(); flush().then(list, () => {}); } });
   setInterval(() => { if (!document.hidden) getView(); }, 60000);
   addEventListener("online", () => flush().then(list, list));
   draw(); list(); flush().then(list, () => {});

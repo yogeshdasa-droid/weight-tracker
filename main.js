@@ -28,32 +28,20 @@ const DEFAULT = {
     goal: 65,
     scaleFolder: "",
     stepGoal: 10000,
-    waterGoal: 8,
-    kcalGoal: 1800,
-    proteinGoal: 80,
-    fiberGoal: 30,
+    keepBand: 1, // 🎯 after the goal: how far from it the average may go, in kg (keep.js)
+    keepAfter: "", // "I want to lose more": only a goal reached after this day counts
     reminderOn: false,
     reminderTime: "08:00",
     trayOn: false,
     startWithWindows: false,
-    coachEngine: "local",
-    localUrl: "http://localhost:11434/v1",
-    localModel: "",
     lang: "en",
     shareBuiltIn: "", // built-in routes shared with the people I walk with (👫), ids with commas
     hiddenRoutes: "", // built-in routes taken off the route list, ids with commas
-    weeklyReminder: true,
-    mealReminder: true,
-    mealReminderTime: "20:00",
     importReminder: true, // once a week, if the Samsung Health steps haven't been imported for 7+ days
     lastStepImport: "", // when steps were last imported from a phone export (ISO time)
-    treadmillGoalMin: 30,
-    treadmillWeekKm: 15,
     tmRoute: "", // the virtual route walked now (treadmill.js ROUTES id)
     setupDone: false, // the first-time setup was finished or skipped (setup.js)
-    routeSource: "treadmill", // what moves you along the route: "treadmill" km or all daily "steps"
-    treadmillOn: true, // show the treadmill card
-    treadmillSteps: false, // add treadmill steps to daily steps (when no phone app counts them)
+    treadmillSteps: false, // add old treadmill sessions' steps to daily steps (for someone whose phone didn't count them)
     achievementSound: true,
     duelNudge: true, // in the evening, say so if someone is ahead in this week's duel (coop-ui.js duelNudge)
     autoBackup: false,
@@ -67,31 +55,31 @@ const DEFAULT = {
   shop: [], // 🛒 healthy treats bought with points (shop.js): { id, date, time, item, cost, eaten } (eaten: the date, once had)
   gifts: [], // 🎁 presents I left on a route: taken out 2026-12-22, kept because the points given count as spent in the shop
   giftsGot: [], // 🎁 presents I found (their points still count in the shop): { id, from, fromName, date, what, pts | item, km, routeName }
+  // food (diary, recipes, favourites, own foods, matches), taken out 2026-12-19: kept as they are, in the file and the backups
   diary: [],
   recipes: [],
   favorites: [],
   myFoods: [],
-  ignored: [],
-  progress: [], // body progress photos: { id, date, pose, photo }
+  foodMatches: [],
+  ignored: [], // scale photos deleted after an import: not offered again
+  progress: [], // body progress photos (no longer shown): { id, date, pose, photo }
   workouts: [], // other exercise (exercise.js): { id, date, time, ex, name, sets, reps, sec, minutes, km, note }
-  treadmill: [], // walking treadmill sessions: { id, date, time, minutes, km, speed, incline, kcal, steps, hr, source, photo }
+  treadmill: [], // old treadmill sessions (taken out 2026-12-19; still counted in badges, the week and the report): { id, date, time, minutes, km, speed, steps… }
   routeResets: [], // a route started again from 0: { route, date, time, steps } (steps: the day's steps at that moment)
   routeMoves: [], // 🎒 km moved by hand: { id, date, time, steps, from, to, km }; from/to are a route id or "bag" (the backpack)
-  routeLog: [], // when each route was chosen: { date, route }; with routeSource "steps", a day's steps count on the route chosen then
+  routeLog: [], // when each route was chosen: { date, route }; a day's steps count on the route chosen then
   achievements: [], // unlocked achievements: { id, date }
   challenges: [], // the weekly duel's results (duel.js; list and done are from the weekly challenges, taken out 2026-12-22): { week (Monday), list: [{ id, t, g }], done: [id], duel: { won, me, best, n } }
   customRoutes: [], // routes made in the app: { id: "c-…", name, end (emoji), stops: [[name, km]], geo: { stops: [[lat, lon]], legs: [[[lat, lon]…]] } }
-  schedule: [], // 📅 the day's plan (schedule.js): { id, time "HH:MM", kind: walk|routine|treadmill|weigh|other, name, days "1234567" (Monday = 1) }
-  scheduleLog: [], // answers to the reminders: { date, id, answer: go|later|no, until "HH:MM" (later) }
+  schedule: [], scheduleLog: [], // 📅 the day's plan, taken out 2026-12-19: kept as it was
   sickDays: [], // "I don't feel well" days (streak.js): "YYYY-MM-DD", at most 2 in any 14 days; they don't break a streak
-  foodMatches: [], // food names from imported meals -> a food here: { name, id } (id 0 = no match)
 };
-const NUM_SETTINGS = ["getUpMin", "startWeight", "goal", "stepGoal", "waterGoal", "heightCm", "strideCm", "kcalGoal", "proteinGoal", "fiberGoal", "treadmillGoalMin", "treadmillWeekKm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "coachEngine", "localUrl", "localModel", "backupFolder", "stepFolder", "mealReminderTime", "tmRoute", "routeSource", "lang", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn", "followed"];
-const BOOL_SETTINGS = ["duelNudge", "getUpOn", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "weeklyReminder", "autoBackup", "mealReminder", "animationsOn", "achievementSound", "treadmillOn", "treadmillSteps", "setupDone", "importReminder", "foodOn",
+const NUM_SETTINGS = ["startWeight", "goal", "keepBand", "stepGoal", "heightCm", "strideCm"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "backupFolder", "stepFolder", "tmRoute", "lang", "keepAfter", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn", "followed"];
+const BOOL_SETTINGS = ["duelNudge", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "autoBackup", "animationsOn", "achievementSound", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
-const APP_FILES = new Set(["index.html", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "history.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "duel.js", "people.js", "phone.js", "streak.js", 
+const APP_FILES = new Set(["index.html", "keep.js", "days.js", "i18n.js", "setup.js", "walk.js", "activity.js", "shop.js", "map3d.js", "homes.js", "health.js", "hud.js", "weekly.js", "together.js", "history.js", "treadmill.js", "achievements.js", "report.html", "report.js", "today.js", "assets/how-to-measure.webp", "routes-geo.json", "relieve.json", "routemap.js", "coop-ui.js", "help.js", "route-extras.js", "exercise.js", "figures.js", "weight-insights.js", "duel.js", "people.js", "phone.js", "streak.js", 
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",
   "node_modules/leaflet/dist/images/layers.png", "node_modules/leaflet/dist/images/layers-2x.png",
   "node_modules/maplibre-gl/dist/maplibre-gl.js", "node_modules/maplibre-gl/dist/maplibre-gl.css", "node_modules/@maplibre/maplibre-gl-leaflet/leaflet-maplibre-gl.js"]);
@@ -107,7 +95,6 @@ function load() {
   const d = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) : structuredClone(DEFAULT);
   for (const k of Object.keys(DEFAULT)) if (k !== "settings") d[k] ||= [];
   d.settings = { ...DEFAULT.settings, ...d.settings };
-  d.settings.treadmillOn = false; d.settings.getUpOn = false;   // the treadmill and the get-up reminder were taken out (2026-12-19); their data stays
   d.achievements = d.achievements.filter((a) => !/^((ch|perfect)-\d+|backup)$/.test(a.id));   // badges taken out, earned or not: weekly challenges, Safe and sound (2026-12-22, the user asked)
   return d;
 }
@@ -210,7 +197,6 @@ function cleanEntry(b, old = {}) {
   if ("note" in b) e.note = String(b.note || "").slice(0, 500);
   return e;
 }
-// a treadmill session; minutes and km are needed, the rest is what the display showed
 // one session of other exercise, checked: a known kind, numbers in range, something done
 const EX_IDS = ["squats", "pushups", "abs", "lunges", "plank", "rowing", "bike", "other"];
 function cleanWorkout(b) {
@@ -225,30 +211,6 @@ function cleanWorkout(b) {
   if (!w.reps && !w.sec && !w.minutes && !w.km) throw new Error("enter what you did");
   return w;
 }
-function cleanTreadmill(b, old = {}) {
-  const t = { ...old };
-  if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); t.date = b.date; }
-  if ("time" in b) t.time = /^\d\d:\d\d$/.test(b.time || "") ? b.time : "";
-  if ("minutes" in b) t.minutes = num(b.minutes, 0.5, 600, "minutes", 1);
-  if ("km" in b) t.km = num(b.km, 0.01, 100, "distance", 2);
-  if ("speed" in b) t.speed = num(b.speed, 0.5, 25, "speed", 1);
-  if ("incline" in b) t.incline = num(b.incline, 0, 20, "incline", 1);
-  if ("kcal" in b) t.kcal = num(b.kcal, 0, 5000, "calories", 0);
-  if ("steps" in b) t.steps = num(b.steps, 0, 100000, "steps", 0);
-  if ("hr" in b) t.hr = num(b.hr, 30, 230, "heart rate", 0);
-  if ("note" in b) t.note = String(b.note || "").slice(0, 300);
-  if ("source" in b) t.source = ["live", "photo", "manual"].includes(b.source) ? b.source : "manual";
-  if ("route" in b) t.route = String(b.route || "").replace(/[^a-z0-9-]/g, "").slice(0, 40);
-  if (!t.minutes || !t.km) throw new Error("enter the minutes and the distance");
-  if (t.speed == null) t.speed = Math.round(t.km / (t.minutes / 60) * 10) / 10;
-  return t;
-}
-
-// a food the user typed in or saved from Open Food Facts; values are per 100 g
-const FOOD_KEYS = ["kcal", "protein", "fiber", "carbs", "sugar", "fat", "satfat", "ala", "omega6", "cholesterol", "calcium", "iron", "magnesium",
-  "potassium", "zinc", "phosphorus", "selenium", "sodium", "copper", "manganese", "vitB12", "vitD", "folate", "vitC", "vitA", "vitE", "vitK",
-  "vitB6", "thiamin", "riboflavin", "niacin", "choline", "caffeine", "lysine", "leucine", "water"];
-
 // ---------- API ----------
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
@@ -357,7 +319,10 @@ async function handle(req) {
 
     // settings
     } else if (m === "PUT" && p === "/api/settings") {
-      for (const k of NUM_SETTINGS) if (k in b) d.settings[k] = b[k] === "" || b[k] == null ? null : parseFloat(b[k]);
+      for (const k of NUM_SETTINGS) if (k in b) {
+        const v = b[k] === "" || b[k] == null ? null : parseFloat(b[k]);
+        if (k !== "goal" || v > 0) d.settings[k] = v;   // there's always a goal weight: an emptied box keeps the one there was
+      }
       if ("stepFolder" in b && b.stepFolder !== d.settings.stepFolder) d.settings.stepFileSeen = "";   // a new folder: read its newest file
       for (const k of STR_SETTINGS) if (k in b) d.settings[k] = String(b[k]).slice(0, 300);
       for (const k of BOOL_SETTINGS) if (k in b) d.settings[k] = !!b[k];
@@ -411,22 +376,11 @@ async function handle(req) {
     } else if (m === "DELETE" && p.startsWith("/api/activity/")) {
       d.activity = d.activity.filter((x) => x.date !== last);
 
-    // treadmill sessions
-    } else if (m === "POST" && p === "/api/treadmill") {
-      const t = cleanTreadmill(b);
-      t.id = id();
-      if (b.photoData) t.photo = savePhoto(b.photoData, t.date, "tm_");
-      d.treadmill.push(t);
-    } else if (m === "PUT" && p.startsWith("/api/treadmill/")) {
-      const t = find(d.treadmill);
-      Object.assign(t, cleanTreadmill(b, t));
+    // other exercise
     } else if (m === "POST" && p === "/api/workouts") {
       d.workouts.push({ id: id(), ...cleanWorkout(b) });
     } else if (m === "DELETE" && p.startsWith("/api/workouts/")) {
       d.workouts = d.workouts.filter((x) => x.id !== last);
-    } else if (m === "DELETE" && p.startsWith("/api/treadmill/")) {
-      for (const t of d.treadmill.filter((x) => x.id === last)) if (t.photo) fs.rmSync(path.join(PHOTO_DIR, path.basename(t.photo)), { force: true });
-      d.treadmill = d.treadmill.filter((x) => x.id !== last);
 
     // a route made in the app (new, or an edit of one with the same id)
     } else if (m === "POST" && p === "/api/routes") {
@@ -453,7 +407,6 @@ async function handle(req) {
       if (last && last.date === today && (last.steps || 0) === st) d.routeLog.pop();   // switched again without walking: the last choice counts
       d.routeLog.push(st ? { date: today, route: r, steps: st } : { date: today, route: r });
       d.settings.tmRoute = r;
-      if (b.source === "steps" || b.source === "treadmill") d.settings.routeSource = b.source;
 
     // start a route again from 0: from this moment on, its km count afresh (see ledger() in treadmill.js)
     } else if (m === "POST" && p === "/api/route/reset") {
@@ -978,35 +931,39 @@ ipcMain.handle("maps-stop", () => { if (mapsJob) mapsJob.stop = true; });
    types on the phone waits in "in:<token>" until this PC takes it, adds it to that person's data and empties the inbox. */
 const QR = require("qrcode");
 const phoneUrl = (s) => `${coop.DEFAULT_SERVER}/m#t=${s.phoneToken}&n=${encodeURIComponent((s.name || "").trim().split(/\s+/)[0] || "")}&l=en`;
+// everyone on this PC, so each one's phone is set up from here without changing person (2026-12-23, the user asked)
 async function phoneInfo() {
-  const s = load().settings;
-  if (!s.phoneToken) return { on: false };
-  const url = phoneUrl(s);
-  return { on: true, url, qr: await QR.toDataURL(url, { margin: 1, width: 240 }), last: s.phoneLast || "" };
+  const p = readProfiles(), out = [];
+  for (const pid of [PROFILE, ...p.ids.filter((x) => x !== PROFILE)]) {
+    const s = withProfile(pid, () => load().settings), who = { id: pid, me: pid === PROFILE, name: (s.name || "").trim().split(/\s+/)[0] || "", icon: s.walkerIcon || "🚶", on: !!s.phoneToken };
+    if (!who.me && !s.setupDone) continue;
+    if (who.on) { who.url = phoneUrl(s); who.qr = await QR.toDataURL(who.url, { margin: 1, width: 240 }); who.last = s.phoneLast || ""; }
+    out.push(who);
+  }
+  return out;
 }
+const phonePerson = (pid) => { const x = pid || PROFILE; if (!readProfiles().ids.includes(x)) throw new Error("not found"); return x; };
 ipcMain.handle("phone-info", () => phoneInfo());
 // 📱 what the phone page shows on top (route, who's where): built by the page, sent when it changed, at most every 10 min
-let phoneViewLast = { key: "", at: 0, body: "" };
-ipcMain.handle("phone-view", async (_e, view) => {
-  const t = load().settings.phoneToken;
+const phoneViews = new Map();   // person → { token, at, body } last sent
+ipcMain.handle("phone-view", async (_e, view, pid) => {
+  const who = phonePerson(pid), t = withProfile(who, () => load().settings.phoneToken);
   if (!t || !coop.DEFAULT_SERVER || !view || typeof view !== "object") return false;
-  const body = JSON.stringify(view).slice(0, 29000), key = PROFILE + ":" + t;
-  const same = phoneViewLast.key === key && phoneViewLast.body === body;
-  if (same || (phoneViewLast.key === key && Date.now() - phoneViewLast.at < 10 * 60e3)) { if (!same) phoneViewLast.pending = body; return false; }
-  phoneViewLast = { key, at: Date.now(), body };
+  const body = JSON.stringify(view).slice(0, 29000), was = phoneViews.get(who);
+  if (was?.token === t && (was.body === body || Date.now() - was.at < 10 * 60e3)) return false;
+  phoneViews.set(who, { token: t, at: Date.now(), body });
   try { const r = await fetch(`${coop.DEFAULT_SERVER}/v1/view/${t}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...view, at: new Date().toISOString() }), signal: AbortSignal.timeout(20000) }); return r.ok; }
-  catch { phoneViewLast.at = 0; return false; }
+  catch { phoneViews.delete(who); return false; }
 });
-ipcMain.handle("phone-setup", () => {
+ipcMain.handle("phone-setup", (_e, pid) => {
   if (!coop.DEFAULT_SERVER) throw new Error("The online service isn't set up yet.");
-  const d = load(); d.settings.phoneToken = crypto.randomBytes(16).toString("hex"); d.settings.phoneSeen = 0; save(d);
+  withProfile(phonePerson(pid), () => { const d = load(); if (d.settings.phoneToken) return; d.settings.phoneToken = crypto.randomBytes(16).toString("hex"); d.settings.phoneSeen = 0; save(d); });
   return phoneInfo();
 });
-ipcMain.handle("phone-off", async () => {
-  const d = load(), t = d.settings.phoneToken;
-  delete d.settings.phoneToken; delete d.settings.phoneSeen; save(d);
+ipcMain.handle("phone-off", (_e, pid) => {
+  const t = withProfile(phonePerson(pid), () => { const d = load(), was = d.settings.phoneToken; delete d.settings.phoneToken; delete d.settings.phoneSeen; save(d); return was; });
   if (t) fetch(`${coop.DEFAULT_SERVER}/v1/in/${t}?upto=1e15`, { method: "DELETE", signal: AbortSignal.timeout(15000) }).catch(() => {});
-  return { on: false };
+  return phoneInfo();
 });
 // one item from the phone into the data: someone's typing, checked like the app's own forms
 function phoneApply(d, it) {
@@ -1060,7 +1017,7 @@ async function phoneCheck() {
         if (upto) {
           d.settings.phoneSeen = upto; d.settings.phoneLast = new Date().toISOString();
           sortAll(d); save(d);
-          if (done.length) { added += done.length; if (pid === PROFILE && win && !win.isDestroyed()) win.webContents.send("phone-news", done); }
+          if (done.length) { added += done.length; if (win && !win.isDestroyed()) win.webContents.send("phone-news", done, pid === PROFILE ? null : { id: pid, name: (d.settings.name || "").trim().split(/\s+/)[0] }); }
         }
       });
       if (upto) await fetch(`${coop.DEFAULT_SERVER}/v1/in/${s.phoneToken}?upto=${upto}`, { method: "DELETE", signal: AbortSignal.timeout(20000) }).catch(() => {});
@@ -1224,7 +1181,7 @@ ipcMain.handle("export-excel", async (_e, sheets) => {
   return { ok: true, path: r.filePath };
 });
 
-// ---------- coach report (PDF) ----------
+// ---------- report (PDF) ----------
 let reportWaiter = null;
 ipcMain.on("report-ready", (_e, info) => reportWaiter?.(info));
 ipcMain.handle("make-report", async (_e, params) => {
@@ -1260,11 +1217,10 @@ function applyDesktopSettings(s) {
     tray.on("click", showWindow);
   } else if (!s.trayOn && tray) { tray.destroy(); tray = null; }
   if (tray) {
-    const es = false;
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: es ? "Abrir Weight Tracker" : "Open Weight Tracker", click: showWindow },
+      { label: "Open Weight Tracker", click: showWindow },
       { type: "separator" },
-      { label: es ? "Salir" : "Quit", click: () => { quitting = true; app.quit(); } },
+      { label: "Quit", click: () => { quitting = true; app.quit(); } },
     ]));
   }
 }
@@ -1281,9 +1237,7 @@ function checkReminder() {
   if (weighed && logged) return;
   const n = new Notification({
     title: "Weight Tracker",
-    body: false
-      ? (!weighed ? "¡Hora de pesarte! Toca para apuntar el peso de hoy." : "No olvides apuntar los pasos y el agua de hoy.")
-      : (!weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps."),
+    body: (!weighed ? "Time to weigh in! Tap to log today's weight." : "Don't forget to log today's steps."),
     icon: path.join(__dirname, "build", "icon.png"),
   });
   n.on("click", showWindow);
@@ -1303,12 +1257,11 @@ function checkImportReminder() {
   if (Date.now() - (Date.parse(s.importNoticeAt || "") || 0) < 7 * 864e5) return;
   d.settings.importNoticeAt = new Date().toISOString(); save(d);
   const n = new Notification({
-    title: false ? "Importa tus pasos" : "Import your steps",
-    body: false ? `Importaste los pasos de Samsung Health hace ${age} días. Expórtalos en el móvil y luego haz clic aquí para importarlos.`
-      : `Your Samsung Health steps were last imported ${age} days ago. Export them on your phone, then click here to import.`,
+    title: "Import your steps",
+    body: `Your Samsung Health steps were last imported ${age} days ago. Export them on your phone, then click here to import.`,
     icon: path.join(__dirname, "build", "icon.png"),
   });
-  n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("today")').catch(() => {}); });
+  n.on("click", () => { showWindow(); win?.webContents.executeJavaScript('showTab("activity:steps")').catch(() => {}); });
   n.show();
 }
 

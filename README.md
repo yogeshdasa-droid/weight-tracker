@@ -2,7 +2,7 @@
 
 A Windows desktop app for tracking weight loss, with scale photos, a progress chart and a goal. It updates itself when a new version is released.
 
-**📖 Step-by-step guide: [docs/GUIDE.md](docs/GUIDE.md)**. The same guide is in the app: **❓ Help** at the top.
+**📖 Step-by-step guide: [docs/GUIDE.md](docs/GUIDE.md)**. The same guide is in the app: **⋯ More → ❓ Help**.
 
 ## Install
 
@@ -12,19 +12,21 @@ The app isn't code-signed, so Windows may show a "Windows protected your PC" war
 
 ## Using it
 
-**Today** is a game screen: your route's map with everyone walking on it, your level and points, rings for today's steps and your streak, your weight, the next stop, and big buttons. Click the 👟 shoe or the ⚖️ weight to type today's steps or weight in a small window, for you or anyone on the same PC. Drag the panels anywhere, or make them small with **–**. **Settings → You → 🎨 Theme** changes the colours (Adventure, Clean, Night, Sunset).
+**Today** fills the window: your route's map with everyone walking on it, and a panel with your level, this week's race, your week next to the last one, your goal, and the buttons to weigh in, add steps, exercise or blood pressure, for you or anyone on the same PC.
 
-The tabs are a dock at the bottom: Today, Activity, Weight, Body, Achievements and Settings. **＋ Add** at the top opens one menu for anything you can log, **📄 Report** makes a PDF progress report, **❓ Help** opens the step-by-step guide, and the update button shows whether you have the latest version.
+The menu on the left has the rest: Activity, Weight, History, Achievements, Shop and Settings. **⋯ More** has who is using the app, **📄 Report** (a PDF progress report), **❓ Help** (the step-by-step guide) and updates.
 
-- **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, notes on what your weight is telling you, and a week-by-week chart of your steps against your weight.
-- **Body:** body measurements (waist, hips, chest) and progress photos to compare two dates side by side.
-- **Activity:** steps, walking minutes and water for each day, Samsung Health import, a daily log, a step goal that fits you, a treadmill with a live mode, and other exercise with a guided routine that talks you through it.
-- **Your route:** your steps (or treadmill km) move a walker along a real route (around Lanjarón and the Alpujarra, the Caminos de Santiago, the Vía Verde del Aceite, Los Cahorros de Monachil, or your own from a GPX file), on a simple road or a map, with postcards from the places you pass and an elevation profile.
-- **👫 Walk together:** share your walking with family or friends (online with a family code, a shared folder, or a file on WhatsApp): walkers on the same route, a weekly duel, a family road and a walk between your homes.
-- **🏆 Achievements:** badges in bronze, silver, gold and legend, secret ones, points and levels.
-- **Settings:** your name and height, goals, reminders, photo reading, backup and restore, Excel export.
+- **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, waist, notes on what your weight is telling you, and a week-by-week chart of your steps against your weight.
+- **🎯 Keep it:** when the 7-day average reaches the goal, the app changes from losing to keeping: a range around the goal, a kind note when the average leaves it, and badges for the weeks kept.
+- **Activity:** log a day's steps (casual or brisk, or one walk as your watch measured it) and other exercise. Samsung Health import.
+- **Your route:** your steps move a walker along a real route (around Lanjarón and the Alpujarra, the Caminos de Santiago, walks around the world, or your own from a GPX file), on a simple road, a map or in 3D, with postcards from the places you pass and an elevation profile.
+- **History:** what everyone did each day and week, and all your past days to look at or change.
+- **👫 Walk together:** share your walking with family or friends (online with a family code, a shared folder, or a file on WhatsApp): walkers on the same route, a weekly race and a walk between your homes.
+- **🏆 Achievements and 🛒 Shop:** badges in bronze, silver, gold and legend, secret ones, points and levels, and healthy treats to spend the points on.
+- **📱 Your phone:** a page for your phone's home screen, with weight and steps on one screen; the PC picks them up.
+- **Settings:** your name and height, goals, waist, themes, reminders, photo reading, backup and restore, Excel export.
 
-The first time you open the app, a one-minute setup asks your height, today's weight, your goal, whether you use a treadmill or a phone step counter, and your daily goals (or restores a backup from another computer). It never shows again, and people updating from an earlier version don't see it.
+The first time you open the app, a one-minute setup asks your height, today's weight, your goal and your step goal (or restores a backup from another computer). It never shows again, and people updating from an earlier version don't see it.
 
 On the Weight tab:
 
@@ -38,11 +40,11 @@ On the Weight tab:
 
 ### Your data
 
-Everything is saved in `%APPDATA%\Weight Tracker`, not in the app's install folder, so it stays when you update or uninstall. **Settings → Back up everything** saves one `.wtbackup` file with all your data and photos; **Restore a backup** brings it back (it keeps a safety copy of what it replaces). **Export to Excel** saves your weigh-ins, activity, measurements, food diary and recipes as a spreadsheet.
+Everything is saved in `%APPDATA%\Weight Tracker`, not in the app's install folder, so it stays when you update or uninstall. **Settings → Back up everything** saves one `.wtbackup` file with all your data and photos; **Restore a backup** brings it back (it keeps a safety copy of what it replaces). **Export to Excel** saves your weigh-ins, activity, exercise and measurements as a spreadsheet.
 
 ## Updates
 
-The app checks GitHub for a new version when it starts and every 4 hours, and downloads it in the background. Click the update button at the top to check now, and again to restart into the new version.
+The app checks GitHub for a new version when it starts and every 4 hours, and downloads it in the background. **⋯ More** gets a green dot when it's ready: open it and click **⟳ Restart to update**. The same button checks for a new version at any time.
 
 ## Development (VS Code)
 
@@ -60,18 +62,21 @@ Only one copy of the app can run at a time. To test while the installed app is o
 WT_USER_DATA="C:/temp/wt-test" npm start
 ```
 
+`npm test` types into the forms, opens every tab and tries the phone page, all on made-up data. Quicker: run `node tools/smoke-test.js --only=en`, `--only=tabs` and `--only=phone` at the same time.
+
 | File | What it does |
 |---|---|
 | `main.js` | Desktop side: the window, saving data and photos, updates, tray and reminders, backups, PDF reports |
-| `index.html` | The interface, the Weight and Settings tabs, Excel export |
-| `activity.js` | The Activity tab |
-| `diary.js` | Food → Diary, and recipes |
-| `foods.js`, `foods.json` | Food → Browse foods, and its nutrient data (from USDA) |
-| `off.js` | Searches Open Food Facts for packaged foods |
-| `nutrition.js` | Nutrient maths shared by the diary, foods and report |
-| `report.html`, `report.js` | The coach report page that is printed to PDF |
+| `index.html` | The page: the menu, the Weight and Settings tabs, themes, Excel export |
+| `today.js`, `hud.js`, `routemap.js`, `map3d.js` | Today: the panel, the map with its quick windows, the maps |
+| `activity.js`, `exercise.js`, `treadmill.js` | Activity: log a day, other exercise, the route (the file kept its old name) |
+| `history.js`, `days.js`, `together.js` | History: everyone's days and weeks, day by day |
+| `keep.js`, `weight-insights.js`, `health.js` | After the goal, notes on your weight, steps against weight |
+| `achievements.js`, `shop.js`, `streak.js` | Badges and points, the shop, the streak |
+| `coop.js`, `coop-ui.js`, `homes.js`, `duel.js` | Walking together, the walk between homes, the weekly race |
+| `phone.js`, `server/` | The phone page and the small online service (Cloudflare Worker) |
+| `report.html`, `report.js` | The report page that is printed to PDF |
 | `scale-reader.js` | Reads the weight from a scale photo with Claude |
-| `coach.js`, `coach-ui.js` | The coach chat (desktop side and the Coach tab) |
 | `xlsx.js` | Writes the Excel file |
 | `preload.js` | The bridge between the two |
 | `.github/workflows/release.yml` | Builds the installer and publishes it when a version tag is pushed |

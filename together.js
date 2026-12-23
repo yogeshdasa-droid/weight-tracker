@@ -1,11 +1,10 @@
-// 👥 Together, week by week (Activity → Steps): a bar per person for each of the last 8 weeks, in km, steps or minutes;
+// 👥 Together, week by week (History → Everyone): a bar per person for each of the last 8 weeks, in km, steps or minutes;
 // a click on a week shows its 7 days. Me, each person on this PC (their own data) and each friend walking together online
 // (their card: share.stats.weeks for whole weeks, days + d.coop.dayLog for single days, kept by coop.merge).
 // Idea from K-Fitness (Progress → Together → Week by week); our own code. Uses helpers from index.html: esc, fmt, DATA, WALK.
+// It also keeps the data of the other people on this PC (TOGETHER.home), read again when older than 30 s, for Today and History.
 (() => {
-  const root = document.getElementById("tab-activity");
-  if (!root) return;
-  const tr = s => window.tr ? window.tr(s) : s;
+  const tr = s => s;
   const iso = d => d.toLocaleDateString("en-CA");
   const first = s => (s || "").trim().split(/\s+/)[0];
   const WEEKS = 8;
@@ -15,7 +14,6 @@
 
   const box = document.createElement("section");
   box.className = "card"; box.id = "togCard"; box.hidden = true;
-  root.querySelector("#actRowsBox")?.closest("section")?.before(box);
 
   function mondays() {
     const t = new Date(), m = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7), L = [];
@@ -50,25 +48,28 @@
 
   function list() {
     const via = DATA.coop?.via || {}, color = id => window.COOP?.colorOf?.(id) || "var(--series-2)";
-    const L = [{ name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto, color: "var(--series-1)", days: daysOf(DATA), weeks: new Map() }];
-    for (const p of (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID)) {
-      const c = people[p.id];
-      if (!c || Date.now() - c.at > 30e3) load(p.id);
-      if (c?.d?.settings?.setupDone) L.push({ name: first(c.d.settings.name || p.name), icon: c.d.settings.walkerIcon || p.icon || "🚶", photo: c.d.settings.walkerPhoto, color: color(c.d.coop?.me), days: daysOf(c.d), weeks: new Map() });
-    }
+    const L = [{ me: true, name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto, color: "var(--series-1)", days: daysOf(DATA), weeks: new Map() }];
+    for (const { d } of home()) L.push({ id: d.coop?.me, name: first(d.settings.name), icon: d.settings.walkerIcon || "🚶", photo: d.settings.walkerPhoto, color: color(d.coop?.me), days: daysOf(d), weeks: new Map() });
     for (const f of Object.values(DATA.coop?.friends || {}).filter(f => via[f.id] !== "home").sort((a, b) => a.id.localeCompare(b.id)))
-      L.push({ name: f.name || tr("Your friend"), icon: f.icon || "🚶", photo: f.photo, color: color(f.id), ...friendOf(f), online: true });
+      L.push({ id: f.id, name: f.name || tr("Your friend"), icon: f.icon || "🚶", photo: f.photo, color: color(f.id), ...friendOf(f), online: true });
     return L;
   }
+  // the other people on this PC with their data; what's older than 30 s is read again, and what's on screen drawn when it comes
+  function data(id) {
+    const c = people[id];
+    if (!c || Date.now() - c.at > 30e3) load(id);
+    return c?.d || null;
+  }
+  const home = () => (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID).map(p => ({ id: p.id, d: data(p.id) })).filter(x => x.d?.settings?.setupDone);
   async function load(id) {
     people[id] = { d: people[id]?.d || null, at: Date.now() };
     try { people[id].d = await desktop.personData(id); } catch {}
-    render(); window.renderHistory?.();
+    window.renderToday?.(); window.renderHistory?.();
   }
 
   const value = (x, m) => x == null || x[m] == null ? null : x[m];
   const txt = (v, m) => v == null ? tr("no data") : m === "km" ? `${fmt(v, 1)} km` : m === "steps" ? `${Math.round(v).toLocaleString()} ${tr("steps")}` : `${Math.round(v).toLocaleString()} min`;
-  const loc = () => window.LANG === "es" ? "es-ES" : "en-GB";
+  const loc = () => "en-GB";
   const short = ds => new Date(ds + "T12:00").toLocaleDateString(loc(), { day: "numeric", month: "short" });
 
   function render() {
@@ -101,7 +102,5 @@
     if (e.target.closest("[data-tog-back]")) { openWeek = null; return render(); }
     const w = e.target.closest("[data-tog-week]"); if (w) { openWeek = w.dataset.togWeek; render(); }
   });
-  window.TOGETHER = { list, sumWeek, plus };   // for the History tab (history.js)
-  const prev = window.renderActivity;
-  window.renderActivity = (...a) => { const r = prev?.(...a); try { render(); } catch (e) { console.error(e); } return r; };
+  window.TOGETHER = { list, sumWeek, plus, home, data, reload: load, box, render };   // for Today and the History tab (history.js puts the card in its place)
 })();

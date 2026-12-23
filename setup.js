@@ -11,14 +11,13 @@
   ov.innerHTML = `<div class="sheet su" role="dialog" aria-modal="true" aria-labelledby="suTitle"></div>`;
   document.body.appendChild(ov);
   const sheet = ov.querySelector(".sheet");
-  const v = { icon: "", name: "", height: "", weight: "", goal: "", treadmill: null, phone: null, stepGoal: 8000, kcal: 1800, protein: "", water: 8, reminder: true, remindAt: "08:00" };
+  const v = { icon: "", name: "", height: "", weight: "", goal: "", stepGoal: 8000, reminder: true, remindAt: "08:00" };
   let step = 0;
-  const STEPS = ["welcome", "you", "goal", "walking", "food", "done"];   // "food" asks the water goal and the reminder too; with FOOD_ON off it shows only those
+  const STEPS = ["welcome", "you", "goal", "walking", "remind", "done"];
 
   const num = (x, lo, hi) => { const n = parseFloat(String(x).replace(",", ".")); return n >= lo && n <= hi ? n : null; };
   const bmi = (kg, cm) => kg && cm ? kg / (cm / 100) ** 2 : null;
   const dots = () => `<div class="su-dots" aria-hidden="true">${STEPS.slice(1, -1).map((_, i) => `<span class="${i + 1 < step ? "done" : i + 1 === step ? "on" : ""}"></span>`).join("")}</div>`;
-  const choice = (key, val, icon, title, sub) => `<button type="button" class="su-choice ${v[key] === val ? "on" : ""}" data-k="${key}" data-v="${val}"><span class="su-ci">${icon}</span><b>${title}</b><span class="muted">${sub}</span></button>`;
 
   function view() {
     const s = STEPS[step];
@@ -59,27 +58,16 @@
         <div class="su-nav"><button data-act="back">← Back</button><button class="primary" data-act="next" ${ok ? "" : "disabled"}>Next →</button></div>`;
     }
     if (s === "walking") {
-      v.treadmill = "no";   // the treadmill was taken out (2026-12-19)
-      ok = v.phone != null;
-      h = `${dots()}<h2 id="suTitle">How do you walk?</h2>
-        <p class="su-q">Does your phone or watch count your steps?</p>
-        <div class="su-choices">${choice("phone", "yes", "📱", "Yes", "Samsung Health, Google Fit…")}${choice("phone", "no", "✏️", "No", "I'll type them")}</div>
-        <label class="su-f" style="margin-top:12px">Daily step goal
+      h = `${dots()}<h2 id="suTitle">Your steps</h2>
+        <p class="muted" style="margin-top:0">Most phones and watches count them (Samsung Health, Google Fit…): you type the day's steps here, or on your phone.</p>
+        <label class="su-f">Daily step goal
           <div class="seg su-seg">${[6000, 8000, 10000, 12000].map(n => `<button type="button" data-steps="${n}" class="${v.stepGoal === n ? "on" : ""}">${n.toLocaleString()}</button>`).join("")}</div></label>
         <div class="su-note">Your steps will move you along a virtual walk, like the Camino de Santiago.</div>
         <div class="su-nav"><button data-act="back">← Back</button><button class="primary" data-act="next" ${ok ? "" : "disabled"}>Next →</button></div>`;
     }
-    if (s === "food") {
-      const W = num(v.weight, 20, 400), G = num(v.goal, 20, 400);
-      if (v.protein === "" && (G || W)) v.protein = String(Math.round(1.2 * (G || W) / 5) * 5);
-      ok = !FOOD_ON || (num(v.kcal, 800, 6000) != null && num(v.protein, 10, 400) != null);
-      h = `${dots()}<h2 id="suTitle">${FOOD_ON ? "Daily goals" : "A morning reminder"}</h2>
+    if (s === "remind") {
+      h = `${dots()}<h2 id="suTitle">A morning reminder</h2>
         <p class="muted" style="margin-top:0">Change it any time in Settings.</p>
-        <div class="su-row">
-          ${FOOD_ON ? `<label class="su-f">Calories (kcal)<input id="suK" type="number" min="800" max="6000" step="50" value="${esc(v.kcal)}"></label>
-          <label class="su-f">Protein (g)<input id="suP" type="number" min="10" max="400" step="5" value="${esc(v.protein)}"></label>` : ""}
-        </div>
-        ${FOOD_ON ? `<div class="su-note">Protein: about 1.2 g for each kilo of your goal weight helps keep muscle while you lose fat.</div>` : ""}
         <label class="check" style="margin-top:12px"><input type="checkbox" id="suRem" ${v.reminder ? "checked" : ""}> Remind me to weigh in every morning at <input type="time" id="suRemAt" value="${v.remindAt}" style="margin-left:6px"></label>
         <div class="su-nav"><button data-act="back">← Back</button><button class="primary" data-act="finish" ${ok ? "" : "disabled"}>Finish ✓</button></div>`;
     }
@@ -89,8 +77,7 @@
         <p class="muted">Here's how to get going:</p>
         <ul class="su-tips">
           <li>⚖️ <b>Weight</b>: weigh in each morning, before breakfast. A photo of the scale works too.</li>
-          <li>👟 <b>Steps</b>: tap the shoe on Today to type your steps, or import them from your phone's health app.</li>
-          ${FOOD_ON ? `<li>🥗 <b>Food diary</b>: log what you eat to see your calories, protein and nutrients.</li>` : ""}
+          <li>👟 <b>Steps</b>: press 👟 Steps on Today to type them, or import them from your phone's health app.</li>
           <li>🏆 <b>Achievements</b>: badges unlock as you go. Some are secret…</li>
         </ul>
         <div class="su-nav" style="justify-content:center"><button class="primary" data-act="close">Start ✓</button></div>`;
@@ -102,9 +89,9 @@
   // keep typed values without redrawing on every key, except where the page shows live feedback
   sheet.addEventListener("input", ev => {
     const id = ev.target.id, val = ev.target.value;
-    const map = { suName: "name", suH: "height", suW: "weight", suG: "goal", suK: "kcal", suP: "protein", suWa: "water", suRemAt: "remindAt" };
+    const map = { suName: "name", suH: "height", suW: "weight", suG: "goal", suRemAt: "remindAt" };
     if (map[id]) v[map[id]] = val;
-    if (["suH", "suW", "suG", "suK", "suP"].includes(id)) {
+    if (["suH", "suW", "suG"].includes(id)) {
       // redraw the live feedback (BMI, healthy range…) but keep the very box being typed in: a new box lost the
       // cursor (72 became 27) and a half-typed "72." (72.5 became 725)
       const box = ev.target; view();
@@ -114,14 +101,7 @@
   sheet.addEventListener("change", ev => { if (ev.target.id === "suRem") v.reminder = ev.target.checked; });
   sheet.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") sheet.querySelector("[data-act=next]:not([disabled]), [data-act=finish]:not([disabled])")?.click(); });
   sheet.addEventListener("click", async ev => {
-    const lg = ev.target.closest("[data-lang]");
-    if (lg) {   // switch language: save it, then reload so every screen is drawn in it (the wizard opens again)
-      if (lg.dataset.lang === window.LANG) return;
-      await api("PUT", "/api/settings", { lang: lg.dataset.lang, name: $("#suName")?.value || DATA.settings.name || "", walkerIcon: v.icon }).catch(() => {});
-      localStorage.setItem("lang", lg.dataset.lang); location.reload(); return;
-    }
     const ic = ev.target.closest("[data-icon]"); if (ic) { v.name = $("#suName")?.value ?? v.name; v.icon = ic.dataset.icon; view(); return; }
-    const c = ev.target.closest("[data-k]"); if (c) { v[c.dataset.k] = c.dataset.v; view(); return; }
     const st = ev.target.closest("[data-steps]"); if (st) { v.stepGoal = +st.dataset.steps; view(); return; }
     const act = ev.target.closest("[data-act]")?.dataset.act; if (!act) return;
     if (act === "next") { step++; view(); }
@@ -141,9 +121,7 @@
     try {
       await api("PUT", "/api/settings", {
         name: v.name.trim(), walkerIcon: v.icon, heightCm: num(v.height, 100, 250), startWeight: W, startDate: today, goal: num(v.goal, 20, 400),
-        stepGoal: v.stepGoal, ...(FOOD_ON ? { kcalGoal: num(v.kcal, 800, 6000), proteinGoal: num(v.protein, 10, 400) } : {}), waterGoal: num(v.water, 1, 30) || 8,
-        treadmillOn: v.treadmill === "yes", treadmillSteps: v.treadmill === "yes" && v.phone === "no",
-        routeSource: v.treadmill === "yes" && v.phone === "no" ? "treadmill" : "steps",
+        stepGoal: v.stepGoal,
         reminderOn: v.reminder, reminderTime: v.remindAt || "08:00", setupDone: true,
       });
       await refresh(await api("POST", "/api/entries", { date: today, time: new Date().toTimeString().slice(0, 5), weight: W, note: "Starting weight" }));

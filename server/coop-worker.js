@@ -5,7 +5,7 @@
 //   GET    /v1/<code>                                                             -> { members }
 //   DELETE /v1/<code>/<memberId>   leave the family                               -> { members }
 // 📱 The phone page (GET /m) and each person's inbox: what they type on their phone waits here until their PC takes it.
-//   POST   /v1/in/<token>          one item (weight, steps or exercise, at most 2 KB)  -> { n }
+//   POST   /v1/in/<token>          an item (weight, steps or exercise) or a list of up to 20 -> { n }
 //   GET    /v1/in/<token>                                                            -> { items }
 //   DELETE /v1/in/<token>?upto=<n> the PC has them                                   -> { items }
 //   The token is a secret 32-hex string made by the PC. Inboxes unused for 60 days expire.
@@ -70,14 +70,16 @@ async function inbox(req, env, key, url) {
   if (req.method === "GET") return json({ items: box.items });
   if (req.method === "POST") {
     const text = await req.text();
-    if (text.length > 2000) return json({ error: "too big" }, 413);
-    let it; try { it = JSON.parse(text); } catch { return json({ error: "not JSON" }, 400); }
-    if (!it || !["weight", "steps", "exercise"].includes(it.kind)) return json({ error: "not an item" }, 400);
-    if (box.items.length >= IN_MAX) return json({ error: "inbox full: open the app on your PC" }, 507);
-    const n = box.next++;
-    box.items.push({ ...it, n, at: new Date().toISOString() });
-    await env.COOP.put(key, JSON.stringify(box), { expirationTtl: IN_TTL });
-    return json({ n });
+    if (text.length > 20000) return json({ error: "too big" }, 413);
+    let list; try { list = JSON.parse(text); } catch { return json({ error: "not JSON" }, 400); }
+    if (!Array.isArray(list)) list = [list];
+    if (!list.length || list.length > 20 || list.some((it) => !it || !["weight", "steps", "exercise"].includes(it.kind) || JSON.stringify(it).length > 2000)) return json({ error: "not an item" }, 400);
+    if (box.items.length + list.length > IN_MAX) return json({ error: "inbox full: open the app on your PC" }, 507);
+    // the phone sends again what it isn't sure arrived: the same id only counts once
+    const fresh = list.filter((it) => !it.id || !box.items.some((x) => x.id === it.id));
+    for (const it of fresh) box.items.push({ ...it, n: box.next++, at: new Date().toISOString() });
+    if (fresh.length) await env.COOP.put(key, JSON.stringify(box), { expirationTtl: IN_TTL });
+    return json({ n: box.next - 1 });
   }
   if (req.method === "DELETE") {
     const upto = Number(url.searchParams.get("upto")) || 0;

@@ -24,10 +24,9 @@
   };
 
   /* (the 🏡 family road London ↔ Lanjarón was taken out 2026-12-20, the user asked: 🏠 Between our homes does it with the real towns) */
-  // my km since the day we started walking together: steps (or treadmill km, if that's what moves my route)
+  // my km since the day we started walking together, from the steps
   function myFamKm() {
     const since = C().since; if (!since || !window.WALK) return 0;
-    if (window.TREADMILL?.source() === "treadmill") return +(DATA.treadmill || []).filter(t => t.date >= since).reduce((s, t) => s + (t.km || 0), 0).toFixed(2);
     return +WALK.sumKm(WALK.activity(DATA).filter(a => a.date >= since), DATA).toFixed(2);
   }
 
@@ -61,7 +60,7 @@
         <span class="duel-bar"><span style="width:${now[0].km ? x.km / now[0].km * 100 : 0}%;background:${x.color}"></span></span>
         <span class="duel-n">${km1(x.km)} km</span></div>`).join("")}
       ${champ ? `<div class="muted" style="font-size:12.5px">🏆 <span>Last week's champion</span>: <b data-notr>${esc(champ.name)}</b> (${km1(champ.km)} km)</div>` : ""}
-      <div class="muted" style="font-size:12px">Km walked this week: steps (with each one's stride) and treadmill.</div></div>`;
+      <div class="muted" style="font-size:12px">Km walked this week, from the steps and each one's stride.</div></div>`;
   }
   // last week's result, saved for the badges (once everyone's numbers for it are known)
   function duelResult() {
@@ -355,7 +354,9 @@
         const ids = window.ACH_EARNED_FOR?.(d) || [];
         if (ids.length && desktop.personAchievements && await desktop.personAchievements(p.id, ids)) d = await desktop.personData(p.id);
         const keep = DATA; let c;
-        try { DATA = d; c = card(); } finally { DATA = keep; }
+        // 📱 their phone page's route too, with the people I see online (their own copy of them can be old)
+        const F = d.coop?.friends || {}, me = d.coop?.me, mineF = Object.fromEntries(Object.entries(C().friends || {}).filter(([id]) => id !== me));
+        try { DATA = d; c = card(); if (d.settings.phoneToken) { DATA = { ...d, coop: { ...d.coop, friends: { ...F, ...mineF } } }; TREADMILL.phone(p.id); } } finally { DATA = keep; }
         c.lang = d.settings.lang === "es" ? "es" : "en";
         await desktop.personCard(p.id, c);
       } catch (e) { console.warn("home person:", e); }
@@ -391,10 +392,9 @@
     announce(before);
     offerNews();
     duelResult();
-    window.renderActivity?.();
+    if (TAB === "settings") renderCard(); else if (["today", "activity", "history"].includes(TAB)) drawTab();   // only what's on screen
+    if (moved) window.TREADMILL?.phone();        // 📱 who's where on the phone page
     window.checkAchievements?.();
-    renderCard();
-    if (moved) window.renderToday?.();
   }
   // 🥊 a friendly nudge in the evening (17:00–21:00, once a day) when someone is 1 km or more ahead in this week's duel
   function duelNudge() {
@@ -466,14 +466,6 @@
   }
   // a cheer to the same person at most every 10 minutes
   const cheerWait = id => (C().cheers || []).some(x => x.to === id && Date.now() - Date.parse(x.at) < 10 * 60e3);
-  // on the Today tab, under the route: one line per person
-  function todayHtml() {
-    const F = friends(); if (!F.length) return "";
-    const today = iso(new Date());
-    return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">${F.map(f => `<div class="muted" style="display:flex;gap:8px;align-items:center;margin:3px 0">
-      <span class="co-ava" style="border-color:${colorOf(f.id)};width:26px;height:26px;font-size:14px;border-width:2px" aria-hidden="true">${avaOf(f)}</span>
-      <span><b data-notr style="color:var(--text-primary)">${esc(nameOf(f))}</b>: <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span> · <span>${n1(f.route?.km)} of ${n1(f.route?.len)} km</span> <span data-notr>${esc(f.route?.name || "")}</span></span></div>`).join("")}${duelHtml(true)}</div>`;
-  }
   // a few lines for the walker's speech bubble
   function talkLines(w) {
     const L = [];
@@ -686,11 +678,11 @@
 
   // after every change of data: share if something changed (a little later, so a burst of saves goes as one)
   let soon = null;
-  const prev = window.renderBackup;
-  window.renderBackup = () => { prev?.(); renderCard(); clearTimeout(soon); soon = setTimeout(() => sync(), 15000); };
+  onData(() => { clearTimeout(soon); soon = setTimeout(() => sync(), 15000); });
+  window.renderCoop = renderCard;   // Settings → 👫 Walk together (index.html draws it when Settings is open)
   setInterval(() => sync(), PULL_EVERY);
   window.addEventListener("focus", () => { if (Date.now() - lastPull > 2 * 60e3) sync(); });
   desktop.coopInfo().then(r => { info = { invite: r.invite, online: r.online }; if (DATA?.settings) { DATA.coop = r.coop; renderCard(); } setTimeout(() => sync(), 4000); });
 
-  window.COOP = { myFamKm, standings, duelNudge, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, todayHtml, sync, card, activeDays };
+  window.COOP = { myFamKm, standings, duelNudge, weeks, colorOf, routeOffers, enc, dec, homeOthers, friends, onRoute, stripHtml, talkLines, sync, card, activeDays };
 })();

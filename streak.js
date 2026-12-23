@@ -2,7 +2,7 @@
 // - One missed day a week (Monday to Sunday) is let off: it doesn't break the run (and doesn't count in it).
 // - Days marked "🤒 I don't feel well" (DATA.sickDays) don't break it either: at most 2 in any 14 days (checked by main.js).
 // - Today never breaks it: it may still come.
-// Used by the Today tile (active days), the exercise card and the treadmill tiles. Badges "… days in a row" stay strict.
+// Used by the Today tile (active days) and the exercise card. Badges "… days in a row" stay strict.
 (() => {
   const DAY = 864e5;
   const iso = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };

@@ -2,9 +2,6 @@
 // - stride length (from height), steps <-> km
 // - daily activity with treadmill steps added, for people whose phone doesn't count them
 //   (setting treadmillSteps); the stored activity is never changed.
-// The Food section (diary, foods, nutrients) is each person's choice: Settings → "Show the Food diary"
-// (settings.foodOn, mirrored in localStorage.foodOn so it's known before the data loads; a change reloads the page).
-window.FOOD_ON = false;   // 🥗 the Food diary was taken out (2026-12-19, the user asked); its data stays in the file and backups
 
 (() => {
   // casual stride: set by hand (Settings → You, cm), else from height (0.415 × height: 68.5 cm).
