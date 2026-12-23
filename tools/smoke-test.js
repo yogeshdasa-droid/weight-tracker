@@ -159,6 +159,15 @@ async function forms(lang) {
     await ev(`document.querySelector("#actForm").requestSubmit(); 1`); await wait(1500);
     await expect("Log a day: steps saved", `DATA.activity.find(a => a.date === "${today}")?.steps`, 8500);
 
+    // 🚶 worked out live as it's typed: km and minutes in the empty boxes, then the measured ones with the speed (not saved here)
+    await ev(`document.querySelector("#actForm [name=walk]").click(); document.querySelector("#actForm [name=pace]").value = "brisk"; 1`);
+    const live = `(f => [f.km.placeholder, f.wmin.placeholder, document.querySelector("#actEst").textContent].join(" | "))(document.querySelector("#actForm"))`;
+    await type("#actForm [name=steps]", "12563");
+    await expect("live: from the steps", live, "9.48 | 103 | ≈ 9.48 km · 103 min · 5.5 km/h");
+    await type("#actForm [name=km]", "10.02"); await type("#actForm [name=wmin]", "99");
+    await expect("live: measured", `document.querySelector("#actEst").textContent`, "10.02 km · 99 min · 6.1 km/h");
+    await ev(`(f => { f.reset(); f.date.value = "${today}"; f.dispatchEvent(new Event("input")); })(document.querySelector("#actForm")); 1`);
+
     // 🚶 the same day: one brisk walk that's already in it, then another added; replacing the total keeps them
     const day = `DATA.activity.find(a => a.date === "${today}")`;
     await ev(`document.querySelector("#actForm [name=walk]").click(); document.querySelector("#actForm [name=pace]").value = "brisk"; 1`);

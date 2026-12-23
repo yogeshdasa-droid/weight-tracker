@@ -337,10 +337,13 @@
     const walking = form.walk.checked && !form.oldDate.value;
     root.querySelector("#actWminL").hidden = !walking;
     form.wmin.placeholder = n ? WALK.dayMin({ steps: n, brisk: bk ? n : 0 }, DATA) : "";
-    if (walking && WALK.kmFit(n, km)) {   // a walk measured by the phone or watch: its own km and speed
+    // the empty boxes show, in grey, what's worked out from the others as you type
+    form.km.placeholder = n ? fmt(kmShow, 2) : "5.5";
+    form.steps.placeholder = est || "8000";
+    if (walking && n) {   // one walk: its km (typed as measured, or worked out), minutes and speed
       const w = WALK.oneWalk(n, bk, +form.wmin.value || 0, DATA, km);
-      root.querySelector("#actEst").textContent = `${est ? `≈ ${est.toLocaleString()} steps · ` : ""}${w.minutes} min · ${fmt(w.km / w.minutes * 60, 1)} km/h`;
-      form.wmin.placeholder = w.minutes;
+      root.querySelector("#actEst").textContent = km > 0 && !w.real ? `⚠️ ${fmt(km, 2)} km don't fit ${n0(n)} steps` : `${est ? `≈ ${n0(est)} steps · ` : ""}${w.real ? "" : "≈ "}${fmt(w.km, 2)} km · ${w.minutes} min · ${fmt(w.km / w.minutes * 60, 1)} km/h`;
+      form.wmin.placeholder = WALK.oneWalk(n, bk, 0, DATA, km).minutes;
     }
     fillWho();
     const who = form.oldDate.value ? "" : form.who.value;
