@@ -301,6 +301,7 @@ async function phone() {
     await expect("phone: the day's steps so far", "document.querySelector('#so').textContent", "3,000 so far today → 4,500");
     await ev("document.querySelector('#f').requestSubmit(); 1");
     await expect("phone: both sent", "document.querySelector('#msg').className + ' ' + document.querySelectorAll('#sent li').length", "ok 2");
+    const went = await ev("JSON.parse(localStorage.sent)");
     await expect("phone: an empty form after sending", "document.querySelector('[name=weight]').value + document.querySelector('[name=steps]').value", "");
     await ev("document.querySelectorAll('[data-day]')[1].click(); document.querySelector('details').open = true; document.querySelector('[name=walk]').click(); document.querySelector('[name=pace]').value = 'brisk'; 1");
     await put("[name=steps]", "12563"); await put("[name=wkm]", "10.02"); await put("[name=wmin]", "99");
@@ -318,6 +319,13 @@ async function phone() {
     await expect("on the PC: weight and steps", `DATA.entries.at(-1).weight + " " + DATA.activity.find(a => a.date === "${today}")?.steps`, "71.4 4500");
     await expect("on the PC: the measured walk", `(a => a?.steps + " " + a?.brisk + " " + a?.walks?.[0].km + " " + a?.walks?.[0].minutes)(DATA.activity.find(a => a.date === "${yd}"))`, "12563 12563 10.02 99");
     await expect("on the PC: the other person's weight", `desktop.personData("a512345678").then(d => d.entries.at(-1).weight + " " + DATA.entries.some(e => e.weight === 59.8))`, "59.8 false");
+    // a phone that lost the signal before the answer sends the same again: once to the service, once straight into the inbox
+    const token = urls.Pat.match(/#t=(\w+)/)[1];
+    await fetch(srv.url + "/v1/in/" + token, { method: "POST", body: JSON.stringify(went) });
+    if (JSON.parse(srv.kv.get("in:" + token)).items.length) fails.push("the service took the same items twice");
+    srv.kv.set("in:" + token, JSON.stringify({ next: 4e9, items: went.map((x, i) => ({ ...x, n: 3e9 + i })) }));
+    await ev("desktop.phoneCheck().then(() => 1)"); await wait(400); await ev("refresh(null).then(() => 1)").catch(() => {});
+    await expect("on the PC: the same steps sent twice count once", `DATA.activity.find(a => a.date === "${today}")?.steps + " " + DATA.entries.filter(e => e.weight === 71.4).length`, "4500 1");
     page.close();
   } catch (e) { fails.push("stopped: " + e.message); }
   finally { app.kill(); await srv.close(); await wait(800); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} }

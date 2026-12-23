@@ -961,7 +961,7 @@ ipcMain.handle("phone-setup", (_e, pid) => {
   return phoneInfo();
 });
 ipcMain.handle("phone-off", (_e, pid) => {
-  const t = withProfile(phonePerson(pid), () => { const d = load(), was = d.settings.phoneToken; delete d.settings.phoneToken; delete d.settings.phoneSeen; save(d); return was; });
+  const t = withProfile(phonePerson(pid), () => { const d = load(), was = d.settings.phoneToken; delete d.settings.phoneToken; delete d.settings.phoneSeen; delete d.settings.phoneIds; save(d); return was; });
   if (t) fetch(`${coop.DEFAULT_SERVER}/v1/in/${t}?upto=1e15`, { method: "DELETE", signal: AbortSignal.timeout(15000) }).catch(() => {});
   return phoneInfo();
 });
@@ -1007,15 +1007,15 @@ async function phoneCheck() {
       } catch { continue; }
       let upto = 0;
       withProfile(pid, () => {
-        const d = load(), seen = d.settings.phoneSeen || 0, done = [];
+        const d = load(), seen = d.settings.phoneSeen || 0, done = [], ids = d.settings.phoneIds || [];   // ids: the last ones added (sent twice by a phone with a bad signal: once is enough)
         for (const it of items.filter((x) => Number(x.n) > seen).sort((a, b) => a.n - b.n)) {
           let what = "skip";
-          try { what = phoneApply(d, it); } catch (err) { console.warn("phone item:", err.message); }
+          if (!it.id || !ids.includes(it.id)) try { what = phoneApply(d, it); if (it.id) ids.push(String(it.id).slice(0, 40)); } catch (err) { console.warn("phone item:", err.message); }
           if (what !== "skip") done.push(what);
           upto = Math.max(upto, Number(it.n));
         }
         if (upto) {
-          d.settings.phoneSeen = upto; d.settings.phoneLast = new Date().toISOString();
+          d.settings.phoneSeen = upto; d.settings.phoneIds = ids.slice(-100); d.settings.phoneLast = new Date().toISOString();
           sortAll(d); save(d);
           if (done.length) { added += done.length; if (win && !win.isDestroyed()) win.webContents.send("phone-news", done, pid === PROFILE ? null : { id: pid, name: (d.settings.name || "").trim().split(/\s+/)[0] }); }
         }

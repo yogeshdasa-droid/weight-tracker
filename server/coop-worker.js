@@ -66,7 +66,8 @@ export default {
 
 const IN_MAX = 300, IN_TTL = 60 * 86400;
 async function inbox(req, env, key, url) {
-  const box = (await env.COOP.get(key, "json")) || { next: 1, items: [] };
+  // numbers only go up, also after an inbox expired (the PC skips the ones it has seen): a new one starts at the time in seconds
+  const box = (await env.COOP.get(key, "json")) || { next: Math.floor(Date.now() / 1000), items: [] };
   if (req.method === "GET") return json({ items: box.items });
   if (req.method === "POST") {
     const text = await req.text();
@@ -75,10 +76,11 @@ async function inbox(req, env, key, url) {
     if (!Array.isArray(list)) list = [list];
     if (!list.length || list.length > 20 || list.some((it) => !it || !["weight", "steps", "exercise"].includes(it.kind) || JSON.stringify(it).length > 2000)) return json({ error: "not an item" }, 400);
     if (box.items.length + list.length > IN_MAX) return json({ error: "inbox full: open the app on your PC" }, 507);
-    // the phone sends again what it isn't sure arrived: the same id only counts once
-    const fresh = list.filter((it) => !it.id || !box.items.some((x) => x.id === it.id));
+    // the phone sends again what it isn't sure arrived: the same id only counts once, also when the PC has already taken it
+    const had = new Set([...(box.ids || []), ...box.items.map((x) => x.id)]);
+    const fresh = list.filter((it) => !it.id || (!had.has(it.id) && had.add(it.id)));
     for (const it of fresh) box.items.push({ ...it, n: box.next++, at: new Date().toISOString() });
-    if (fresh.length) await env.COOP.put(key, JSON.stringify(box), { expirationTtl: IN_TTL });
+    if (fresh.length) { box.ids = [...had].filter(Boolean).slice(-100); await env.COOP.put(key, JSON.stringify(box), { expirationTtl: IN_TTL }); }
     return json({ n: box.next - 1 });
   }
   if (req.method === "DELETE") {
