@@ -10,7 +10,7 @@
   const n1 = v => (+v || 0).toFixed(1);
   const COLORS = ["#2a9d8f", "#8e5cc4", "#e05a8a", "#3a86ff", "#c27c0e", "#5a8f29"];
   const PUSH_EVERY = 6 * 3600e3, PULL_EVERY = 10 * 60e3;
-  let info = { invite: "", online: false }, lastPush = "", lastPushAt = 0, lastPull = 0, busy = false;
+  let info = { invite: "", online: false }, lastPush = "", lastPushAt = 0, lastPull = 0, busy = null;
 
   const C = () => (typeof DATA !== "undefined" && DATA?.coop) || {};
   const friends = () => Object.values(C().friends || {}).sort((a, b) => a.id.localeCompare(b.id));
@@ -363,11 +363,13 @@
   }
   async function sync({ force = false } = {}) {
     followRoute();
-    if (busy || !DATA?.settings || !on() || !DATA.settings.setupDone) return;   // a new person shows up once their setup is done
+    // one at a time; a forced one (steps just typed for someone) waits for the one on its way, so it's never lost
+    while (busy) { if (!force) return; await busy; }
+    if (!DATA?.settings || !on() || !DATA.settings.setupDone) return;   // a new person shows up once their setup is done
     const others = (window.PEOPLE || []).some(p => p.online && p.id !== window.PROFILE_ID);   // 🌐 their cards go with mine: refresh them every 30 min
     const c = card(), key = JSON.stringify(c), push = force || key !== lastPush || Date.now() - lastPushAt > (others ? 30 * 60e3 : PUSH_EVERY);
     if (!push && Date.now() - lastPull < 60e3) return;
-    busy = true;
+    let done; busy = new Promise(r => done = r);
     try {
       const before = C().friends || {};
       await homeOthers();
@@ -376,11 +378,14 @@
       lastPull = Date.now();
       take(r, before);
     } catch (e) { console.warn("co-op:", e); }
-    finally { busy = false; }
+    finally { busy = null; done(); }
   }
   // what came back from the main process: the co-op data, and news to tell
   function take(r, before = C().friends || {}) {
     if (!r?.coop) return;
+    // someone moved (steps typed for them here, or their app's news): the game screen's map is drawn again, so they walk
+    const spots = F => JSON.stringify(Object.values(F || {}).map(f => [f.id, f.routes, f.route?.id, f.todaySteps, f.weekKm]));
+    const moved = spots(before) !== spots(r.coop.friends);
     DATA.coop = r.coop;
     if (r.invite != null) info.invite = r.invite;
     announce(before);
@@ -389,6 +394,7 @@
     window.renderActivity?.();
     window.checkAchievements?.();
     renderCard();
+    if (moved) window.renderToday?.();
   }
   // 🥊 a friendly nudge in the evening (17:00–21:00, once a day) when someone is 1 km or more ahead in this week's duel
   function duelNudge() {

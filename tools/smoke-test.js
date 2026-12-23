@@ -106,6 +106,10 @@ async function forms(lang) {
   const dir = DIR + "-forms-" + lang;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "weights.json"), JSON.stringify({ settings: { lang, achievementSound: false } }));
+  // a second person on this PC, on the route a new person starts on (see "steps for the other person")
+  fs.mkdirSync(path.join(dir, "people", "a512345678"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ current: "main", ids: ["main", "a512345678"] }));
+  fs.writeFileSync(path.join(dir, "people", "a512345678", "weights.json"), JSON.stringify({ settings: { name: "Sam", lang, setupDone: true, heightCm: 165, startWeight: 60, routeSource: "steps", tmRoute: "frances" }, routeLog: [{ date: "2026-01-01", route: "frances" }] }));
   const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
   const fails = [];
   try {
@@ -195,6 +199,18 @@ async function forms(lang) {
     await expect("measured walk: its km kept", `${day}.steps + " " + ${day}.walks.at(-1).km + " " + ${day}.walks.at(-1).minutes`, "21563 10.02 99");
     await expect("measured walk: the day's km", `(WALK.dayKm(${day}, DATA) - WALK.dayKm({ steps: 9000, brisk: 8000 }, DATA)).toFixed(2)`, "10.02");
     await expect("measured walk badges", `["tm-6kmh","walk-10","rato-90"].filter(id => !DATA.achievements.some(a => a.id === id)).join() || "all"`, "all");
+
+    // 👟 steps for the other person on this PC: their walker moves on the game screen's map by itself (2026-12-23: it stayed
+    // put until the tab was changed, the map was drawn before their card was ready)
+    const sam = `(() => { const f = COOP.friends().find(x => x.name === "Sam"); return f ? JSON.parse(localStorage.getItem("rmShown:hud:frances") || "{}")[f.id] ?? "not on the map" : "no Sam"; })()`;
+    await ev(`location.reload(); 1`); await wait(3000);   // the people's names are read when the page opens
+    for (let i = 0; i < 20 && !(await ev(`!!window.COOP && !!document.querySelector(".hud [data-quick=steps]") && (window.PEOPLE || []).length > 1`).catch(() => false)); i++) await wait(500);
+    await ev(`showTab("weight"); showTab("today"); COOP.sync({ force: true }).then(() => 1)`); await wait(1500);
+    await ev(`document.querySelector(".hud [data-quick=steps]").click(); 1`); await wait(300);
+    await click(".hq [data-hq-who=a512345678]"); await type(".hq [name=v]", "8000");
+    await ev(`COOP.sync(); document.querySelector(".hq").requestSubmit(); 1`);   // even with another sync on its way
+    await wait(1500);
+    await expect("steps for the other person: their walker moves", sam, "5.48");
 
     // other exercise
     await ev(`showTab("activity:exercise"); 1`); await wait(300);

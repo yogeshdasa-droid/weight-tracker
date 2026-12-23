@@ -94,7 +94,7 @@
     "Weight": "Peso", "Steps": "Pasos", "Exercise": "Ejercicio", "Sent from this phone": "Enviado desde este móvil",
     "Open this page with the link or QR code from the app on your PC: Settings → 📱 Your phone.": "Abre esta página con el enlace o el código QR de la app del PC: Ajustes → 📱 Tu móvil.",
     "Hi, {}!": "¡Hola, {}!", "Hi!": "¡Hola!", "Your PC adds it to the app the next time it's on.": "Tu PC lo añade a la app la próxima vez que esté encendido.",
-    "Weight (kg)": "Peso (kg)", "Date": "Fecha", "Time": "Hora", "Save": "Guardar", "➕ Add them to that day": "➕ Sumarlos a ese día", "✏️ It's the day's total": "✏️ Es el total del día", "added": "sumados", "Pace": "Ritmo", "Casual": "Tranquilo", "Brisk": "Rápido", "🚶 One walk, without stopping": "🚶 Un solo paseo, sin parar", "Minutes (empty: worked out)": "Minutos (vacío: se calculan)", "total": "total",
+    "Weight (kg)": "Peso (kg)", "Date": "Fecha", "Time": "Hora", "Save": "Guardar", "➕ Add them to that day": "➕ Sumarlos a ese día", "✏️ It's the day's total": "✏️ Es el total del día", "added": "sumados", "Pace": "Ritmo", "Casual": "Tranquilo", "Brisk": "Rápido", "🚶 One walk, without stopping": "🚶 Un solo paseo, sin parar", "Minutes (empty: worked out)": "Minutos (vacío: se calculan)", "Km (empty: worked out)": "Km (vacío: se calculan)", "{} km don't fit those steps: check both.": "{} km no cuadran con esos pasos: revisa los dos.", "total": "total",
     "What": "Qué", "Sets": "Series", "Reps per set": "Repeticiones por serie", "Seconds per set": "Segundos por serie", "Minutes": "Minutos", "Metres": "Metros", "Km": "Km", "Name": "Nombre",
     "Squats": "Sentadillas", "Push-ups": "Flexiones", "Abs (crunches)": "Abdominales", "Lunges": "Zancadas", "Plank": "Plancha", "Rowing machine": "Remo", "Exercise bike": "Bici estática", "Other": "Otro",
     "✓ Sent. Your PC will add it.": "✓ Enviado. Tu PC lo añadirá.", "No signal: kept on this phone, it goes when there's internet.": "Sin conexión: se guarda en el móvil y se envía cuando haya internet.",
@@ -129,8 +129,10 @@
     if (kind === "steps") f.innerHTML = L("Steps", `<input class="big" name="steps" type="number" inputmode="numeric" min="0" max="200000" step="1" required>`)
       + `<div class="pick"><label><input type="radio" name="mode" value="add" checked> ${esc(tr("➕ Add them to that day"))}</label><label><input type="radio" name="mode" value="set"> ${esc(tr("✏️ It's the day's total"))}</label></div>`
       + L("Pace", `<select name="pace"><option value="casual">🚶 ${esc(tr("Casual"))}</option><option value="brisk">🏃 ${esc(tr("Brisk"))}</option></select>`)
-      + `<div class="pick"><label><input type="checkbox" name="walk"> ${esc(tr("🚶 One walk, without stopping"))}</label></div><div id="wm" hidden>${L("Minutes (empty: worked out)", `<input name="wmin" type="number" inputmode="numeric" min="1" max="1440" step="1">`)}</div>` + date;
+      + `<div class="pick"><label><input type="checkbox" name="walk"> ${esc(tr("🚶 One walk, without stopping"))}</label></div><div id="wm" hidden><div class="row">${L("Km (empty: worked out)", `<input name="wkm" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?">`)}${L("Minutes (empty: worked out)", `<input name="wmin" type="number" inputmode="numeric" min="1" max="1440" step="1">`)}</div><p class="muted" id="wv" aria-live="polite"></p></div>` + date;
     if (kind === "steps") f.querySelector("[name=walk]").onchange = ev => { f.querySelector("#wm").hidden = !ev.target.checked; };
+    // 🚶 km and minutes as the phone or watch measured them: the speed, as it's typed
+    f.oninput = kind !== "steps" ? null : () => { const k = Number(f.wkm.value.replace(",", ".")), m = +f.wmin.value; f.querySelector("#wv").textContent = k > 0 && m > 0 ? `${k} km · ${m} min · ${(k / m * 60).toFixed(1)} km/h` : ""; };
     if (kind === "exercise") {
       const ex = EX.some(x => x[0] === last.ex && !x[4]) ? last.ex : "squats", e = EX.find(x => x[0] === ex) || EX[0];
       f.innerHTML = L("What", `<select name="ex">${EX.filter(x => !x[4]).map(x => `<option value="${x[0]}" ${x[0] === ex ? "selected" : ""}>${x[1]} ${esc(tr(x[2]))}</option>`).join("")}</select>`)
@@ -147,7 +149,7 @@
 
   // what's waiting to go (no signal) and what went, kept on this phone
   const Q = () => JSON.parse(localStorage.getItem("queue") || "[]"), S = () => JSON.parse(localStorage.getItem("sent") || "[]");
-  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${it.mode === "set" ? "" : "+"}${Number(it.steps).toLocaleString()} ${tr("steps")}${it.mode === "set" ? ` (${tr("total")})` : ""}${it.brisk ? " 🏃" : ""}${it.walk ? " 🚶" : ""}` : `${(EX.find(x => x[0] === it.ex) || EX[7])[1]} ${esc(it.name || tr((EX.find(x => x[0] === it.ex) || EX[7])[2]))}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`;
+  const label = it => it.kind === "weight" ? `⚖️ ${it.weight} kg` : it.kind === "steps" ? `👟 ${it.mode === "set" ? "" : "+"}${Number(it.steps).toLocaleString()} ${tr("steps")}${it.mode === "set" ? ` (${tr("total")})` : ""}${it.brisk ? " 🏃" : ""}${it.walk ? " 🚶" : ""}${it.km ? ` ${it.km} km` : ""}${it.minutes ? ` ${it.minutes} min` : ""}` : `${(EX.find(x => x[0] === it.ex) || EX[7])[1]} ${esc(it.name || tr((EX.find(x => x[0] === it.ex) || EX[7])[2]))}${it.reps ? ` ${it.sets || 1}×${it.reps}` : ""}${it.sec ? ` ${it.sets || 1}×${it.sec}s` : ""}${it.minutes ? ` ${it.minutes} min` : ""}`;
   function list() {
     const rows = [...Q().map(x => [x, tr("waiting")]), ...S().map(x => [x, tr("sent")])].slice(0, 12);
     document.getElementById("sent").innerHTML = rows.map(([x, st]) => `<li><span>${label(x)}</span><span>${esc(x.date.slice(5).split("-").reverse().join("/"))} · ${esc(st)}</span></li>`).join("");
@@ -166,7 +168,9 @@
     const v = Object.fromEntries(new FormData(f)), it = { kind, date: v.date };
     const num = (x, min, max) => { const n = Number(String(x || "").replace(",", ".")); return x === "" || x == null ? null : (Number.isFinite(n) && n >= min && n <= max ? n : NaN); };
     if (kind === "weight") { it.weight = num(v.weight, 20, 400); it.time = v.time || ""; last.weight = it.weight; }
-    if (kind === "steps") { it.steps = num(v.steps, 0, 200000); it.mode = v.mode === "set" ? "set" : "add"; if (v.pace === "brisk") it.brisk = true; if (v.walk) { it.walk = true; if (v.wmin) it.minutes = num(v.wmin, 1, 1440); } }
+    if (kind === "steps") { it.steps = num(v.steps, 0, 200000); it.mode = v.mode === "set" ? "set" : "add"; if (v.pace === "brisk") it.brisk = true; if (v.walk) { it.walk = true; if (v.wmin) it.minutes = num(v.wmin, 1, 1440); if (v.wkm) it.km = num(v.wkm, 0.01, 300); }
+      // the same check as the app's (walk.js kmFit): 30 cm to 1.5 m a step
+      if (it.km && !(it.km * 1000 / it.steps >= 0.3 && it.km * 1000 / it.steps <= 1.5)) { msg.className = ""; msg.textContent = tr("{} km don't fit those steps: check both.").replace("{}", it.km); return; } }
     if (kind === "exercise") {
       it.ex = v.ex; const e = EX.find(x => x[0] === v.ex);
       if (v.name) it.name = v.name.trim().slice(0, 40);

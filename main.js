@@ -1021,7 +1021,7 @@ function phoneApply(d, it) {
     const had = d.activity.find((x) => x.date === it.date) || {}, add = it.mode !== "set";
     const steps = add ? (had.steps || 0) + Number(it.steps) : it.steps;
     const n = Math.round(Number(it.steps)) || 0, brisk = (add ? had.brisk || 0 : 0) + (it.brisk ? n : 0);   // 🏃 brisk or casual
-    const walk = it.walk && n > 0 ? WALK.oneWalk(n, !!it.brisk, Number(it.minutes) || 0, d) : null;   // 🚶 one walk, for its badges
+    const walk = it.walk && n > 0 ? WALK.oneWalk(n, !!it.brisk, Number(it.minutes) || 0, d, Number(it.km) || 0) : null;   // 🚶 one walk, for its badges; km when the phone measured them
     putActivity(d, it.date, { steps, walkMin: WALK.dayMin({ steps: Number(steps) || 0, brisk }, d), water: had.water, note: had.note, brisk, ...(walk && { walk }) });
     if (walk) return `🚶 ${walk.km} km, ${walk.minutes} min`;
     return add ? `👟 +${Math.round(it.steps).toLocaleString()} (${Math.round(steps).toLocaleString()})` : `👟 ${Math.round(it.steps).toLocaleString()}`;
