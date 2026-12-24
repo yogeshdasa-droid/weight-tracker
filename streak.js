@@ -4,17 +4,14 @@
 // - Today never breaks it: it may still come.
 // Used by the Today tile (active days) and the exercise card. Badges "… days in a row" stay strict.
 (() => {
-  const DAY = 864e5;
-  const iso = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
-  const mondayOf = s => { const x = new Date(s + "T12:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
 
   // days: dates with something done; sick: dates marked ill. Returns the run now, the best run, and this week's free pass.
   function kind(daysIn, sick = window.DATA?.sickDays || []) {
-    const days = new Set(daysIn), ill = new Set(sick), today = iso(new Date());
+    const days = new Set(daysIn), ill = new Set(sick), today = isoDay(new Date());
     const first = [...days].sort()[0];
     let run = 0, best = 0, used = {}, passes = [];
-    if (first) for (let d = new Date(first + "T12:00"); iso(d) <= today; d.setDate(d.getDate() + 1)) {
-      const s = iso(d), wk = mondayOf(s);
+    if (first) for (let d = new Date(first + "T12:00"); isoDay(d) <= today; d.setDate(d.getDate() + 1)) {
+      const s = isoDay(d), wk = mondayOf(s);
       if (days.has(s)) { run++; best = Math.max(best, run); continue; }
       if (s === today || !run) continue;                                   // today may still come; nothing to keep yet
       if (ill.has(s)) { passes.push([s, "ill"]); continue; }

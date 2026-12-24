@@ -22,7 +22,6 @@
   HISTORY_TAB();
   root.querySelector("#hiNav").addEventListener("click", e => { const b = e.target.closest("[data-hs]"); if (b) { HISTORY_TAB(b.dataset.hs); render(); window.scrollTo(0, 0); } });
 
-  const iso = d => d.toLocaleDateString("en-CA");
   const date = (ds, o) => new Date(ds + "T12:00").toLocaleDateString("en-GB", o);
   const short = ds => date(ds, { day: "numeric", month: "short" });
   const time = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`; };
@@ -62,7 +61,7 @@
     if (root.hidden || !DATA?.settings) return;
     if (sub === "days") return window.renderDays?.();
     window.TOGETHER.render();
-    const T = window.TOGETHER, L = T.list().map(withTime), today = iso(new Date());
+    const T = window.TOGETHER, L = T.list().map(withTime), today = isoDay(new Date());
     const dow = (new Date().getDay() + 6) % 7, thisMon = T.plus(today, -dow);
     // every week from this one back to the first with something in it
     const did = p => [...p.days].filter(([d, x]) => d <= today && (x.steps || x.km || x.minutes)).map(([d]) => d).concat([...p.weeks.keys()]);

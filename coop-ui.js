@@ -5,7 +5,6 @@
 // Uses helpers from index.html: DATA, esc, toast, refresh, showTab; and WALK, TREADMILL, ACH_INFO when loaded.
 (() => {
   if (!window.desktop?.coopSync) return;
-  const iso = d => d.toLocaleDateString("en-CA");
   const n1 = v => (+v || 0).toFixed(1);
   const COLORS = ["#2a9d8f", "#8e5cc4", "#e05a8a", "#3a86ff", "#c27c0e", "#5a8f29"];
   const PUSH_EVERY = 6 * 3600e3, PULL_EVERY = 10 * 60e3;
@@ -34,7 +33,7 @@
   // `lastWeekKm` (agreed with K-Fitness); an older card without them counts its steps at 0.75 m a step.
   function weeks() {
     const now = new Date(), d = (now.getDay() + 6) % 7;
-    return { monday: iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)), lastMon: iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d - 7)) };
+    return { monday: isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)), lastMon: isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d - 7)) };
   }
   const kmFrom = (km, steps) => km != null ? km : steps != null ? steps * 0.00075 : null;
   // everyone's km in a week (people whose card doesn't say: left out)
@@ -78,16 +77,16 @@
 
   /* ---------- this person's card ---------- */
   function card() {
-    const S = DATA.settings, R = window.TREADMILL, A = WALK.activity(DATA), now = new Date(), today = iso(now);
-    const monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
-    const lastMon = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7 - 7));
+    const S = DATA.settings, R = window.TREADMILL, A = WALK.activity(DATA), now = new Date(), today = isoDay(now);
+    const monday = mondayOf();
+    const lastMon = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7 - 7));
     const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: "en", todayDate: today, stepGoal: S.stepGoal || 0,
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
       weekKm: walkedKm(monday, "9999"), lastWeekKm: walkedKm(lastMon, monday),
       famKm: myFamKm(), activeDays: activeDays(), stepsFrom: S.treadmillSteps ? "walks" : "phone", badges: (DATA.achievements || []).length, routes: {}, totalKm: 0 };
     // the last 14 days' steps and km, newest last (Activity → Daily log shows them as day cards)
-    const from14 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
+    const from14 = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13));
     // minutes (K-Fitness 2026-12-18): walking minutes + exercise + treadmill, like stats.weeks; a day with only a workout counts too
     const dm = new Map(), at = ds => dm.get(ds) || (dm.set(ds, { steps: null, minutes: 0 }), dm.get(ds));
     for (const a of A.filter(a => a.date >= from14)) { const x = at(a.date); if (a.steps != null) x.steps = a.steps; x.km = WALK.dayKm(a, DATA); x.minutes += a.walkMin || 0; }
@@ -190,7 +189,7 @@
 
   // the last 14 days with steps or exercise (for "both walked 7 days in a row", agreed with K-Fitness)
   function activeDays() {
-    const from = new Date(); from.setDate(from.getDate() - 13); const cut = iso(from), s = new Set();
+    const from = new Date(); from.setDate(from.getDate() - 13); const cut = isoDay(from), s = new Set();
     for (const a of WALK.activity(DATA)) if (a.date >= cut && a.steps > 0) s.add(a.date);
     for (const x of [...(DATA.workouts || []), ...(DATA.treadmill || [])]) if (x.date >= cut) s.add(x.date);
     return [...s].sort();
@@ -226,7 +225,7 @@
       for (let i = 0; i < 12; i++) {
         const from = new Date(monday + "T12:00"); from.setDate(from.getDate() - 7 * i);
         const to = new Date(from); to.setDate(to.getDate() + 7);
-        const a = iso(from), b = iso(to), inW = x => x.date >= a && x.date < b;
+        const a = isoDay(from), b = isoDay(to), inW = x => x.date >= a && x.date < b;
         const steps = A.filter(inW).reduce((t, x) => t + (x.steps || 0), 0), ws = W.filter(inW), ts = T.filter(inW);
         const minutes = A.filter(inW).reduce((t, x) => t + (x.walkMin || 0), 0) + ws.reduce((t, x) => t + (x.minutes || 0), 0) + ts.reduce((t, x) => t + (x.minutes || 0), 0);
         weeks.push({ from: a, steps, km: +WALK.sumKm(A.filter(inW), DATA).toFixed(1), minutes: Math.round(minutes), sessions: ws.length + ts.length });
@@ -236,7 +235,7 @@
     if (S.shareBadges) s.achievements = [...(DATA.achievements || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 200)
       .map(x => { const i = window.ACH_INFO?.(x.id); return i && { id: x.id, title: i.title, icon: i.icon, date: x.date, ...(typeof i.how === "string" && i.how ? { desc: i.how.slice(0, 300) } : {}) }; }).filter(Boolean);
     if (S.shareProgress) { const g = window.ACH_PROGRESS?.(); if (g?.length) s.goalsProgress = g; }
-    const from = new Date(); from.setDate(from.getDate() - 90); const cut = iso(from);
+    const from = new Date(); from.setDate(from.getDate() - 90); const cut = isoDay(from);
     if (S.shareWeight) {
       const day = new Map();
       for (const e of [...(DATA.entries || [])].sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))))
@@ -267,7 +266,7 @@
   }
   function dayHtml(f) {
     const s = f.share; if (!s) return "";
-    const today = iso(new Date()), parts = [];
+    const today = isoDay(new Date()), parts = [];
     const ex = s.date === today ? s.exercise || [] : [];
     if (s.exercise) parts.push(`<div>💪 <b>Exercise today</b>: ${ex.length ? ex.map(x => `<span class="co-chip"><span>${esc(x.name || x.kind)}</span> ${esc(setsTxt(x))}</span>`).join(" ") : `<span class="muted">Nothing yet</span>`}</div>`);
     if (s.stats?.weeks?.length) {
@@ -330,7 +329,7 @@
     if (id === S.followed || !canMove(DATA)) return;
     try {
       if (r.custom && !(DATA.customRoutes || []).some(x => x.id === r.custom.id)) await api("POST", "/api/routes", r.custom);
-      const steps = WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps || 0;
+      const steps = WALK.activity(DATA).find(a => a.date === isoDay(new Date()))?.steps || 0;
       await api("POST", "/api/route", { route: id, steps });
       await refresh(await api("PUT", "/api/settings", { followed: id }));
       toast(`🗺️ Your route follows ${(who.name || "").trim().split(/\s+/)[0]}'s: now ${TREADMILL.where(id, 0).r.name}`, 6000);
@@ -346,7 +345,7 @@
         if (!d?.settings?.setupDone) continue;
         const mine = TREADMILL.currentId();
         if (d.settings.routeWith === window.PROFILE_ID && (d.settings.tmRoute || "frances") !== mine && d.settings.followed && d.settings.followed !== mine && canMove(d)) {
-          const steps = WALK.activity(d).find(a => a.date === iso(new Date()))?.steps || 0;
+          const steps = WALK.activity(d).find(a => a.date === isoDay(new Date()))?.steps || 0;
           if (await desktop.personFollow(p.id, { route: mine, steps, custom: (DATA.customRoutes || []).find(r => r.id === mine) || null })) d = await desktop.personData(p.id);
         }
         // 🏆 their badges first (earned from steps typed for them here), so their card carries them
@@ -397,7 +396,7 @@
   }
   // 🥊 a friendly nudge in the evening (17:00–21:00, once a day) when someone is 1 km or more ahead in this week's duel
   function duelNudge() {
-    const h = new Date().getHours(), day = iso(new Date());
+    const h = new Date().getHours(), day = isoDay(new Date());
     if (h < 17 || h >= 21 || DATA.settings.duelNudge === false || !friends().length || localStorage.getItem("duelNudge") === day) return;
     const L = standings("now"), me = L.find(x => x.me), top = L[0];
     if (!me || !top || top.me || top.km - me.km < 1) return;
@@ -444,7 +443,7 @@
   }
   function stripHtml(w) {
     const F = friends(); if (!F.length) return "";
-    const today = iso(new Date());
+    const today = isoDay(new Date());
     const myKm = Object.values(card().routes).reduce((t, k) => t + k, 0), team = myKm + F.reduce((t, f) => t + (f.totalKm || 0), 0);
     return `<div class="co-strip"><div class="co-head"><b>👫 Walking together</b><span class="muted">🤝 <span>Together: ${n1(team)} km on routes</span></span></div>
       ${offersHtml()}${F.map(f => {

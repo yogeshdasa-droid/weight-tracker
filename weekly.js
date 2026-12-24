@@ -2,7 +2,6 @@
 // (on this PC and online), the km together, the badges each one earned, and a picture to send on WhatsApp.
 // Everything comes from the cards already shared (lastWeekKm, share.achievements) and from my own data.
 (() => {
-  const iso = d => d.toLocaleDateString("en-CA");
   const nf = (v, d = 1) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const MEDAL = ["🥇", "🥈", "🥉"];
   const myName = () => (DATA.settings.name || "").trim().split(/\s+/)[0] || "You";
@@ -68,7 +67,7 @@
     b.disabled = true;
     try {
       if (b.dataset.wk === "copy") { const blob = await (await fetch(url)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied: paste it into WhatsApp with Ctrl+V", 5000); }
-      else { const r = await window.desktop.saveImage({ dataUrl: url, name: "Last week together" + " " + iso(new Date()), title: "Save as a picture…" }); if (r.ok) toast("Picture saved"); }
+      else { const r = await window.desktop.saveImage({ dataUrl: url, name: "Last week together" + " " + isoDay(new Date()), title: "Save as a picture…" }); if (r.ok) toast("Picture saved"); }
     } catch (e) { toast(e.message); } finally { b.disabled = false; }
   });
 

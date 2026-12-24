@@ -6,9 +6,6 @@
 // STREAK, KEEP; and TOGETHER, TREADMILL, COOP, HUD, INSIGHTS, WEEKLY, ACH_LEVEL, ACH_NEXT when loaded.
 (() => {
   const root = document.getElementById("tab-today");
-  const DAY = 864e5;
-  const iso = d => d.toLocaleDateString("en-CA");
-  const plus = (ds, n) => { const d = new Date(ds + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
   const short = ds => new Date(ds + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const n0 = v => v == null ? "–" : Math.round(v).toLocaleString();
   const first = s => (s || "").trim().split(/\s+/)[0];
@@ -114,12 +111,12 @@
 
   /* ---------- 📅 this week next to the same days of the last one (whoever's day it is) ---------- */
   function weekHtml(today, monday, mine) {
-    const lastMon = plus(monday, -7), lastEnd = plus(today, -7), inWk = (d, a, b) => d >= a && d <= b;
+    const lastMon = plusDays(monday, -7), lastEnd = plusDays(today, -7), inWk = (d, a, b) => d >= a && d <= b;
     const A = WALK.activity(DATA), W = DATA.workouts || [], DV = dailyValues();
     const steps = (a, b) => A.filter(x => inWk(x.date, a, b)).reduce((t, x) => t + (x.steps || 0), 0), ex = (a, b) => W.filter(x => inWk(x.date, a, b)).length;
     const avg = L => L.length ? L.reduce((t, e) => t + e.weight, 0) / L.length : null;
     const s1 = steps(monday, today), s0 = steps(lastMon, lastEnd), e1 = ex(monday, today), e0 = ex(lastMon, lastEnd);
-    const w1 = avg(DV.filter(e => inWk(e.date, monday, today))), w0 = avg(DV.filter(e => inWk(e.date, lastMon, plus(monday, -1)))), dw = w1 != null && w0 != null ? w1 - w0 : null;
+    const w1 = avg(DV.filter(e => inWk(e.date, monday, today))), w0 = avg(DV.filter(e => inWk(e.date, lastMon, plusDays(monday, -1)))), dw = w1 != null && w0 != null ? w1 - w0 : null;
     const pct = s0 ? Math.round((s1 - s0) / s0 * 100) : null, keep = window.KEEP?.state().on;
     const up = (v, good, t) => `<span class="${good ? "good" : "bad"}">${v > 0 ? "▲" : "▼"} ${t}</span>`;
     const K = window.STREAK ? STREAK.kind(STREAK.activeDays(DATA), DATA.sickDays || []) : null, ill = (DATA.sickDays || []).includes(today);
@@ -140,7 +137,7 @@
     const f = forecast(), pct = S.startWeight > S.goal ? Math.max(0, Math.min(100, (S.startWeight - last.weight) / (S.startWeight - S.goal) * 100)) : last.weight <= S.goal ? 100 : 0, togo = Math.max(0, last.weight - S.goal);
     const when = f?.eta && f.days <= 730 ? `about ${new Date(f.eta).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(f.days > 300 ? { year: "numeric" } : {}) })}` : f?.flat ? "holding steady" : "";
     return `<div class="sd-box sd-goal" data-go="weight"><h4>⚖️ Goal ${+S.goal} kg <span>${when}</span></h4><div class="bar2"><i style="width:${pct}%"></i></div>
-      <div class="kp-l"><small>${fmt(pct, 0)}% there · ${togo > 0 ? `${fmt(togo)} kg to go` : "at the goal today: now the 7-day average"}</small><small>last ${fmt(last.weight)} kg, ${last.date === iso(new Date()) ? "today" : short(last.date)}</small></div></div>`;
+      <div class="kp-l"><small>${fmt(pct, 0)}% there · ${togo > 0 ? `${fmt(togo)} kg to go` : "at the goal today: now the 7-day average"}</small><small>last ${fmt(last.weight)} kg, ${last.date === isoDay(new Date()) ? "today" : short(last.date)}</small></div></div>`;
   }
 
   // one line each, when there's room: what the weight is saying, and the badge that's closest
@@ -153,7 +150,7 @@
 
   function render() {
     if (!root || root.hidden || !DATA?.settings || DATA.settings.goal === undefined) return;
-    const S0 = DATA.settings, today = iso(new Date()), monday = plus(today, -(new Date().getDay() + 6) % 7), h = new Date().getHours();
+    const S0 = DATA.settings, today = isoDay(new Date()), monday = plusDays(today, -(new Date().getDay() + 6) % 7), h = new Date().getHours();
     const others = home(), other = others.find(x => x.id === viewWho);
     const race = raceHtml(today, monday);   // always from me: "You", ahead and behind
 
@@ -201,7 +198,7 @@
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && sheet) closeSheet(); });
 
   // the last 30 days of weigh-ins, [[date, kg]], for the little line in At a glance
-  const last30 = L => { const cut = iso(new Date(Date.now() - 30 * DAY)); return L.filter(([d, w]) => d >= cut && w != null); };
+  const last30 = L => { const cut = isoDay(new Date(Date.now() - 30 * DAY)); return L.filter(([d, w]) => d >= cut && w != null); };
   function spark(L) {
     if (!L || L.length < 2) return "";
     const W = 120, H = 26, ks = L.map(x => +x[1]), lo = Math.min(...ks), hi = Math.max(...ks), span = Math.max(0.5, hi - lo);
@@ -211,7 +208,7 @@
     return `<svg class="td-spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight, last 30 days"><polyline points="${pts}" fill="none" stroke="${down ? "var(--goal)" : "var(--series-2)"}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   }
   function person(d, card, id) {
-    const S = d.settings || {}, today = iso(new Date()), monday = plus(today, -(new Date().getDay() + 6) % 7);
+    const S = d.settings || {}, today = isoDay(new Date()), monday = plusDays(today, -(new Date().getDay() + 6) % 7);
     const DV = dailyValues(d.entries || []), last = DV[DV.length - 1];
     const A = WALK.activity(d), week = A.filter(a => a.date >= monday);
     return { id, name: first(S.name) || "?", icon: S.walkerIcon || "🚶", photo: S.walkerPhoto, last, start: S.startWeight ?? DV[0]?.weight, goal: S.goal,
@@ -223,7 +220,7 @@
   }
   // an online friend (K-Fitness or another Weight Tracker) from their card: only what they share
   function friend(f) {
-    const today = iso(new Date()), sh = f.share || {}, W = sh.health?.weight || [], lw = W[W.length - 1];
+    const today = isoDay(new Date()), sh = f.share || {}, W = sh.health?.weight || [], lw = W[W.length - 1];
     const ex = sh.date === today ? (sh.exercise || []).length : 0, td = (f.days || []).find(x => x.date === today);
     return { friend: true, name: first(f.name) || "?", icon: f.icon || "🚶", photo: f.photo, color: window.COOP?.colorOf?.(f.id),
       series: last30(W), last: lw ? { date: lw[0], weight: lw[1] } : null, start: W.length > 1 ? W[0][1] : null, hasWeight: !!W.length,
@@ -237,7 +234,7 @@
     const C = DATA.coop || {}, via = C.via || {}, H = home();
     const F = Object.values(C.friends || {}).filter(f => via[f.id] !== "home" && !H.some(h => h.d.coop?.me === f.id)).map(friend);
     if (!H.length && !F.length) return "";
-    const P = [person(DATA, window.COOP?.card?.(), null), ...H.map(h => person(h.d, h.d.coop?.card, h.id)), ...F], today = iso(new Date());
+    const P = [person(DATA, window.COOP?.card?.(), null), ...H.map(h => person(h.d, h.d.coop?.card, h.id)), ...F], today = isoDay(new Date());
     const bar = (p, ok) => `<div class="bar ${ok ? "ok" : ""}"><div style="width:${Math.max(0, Math.min(1, p)) * 100}%"></div></div>`, when = d => d === today ? "today" : short(d);
     const col = p => {
       const w = p.last, lost = w && p.start != null ? p.start - w.weight : null, r = p.route;
@@ -268,7 +265,7 @@
     const il = on("[data-ill]");
     if (il) {
       const ill = il.dataset.ill === "1";
-      api("PUT", "/api/sickday/" + iso(new Date()), { on: ill }).then(d => { refresh(d); toast(ill ? "🤒 Rest well. Your streak is kept for today." : "Undone."); }, err => toast(err.message));
+      api("PUT", "/api/sickday/" + isoDay(new Date()), { on: ill }).then(d => { refresh(d); toast(ill ? "🤒 Rest well. Your streak is kept for today." : "Undone."); }, err => toast(err.message));
       return;
     }
     if (on("[data-do=import]")) return document.getElementById("shImport")?.click();

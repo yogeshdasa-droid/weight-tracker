@@ -5,8 +5,6 @@
 // Uses helpers from index.html: api, toast, esc, refresh, fmtDate, DATA.
 (() => {
   const tab = document.getElementById("tab-activity");
-  const iso = d => d.toLocaleDateString("en-CA");
-  const DAY = 864e5;
   const nf = (v, d = 0) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: d });
   // kind: reps (sets × reps), hold (sets × seconds), cardio (minutes and a distance), free (a name, minutes and/or reps)
   // gone: no tile any more (2026-12-22, the user asked); sessions already logged still show
@@ -33,12 +31,11 @@
     return parts.join(" · ");
   }
   const secs = s => s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? " " + (s % 60) + " s" : ""}` : `${s} s`;
-  const mondayOf = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
   // longest and current run of days with exercise
   function streak() {
     const days = new Set(W().map(w => w.date));
-    let cur = 0; const d = new Date(); if (!days.has(iso(d))) d.setDate(d.getDate() - 1);
-    while (days.has(iso(d))) { cur++; d.setDate(d.getDate() - 1); }
+    let cur = 0; const d = new Date(); if (!days.has(isoDay(d))) d.setDate(d.getDate() - 1);
+    while (days.has(isoDay(d))) { cur++; d.setDate(d.getDate() - 1); }
     if (window.STREAK) cur = STREAK.kind(days).cur;   // shown: the kind streak (a free day a week, 🤒 days); best (for the badges) stays strict
     let best = 0, run = 0, prev = null;
     for (const x of [...days].sort()) { run = prev && (new Date(x + "T12:00") - new Date(prev + "T12:00")) / DAY === 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; }
@@ -65,7 +62,7 @@
     const o = preset && preset.ex === e.id ? preset : null;   // from a routine tile: the routine's sets and reps
     const last = o ? (e.kind === "hold" ? { sets: o.sets, sec: o.n } : { sets: o.sets, reps: o.n }) : [...W()].reverse().find(w => w.ex === e.id) || {};
     const v = (k, d = "") => last[k] ?? d;
-    const today = iso(new Date());
+    const today = isoDay(new Date());
     let f = `<label>Date <input type="date" name="date" value="${today}" max="${today}" required></label>`;
     if (e.kind === "free") f += `<label style="flex:1;min-width:160px">Exercise <input type="text" name="name" maxlength="40" placeholder="Yoga, swimming, dumbbells…" value="${esc(v("name"))}" required></label>`;
     if (e.kind === "reps" || e.kind === "hold") f += `<label>Sets <input type="number" name="sets" min="1" max="20" value="${v("sets", 3)}" required style="width:80px"></label>`;
@@ -84,7 +81,7 @@
   function lastLine(id) {
     const w = [...W()].filter(x => x.ex === id).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).pop();
     if (!w) return "Not done yet";
-    const ago = Math.round((new Date(iso(new Date()) + "T12:00") - new Date(w.date + "T12:00")) / DAY);
+    const ago = Math.round((new Date(isoDay(new Date()) + "T12:00") - new Date(w.date + "T12:00")) / DAY);
     return `<span>${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : esc(new Date(w.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</span>: ${esc(amount(w))}`;
   }
 
@@ -101,7 +98,7 @@
   }
   function render() {
     if (!DATA?.settings) return;
-    const today = iso(new Date()), mon = mondayOf(new Date()), lastMon = mondayOf(new Date(Date.now() - 7 * DAY));
+    const today = isoDay(new Date()), mon = mondayOf(), lastMon = plusDays(mon, -7);
     const todayW = W().filter(w => w.date === today), st = streak();
     // this week and last week, per exercise
     const sum = (list) => { const m = new Map(); for (const w of list) { const k = w.ex === "other" ? "other:" + (w.name || "") : w.ex, x = m.get(k) || { w, n: 0, reps: 0, sec: 0, minutes: 0, km: 0 };

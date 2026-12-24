@@ -4,8 +4,6 @@
 // Uses helpers from index.html: api, esc, fmtDate, toast, dailyValues, trendSeries, DATA, showTab.
 (() => {
   const root = document.getElementById("tab-achievements");
-  const iso = d => d.toLocaleDateString("en-CA");
-  const DAY = 864e5;
   const TIER = { bronze: { pts: 10, label: "Bronze" }, silver: { pts: 25, label: "Silver" }, gold: { pts: 50, label: "Gold" }, legend: { pts: 100, label: "Legend" } };
 
   // longest run of consecutive dates in a set of "YYYY-MM-DD"
@@ -16,7 +14,6 @@
   }
 
   // the Monday of a date, "YYYY-MM-DD"
-  const mondayOf = d => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
   // a day is active with other exercise, a treadmill walk, or the step goal reached
   function activeFacts(D, A, TM) {
     const S = D.settings || {}, W = D.workouts || [], goal = S.stepGoal || 10000, days = new Set(), mins = {};
@@ -34,9 +31,9 @@
     // weeks in a row with 3+ active days; one short week is let off (it doesn't count, it doesn't break the run), two in a row break it
     let run = 0, best = 0, missed = 0;
     const firstWeek = Object.keys(weekDays).sort()[0];
-    if (firstWeek) for (let m = new Date(firstWeek + "T12:00"); iso(m) <= mondayOf(iso(new Date())); m.setDate(m.getDate() + 7)) {
-      if ((weekDays[iso(m)] || 0) >= 3) { run++; missed = 0; best = Math.max(best, run); }
-      else if (iso(m) !== mondayOf(iso(new Date())) && ++missed > 1) { run = 0; missed = 0; }
+    if (firstWeek) for (let m = new Date(firstWeek + "T12:00"); isoDay(m) <= mondayOf(); m.setDate(m.getDate() + 7)) {
+      if ((weekDays[isoDay(m)] || 0) >= 3) { run++; missed = 0; best = Math.max(best, run); }
+      else if (isoDay(m) !== mondayOf() && ++missed > 1) { run = 0; missed = 0; }
     }
     // personal records: a session that beats every earlier one of the same exercise (the first doesn't count)
     let records = 0; const top = {};
@@ -299,7 +296,7 @@
     if (checking || !DATA?.settings) return;
     checking = true;
     try {
-      if (DATA.settings.achStart && new Date().toLocaleDateString("en-CA") < DATA.settings.achStart) return;   // before the reset day: nothing yet
+      if (DATA.settings.achStart && isoDay(new Date()) < DATA.settings.achStart) return;   // before the reset day: nothing yet
       const f = resetFacts(), have = new Set((DATA.achievements || []).map(a => a.id));
       const earned = all().filter(a => { const [v, t] = a.prog(f); return t > 0 && v >= t; }).map(a => a.id).filter(id => !have.has(id));
       if (!earned.length) return;
@@ -540,7 +537,7 @@
   // 👥 the badges another person on this PC has earned and not got yet, from their data (DATA swapped, like their card).
   // Steps typed for the other person from one person's profile never earned her a badge: check() only runs for the open profile (2026-12-21).
   window.ACH_EARNED_FOR = d => {
-    if (!d?.settings?.setupDone || d.settings.achStart && new Date().toLocaleDateString("en-CA") < d.settings.achStart) return [];
+    if (!d?.settings?.setupDone || d.settings.achStart && isoDay(new Date()) < d.settings.achStart) return [];
     const keep = DATA;
     try {
       DATA = d; window.DATA_OF_OTHER = true;

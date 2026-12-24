@@ -19,7 +19,7 @@ const BOOL_SETTINGS = ["duelNudge", "simpleMode", "reminderOn", "trayOn", "start
 // files of the app itself that the page may load
 const APP_FILES = new Set([
   "index.html", "report.html", "report.js",
-  "i18n.js", "walk.js", "streak.js", "duel.js", "keep.js", "figures.js", "weight-insights.js", "health.js", "today.js", "hud.js", "weekly.js", "together.js", "history.js", "days.js",
+  "i18n.js", "core.js", "walk.js", "streak.js", "duel.js", "keep.js", "figures.js", "weight-insights.js", "health.js", "today.js", "hud.js", "weekly.js", "together.js", "history.js", "days.js",
   "activity.js", "exercise.js", "treadmill.js", "routemap.js", "route-extras.js", "map3d.js", "homes.js", "shop.js", "achievements.js", "coop-ui.js", "people.js", "phone.js", "setup.js", "help.js",
   "assets/how-to-measure.webp", "routes-geo.json", "relieve.json",
   "node_modules/leaflet/dist/leaflet.js", "node_modules/leaflet/dist/leaflet.css",

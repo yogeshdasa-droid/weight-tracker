@@ -7,12 +7,9 @@
 // Uses helpers from index.html: DATA, dailyValues, api, refresh, toast, esc; WALK from walk.js. Sentences are filled in
 // English first and translated whole (i18n.js {} patterns).
 (() => {
-  const iso = d => d.toLocaleDateString("en-CA");
   const loc = () => "en-GB";
   const n0 = v => Math.round(v).toLocaleString(loc());
   const kg = v => v.toLocaleString(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "always" });
-  const plus = (ds, n) => { const d = new Date(ds + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
-  const monday = (t = new Date()) => iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7));
   const WEEKS = 12;
 
   /* ---------- 👣 Steps and your weight ---------- */
@@ -21,9 +18,9 @@
   document.querySelector("#tab-weight #chart")?.closest("section")?.after(wbox);
 
   function weeks() {
-    const A = WALK.activity(DATA), D = dailyValues(), last = monday(), out = [];
+    const A = WALK.activity(DATA), D = dailyValues(), last = mondayOf(), out = [];
     for (let i = WEEKS - 1; i >= 0; i--) {
-      const from = plus(last, -7 * i), to = plus(from, 6);
+      const from = plusDays(last, -7 * i), to = plusDays(from, 6);
       const st = A.filter(a => a.date >= from && a.date <= to && a.steps != null);
       const wt = D.filter(e => e.date >= from && e.date <= to);
       out.push({ from, steps: st.length ? st.reduce((s, a) => s + a.steps, 0) / st.length : null,
@@ -81,7 +78,7 @@
   /* ---------- 🎯 A step goal that fits you ---------- */
   function suggestion() {
     const S = DATA?.settings; if (!S) return null;
-    const today = iso(new Date()), from = plus(today, -14);
+    const today = isoDay(new Date()), from = plusDays(today, -14);
     const A = WALK.activity(DATA).filter(a => a.date >= from && a.date < today && a.steps != null && a.steps > 0);
     if (A.length < 7) return null;
     const avg = A.reduce((s, a) => s + a.steps, 0) / A.length;
@@ -91,7 +88,7 @@
     return { avg, goal, next, up: next > goal };
   }
   function stepHtml() {
-    if (localStorage.getItem("stepSugShut") === monday()) return "";
+    if (localStorage.getItem("stepSugShut") === mondayOf()) return "";
     const g = suggestion(); if (!g) return "";
     const why = g.up ? `You're walking more than your goal: ${n0(g.avg)} steps a day over the last 2 weeks. A goal of ${n0(g.next)} would keep it a challenge.`
       : `Your last 2 weeks: ${n0(g.avg)} steps a day. A goal of ${n0(g.next)} is a little above that, so you can reach it more often and build from there.`;
@@ -113,7 +110,7 @@
       try { await refresh(await api("PUT", "/api/settings", { stepGoal: n })); toast(`Step goal: ${n0(n)} a day.`); } catch (err) { toast(err.message); }
       return;
     }
-    if (e.target.closest("[data-sg-shut]")) { localStorage.setItem("stepSugShut", monday()); renderStep(); }
+    if (e.target.closest("[data-sg-shut]")) { localStorage.setItem("stepSugShut", mondayOf()); renderStep(); }
   });
 
   const prev = window.renderActivity;

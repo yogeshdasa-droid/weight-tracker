@@ -6,7 +6,6 @@
 // Uses helpers from index.html: dailyValues, trendSeries, forecast, fmt, fmtDate, esc, DATA, DAY; WALK from walk.js.
 //   - 🎯 after the goal: the average out of the range to keep (keep.js)
 (() => {
-  const iso = d => d.toLocaleDateString("en-CA");
   const dayMs = ds => new Date(ds + "T12:00").getTime();
   const n0 = v => Math.round(v).toLocaleString();
 
@@ -25,7 +24,7 @@
     const s = DATA?.settings, D = dailyValues();
     if (!s || D.length < 2) return [];
     const out = [], T = trendSeries(), now = T[T.length - 1], last = D[D.length - 1];
-    const today = dayMs(iso(new Date())), sinceLast = Math.round((today - dayMs(last.date)) / DAY);
+    const today = dayMs(isoDay(new Date())), sinceLast = Math.round((today - dayMs(last.date)) / DAY);
     const K = window.KEEP?.state() || { on: false }, kg = v => fmt(v, 1);   // 🎯 after the goal: keep it (keep.js)
     const atGoal = K.on || (s.goal != null && now.v <= s.goal);
 

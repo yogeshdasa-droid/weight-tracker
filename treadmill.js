@@ -7,7 +7,6 @@
   const host = document.createElement("div");
   tab.querySelector("#actLog").after(host);   // under "Log a day", so a saved day's walk shows right below
   const $t = s => host.querySelector(s);
-  const iso = d => d.toLocaleDateString("en-CA");
   const n1 = v => v == null ? "–" : (+v).toFixed(1);
   // the card shown over a friend's walker: where they are, how high, between which stops, and how far ahead or behind you
   function palTip(r, p, myKm, len) {
@@ -26,7 +25,7 @@
     if (!pals.length) return "";
 
     const num = v => (+v).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    const today = new Date().toLocaleDateString("en-CA"), F = DATA.coop?.friends || {};
+    const today = isoDay(new Date()), F = DATA.coop?.friends || {};
     const where = km => { const at = r.stops.find(([, k]) => Math.abs(k - km) < 0.15), prev = [...r.stops].reverse().find(([, k]) => k <= km), next = r.stops.find(([, k]) => k > km);
       return km >= len - 0.01 ? "At the finish" : at ? `At ${at[0]}` : prev && next ? `Between ${prev[0]} and ${next[0]}` : ""; };
     const S = DATA.settings, me = { me: true, name: "You", km: myKm, color: "var(--rm-walked, var(--series-2))", icon: S.walkerIcon || "🚶", photo: S.walkerPhoto || "" };
@@ -58,7 +57,7 @@
   }
   async function phoneView(w, len, pals, pid) {
     if (!DATA.settings.phoneToken || !window.desktop?.phoneView) return;
-    const today = new Date().toLocaleDateString("en-CA"), F = DATA.coop?.friends || {}, r = w.r;
+    const today = isoDay(new Date()), F = DATA.coop?.friends || {}, r = w.r;
     const next = r.stops.find(([, k]) => k > w.km);
     const people = [{ me: true, name: (DATA.settings.name || "").trim().split(/\s+/)[0], icon: S().walkerIcon || "🚶", km: +w.km.toFixed(2), color: "#f59e0b",
       steps: WALK.activity(DATA).find(a => a.date === today)?.steps || 0, photo: await thumb(S().walkerPhoto) },
@@ -155,7 +154,7 @@
   const banked = () => ledger().bank;
   const inBag = () => ledger().bag;
   // the day's steps so far, sent along when a route is chosen (see ledger)
-  const stepsToday = () => (WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps) || 0;
+  const stepsToday = () => (WALK.activity(DATA).find(a => a.date === isoDay(new Date()))?.steps) || 0;
   const chooseRoute = (id, more = {}) => api("POST", "/api/route", { route: id, steps: stepsToday(), ...more });
   // how far along a route `km` puts you
   function where(id, km) {
@@ -199,7 +198,7 @@
       const last = w.r.stops[w.r.stops.length - 1][0];
       if (w.len - w.km > w.toNext + 0.05) L.push(`${n1(w.len - w.km)} km left to ${last}.`);
     }
-    const goal = S().stepGoal, today = WALK.activity(DATA).find(a => a.date === iso(new Date()));
+    const goal = S().stepGoal, today = WALK.activity(DATA).find(a => a.date === isoDay(new Date()));
     if (goal) {
       const st = today?.steps || 0;
       L.push(st >= goal ? `Step goal done today: ${st.toLocaleString()} steps! 🎉` : `${(goal - st).toLocaleString()} steps to go today.`);

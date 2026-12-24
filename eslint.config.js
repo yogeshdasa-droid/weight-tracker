@@ -5,11 +5,14 @@ const fs = require("fs");
 const path = require("path");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
-// what index.html's script declares at the top is there for every page script (DATA, esc, fmt, toast, api, showTab…)
-// and what each one puts on window for the others (WALK, KEEP, TREADMILL…)
+// what core.js and index.html's script declare at the top is there for every page script (DATA, esc, fmt, toast, api, isoDay…),
+// and so is what each one puts on window for the others (WALK, KEEP, TREADMILL…)
 const pages = ["index.html", ...[...read("index.html").matchAll(/<script src="(\w[\w-]*\.js)"/g)].map((m) => m[1])];
-const shared = Object.fromEntries([...[...read("index.html").matchAll(/^(?:async )?(?:function|const|let|var) ([\w$]+)/gm)].map((m) => [m[1], "writable"]),
-  ...pages.flatMap((f) => [...read(f).matchAll(/window\)?\.([A-Za-z]\w*)\s*=[^=]/g)].map((m) => [m[1], "readonly"]))]);
+const found = (files, re, how) => files.flatMap((f) => [...read(f).matchAll(re)].map((m) => [m[1], how]));
+const shared = Object.fromEntries([
+  ...found(["core.js", "index.html"], /^(?:async )?(?:function|const|let|var) ([\w$]+)/gm, "writable"),
+  ...found(pages, /window\)?\.([A-Za-z]\w*)\s*=[^=]/g, "readonly"),
+]);
 // scripts inside a page, with their own line numbers
 const inHtml = {
   preprocess(text, name) {
@@ -39,6 +42,6 @@ module.exports = [
   { files: ["*.js", "**/*.html/*.js"], ignores: ["main.js", "coop.js", "xlsx.js", "scale-reader.js", "preload.js", "eslint.config.js"],
     languageOptions: { sourceType: "script", globals: { ...globals.browser, desktop: "readonly", L: "readonly", maplibregl: "readonly", module: "writable" } } },
   { files: ["*.js", "index.html/*.js"], ignores: ["main.js", "coop.js", "xlsx.js", "scale-reader.js", "preload.js", "eslint.config.js"], languageOptions: { globals: shared } },
-  { files: ["index.html/*.js", "walk.js"], rules: { "no-redeclare": ["error", { builtinGlobals: false }], "no-unused-vars": ["error", { ...rules["no-unused-vars"][1], vars: "local" }] } },
+  { files: ["index.html/*.js", "walk.js", "core.js"], rules: { "no-redeclare": ["error", { builtinGlobals: false }], "no-unused-vars": ["error", { ...rules["no-unused-vars"][1], vars: "local" }] } },
   { files: ["xlsx.js"], rules: { "no-control-regex": "off" } },
 ];

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script src="i18n.js"></script>
+<script src="core.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weight Tracker</title>
 <style>
@@ -945,12 +946,9 @@ let APP = { hasApiKey: false };
 const OPT = JSON.parse(localStorage.getItem("chartOpts") || '{"trend":true,"forecast":true,"daily":false}');
 
 const $ = s => document.querySelector(s);
-const DAY = 864e5;
 const fmt = (n, d = 1) => (n == null || isNaN(n)) ? "–" : Number(n).toFixed(d);
 const fmtDate = d => new Date(d + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const tsOf = e => new Date(e.date + "T" + (e.time || "12:00")).getTime();
-const isoDay = d => d.toLocaleDateString("en-CA");
 
 function toast(msg, ms = 2800) {
   const t = $("#toast"); t.textContent = msg; t.style.display = "block";
@@ -1000,36 +998,12 @@ async function dataTrouble(err) {
       ["Try again", () => location.reload()], openFolder, ...others.map(p => [`Open ${p.name || "the other person"}'s`, () => window.desktop.profileSwitch(p.id)])]);
 }
 
-/* ---------- weight maths: daily values, 7-day average, forecast ---------- */
-// one value per day: the morning (earliest) reading
-function dailyValues(E = DATA.entries) {
-  const byDay = new Map();
-  for (const e of E) { const cur = byDay.get(e.date); if (!cur || tsOf(e) < tsOf(cur)) byDay.set(e.date, e); }
-  return [...byDay.values()].sort((a, b) => tsOf(a) - tsOf(b));
-}
-// average of the daily values in the 7 days up to each day
-function trendSeries(E = DATA.entries) {
-  const D = dailyValues(E);
-  return D.map(e => {
-    const t = new Date(e.date + "T12:00").getTime();
-    const win = D.filter(x => { const tx = new Date(x.date + "T12:00").getTime(); return tx > t - 7 * DAY && tx <= t; });
-    return { date: e.date, t, v: win.reduce((s, x) => s + x.weight, 0) / win.length, n: win.length };
-  });
-}
-// straight-line fit over the last 4 weeks of daily values
+/* ---------- weight maths (core.js), for the data on the page ---------- */
+const dailyValues = (E = DATA.entries) => dailyOf(E);
+const trendSeries = (E = DATA.entries) => trendOf(E);
 function forecast() {
-  const D = dailyValues(), goal = DATA.settings.goal, T = trendSeries();
-  if (!D.length) return null;
-  const lastT = new Date(D[D.length - 1].date + "T12:00").getTime();
-  const pts = D.map(e => ({ x: (new Date(e.date + "T12:00").getTime() - lastT) / DAY, y: e.weight })).filter(p => p.x >= -28);
-  const now = T[T.length - 1].v;
-  if (now <= goal || window.KEEP?.state().on) return { reached: true, now };
-  if (pts.length < 5 || pts[pts.length - 1].x - pts[0].x < 10) return { tooFew: true, now };
-  const n = pts.length, mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + p.y, 0) / n;
-  const slope = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / pts.reduce((s, p) => s + (p.x - mx) ** 2, 0);
-  if (!(slope < -0.005)) return { flat: true, now, perWeek: slope * 7 };
-  const days = (now - goal) / -slope;
-  return { now, perWeek: slope * 7, days, eta: lastT + days * DAY, fromT: lastT };
+  const f = forecastOf(DATA.entries, DATA.settings.goal);
+  return f && !f.reached && window.KEEP?.state().on ? { reached: true, now: f.now } : f;   // 🎯 reached once: it stays reached (keep.js)
 }
 
 /* ---------- stats ---------- */
@@ -1514,7 +1488,7 @@ $("#setForm").addEventListener("submit", async ev => {
 /* ---------- 📏 Waist in Settings (2026-12-21, the user asked: the Body tab is gone); also lists ❤️ blood pressure ---------- */
 function renderWaistSet() {
   const box = $("#msList"); if (!box) return;
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = isoDay(new Date());
   if (!$("#msDate").value) $("#msDate").value = today;
   $("#msDate").max = today;
   const day = ds => new Date(ds + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });

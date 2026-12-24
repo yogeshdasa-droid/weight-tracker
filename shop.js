@@ -6,7 +6,6 @@
 // Data: DATA.shop [{ id, date, time, item, cost, eaten, gave, from, icon, name, portion }] (POST /api/shop, PUT /api/shop/<id> {eaten}, DELETE /api/shop/<id>).
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const iso = d => d.toLocaleDateString("en-CA");
   const n0 = v => Math.round(v).toLocaleString("en-GB");
   const START = () => DATA.settings.achStart || "2026-12-21";   // points count from the competition's start, like the badges
 
@@ -37,9 +36,8 @@
   const PER_WEEK = it => it.group === "banned" ? 1 : it.group === "smoothies" ? 2 : 3;   // how many of each a week
   const WAITING_MAX = 5;   // treats bought and not eaten yet
 
-  const monday = (d = new Date()) => iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7));
   // this week's deal: one treat 30% off, the same all week (picked from the Monday's date)
-  function deal(wk = monday()) {
+  function deal(wk = mondayOf()) {
     let h = 0; for (const c of wk) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const H = ITEMS.filter(i => i.group !== "banned");   // the forbidden ones are never on offer
     return H[h % H.length].id;
@@ -106,7 +104,7 @@
     root = document.getElementById("tab-shop");
     if (!root || root.hidden || !DATA?.settings) return;
     css();
-    const today = iso(new Date()), wk = monday(), bal = balance(), shop = DATA.shop || [];
+    const today = isoDay(new Date()), wk = mondayOf(), bal = balance(), shop = DATA.shop || [];
     const waiting = waitingNow(), bought = waiting.filter(s => !s.from).length;   // presents found don't take up room
     const thisWeek = id => shop.filter(s => s.item === id && s.date >= wk && !s.from).length;
     const nextMon = new Date(wk + "T12:00"); nextMon.setDate(nextMon.getDate() + 7);
@@ -120,7 +118,7 @@
     };
     const E = earnings();
     const log = [...E.map(e => ({ date: e.date, what: e.what, pts: e.pts })), ...shop.filter(s => !s.from).map(s => ({ date: s.date, what: `🛒 ${lookOf(s).name}${s.gave ? " (🎁 left as a present)" : ""}`, pts: -s.cost })),
-      ...(DATA.gifts || []).filter(g => g.pts).map(g => ({ date: iso(new Date(g.at)), what: g.toName ? `🎁 Present for ${g.toName}` : "🎁 Points left on the road", pts: -g.pts }))]
+      ...(DATA.gifts || []).filter(g => g.pts).map(g => ({ date: isoDay(new Date(g.at)), what: g.toName ? `🎁 Present for ${g.toName}` : "🎁 Points left on the road", pts: -g.pts }))]
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 25);
     const day = ds => ds === today ? "Today" : new Date(ds + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     root.innerHTML = `

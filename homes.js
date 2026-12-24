@@ -9,7 +9,7 @@
   const crow = (a, b) => { const R = 6371, dLa = rad(b.lat - a.lat), dLo = rad(b.lon - a.lon);
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
   const hasPt = h => h && Number.isFinite(h.lat) && Number.isFinite(h.lon);
-  const today = () => new Date().toLocaleDateString("en-CA");
+  const today = () => isoDay(new Date());
   // a friend's end of the road set on this PC (settings.friendHomes { <id>: { name, lat, lon } }), e.g. their very house
   // instead of the town their card says; only used here, never sent
   const homeOf = f => { const o = DATA.settings.friendHomes?.[f.id]; return o && Number.isFinite(o.lat) && Number.isFinite(o.lon) ? { ...f, home: { name: o.name || f.home?.name, lat: o.lat, lon: o.lon } } : f; };

@@ -2,7 +2,6 @@
 // People who already have data (and anyone after an update) never see it.
 // Uses helpers from index.html: $, api, toast, esc, refresh, showTab, DATA.
 (() => {
-  const iso = d => d.toLocaleDateString("en-CA");
   const empty = D => !D.entries.length && !(D.activity || []).length && !(D.diary || []).length && !(D.treadmill || []).length;
   const shouldShow = D => D?.settings && !D.settings.setupDone && empty(D);
 
@@ -106,7 +105,7 @@
     const act = ev.target.closest("[data-act]")?.dataset.act; if (!act) return;
     if (act === "next") { step++; view(); }
     if (act === "back") { step--; view(); }
-    if (act === "skip") { await api("PUT", "/api/settings", { setupDone: true, startWeight: "", startDate: iso(new Date()), walkerIcon: v.icon, ...(v.name.trim() ? { name: v.name.trim() } : {}) }).then(refresh).catch(() => {}); close(); toast("You can set your goals any time in Settings"); }
+    if (act === "skip") { await api("PUT", "/api/settings", { setupDone: true, startWeight: "", startDate: isoDay(new Date()), walkerIcon: v.icon, ...(v.name.trim() ? { name: v.name.trim() } : {}) }).then(refresh).catch(() => {}); close(); toast("You can set your goals any time in Settings"); }
     if (act === "restore") {
       try { const r = await window.desktop?.restore(); if (r?.ok) { await api("PUT", "/api/settings", { setupDone: true }); await refresh(); close(); toast("Backup restored. Welcome back!"); } }
       catch (e) { toast(String(e.message).replace(/^.*Error: /, "")); }
@@ -117,7 +116,7 @@
 
   async function finish(btn) {
     btn.disabled = true;
-    const today = iso(new Date()), W = num(v.weight, 20, 400);
+    const today = isoDay(new Date()), W = num(v.weight, 20, 400);
     try {
       await api("PUT", "/api/settings", {
         name: v.name.trim(), walkerIcon: v.icon, heightCm: num(v.height, 100, 250), startWeight: W, startDate: today, goal: num(v.goal, 20, 400),

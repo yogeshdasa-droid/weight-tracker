@@ -42,6 +42,7 @@
       "scale-reader.js",
       "today.js",
       "i18n.js",
+      "core.js",
       "routes-geo.json",
       "relieve.json",
       "routemap.js",

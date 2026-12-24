@@ -8,7 +8,6 @@
 // Uses helpers from index.html: DATA, esc, toast, trendSeries; and TREADMILL, ROUTEMAP, COOP, WALK.
 (() => {
   const nf = (v, d = 0) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const iso = d => d.toLocaleDateString("en-CA");
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0; return (h >>> 0).toString(36); };
@@ -254,7 +253,7 @@
     g.fillStyle = "#6b5040"; g.font = F(32, 500);
     g.fillText(w.done ? "Route complete!" : `${nf(w.km, 1)} of ${nf(w.len, 1)} km` + (w.next ? " · " + `next: ${w.next[0]}` : ""), 70, box.y + box.h + 60);
     // numbers
-    const A = WALK.activity(DATA), now = new Date(), monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
+    const A = WALK.activity(DATA), monday = mondayOf();
     const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
     const kmAll = R.ROUTES.reduce((t, r) => t + Math.min(R.kmOn(r.id), R.routeLen(r)), 0);
     const tiles = [["👟", nf(week), "steps this week"], ["🗺️", nf(kmAll, 1) + " km", "on routes"], ["🏆", nf((DATA.achievements || []).length), "badges"]];
@@ -297,7 +296,7 @@
     b.disabled = true;
     try {
       if (b.dataset.card === "copy") { const blob = await (await fetch(cardUrl)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied: paste it into WhatsApp with Ctrl+V", 5000); }
-      else { const r = await window.desktop.saveImage({ dataUrl: cardUrl, name: "My progress" + " " + iso(new Date()), title: "Save as a picture…" }); if (r.ok) toast("Picture saved"); }
+      else { const r = await window.desktop.saveImage({ dataUrl: cardUrl, name: "My progress" + " " + isoDay(new Date()), title: "Save as a picture…" }); if (r.ok) toast("Picture saved"); }
     } catch (e) { toast(e.message); } finally { b.disabled = false; }
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && pdlg.classList.contains("show")) pdlg.classList.remove("show"); });

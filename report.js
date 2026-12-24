@@ -6,19 +6,16 @@
     const P = JSON.parse(decodeURIComponent(location.hash.slice(1) || "{}"));
     const D = await (await fetch("/api/data", { headers: { "X-Person": new URLSearchParams(location.search).get("p") || "main" } })).json();
     if (D.error) throw new Error(D.error);
-    const S = D.settings, DAY = 864e5;
+    const S = D.settings;
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const fmt = (n, d = 1) => n == null || isNaN(n) ? "–" : Number(n).toFixed(d);
     const fmtDate = (d, o = { day: "numeric", month: "short", year: "numeric" }) => new Date(d + "T00:00").toLocaleDateString(undefined, o);
-    const iso = d => d.toLocaleDateString("en-CA");
-    const ts = e => new Date(e.date + "T" + (e.time || "12:00")).getTime();
     const avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
     const inR = d => d >= P.from && d <= P.to;
     const sign = v => (v <= 0 ? "−" : "+") + fmt(Math.abs(v));
 
     // morning reading of each day
-    const daily = (() => { const m = new Map(); for (const e of D.entries) { const c = m.get(e.date); if (!c || ts(e) < ts(c)) m.set(e.date, e); } return [...m.values()].sort((a, b) => ts(a) - ts(b)); })();
-    const trend = daily.map(e => { const t = new Date(e.date + "T12:00").getTime(); const w = daily.filter(x => { const tx = new Date(x.date + "T12:00").getTime(); return tx > t - 7 * DAY && tx <= t; }); return { date: e.date, t, v: avg(w.map(x => x.weight)) }; });
+    const daily = dailyOf(D.entries), trend = trendOf(D.entries);
     const W = D.entries.filter(e => inR(e.date));
     const before = D.entries.filter(e => e.date < P.from).pop();
     const first = before || W[0], last = W[W.length - 1];
@@ -33,7 +30,7 @@
 
     let h = `<div class="head"><div><h1>Progress report</h1>
       <div class="muted">${esc(P.name || S.name || "")}${P.coach ? ` · for ${esc(P.coach)}` : ""}</div></div>
-      <div class="muted" style="text-align:right">${fmtDate(P.from)} – ${fmtDate(P.to)}<br><span class="small">made ${fmtDate(iso(new Date()))}</span></div></div>`;
+      <div class="muted" style="text-align:right">${fmtDate(P.from)} – ${fmtDate(P.to)}<br><span class="small">made ${fmtDate(isoDay(new Date()))}</span></div></div>`;
 
     // summary tiles
     const change = first && last ? last.weight - first.weight : null;
@@ -61,18 +58,17 @@
       for (let g = 0; d.getTime() <= t1 && g < 40; g++, d.setDate(d.getDate() + every)) s += `<text x="${x(d.getTime() + DAY / 2)}" y="${CH - 8}" text-anchor="middle" font-size="9" fill="#666">${d.toLocaleDateString(undefined, { day: "numeric", month: "short" })}</text>`;
       s += `<line x1="${m.l}" x2="${CW - m.r}" y1="${CH - m.b}" y2="${CH - m.b}" stroke="#999"/>`;
       if (goalIn) s += `<line x1="${m.l}" x2="${CW - m.r}" y1="${y(S.goal)}" y2="${y(S.goal)}" stroke="#008a17" stroke-dasharray="5 4"/><text x="${CW - m.r + 4}" y="${y(S.goal) + 3}" font-size="9" fill="#666">Goal ${S.goal}</text>`;
-      s += `<path d="M${W.map(e => x(ts(e)) + "," + y(e.weight)).join("L")}" fill="none" stroke="#257de0" stroke-opacity=".35" stroke-width="1"/>`;
+      s += `<path d="M${W.map(e => x(tsOf(e)) + "," + y(e.weight)).join("L")}" fill="none" stroke="#257de0" stroke-opacity=".35" stroke-width="1"/>`;
       if (trIn.length > 1) s += `<path d="M${trIn.map(p => x(p.t) + "," + y(p.v)).join("L")}" fill="none" stroke="#f47230" stroke-width="2.5" stroke-linejoin="round"/>`;
-      for (const e of W) s += `<circle cx="${x(ts(e))}" cy="${y(e.weight)}" r="2.8" fill="#fff" stroke="#257de0" stroke-width="1.5"/>`;
-      s += `<text x="${x(ts(last)) + 6}" y="${y(last.weight) - 6}" font-size="10" font-weight="600">${fmt(last.weight, 2)}</text>`;
+      for (const e of W) s += `<circle cx="${x(tsOf(e))}" cy="${y(e.weight)}" r="2.8" fill="#fff" stroke="#257de0" stroke-width="1.5"/>`;
+      s += `<text x="${x(tsOf(last)) + 6}" y="${y(last.weight) - 6}" font-size="10" font-weight="600">${fmt(last.weight, 2)}</text>`;
       h += `<section><h2>Weight (kg)</h2><svg viewBox="0 0 ${CW} ${CH}" width="100%">${s}</svg>
         <div class="legend"><span><svg width="12" height="12"><circle cx="6" cy="6" r="3" fill="#fff" stroke="#257de0" stroke-width="1.5"/></svg>Weigh-in</span><span><svg width="20" height="8"><line x1="1" x2="19" y1="4" y2="4" stroke="#f47230" stroke-width="2.5"/></svg>7-day average</span>${goalIn ? `<span><svg width="20" height="8"><line x1="1" x2="19" y1="4" y2="4" stroke="#008a17" stroke-dasharray="4 3"/></svg>Goal</span>` : ""}</div></section>`;
     }
 
     // week by week (Monday weeks)
-    const monday = ds => { const d = new Date(ds + "T00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
     const wk = new Map();
-    for (let d = new Date(P.from + "T00:00"); iso(d) <= P.to; d.setDate(d.getDate() + 1)) { const k = monday(iso(d)); if (!wk.has(k)) wk.set(k, { days: [] }); wk.get(k).days.push(iso(d)); }
+    for (let d = new Date(P.from + "T00:00"); isoDay(d) <= P.to; d.setDate(d.getDate() + 1)) { const k = mondayOf(isoDay(d)); if (!wk.has(k)) wk.set(k, { days: [] }); wk.get(k).days.push(isoDay(d)); }
     const rows = [...wk.entries()].map(([k, w]) => {
       const dw = daily.filter(e => w.days.includes(e.date)), aw = A.filter(a => w.days.includes(a.date));
       const st = aw.filter(a => a.steps != null), mw = aw.filter(a => a.walkMin != null);

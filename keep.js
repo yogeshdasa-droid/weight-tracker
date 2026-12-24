@@ -6,11 +6,8 @@
 // on this PC and for the badges too.
 // Uses helpers from index.html: DATA, dailyValues, trendSeries, fmt, esc, api, refresh, toast, showTab, gotoMeasures.
 (() => {
-  const DAY = 864e5;
   const BANDS = [0.5, 1, 1.5, 2];
-  const iso = d => d.toLocaleDateString("en-CA");
   const at = ds => new Date(ds + "T12:00").getTime();
-  const plus = (ds, n) => { const d = new Date(ds + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
   const up1 = v => Math.ceil(v * 10 - 1e-6) / 10;
 
   // the range to stay in: goal ± band; the low end is never under a healthy weight (BMI 18.5) for the height
@@ -22,7 +19,7 @@
 
   const memo = new WeakMap();
   function state(D = DATA) {
-    const S = D?.settings || {}, E = D?.entries || [], today = iso(new Date());
+    const S = D?.settings || {}, E = D?.entries || [], today = isoDay(new Date());
     if (!E.length || !(+S.goal > 0)) return { on: false };
     const key = [today, E.length, S.goal, S.keepBand, S.keepAfter, S.heightCm, S.startWeight].join("|");
     const hit = memo.get(E);
@@ -43,8 +40,8 @@
     // weeks of 7 days from the day it was reached: kept when their average is in the range; a week with no weigh-in is let off
     let run = 0, best = 0, total = 0;
     const weeks = [];
-    for (let a = since; plus(a, 6) < today; a = plus(a, 7)) {
-      const b = plus(a, 6), L = days.filter(e => e.date >= a && e.date <= b);
+    for (let a = since; plusDays(a, 6) < today; a = plusDays(a, 7)) {
+      const b = plusDays(a, 6), L = days.filter(e => e.date >= a && e.date <= b);
       if (!L.length) { weeks.push({ from: a, avg: null, ok: null }); continue; }
       const avg = L.reduce((t, e) => t + e.weight, 0) / L.length, ok = avg < r.hi + 0.05 && avg > r.lo - 0.05;
       weeks.push({ from: a, avg, ok });
@@ -157,7 +154,7 @@
       if (v < low) { msg.textContent = `Under ${kg(low)} kg is below the healthy range for your height.`; return; }
       try {
         // a lower goal is reached afresh by itself; the same one, or a higher one, only counts from tomorrow
-        await refresh(await api("PUT", "/api/settings", { goal: v, keepAfter: v < k.goal ? S.keepAfter || "" : iso(new Date()) }));
+        await refresh(await api("PUT", "/api/settings", { goal: v, keepAfter: v < k.goal ? S.keepAfter || "" : isoDay(new Date()) }));
         toast(`New goal: ${kg(v)} kg`); close();
       } catch (err) { toast(err.message); }
     });

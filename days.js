@@ -5,11 +5,8 @@
   const root = document.getElementById("hiDays");
   if (!root) return;
   let RANGE = 30;
-  const DAY = 864e5;
-  const iso = d => d.toLocaleDateString("en-CA");
   const n0 = v => v == null ? "–" : Math.round(v).toLocaleString();
   const firstName = s => (s || "").trim().split(/\s+/)[0];
-  const mondayOf = ds => { const d = new Date(ds + "T00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
 
   root.innerHTML = `
     <div class="stats" id="actStats"></div>
@@ -38,8 +35,8 @@
 
   function renderStats() {
     const A = WALK.activity(DATA), s = DATA.settings;
-    const today = iso(new Date());
-    const last7 = A.filter(a => a.date > iso(new Date(Date.now() - 7 * DAY)) && a.date <= today);
+    const today = isoDay(new Date());
+    const last7 = A.filter(a => a.date > isoDay(new Date(Date.now() - 7 * DAY)) && a.date <= today);
     const withSteps = A.filter(a => a.steps != null);
     const avg = arr => arr.length ? arr.reduce((t, x) => t + x, 0) / arr.length : null;
     const avg7 = avg(last7.filter(a => a.steps != null).map(a => a.steps));
@@ -73,7 +70,7 @@
     const startAll = new Date(A[0].date + "T00:00");
     const start = RANGE ? new Date(Math.max(startAll, end - (RANGE - 1) * DAY)) : startAll;
     const days = [];
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(iso(d));
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) days.push(isoDay(d));
     const byDate = Object.fromEntries(WALK.activity(DATA).map(a => [a.date, a]));
     const max = Math.max(goal, ...days.map(d => byDate[d]?.steps || 0));
     const top = Math.ceil(max / 2000) * 2000;
@@ -131,7 +128,7 @@
         <td class="num">${n0(L.reduce((t, a) => t + (a.walkMin || 0), 0))}</td><td class="num">${st.filter(a => a.steps >= goal).length} / ${L.length}</td></tr>`;
     });
     root.querySelector("#actWeeks").innerHTML = rows.join("") || `<tr><td colspan="5" class="muted">Nothing logged yet.</td></tr>`;
-    const wk = weeks[mondayOf(iso(new Date()))]?.filter(a => a.steps != null) || [];
+    const wk = weeks[mondayOf()]?.filter(a => a.steps != null) || [];
     root.querySelector("#actWeeksSum").textContent = rows.length ? `${rows.length} week${rows.length === 1 ? "" : "s"} · this week ${n0(wk.reduce((t, a) => t + a.steps, 0))} steps` : "nothing logged yet";
   }
 
@@ -149,8 +146,8 @@
   const dist = km => km < 1 ? `${Math.round(km * 1000).toLocaleString()} m` : `${fmt(km, 2)} km`;
   function dayLabel(ds) {
     const t = new Date(), y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
-    if (ds === iso(t)) return "Today";
-    if (ds === iso(y)) return "Yesterday";
+    if (ds === isoDay(t)) return "Today";
+    if (ds === isoDay(y)) return "Yesterday";
     const d = new Date(ds + "T00:00");
     return d.toLocaleDateString("en-GB", { weekday: "long", ...(d.getFullYear() !== t.getFullYear() ? { year: "numeric" } : {}) });
   }
@@ -173,7 +170,7 @@
     nav.hidden = L.length < 2;
     nav.innerHTML = L.map(w => `<button data-who="${esc(w.key)}" class="${w.key === WHO ? "on" : ""}">${esc(w.icon)} <span>${esc(w.name)}</span></button>`).join("");
     let days = [], goal = DATA.settings.stepGoal, mine = !WHO, note = "", weekLine = "";
-    const monday = mondayOf(iso(new Date()));
+    const monday = mondayOf();
     if (!WHO) days = WALK.activity(DATA).map(a => ({ ...a, km: WALK.dayKm(a, DATA) }));
     else if (WHO.startsWith("p:")) {
       const id = WHO.slice(2), d = window.TOGETHER?.data(id);

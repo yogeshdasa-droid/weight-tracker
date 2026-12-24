@@ -3,7 +3,6 @@
 // to type a weight, steps or blood pressure without leaving the screen (HUD.quick, any [data-quick] button).
 // Uses: DATA, esc, fmt, dailyValues, WALK, TREADMILL, ROUTEMAP, COOP.
 (() => {
-  const iso = d => d.toLocaleDateString("en-CA");
   const n0 = v => Math.round(v || 0).toLocaleString("en-GB");
   const n1 = v => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -87,7 +86,7 @@
     lastKey = key;
     let from;
     if (today) {
-      const d = iso(new Date()), a = (DATA.activity || []).find(x => x.date === d);
+      const d = isoDay(new Date()), a = (DATA.activity || []).find(x => x.date === d);
       from = Math.max(0, w.km - (a?.steps ? WALK.dayKm(a, DATA) || 0 : 0));
       const F = window.COOP?.friends?.() || [];
       pals = pals.map(p => { const t = F.find(f => f.id === p.id)?.days?.find(x => x.date === d); return { ...p, from: Math.max(0, p.km - (+t?.km || 0)) }; });
@@ -108,7 +107,7 @@
   // ⚡ quick boxes: the shoe and the weight open a small window to type one number, without leaving the screen
   // ❤️ blood pressure (2026-12-21, the user asked): top and bottom number and the pulse, one a day, for whoever's profile is open
   function pressure() {
-    const now = iso(new Date());
+    const now = isoDay(new Date());
     const ov = document.createElement("div");
     ov.className = "hq-ov";
     ov.innerHTML = `<form class="hq" autocomplete="off"><h3>❤️ Blood pressure</h3>
@@ -143,7 +142,7 @@
   function quick(kind, whoId) {
     if (kind === "pressure") return pressure();
     const isW = kind === "weight";
-    let today = iso(new Date());   // the day being typed for: today, or one before
+    let today = isoDay(new Date());   // the day being typed for: today, or one before
     const now = today;
     const people = (window.PEOPLE || []).filter(p => p.name);
     let who = window.PROFILE_ID, D = DATA;   // whose data the window is for: me, or another person on this PC

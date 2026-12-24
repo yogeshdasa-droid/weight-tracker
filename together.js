@@ -4,7 +4,6 @@
 // Idea from K-Fitness (Progress → Together → Week by week); our own code. Uses helpers from index.html: esc, fmt, DATA, WALK.
 // It also keeps the data of the other people on this PC (TOGETHER.home), read again when older than 30 s, for Today and History.
 (() => {
-  const iso = d => d.toLocaleDateString("en-CA");
   const first = s => (s || "").trim().split(/\s+/)[0];
   const WEEKS = 8;
   const METRICS = [["km", "Kilometres"], ["steps", "Steps"], ["minutes", "Minutes"]];
@@ -16,12 +15,11 @@
 
   function mondays() {
     const t = new Date(), m = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 6) % 7), L = [];
-    for (let i = WEEKS - 1; i >= 0; i--) L.push(iso(new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7 * i)));
+    for (let i = WEEKS - 1; i >= 0; i--) L.push(isoDay(new Date(m.getFullYear(), m.getMonth(), m.getDate() - 7 * i)));
     return L;
   }
-  const plus = (ds, n) => { const d = new Date(ds + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
 
-  // one person's days from their own data: steps, km (steps × stride, plus treadmill km when not in the steps), minutes moving
+  // one person's days from their own data: steps, km (steps × stride, plus: plusDays treadmill km when not in the steps), minutes moving
   function daysOf(d) {
     const out = new Map(), S = d.settings || {};
     const at = ds => { let x = out.get(ds); if (!x) out.set(ds, x = { steps: 0, km: 0, minutes: 0 }); return x; };
@@ -40,7 +38,7 @@
   }
   function sumWeek(days, monday) {
     let s = { steps: 0, km: 0, minutes: 0 }, any = false, mins = false;
-    for (let i = 0; i < 7; i++) { const x = days.get(plus(monday, i)); if (!x) continue; any = true; s.steps += x.steps || 0; s.km += x.km || 0; if (x.minutes != null) { mins = true; s.minutes += x.minutes; } }
+    for (let i = 0; i < 7; i++) { const x = days.get(plusDays(monday, i)); if (!x) continue; any = true; s.steps += x.steps || 0; s.km += x.km || 0; if (x.minutes != null) { mins = true; s.minutes += x.minutes; } }
     if (!mins) s.minutes = null;
     return any ? s : null;
   }
@@ -76,9 +74,9 @@
     const L = list();
     box.hidden = L.length < 2;
     if (box.hidden) return;
-    const M = mondays(), thisMon = M[M.length - 1], today = iso(new Date());
+    const M = mondays(), thisMon = M[M.length - 1], today = isoDay(new Date());
     // the groups: weeks, or the 7 days of the week opened
-    const groups = openWeek ? Array.from({ length: 7 }, (_, i) => plus(openWeek, i)).map(ds => ({ key: ds, label: new Date(ds + "T12:00").toLocaleDateString(loc(), { weekday: "short", day: "numeric" }), later: ds > today,
+    const groups = openWeek ? Array.from({ length: 7 }, (_, i) => plusDays(openWeek, i)).map(ds => ({ key: ds, label: new Date(ds + "T12:00").toLocaleDateString(loc(), { weekday: "short", day: "numeric" }), later: ds > today,
         vals: L.map(p => value(p.days.get(ds), metric) ?? (p.days.has(ds) || p.online ? null : 0)) }))
       : M.map(m => ({ key: m, label: short(m), vals: L.map(p => value(p.weeks.get(m) || sumWeek(p.days, m), metric) ?? (p.online ? null : 0)) }));
     const max = Math.max(1e-9, ...groups.flatMap(g => g.vals.map(v => v || 0)));
@@ -93,7 +91,7 @@
       }).join("")}</div>
       <p class="tog-leg">${L.map((p, i) => `<span><i style="background:${p.color}"></i>${esc(p.icon)} <b>${esc(p.name)}</b>: ${esc(txt(totals[i], metric))}</span>`).join("")}<span class="muted">${esc(openWeek ? "that week" : "this week")}</span></p>
       ${metric === "minutes" && L.some(p => p.online && groups.every(g => g.vals[L.indexOf(p)] == null)) ? `<p class="hint">Minutes from friends online come from their weekly stats or their days, when they share them.</p>` : ""}
-      ${openWeek && L.some(p => p.online && ![...Array(7).keys()].some(i => p.days.has(plus(openWeek, i)))) ? `<p class="hint">${esc("Friends online send only their last 14 days; from now on they're kept here, so older weeks fill in with time.")}</p>` : ""}`;
+      ${openWeek && L.some(p => p.online && ![...Array(7).keys()].some(i => p.days.has(plusDays(openWeek, i)))) ? `<p class="hint">${esc("Friends online send only their last 14 days; from now on they're kept here, so older weeks fill in with time.")}</p>` : ""}`;
   }
 
   box.addEventListener("click", e => {
@@ -101,5 +99,5 @@
     if (e.target.closest("[data-tog-back]")) { openWeek = null; return render(); }
     const w = e.target.closest("[data-tog-week]"); if (w) { openWeek = w.dataset.togWeek; render(); }
   });
-  window.TOGETHER = { list, sumWeek, plus, home, data, reload: load, box, render };   // for Today and the History tab (history.js puts the card in its place)
+  window.TOGETHER = { list, sumWeek, plus: plusDays, home, data, reload: load, box, render };   // for Today and the History tab (history.js puts the card in its place)
 })();
