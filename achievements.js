@@ -345,7 +345,7 @@
   function next() { if (showing || !queue.length) return; pop(queue.shift()); }
 
   /* ---------- the tab ---------- */
-  let filter = "all";
+  let filter = "todo";   // what is left, closest first
   // 👥 like Steam: see the badges of the people you walk with: Mine | each person | All of us.
   // Online friends: the badges they share (📋 share, "achievements"); people on this PC: straight from their data (only here).
   let whose = "me", home = null, homeAt = 0;
@@ -446,7 +446,8 @@
     const secrets = A.filter(a => a.cat === "Secret"), found = secrets.filter(a => got.has(a.id)).length, open = A.filter(a => a.cat !== "Secret");
     const level = Math.floor(Math.sqrt(pts / 20)) + 1, lo = 20 * (level - 1) ** 2, hi = 20 * level ** 2;
     const cats = [...new Set(A.map(a => a.cat))];
-    const shown = A.filter(a => !a.ladder && (filter === "all" || (filter === "got" ? got.has(a.id) : filter === "todo" ? !got.has(a.id) : a.cat === filter)));
+    const nextStep = a => { const l = LADDERS.find(x => x.key === a.ladder); return l.steps.find(([, t]) => l.val(f) < t)?.[0] === a.id; };   // of a ladder, only its next step
+    const shown = A.filter(a => filter === "todo" ? !got.has(a.id) && (!a.ladder || nextStep(a)) : !a.ladder && (filter === "all" || (filter === "got" ? got.has(a.id) : a.cat === filter)));
     const showLadders = ["all", "Milestones"].includes(filter);
     // nearly there first among the locked ones
     const pct = a => { const [v, t] = a.prog(f); return t ? v / t : 0; };
@@ -463,7 +464,7 @@
         </div>
         <label class="check" style="align-self:flex-start"><input type="checkbox" id="achSound" ${DATA.settings.achievementSound === false ? "" : "checked"}> Sound</label>
       </section>
-      <div class="seg ach-filter" id="achFilter">${[["all", "All"], ["got", "Unlocked"], ["todo", "Still to do"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
+      <div class="seg ach-filter" id="achFilter">${[["todo", "Still to do"], ["got", "Unlocked"], ["all", "All"], ...cats.map(c => [c, c])].map(([k, l]) => `<button data-f="${esc(k)}" class="${filter === k ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
       ${showLadders ? `<section class="card ach-ladders"><h2>🎖️ Milestones</h2>${LADDERS.map(l => {
         const v = l.val(f), nextStep = l.steps.find(([, t]) => v < t), prevT = [...l.steps].reverse().find(([, t]) => v >= t)?.[1] || 0;
         const p = nextStep ? (v - prevT) / (nextStep[1] - prevT) : 1;
@@ -482,7 +483,7 @@
           <div class="ach-txt"><b>${esc(a.title)}</b><span>${esc(a.how)}</span>
             ${on ? `<span class="ach-date">✓ ${fmtDate(got.get(a.id))} · ${TIER[a.tier].label}</span>` : `<span class="bar"><span style="width:${p * 100}%"></span></span><span class="ach-date">${t > 1 ? `${show(v)} / ${show(t)}` : "Not yet"} · ${TIER[a.tier].label}${goTo(a) ? ` · <a href="#" class="ach-go" data-goto="${goTo(a)}">Go there →</a>` : ""}</span>`}
           </div></div>`;
-      }).join("") || `<p class="muted">Nothing here yet.</p>`}</div>`;
+      }).join("") || `<p class="muted">${filter === "todo" ? "🎉 You have them all!" : "Nothing here yet."}</p>`}</div>`;
   }
   root?.addEventListener("click", ev => {
     if (ev.target.closest("[data-everyone]")) { localStorage.setItem("achEveryone", localStorage.getItem("achEveryone") === "show" ? "hide" : "show"); render(); return; }

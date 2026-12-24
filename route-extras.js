@@ -90,7 +90,7 @@
         return peak + pals.map(p => ava(p.km, p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶"), p.color, `${p.name} · ${nf(p.km, 1)} km`)).join("")
           + ava(w.km, photo && w.km < w.len ? `<img src="${esc(photo)}" alt="">` : esc(icon), "var(--series-2)", "You");
       })()}</div>
-      <div class="el-axis muted"><span>${nf(lo)} m</span><span class="el-me" style="left:${X(w.km) / W * 100}%">${esc(icon)} <span>${nf(eNow)} m</span></span><span>${nf(w.len, 1)} km</span></div>`;
+      <div class="el-axis muted"><span ${w.km < w.len * 0.12 ? `style="visibility:hidden"` : ""}>${nf(lo)} m</span><span class="el-me" style="left:${Math.max(4, Math.min(96, X(w.km) / W * 100))}%">${esc(icon)} <span>${nf(eNow)} m</span></span><span ${w.km > w.len * 0.85 ? `style="visibility:hidden"` : ""}>${nf(w.len, 1)} km</span></div>`;
   }
 
   /* ================= 📮 postcards ================= */

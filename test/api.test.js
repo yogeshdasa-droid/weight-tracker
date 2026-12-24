@@ -139,3 +139,14 @@ test("everything the page loads is served and in the installer", () => {
   for (const f of APP_FILES) if (!f.startsWith("node_modules")) { assert.ok(pkg.build.files.includes(f), f + " isn't in the installer"); assert.ok(fs.existsSync(path.join(__dirname, "..", f)), f + " isn't there"); }
   assert.ok(pkg.build.files.includes("main/*.js"));
 });
+
+test("the pages say what they may run: their own scripts and nothing else written inline", async () => {
+  const crypto = require("crypto");
+  for (const url of ["/", "/report.html"]) {
+    const r = await handle(new Request("http://local" + url)), html = (await r.text()).replace(/\r\n/g, "\n"), csp = r.headers.get("Content-Security-Policy");
+    const script = /script-src ([^;]*)/.exec(csp)[1];
+    assert.doesNotMatch(script, /unsafe|https?:|\*/); assert.match(csp, /default-src 'self'; /); assert.match(csp, /object-src 'none'/);
+    for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.ok(script.includes(crypto.createHash("sha256").update(js).digest("base64")), "a script of the page is missing");
+    assert.doesNotMatch(html, /<[^>]+ on[a-z]+="/, "no onclick=… in the page: the policy blocks them");
+  }
+});

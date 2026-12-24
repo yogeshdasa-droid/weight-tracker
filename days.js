@@ -19,11 +19,11 @@
       <p class="muted" style="margin:6px 0 0" id="actLegend"></p>
     </section>
     <section class="card">
-      <div class="chart-head"><h2 style="margin:0">Daily log</h2><span class="muted" id="actRowsSum"></span></div>
+      <div class="chart-head"><h2 style="margin:0">Daily log</h2><span class="row" style="align-items:center;gap:10px"><span class="muted" id="actRowsSum"></span><label class="dl-jump">Go to <input type="date" id="actJump" aria-label="Go to a day"></label></span></div>
       <nav class="seg dl-who" id="actWho" hidden></nav>
       <div class="dl-week muted" id="actWhoWeek"></div>
       <div class="dl-list" id="actRows"></div>
-      <div style="text-align:center;margin-top:8px"><button id="actMore" hidden>Show all</button></div>
+      <div style="text-align:center;margin-top:8px"><button id="actLast" hidden>Back to the latest days</button> <button id="actMore" hidden>Show all</button></div>
     </section>
     <section class="card">
       <details class="fold" id="actWeeksBox">
@@ -134,6 +134,7 @@
 
   // Daily log: a coloured card per day (day number, Today / Yesterday / weekday, steps, distance), like a phone's step history.
   // Whose: me, each person on this PC (their own data) or a friend walking together online (the days in their card).
+  let AT = "";   // the day chosen in "Go to": the days around it are shown
   let showAll = false, WHO = localStorage.getItem("actWho") || "";
   const DL_COLORS = ["#4a8fe0", "#e8618c", "#f08c4a", "#d9a521", "#3fae6a", "#2bb3b1", "#9a6ee0"];   // Sun … Sat
   const homeVia = () => DATA.coop?.via || {};
@@ -190,16 +191,28 @@
     const all = days.slice().reverse();
     root.querySelector("#actWhoWeek").innerHTML = weekLine + (note ? `<div>${esc(note)}</div>` : "");
     root.querySelector("#actRowsSum").textContent = all.length ? `${all.length} day${all.length === 1 ? "" : "s"} · last ${fmtDate(all[0].date)}` : "nothing logged yet";
+    const jump = root.querySelector("#actJump"), near = AT ? all.findIndex(a => a.date <= AT) : -1, at = AT && all.length ? (near < 0 ? all.length - 1 : near) : -1;
+    jump.max = isoDay(new Date()); jump.min = all.at(-1)?.date || ""; jump.value = AT; jump.parentElement.hidden = all.length < 2;
+    root.querySelector("#actLast").hidden = at < 0;
+    const first = Math.max(0, Math.min(at - 3, all.length - 15));   // three days after it, and the ones before
     root.querySelector("#actMore").hidden = showAll || all.length <= 15;
     root.querySelector("#actMore").textContent = `Show all ${all.length}`;
-    root.querySelector("#actRows").innerHTML = (showAll ? all : all.slice(0, 15)).map(a => dayCard(a, { goal, mine })).join("")
+    root.querySelector("#actRows").innerHTML = (showAll ? all : at >= 0 ? all.slice(first, first + 15) : all.slice(0, 15)).map(a => dayCard(a, { goal, mine })).join("")
       || `<p class="muted">Nothing logged yet.</p>`;
+    if (at >= 0) root.querySelector(`#actRows [data-date="${all[at].date}"]`)?.classList.add("found");
+    return at >= 0 ? all[at].date : "";
   }
 
-  root.querySelector("#actMore").addEventListener("click", () => { showAll = true; renderRows(); });
+  root.querySelector("#actMore").addEventListener("click", () => { showAll = true; AT = ""; renderRows(); });
+  root.querySelector("#actLast").addEventListener("click", () => { AT = ""; renderRows(); });
+  root.querySelector("#actJump").addEventListener("change", ev => {
+    if (ev.target.value && !ev.target.checkValidity()) { ev.target.value = AT; return toast("Choose a day between your first one and today"); }
+    AT = ev.target.value; showAll = false; const d = renderRows();
+    if (AT && d && d !== AT) toast(`Nothing logged on ${fmtDate(AT)}: this is the nearest day, ${fmtDate(d)}`, 4500);
+  });
   root.querySelector("#actWho").addEventListener("click", ev => {
     const b = ev.target.closest("[data-who]"); if (!b) return;
-    WHO = b.dataset.who; localStorage.setItem("actWho", WHO); showAll = false; renderRows();
+    WHO = b.dataset.who; localStorage.setItem("actWho", WHO); showAll = false; AT = ""; renderRows();
   });
   root.querySelector("#actRows").addEventListener("click", async ev => {
     const act = ev.target.dataset.act; if (!act || WHO) return;
@@ -219,6 +232,6 @@
     renderChart();
   });
 
-  window.DAYS_WHO = who => { WHO = who; localStorage.setItem("actWho", who); showAll = false; };   // "" me, "p:<id>" someone on this PC, "f:<id>" a friend
+  window.DAYS_WHO = who => { WHO = who; localStorage.setItem("actWho", who); showAll = false; AT = ""; };   // "" me, "p:<id>" someone on this PC, "f:<id>" a friend
   window.renderDays = () => { if (root.hidden || !DATA.settings) return; renderStats(); renderChart(); renderWeeks(); renderRows(); };
 })();

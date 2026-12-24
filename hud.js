@@ -65,7 +65,7 @@
     if (R) {
       const w = R.where(R.currentId(), R.kmOn(R.currentId()));
       const steps = Math.round(w.toNext * 1000 / (WALK.strideM(DATA) || 0.75));
-      h += `<div class="hud-g hud-next" data-go="activity:steps" title="Your route: postcards, heights and how far everyone is"><div class="rt">🗺️ <span>${esc(w.r.name)}</span> · ${esc(`${n1(w.km)} of ${n1(w.len)} km`)}</div>
+      h += `<div class="hud-g hud-next" data-go="activity:steps" title="Your route: postcards, heights and how far everyone is" role="link" tabindex="0"><div class="rt">🗺️ <span>${esc(w.r.name)}</span> · ${esc(`${n1(w.km)} of ${n1(w.len)} km`)}</div>
         <div class="stop">${w.done ? "🏅 Route complete!" : `📍 ${esc(w.next[0])} · ${n1(w.toNext)} km`}</div>
         ${!w.done && steps ? `<div class="muted" style="font-size:12px">${esc(`about ${n0(steps)} steps`)}</div>` : ""}
         <div class="bar"><div style="width:${Math.min(100, w.km / w.len * 100)}%"></div></div></div>`;
@@ -110,7 +110,7 @@
     const now = isoDay(new Date());
     const ov = document.createElement("div");
     ov.className = "hq-ov";
-    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>❤️ Blood pressure</h3>
+    ov.innerHTML = `<form class="hq" autocomplete="off" role="dialog" aria-modal="true" aria-label="Blood pressure"><h3>❤️ Blood pressure</h3>
       <label class="hq-date">Date <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
       <div class="hq-bp"><input name="sys" inputmode="numeric" placeholder="120" aria-label="Top number (systolic)"><b>/</b><input name="dia" inputmode="numeric" placeholder="80" aria-label="Bottom number (diastolic)"></div>
@@ -149,7 +149,7 @@
     const first = p => esc((p.name || "").trim().split(/\s+/)[0]);
     const ov = document.createElement("div");
     ov.className = "hq-ov";
-    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>${isW ? "⚖️ " + "Your weight" : "👟 " + "Steps"}</h3>
+    ov.innerHTML = `<form class="hq" autocomplete="off" role="dialog" aria-modal="true" aria-label="${isW ? "Your weight" : "Steps"}"><h3>${isW ? "⚖️ " + "Your weight" : "👟 " + "Steps"}</h3>
       ${people.length > 1 ? `<div class="hq-who" role="radiogroup">${people.map(p => `<button type="button" role="radio" data-hq-who="${esc(p.id)}"><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>${first(p)}</button>`).join("")}</div>` : ""}
       <label class="hq-date">Date <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>

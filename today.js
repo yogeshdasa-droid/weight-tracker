@@ -17,7 +17,7 @@
   #side h4 { margin: 0 0 8px; font-size: 14.5px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   #side h4 span { font-weight: 500; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
   #side .good, #side h4 .good { color: #2fa35c; font-weight: 700; } #side .bad, #side h4 .bad { color: var(--accent-2); font-weight: 700; }
-  #side [data-go] { cursor: pointer; }
+  #side [data-go] { cursor: pointer; } #side [role=link]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
   #side .bar2 { display: block; height: 7px; border-radius: 9px; background: color-mix(in srgb, var(--text-secondary) 20%, transparent); overflow: hidden; } #side .bar2 i { display: block; height: 100%; border-radius: 9px; }
   .sd-lv { display: flex; align-items: center; gap: 12px; }
   .sd-lv .lv { flex: none; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; display: grid; place-items: center; font-weight: 850; font-size: 22px; line-height: 1; text-align: center; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
@@ -47,8 +47,8 @@
   .sd-act button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 2px; border-radius: 16px; font-size: 12px; font-weight: 700; min-width: 0; } .sd-act i { font-style: normal; font-size: 22px; }
   #side .sd-act .go { background: var(--accent); border-color: var(--accent); color: #fff; } .sd-act .wide { grid-column: span 2; }
   @media (max-width: 1250px) { :root { --side: 330px; } }
-  @media (max-height: 930px) and (min-width: 821px) { .sd-tip.opt2 { display: none; } #side { gap: 11px; padding: 13px 16px; } .sd-box { padding: 11px 13px; } .rc { padding: 6px 0; } .sd-act { bottom: -13px; margin-bottom: -13px; padding-bottom: 13px; } }
-  @media (max-height: 850px) and (min-width: 821px) { .rc .pl, .sd-tip { display: none; } }
+  @media (max-height: 930px) and (min-width: 821px) { #side { gap: 11px; padding: 13px 16px; } .sd-box { padding: 11px 13px; } .rc { padding: 6px 0; } .sd-act { bottom: -13px; margin-bottom: -13px; padding-bottom: 13px; } }
+  #side.no-badge .opt2, #side.no-place .rc .pl, #side.no-tip .sd-tip { display: none; }   /* only when there's no room: fit() */
   @media (max-height: 760px) and (min-width: 821px) { #side { gap: 8px; padding: 10px 14px; } .sd-box { padding: 8px 12px; border-radius: 15px; } #side h4 { margin-bottom: 4px; } .rc { padding: 4px 0; } .sd-lv .lv { width: 44px; height: 44px; } .sd-act { bottom: -10px; margin-bottom: -10px; padding: 4px 0 10px; } .sd-act button { padding: 6px 2px; } }
   @media (max-width: 820px) { :root { --side: 0px; } #side { position: static; width: auto; overflow: visible; margin: 0 -14px; border-left: 0; } .sd-act { bottom: 62px; margin-bottom: 0; padding: 8px 0; z-index: 2; } }
   .td-us { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
@@ -87,7 +87,7 @@
     if (L.length < 2) {   // on your own: today's steps against the goal
       const me = L[0]; if (!me) return "";
       const goal = DATA.settings.stepGoal || 10000;
-      return `<div class="sd-box" data-go="history:days"><h4>👟 Today <span>goal ${n0(goal)}</span></h4><b style="font-size:20px">${n0(me.steps)}</b> <small>steps · ${fmt(me.km)} km this week</small><div class="bar2" style="margin-top:7px"><i style="width:${Math.min(100, me.steps / goal * 100)}%;background:var(--accent)"></i></div></div>`;
+      return `<div class="sd-box" data-go="history:days"><h4><a role="link" tabindex="0">👟 Today</a> <span>goal ${n0(goal)}</span></h4><b style="font-size:20px">${n0(me.steps)}</b> <small>steps · ${fmt(me.km)} km this week</small><div class="bar2" style="margin-top:7px"><i style="width:${Math.min(100, me.steps / goal * 100)}%;background:var(--accent)"></i></div></div>`;
     }
     const left = 6 - (new Date().getDay() + 6) % 7, top = Math.max(0.1, L[0].km);
     // where each one is on the route I'm walking now
@@ -101,7 +101,7 @@
       const d = km - Math.min(w.km, w.len), g = p.me || Math.abs(d - (p.km - (mine?.km || 0))) < 0.15 ? "" : !WALK.gapTxt(d) ? "level with you" : `${WALK.gapTxt(d)} ${d > 0 ? "ahead of you" : "behind you"}`;
       return [spot, g].filter(Boolean).join(" · ");
     };
-    return `<div class="sd-box" data-go="history"><h4>🥊 This week's race <span>${left ? `${left} ${left === 1 ? "day" : "days"} left` : "last day"}</span></h4>${L.map((p, i) => {
+    return `<div class="sd-box" data-go="history"><h4><a role="link" tabindex="0">🥊 This week's race</a> <span>${left ? `${left} ${left === 1 ? "day" : "days"} left` : "last day"}</span></h4>${L.map((p, i) => {
       const pl = place(p), gap = L[0].km - p.km;
       const bits = [i && gap >= 0.05 ? `${fmt(gap)} km behind` : "", `today ${n0(p.steps)} steps`].filter(Boolean);
       return `<div class="rc"><span class="f" style="border-color:${p.color}">${face(p)}</span><b>${esc(p.name)}${!i && p.km > 0 ? " 👑" : ""}</b><span class="k">${fmt(p.km)} km</span>
@@ -133,10 +133,10 @@
   function goalHtml() {
     if (window.KEEP?.state().on) return `<div class="sd-box sd-goal" data-go="weight">${KEEP.panel()}</div>`;
     const S = DATA.settings, D = dailyValues(), last = D[D.length - 1];
-    if (!last) return `<div class="sd-box sd-goal" data-go="weight"><h4>⚖️ Goal ${+S.goal} kg</h4><small>Add your first weigh-in to see how far it is.</small></div>`;
+    if (!last) return `<div class="sd-box sd-goal" data-go="weight"><h4><a role="link" tabindex="0">⚖️ Goal ${+S.goal} kg</a></h4><small>Add your first weigh-in to see how far it is.</small></div>`;
     const f = forecast(), pct = S.startWeight > S.goal ? Math.max(0, Math.min(100, (S.startWeight - last.weight) / (S.startWeight - S.goal) * 100)) : last.weight <= S.goal ? 100 : 0, togo = Math.max(0, last.weight - S.goal);
     const when = f?.eta && f.days <= 730 ? `about ${new Date(f.eta).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(f.days > 300 ? { year: "numeric" } : {}) })}` : f?.flat ? "holding steady" : "";
-    return `<div class="sd-box sd-goal" data-go="weight"><h4>⚖️ Goal ${+S.goal} kg <span>${when}</span></h4><div class="bar2"><i style="width:${pct}%"></i></div>
+    return `<div class="sd-box sd-goal" data-go="weight"><h4><a role="link" tabindex="0">⚖️ Goal ${+S.goal} kg</a> <span>${when}</span></h4><div class="bar2"><i style="width:${pct}%"></i></div>
       <div class="kp-l"><small>${fmt(pct, 0)}% there · ${togo > 0 ? `${fmt(togo)} kg to go` : "at the goal today: now the 7-day average"}</small><small>last ${fmt(last.weight)} kg, ${last.date === isoDay(new Date()) ? "today" : short(last.date)}</small></div></div>`;
   }
 
@@ -144,9 +144,16 @@
   function tipsHtml() {
     const x = window.INSIGHTS?.list().find(x => x.id !== "pace" && x.id !== "none"), nx = window.ACH_NEXT?.();
     const show = v => v >= 1000 ? Math.round(v).toLocaleString() : +(+v).toFixed(1);
-    return (x ? `<div class="sd-tip td-insights" data-go="weight"><i aria-hidden="true">${x.icon}</i><div><b>${esc(x.title)}</b><p>${esc(x.lines[0])}</p></div></div>` : "")
-      + (nx ? `<div class="sd-tip opt2" data-go="achievements" title="${esc(nx.how)}"><i aria-hidden="true">${nx.icon}</i><div>Next badge: <b>${esc(nx.title)}</b>${nx.t > 1 ? ` · ${show(nx.v)} of ${show(nx.t)}` : ""}<span class="bar2"><i style="width:${nx.pct * 100}%"></i></span></div></div>` : "");
+    return (x ? `<div class="sd-tip td-insights" data-go="weight"><i aria-hidden="true">${x.icon}</i><div><b role="link" tabindex="0">${esc(x.title)}</b><p>${esc(x.lines[0])}</p></div></div>` : "")
+      + (nx ? `<div class="sd-tip opt2" data-go="achievements" title="${esc(nx.how)}"><i aria-hidden="true">${nx.icon}</i><div>Next badge: <b role="link" tabindex="0">${esc(nx.title)}</b>${nx.t > 1 ? ` · ${show(nx.v)} of ${show(nx.t)}` : ""}<span class="bar2"><i style="width:${nx.pct * 100}%"></i></span></div></div>` : "");
   }
+
+  // nothing to scroll: when the window is too low for everything, the least useful lines go, one kind at a time
+  function fit() {
+    const L = ["no-badge", "no-place", "no-tip"]; side.classList.remove(...L);
+    if (innerWidth > 820) for (const c of L) { if (side.scrollHeight <= side.clientHeight + 1) break; side.classList.add(c); }
+  }
+  window.addEventListener("resize", () => { if (!root.hidden) fit(); });
 
   function render() {
     if (!root || root.hidden || !DATA?.settings || DATA.settings.goal === undefined) return;
@@ -170,7 +177,7 @@
         ${mine ? `<button type="button" data-add="exercise"><i aria-hidden="true">💪</i>Exercise</button><button type="button" data-quick="pressure"><i aria-hidden="true">❤️</i>Pressure</button>`
           : `<button type="button" class="wide" data-switch="${esc(other.id)}" title="For exercise, badges and the rest"><i aria-hidden="true">👤</i>Open ${esc(name)}'s profile</button>`}</div>`;
     } finally { DATA = keep; window.DATA_OF_OTHER = false; }
-    if (me !== lastSide) { const y = side.scrollTop; side.innerHTML = lastSide = me; side.scrollTop = y; }
+    if (me !== lastSide) { const y = side.scrollTop; side.innerHTML = lastSide = me; fit(); side.scrollTop = y; }
 
     const chips = [], age = importAge();
     if (age != null && age >= 7) chips.push([`📲 Import your steps (last time ${age} days ago)`, `data-do="import"`]);
@@ -269,7 +276,7 @@
       return;
     }
     if (on("[data-do=import]")) return document.getElementById("shImport")?.click();
-    if (on("a, [data-3d], .hud-map")) return;
+    if (on("a[href], [data-3d], .hud-map")) return;
     const go = on("[data-go]"); if (!go) return;
     if (go.dataset.go === "history:days") window.DAYS_WHO?.(viewWho ? "p:" + viewWho : "");   // the days of whoever the panel shows
     showTab(go.dataset.go);

@@ -45,7 +45,8 @@
   root.querySelector("#actNav").addEventListener("click", ev => { const b = ev.target.closest("[data-sub]"); if (b) { showSub(b.dataset.sub); window.scrollTo(0, 0); } });
 
   const form = root.querySelector("#actForm");
-  form.date.value = isoDay(new Date());
+  keepToday(form.date);
+  window.addEventListener("focus", () => { if (!form.oldDate.value && !form.steps.value) keepToday(form.date); });
 
   // 👤 with more people on this PC, a day can be logged for one of them too (their own data; main.js person-log-day)
   const firstName = s => (s || "").trim().split(/\s+/)[0];
@@ -68,7 +69,7 @@
   }
   function resetForm() {
     const who = form.who.value;
-    form.reset(); form.date.value = isoDay(new Date()); form.oldDate.value = ""; form.who.value = who; otherKey = "";
+    form.reset(); form.date.value = form.date.dataset.auto = isoDay(new Date()); form.oldDate.value = ""; form.who.value = who; otherKey = "";
     root.querySelector("#actSave").textContent = "Save day";
     root.querySelector("#actCancel").hidden = true; hint();
   }

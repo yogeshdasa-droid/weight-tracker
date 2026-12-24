@@ -20,19 +20,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 function fakeData(lang) {
   const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   const id = () => Math.random().toString(16).slice(2, 12);
-  const entries = [], activity = [], treadmill = [], workouts = [], measures = [];
+  const entries = [], activity = [], treadmill = [], workouts = [], measures = [], pressure = [];
   for (let n = 60; n >= 0; n--) {
     const d = day(n);
     if (n % 2 === 0) entries.push({ id: id(), date: d, time: "08:00", weight: +(92 - (60 - n) * 0.07 + Math.sin(n) * 0.4).toFixed(1) });
     activity.push({ date: d, steps: 4000 + ((n * 977) % 7000), water: n % 3 });
     if (n % 3 === 0) treadmill.push({ id: id(), date: d, time: "18:00", minutes: 30, km: 2.4, speed: 4.8 });
     if (n % 4 === 0) workouts.push({ id: id(), date: d, time: "19:00", ex: "squats", sets: 3, reps: 12 });
-    if (n % 14 === 0) measures.push({ date: d, waist: 100 - (60 - n) * 0.1 });
+    if (n % 14 === 0) { measures.push({ date: d, waist: 100 - (60 - n) * 0.1 }); pressure.push({ date: d, time: "09:00", sys: 124 - n % 5, dia: 80 + n % 3 }); }
   }
   return {
     settings: { name: "Sam", heightCm: 175, startWeight: 92, startDate: day(60), goal: 80, setupDone: true, lang,
       tmRoute: "", achievementSound: false, importReminder: false, reminderOn: false },
-    entries, activity, treadmill, workouts, measures,
+    entries, activity, treadmill, workouts, measures, pressure,
     achievements: [{ id: "first-weigh", date: day(60) }],   // not a first check: no summary pop-up
   };
 }
@@ -79,6 +79,25 @@ const VISIT = `(async () => {
   if (window.HELP) { HELP.open(0); await pause(500); }
   return tabs.length;
 })()`;
+// the keyboard, windows, "Go to" in History, the trend lines and the page's security policy. Returns what's wrong.
+const KEYS = `(async () => {
+  const pause = ms => new Promise(r => setTimeout(r, ms)), bad = [], ok = (what, x) => { if (!x) bad.push("Keyboard and windows: " + what); };
+  const key = (k, el = document.body, more) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...more })), q = s => document.querySelector(s);
+  document.querySelectorAll(".overlay.show").forEach(o => o.classList.remove("show")); document.activeElement?.blur();
+  showTab("today"); await pause(400);
+  key("3"); ok("3 opens Weight", TAB === "weight"); key("5"); ok("5 opens Achievements", TAB === "achievements");
+  ok("Achievements opens on what's left", /Still to do/.test(q("#achFilter .on").textContent));
+  key("1", document.body, { ctrlKey: true }); ok("Ctrl+1 is left alone", TAB === "achievements"); key("1"); ok("1 opens Today", TAB === "today");
+  key("w"); await pause(120); ok("W opens the weight window", q(".hq[role=dialog][aria-modal=true]")?.v && !q(".hq [name=pace]"));
+  key("4", q(".hq [name=v]")); key("4"); ok("no shortcuts with a window open", TAB === "today");
+  q(".hq [type=submit]").focus(); key("Tab", document.activeElement); ok("Tab stays inside the window", !!document.activeElement.closest(".hq"));
+  key("Escape", q(".hq [name=v]")); await pause(50); ok("Esc closes it", !q(".hq"));
+  const goal = q("#side .sd-goal [role=link]"); goal.focus(); key("Enter", goal); ok("Enter on the goal opens Weight", TAB === "weight");
+  showTab("history:days"); await pause(300); const j = q("#actJump"), all = DATA.activity.map(a => a.date).sort();
+  j.value = all[Math.floor(all.length / 2)]; j.dispatchEvent(new Event("change")); ok("Go to a day finds it", q("#actRows .found")?.dataset.date === j.value); q("#actLast").click(); ok("back to the latest days", q("#actRows [data-date]")?.dataset.date === all.at(-1) && !q("#actRows .found"));
+  ok("trend lines", document.createRange().createContextualFragment(HEALTH_UI.trend("waist") + HEALTH_UI.trend("pressure")).querySelectorAll("path").length === 3);
+  return bad;
+})()`;
 // 🎯 Keep it (keep.js): what it works out from made-up weigh-ins, then the real thing: the goal is reached, the window, the
 // range, the card on Weight, the badge. Returns what's wrong.
 const KEEPIT = `(async () => {
@@ -109,17 +128,20 @@ async function run(lang) {
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, "weights.json"), JSON.stringify(fakeData(lang), null, 2));
   const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`], { cwd: ROOT, env: { ...process.env, WT_NO_BROWSER: "1", WT_USER_DATA: DIR, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
-  const errors = [];
+  const errors = []; let onPurpose = false;
   try {
     const page = await cdp(await connect(), m => {
       if (m.method === "Runtime.exceptionThrown") errors.push("exception: " + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split("\n").slice(0, 3).join(" | "));
       if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push("console.error: " + m.params.args.map(a => a.value ?? a.description).join(" ").slice(0, 300));
+      if (m.method === "Log.entryAdded" && /Content Security Policy/.test(m.params.entry.text) && !onPurpose) errors.push("blocked by the page's policy (main/api.js): " + m.params.entry.text.slice(0, 260));
     });
-    await page.send("Runtime.enable");
+    await page.send("Runtime.enable"); await page.send("Log.enable");
     for (let i = 0; i < 40 && !(await page.evaluate("typeof DATA !== 'undefined' && !!DATA && document.readyState === 'complete'").catch(() => false)); i++) await wait(500);
     await wait(1500);
     await page.evaluate(VISIT);
-    const left = await page.evaluate(KEEPIT);
+    const left = [...await page.evaluate(KEYS), ...await page.evaluate(KEEPIT)];
+    onPurpose = true;   // a script from outside that got into the page must not run
+    if (await page.evaluate(`(() => { const s = document.createElement("script"); s.textContent = "window.PWNED = 1"; document.body.append(s); const b = document.createElement("b"); b.setAttribute("onclick", "window.PWNED = 1"); document.body.append(b); b.click(); return !!window.PWNED; })()`)) left.push("a script put in the page runs: the page's policy isn't working");
     page.close();
     return { errors, left };
   } finally {

@@ -176,7 +176,7 @@
   const S = () => DATA.settings || {};
 
   /* ---------- the virtual route ---------- */
-  let picking = false, replayWalk = false, bagOpen = false;
+  let picking = false, replayWalk = false, bagOpen = false, moreOpen = false;
   // Simple (the drawn road) or Map (OpenStreetMap); the map box is made once and moved into the card on each draw
   let view = localStorage.getItem("routeView") === "map" ? "map" : "simple", replay = view === "map";
   const mapEl = document.createElement("div"); mapEl.className = "rm-map rm-route";
@@ -272,10 +272,12 @@
           <b>${esc(w.r.name)}</b>${w.done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""} <span class="muted">from ${esc(first)} to ${esc(last)} · ${n1(w.km)} of ${n1(len)} km</span> <span class="tm-caret">▾</span></button>
         <div class="seg rm-seg" role="group" aria-label="How to show the route"><button type="button" data-view="simple" class="${view === "simple" ? "on" : ""}">〰 Simple</button><button type="button" data-view="map" class="${view === "map" ? "on" : ""}">🗺️ Map</button></div>
         ${pals.length ? `<button type="button" class="link" data-us title="Zoom in on where you all are">👥 Zoom to us</button>` : ""}
-        ${total > 0.05 ? `<button type="button" class="link" data-replay title="See the walker walk again">🔁 Watch again</button>` : ""}
         ${window.EXTRAS?.reached(w.r).length ? `<button type="button" class="link" data-postcards title="A postcard from each stop you've reached">📮 <span>Postcards (${EXTRAS.reached(w.r).length})</span></button>` : ""}
-        <button type="button" class="link" data-card title="A picture of your progress to send">📸 Share</button>
-        <button type="button" class="link" data-bag aria-expanded="${bagOpen}" title="Move km from one route to another, or keep them in your backpack">🎒 <span>Backpack</span>${inBag() >= 0.05 ? ` (${n1(inBag())} km)` : ""}</button>
+        <span class="tm-more"><button type="button" class="link" data-route-more aria-haspopup="true" aria-expanded="${moreOpen}" title="Share, watch again, backpack" aria-label="More for this route">⋯</button>
+          <span class="qa-menu" ${moreOpen ? "" : "hidden"}>
+            <button type="button" data-card title="A picture of your progress to send">📸 Share</button>
+            ${total > 0.05 ? `<button type="button" data-replay title="See the walker walk again">🔁 Watch again</button>` : ""}
+            <button type="button" data-bag aria-expanded="${bagOpen}" title="Move km from one route to another, or keep them in your backpack">🎒 Backpack${inBag() >= 0.05 ? ` (${n1(inBag())} km)` : ""}</button></span></span>
         <span class="muted" style="margin-left:auto">${w.done ? "" : w.next ? `Next: <b style="color:var(--text-primary)">${esc(w.next[0])}</b> in ${n1(w.toNext)} km` : ""}</span></div>
       ${w.done ? `<div class="tm-done-bar"><span class="tm-tick big" aria-hidden="true">✓</span><div><b>Route complete!</b> <span class="muted">${esc(w.r.name)} · ${n1(len)} km</span>
         <div class="muted">${banked() >= 0.05 ? `🎒 ${n1(banked())} km extra saved: they go to the next route you choose.` : "Choose your next route: every route keeps its own progress."}</div></div>
@@ -363,7 +365,7 @@
       return `<details class="tm-pick-gd" data-pick-g="${esc(g)}" ${here || open.has(g) ? "open" : ""}><summary class="tm-pick-g">${esc(g)} <span class="tm-pick-n">${list.length}${here ? " · 🚶 " + "walking now" : ""}</span></summary><div class="tm-pick-list">${list.map(r => {
       const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
       const item = `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
-        <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
+        <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : esc(r.end)}</span>
         <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km${r.from ? ` · <span>from</span> <span>${esc(r.from.name)}</span>` : ""}</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Route complete" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span>
@@ -447,8 +449,17 @@
       toast(`🎒 ${n1(km)} km: ${names[0]} → ${names[1]}`, 5000); renderRoute();
     } catch (err) { toast(err.message); }
   });
+  // ⋯ next to the route's name (shown and hidden without drawing the map again)
+  function routeMenu(open) {
+    moreOpen = open;
+    const b = $t("#tmRoute").querySelector("[data-route-more]"); if (!b) return;
+    b.setAttribute("aria-expanded", open); b.nextElementSibling.hidden = !open; if (open) b.nextElementSibling.querySelector("button").focus();
+  }
+  document.addEventListener("click", ev => { if (moreOpen && !ev.target.closest("[data-route-more]")) routeMenu(false); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && moreOpen) { routeMenu(false); $t("#tmRoute").querySelector("[data-route-more]")?.focus(); } });
   $t("#tmRoute").addEventListener("click", async ev => {
-    if (ev.target.closest("[data-bag]")) { bagOpen = !bagOpen; renderRoute(); return; }
+    if (ev.target.closest("[data-route-more]")) { routeMenu(!moreOpen); return; }
+    if (ev.target.closest("[data-bag]")) { moreOpen = false; bagOpen = !bagOpen; renderRoute(); if (bagOpen) document.getElementById("tmBag")?.scrollIntoView({ block: "nearest" }); return; }
     const un = ev.target.closest("[data-bag-undo]");
     if (un) {
       try {
@@ -461,7 +472,7 @@
   });
   $t("#tmRoute").addEventListener("click", async ev => {
     if (ev.target.closest("#tmPickBtn")) { picking = !picking; renderRoute(); return; }
-    if (ev.target.closest("[data-replay]")) { replayWalk = true; renderRoute(); return; }
+    if (ev.target.closest("[data-replay]")) { replayWalk = true; moreOpen = false; renderRoute(); return; }
     if (ev.target.closest("[data-card]")) { window.EXTRAS?.openCard(); return; }
     const pc = ev.target.closest("[data-postcards], [data-stop], [data-mark]");
     if (pc && window.EXTRAS) {

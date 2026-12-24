@@ -4,8 +4,8 @@
 //   - 🎯 A step goal that fits you (Activity → Steps, at the top): once a week, when your last 2 weeks are well
 //     above or below your step goal, it offers a goal a little above what you really walk (+10%, rounded to 500).
 //     "Not now" hides it until next Monday.
-// Uses helpers from index.html: DATA, dailyValues, api, refresh, toast, esc; WALK from walk.js. Sentences are filled in
-// English first and translated whole (i18n.js {} patterns).
+//   - 📏 / ❤️ Trend lines of the waist and the blood pressure (HEALTH_UI.trend("waist" | "pressure")), over their lists.
+// Uses helpers from index.html: DATA, dailyValues, api, refresh, toast, esc; WALK from walk.js.
 (() => {
   const loc = () => "en-GB";
   const n0 = v => Math.round(v).toLocaleString(loc());
@@ -75,6 +75,43 @@
       ${s ? `<p style="margin:6px 0 0">${esc(s)}</p>` : `<p class="muted" style="margin:6px 0 0">A few more weeks of steps and weigh-ins and this will tell you how your steps move your weight.</p>`}`;
   }
 
+  /* ---------- 📏 ❤️ trend lines: all the measurements, one scale, each line named where it ends ---------- */
+  const TL = { w: 520, h: 170, l: 38, r: 74, t: 14, b: 24 };
+  function trend(kind) {
+    const half = kind === "waist" ? window.KEEP?.waist()?.half : null;
+    const rows = kind === "waist" ? (DATA.measures || []).filter(m => m.waist != null).map(m => [m.date, [+m.waist]]) : (DATA.pressure || []).map(p => [p.date, [+p.sys, +p.dia]]);
+    if (rows.length < 2) return rows.length ? `<p class="hint">One more and you'll see the line of how it changes.</p>` : "";
+    const names = kind === "waist" ? ["Waist"] : ["Top", "Bottom"], unit = kind === "waist" ? " cm" : "", dec = kind === "waist" ? 1 : 0;
+    const vals = rows.flatMap(r => r[1]), aim = half && half > Math.min(...vals) - 15 && half < Math.max(...vals) + 15 ? half : null;   // a target far away would flatten the line
+    let lo = Math.min(...vals, aim ?? Infinity), hi = Math.max(...vals, aim ?? -Infinity);
+    const step = hi - lo > 60 ? 20 : hi - lo > 25 ? 10 : hi - lo > 10 ? 5 : hi - lo > 4 ? 2 : 1;
+    lo = Math.floor((lo - step / 4) / step) * step; hi = Math.ceil((hi + step / 4) / step) * step;
+    const t0 = noon(rows[0][0]).getTime(), t1 = noon(rows.at(-1)[0]).getTime(), { w, h, l, r, t, b } = TL;
+    const x = ds => l + (noon(ds).getTime() - t0) / Math.max(DAY, t1 - t0) * (w - l - r), y = v => t + (hi - v) / (hi - lo) * (h - t - b);
+    const day = (ds, year) => noon(ds).toLocaleDateString(loc(), { day: "numeric", month: "short", ...(year && { year: "numeric" }) });
+    let s = "";
+    for (let v = lo; v <= hi + 1e-9; v += step) s += `<line x1="${l}" x2="${w - r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${l - 7}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    s += `<text x="${l}" y="${h - 6}">${day(rows[0][0], t1 - t0 > 300 * DAY)}</text><text x="${w - r}" y="${h - 6}" text-anchor="end">${day(rows.at(-1)[0], t1 - t0 > 300 * DAY)}</text>`;
+    if (aim) s += `<line x1="${l}" x2="${w - r}" y1="${y(aim)}" y2="${y(aim)}" stroke="var(--goal)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${w - r + 8}" y="${y(aim) + (Math.abs(y(aim) - y(rows.at(-1)[1][0])) < 26 ? (aim < rows.at(-1)[1][0] ? 24 : -14) : 4)}">Aim ${(+aim).toFixed(1)}</text>`;
+    names.forEach((n, i) => {
+      const P = rows.map(([d, v]) => [x(d), y(v[i])]), c = `var(--series-${i + 1})`, last = rows.at(-1)[1][i];
+      s += `<path d="M${P.map(p => p.map(q => q.toFixed(1)).join(" ")).join("L")}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      s += (rows.length > 40 ? P.slice(-1) : P).map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${c}" stroke="var(--surface-1)" stroke-width="2"/>`).join("");
+      s += `<text class="v" x="${w - r + 8}" y="${P.at(-1)[1] + (names.length > 1 ? -1 : 4)}">${last.toFixed(dec)}${unit}</text>${names.length > 1 ? `<text x="${w - r + 8}" y="${P.at(-1)[1] + 12}">${n}</text>` : ""}`;
+    });
+    const tips = rows.map(([d, v]) => [+x(d).toFixed(1), day(d, true), v.map(q => q.toFixed(dec)).join("/") + unit]);
+    return `<div class="tl" data-tl="${esc(JSON.stringify(tips))}"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${kind === "waist" ? "Waist" : "Blood pressure"} over time: ${esc(tips[0][2])} on ${esc(tips[0][1])}, ${esc(tips.at(-1)[2])} on ${esc(tips.at(-1)[1])}">${s}<line class="tl-x" y1="${t}" y2="${h - b}" stroke="var(--text-secondary)" stroke-opacity=".5" visibility="hidden"/></svg><div class="tipbox" role="presentation"></div></div>`;
+  }
+  // the measurement nearest to the mouse
+  document.addEventListener("pointermove", ev => {
+    const box = ev.target.closest?.(".tl"); document.querySelectorAll(".tl .tipbox").forEach(t => { if (t.parentElement !== box) { t.style.display = "none"; t.parentElement.querySelector(".tl-x").setAttribute("visibility", "hidden"); } });
+    if (!box) return;
+    const T = JSON.parse(box.dataset.tl), R = box.getBoundingClientRect(), k = R.width / TL.w, px = (ev.clientX - R.left) / k, p = T.reduce((a, q) => Math.abs(q[0] - px) < Math.abs(a[0] - px) ? q : a), tip = box.querySelector(".tipbox"), line = box.querySelector(".tl-x");
+    line.setAttribute("x1", p[0]); line.setAttribute("x2", p[0]); line.setAttribute("visibility", "visible");
+    tip.innerHTML = `<strong>${esc(p[2])}</strong><div class="muted">${esc(p[1])}</div>`; tip.style.display = "block"; tip.style.top = "6px";
+    tip.style.left = (p[0] * k + 12 + tip.offsetWidth > R.width ? p[0] * k - tip.offsetWidth - 12 : p[0] * k + 12) + "px";
+  });
+
   /* ---------- 🎯 A step goal that fits you ---------- */
   function suggestion() {
     const S = DATA?.settings; if (!S) return null;
@@ -115,5 +152,5 @@
 
   const prev = window.renderActivity;
   window.renderActivity = (...a) => { const r = prev?.(...a); try { renderStep(); } catch (err) { console.error(err); } return r; };
-  window.HEALTH_UI = { weeks, suggestion, renderWeight, renderStep };
+  window.HEALTH_UI = { weeks, suggestion, renderWeight, renderStep, trend };
 })();

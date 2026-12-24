@@ -73,7 +73,7 @@
   const lookOf = s => { const it = ITEMS.find(i => i.id === s.item); return { icon: s.icon || it?.icon || "🎁", name: s.name || it?.name || s.item, portion: s.portion || it?.portion || "" }; };
   const waitingNow = () => (DATA.shop || []).filter(s => !s.eaten && !s.gave);
 
-  let root = null;
+  let root = null, shelf = localStorage.getItem("shopShelf") || GROUPS[0][0];   // one shelf at a time: nothing to scroll
   function css() {
     if (document.getElementById("shop-css")) return;
     const s = document.createElement("style"); s.id = "shop-css";
@@ -91,6 +91,7 @@
   .sh-it button { margin-top: 8px; align-self: center; }
   .sh-it.off { opacity: .55; }
   .sh-deal { position: absolute; top: 8px; left: 8px; background: var(--accent-2); color: #fff; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+  .sh-shelves { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 14px; } .sh-dot { background: var(--accent-2); color: #fff; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; margin-left: 4px; }
   .sh-mine { display: flex; flex-wrap: wrap; gap: 10px; }
   .sh-v { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 8px 12px; }
   .sh-v .ic { font-size: 28px; }
@@ -116,6 +117,7 @@
         <div class="left">${left > 0 ? `${left} left this week` : "None left this week"}</div>
         <button type="button" class="${can ? "primary" : ""}" data-sh-buy="${it.id}" ${can ? "" : "disabled"} title="${left <= 0 ? "Back on Monday" : bought >= WAITING_MAX ? "Eat one of your treats first" : bal < p ? `${p - bal} more points needed` : "Buy it"}">🛒 Buy</button></div>`;
     };
+    const on = GROUPS.some(([g]) => g === shelf) ? shelf : GROUPS[0][0], logOpen = !!root.querySelector('[data-sh-log][open]');
     const E = earnings();
     const log = [...E.map(e => ({ date: e.date, what: e.what, pts: e.pts })), ...shop.filter(s => !s.from).map(s => ({ date: s.date, what: `🛒 ${lookOf(s).name}${s.gave ? " (🎁 left as a present)" : ""}`, pts: -s.cost })),
       ...(DATA.gifts || []).filter(g => g.pts).map(g => ({ date: isoDay(new Date(g.at)), what: g.toName ? `🎁 Present for ${g.toName}` : "🎁 Points left on the road", pts: -g.pts }))]
@@ -130,14 +132,19 @@
           return `<div class="sh-v"><span class="ic" aria-hidden="true">${it.icon}</span><div><b>${esc(it.name)}</b><div class="muted" style="font-size:12px">${esc(it.portion)}${it.portion ? " · " : ""}${s.from ? `🎁 from <span>${esc(s.from)}</span>` : `bought ${esc(day(s.date))}`}</div></div>
             <button type="button" class="primary" data-sh-eat="${s.id}">🍽️ I had it</button>${s.from ? "" : `<button type="button" class="link" data-sh-back="${s.id}" title="Give it back: the ${s.cost} points return">↩</button>`}</div>`; }).join("")}</div>`
           : `<p class="muted" style="margin:0">None yet. Buy one below and mark it when you have it.</p>`}</section>
-      ${GROUPS.map(([g, t]) => `<section class="card"><h2 style="font-size:17px">${t}${g === "nuts" ? ` <span class="muted" style="font-weight:600">· the shelves fill up again on ${nextMon.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>` : ""}</h2>
-        <div class="sh-grid">${ITEMS.filter(i => i.group === g).map(tile).join("")}</div></section>`).join("")}
-      <section class="card"><h2 style="font-size:17px">📜 Where your points come from</h2>
+      <section class="card"><div class="sh-shelves"><div class="seg" role="group" aria-label="Shelf">${GROUPS.map(([g, t]) => `<button type="button" data-sh-shelf="${g}" class="${g === on ? "on" : ""}" aria-pressed="${g === on}">${t}${ITEMS.some(i => i.group === g && i.id === deal()) ? ` <span class="sh-dot">−30%</span>` : ""}</button>`).join("")}</div>
+        <span class="muted">The shelves fill up again on ${nextMon.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span></div>
+        <div class="sh-grid">${ITEMS.filter(i => i.group === on).sort((a, b) => (b.id === deal()) - (a.id === deal())).map(tile).join("")}</div></section>
+      <section class="card"><details class="fold" ${logOpen ? "open" : ""} data-sh-log><summary><h2 style="font-size:17px">📜 Where your points come from</h2></summary>
         ${log.length ? `<table class="sh-log"><tbody>${log.map(l => `<tr><td class="muted" style="white-space:nowrap">${esc(day(l.date))}</td><td>${esc(l.what)}</td><td class="${l.pts >= 0 ? "plus" : "minus"}">${l.pts >= 0 ? "+" : "−"}${Math.abs(l.pts)}</td></tr>`).join("")}</tbody></table>`
           : `<p class="muted" style="margin:0">Nothing yet: reach your step goal, do some exercise or earn a badge.</p>`}
-        <p class="hint">Forbidden treats cost half their calories (never under 50), one of each a week. Points count from ${new Date(START() + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. A treat costs about a third of its calories.</p></section>`;
+        <p class="hint">Forbidden treats cost half their calories (never under 50), one of each a week. Points count from ${new Date(START() + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" })}. A treat costs about a third of its calories.</p></details></section>`;
   }
 
+  document.addEventListener("click", ev => {
+    const s = ev.target.closest("[data-sh-shelf]"); if (!s || !root?.contains(s)) return;
+    shelf = s.dataset.shShelf; localStorage.setItem("shopShelf", shelf); render(); root.querySelector(`[data-sh-shelf="${shelf}"]`)?.focus({ preventScroll: true });
+  });
   document.addEventListener("click", async ev => {
     const b = ev.target.closest("[data-sh-buy], [data-sh-eat], [data-sh-back]"); if (!b || !root?.contains(b)) return;
     try {

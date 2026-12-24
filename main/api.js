@@ -2,6 +2,7 @@
 // A change is a function in CHANGES ("METHOD /path", a last part that changes is /*); it gets the data, changes it and
 // throws when something isn't right. Then the data is saved whole and sent back.
 // The page says whose it is (X-Person), so a request sent just before changing person can't land in the other one's data.
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const store = require("./store");
@@ -34,7 +35,25 @@ const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=u
 function file(p) {
   if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return json({ error: "not found" }, 404);
   // no-cache: after an update the page must never run an old copy of a script
-  return new Response(fs.readFileSync(p), { headers: { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" } });
+  const body = fs.readFileSync(p), headers = { "Content-Type": MIME[path.extname(p).toLowerCase()] || "application/octet-stream", "Cache-Control": "no-cache" };
+  if (p.endsWith(".html")) headers["Content-Security-Policy"] = policy(body.toString("utf8"));
+  return new Response(body, { headers });
+}
+/**
+ * What a page may load and run (a second lock, after escaping everything that comes from outside): only the app's own scripts,
+ * the ones written in the page itself (by their fingerprint), and the few places maps, postcards and heights come from.
+ */
+function policy(html) {
+  const inline = [...html.replace(/\r\n/g, "\n").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`);
+  return Object.entries({
+    "default-src": "'self'",
+    "script-src": ["'self'", ...inline].join(" "),
+    "worker-src": "'self' blob:",   // the 3D map
+    "style-src": "'self' 'unsafe-inline'",
+    "img-src": "'self' data: blob: https://*.tile.opentopomap.org https://tile.openstreetmap.org https://upload.wikimedia.org",
+    "connect-src": "'self' data: blob: https://*.wikipedia.org https://api.open-meteo.com https://nominatim.openstreetmap.org https://routing.openstreetmap.de",
+    "object-src": "'none'", "frame-src": "'none'", "base-uri": "'none'", "form-action": "'none'",
+  }).map(([k, v]) => `${k} ${v}`).join("; ");
 }
 const picture = (folder, name) => (folder && IMG_EXT.includes(path.extname(name).toLowerCase()) ? file(path.join(folder, name)) : json({ error: "not found" }, 404));
 

@@ -211,7 +211,7 @@
     mapR = r;
     document.querySelector(".hmm-ov")?.remove();
     const ov = document.createElement("div"); ov.className = "hmm-ov";
-    ov.innerHTML = `<div class="hmm" role="dialog" aria-label="Between our homes">
+    ov.innerHTML = `<div class="hmm" role="dialog" aria-modal="true" aria-label="Between our homes">
       <div class="hmm-h"><b>🏠 <span>Between our homes</span></b>${R.length > 1 ? R.map(x => `<button type="button" class="${x === r ? "on" : ""}" data-hmm="pick" data-id="${esc(x.f.id)}">${esc(x.f.name || "?")}</button>`).join("") : ""}
         <button type="button" class="link hmm-x" data-hmm="x" aria-label="Close">×</button></div>
       <div class="hmm-t"><b>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · ${esc(leftTxt(r))}</span></div>
