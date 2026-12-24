@@ -21,7 +21,6 @@
     return m < 2 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
   };
 
-  /* (the 🏡 family road London ↔ Lanjarón was taken out 2026-12-20, the user asked: 🏠 Between our homes does it with the real towns) */
   // my km since the day we started walking together, from the steps
   function myFamKm() {
     const since = C().since; if (!since || !window.WALK) return 0;
@@ -39,7 +38,7 @@
   // everyone's km in a week (people whose card doesn't say: left out)
   function standings(which) {
     const { monday, lastMon } = weeks(), me = card(), wk = which === "last" ? lastMon : monday;
-    // the competition started on Monday 21 Dec 2026: the test weeks before it have no winner (same in K-Fitness, buzón 75)
+    // the competition started on Monday 21 Dec 2026: the test weeks before it have no winner (same in K-Fitness)
     if (which === "last" && wk < "2026-12-21") return [];
     const kmOf = c => which === "last" ? (c.lastWeek === wk ? kmFrom(c.lastWeekKm, c.lastWeekSteps) : c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null) : (c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null);
     const L = [{ me: true, icon: me.icon, name: "You", km: kmOf(me) || 0, color: "var(--series-1)" },

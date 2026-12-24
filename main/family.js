@@ -24,7 +24,7 @@ function mineNow(card) { const d = load(); coop.state(d); save(d); return { d, m
 const homePushed = new Map();   // card id → { key, at }: the last card of another person on this PC sent to the family
 async function sync(me, req) {
   const { d: d0, mine } = mineNow(req.card);
-  // someone "online too" with no family code of their own (the other person) uses the code of a person on this PC who has one,
+  // someone "online too" with no family code of their own uses the code of a person on this PC who has one,
   // so with their profile open the family still gets everyone's progress and they see the online friends (2026-12-20)
   const others = eachPerson((pid) => { const d = load(); return { pid, code: d.settings.coopCode || "", card: (d.settings.shareOnline || d.settings.coopCode) && d.settings.setupDone ? d.coop?.card : null }; }, me);
   const borrowed = d0.settings.coopCode ? "" : others.find((o) => o.code)?.code || "";

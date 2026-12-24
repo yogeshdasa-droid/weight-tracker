@@ -289,7 +289,7 @@
         .addTo(m.layer);
     });
     // where each walker was the last time this map was shown (memo: one record per map, "hud" or "tm"), so the others
-    // walk from there too instead of jumping (the user, 2026-12-21: the other person's steps made her jump to her new place)
+    // walk from there too instead of jumping (2026-12-21)
     const memoKey = memo && `rmShown:${memo}:${route.id}`;
     let prev = {}; try { prev = memoKey ? JSON.parse(localStorage.getItem(memoKey) || "{}") : {}; } catch {}
     if (from === undefined) from = prev.me ?? null;
@@ -317,7 +317,7 @@
       movers.push({ k0, k1, put, lines: [e, c] });
     }
     // the order of the coloured stretches: whoever is further underneath, yours over those ahead of you, the ones behind you on top
-    // (all were drawn in list order, so the other person's purple covered everyone's colour)
+    // (all were drawn in list order, so one colour covered everyone's)
     const desc = [...movers].sort((a, b) => b.k1 - a.k1), toTop = w => w.lines.forEach(l => l.bringToFront());
     desc.filter(w => w.k1 > km).forEach(toTop);
     edge.bringToFront(); walked.bringToFront();

@@ -1,4 +1,4 @@
-// Coach report: an A4 page the desktop side prints to PDF.
+// The progress report: an A4 page the desktop side prints to PDF.
 // Parameters come in the URL hash: { from, to, name, coach, notes }.
 (async () => {
   const done = info => window.desktop?.reportReady(info);

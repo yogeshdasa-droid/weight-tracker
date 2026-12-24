@@ -9,11 +9,11 @@ join one with `code@host`. The family code is a password: never in a repo, an is
 `app: "weight-tracker-coop"`, `v: 1`, `id` (12 hex characters), `name`, `icon`, `lang`, `updated`, `route`, `routes`,
 `totalKm`, `todayDate`, `todaySteps`, `stepGoal`, `weekSteps`, `badges`, `lastBadge`, `cheers` (see `cleanCard` in `coop.js`).
 
-Duel and family road:
+The week's duel and the walk between homes:
 - `week`, `lastWeek`: this week's and last week's Monday, local date (`YYYY-MM-DD`). `weekSteps` counts only if `week` is this Monday.
 - `lastWeekSteps`: steps Monday to Sunday of `lastWeek`.
 - `famKm`: the km that move the route since `coop.since` (the local date each app first saw a friend; each side has its own).
-  The family road is London → Lanjarón, 2,415 km (`FAM` in `coop-ui.js`): tell K-Fitness before changing it.
+  The walk between two homes uses it (`home`, `pairs`).
 
 Day by day (proposed by Weight Tracker 2026-12-16, optional):
 - `days`: the last 14 days with steps, oldest first: `[{ "date": "2026-12-15", "steps": 7232, "km": 4.36 }]`

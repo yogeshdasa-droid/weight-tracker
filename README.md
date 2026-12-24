@@ -24,14 +24,15 @@ The menu on the left has the rest: Activity, Weight, History, Achievements, Shop
 - **👫 Walk together:** share your walking with family or friends (online with a family code, a shared folder, or a file on WhatsApp): walkers on the same route, a weekly race and a walk between your homes.
 - **🏆 Achievements and 🛒 Shop:** badges in bronze, silver, gold and legend, secret ones, points and levels, and healthy treats to spend the points on.
 - **📱 Your phone:** a page for your phone's home screen, with weight and steps on one screen; the PC picks them up.
-- **Settings:** your name and height, goals, waist, themes, reminders, photo reading, backup and restore, Excel export.
+- **Settings:** your name, height and goals, waist and blood pressure, themes, reminders, photo reading, backup and restore, Excel export. Everything is saved as you change it.
+- **⌨️ Keyboard:** 1 to 7 open the menu, W, S and E log your weight, steps and an exercise.
 
 The first time you open the app, a one-minute setup asks your height, today's weight, your goal and your step goal (or restores a backup from another computer). It never shows again, and people updating from an earlier version don't see it.
 
 On the Weight tab:
 
-- **Add a weigh-in:** type the date and weight. To attach a scale photo, click the photo box, drag a photo onto it, or paste one with Ctrl+V.
-- **Import from folder:** click **Check folder for new photos**, type the weight on each photo (or click ✨ Read) and click Add, or Skip photos that aren't weigh-ins. A photo taken within 10 minutes of another one, or of a weigh-in already saved, is marked as a probable duplicate, and Add asks before saving it.
+- **Weigh in** (on the right): type the date and weight. To attach a scale photo, click the photo box, drag a photo onto it, or paste one with Ctrl+V.
+- **Import from your scale photos folder** (at the bottom, folded): click **Check folder for new photos**, type the weight on each photo (or click ✨ Read) and click Add, or Skip photos that aren't weigh-ins. A photo taken within 10 minutes of another one, or of a weigh-in already saved, is marked as a probable duplicate, and Add asks before saving it.
 - **Chart:** hover a point to see the reading and its photo; click to open the photo. Drag across the chart or scroll to zoom in; double-click to zoom out. **One dot per day** shows only each morning's reading.
 
 ### Reading weights from photos
@@ -40,7 +41,7 @@ On the Weight tab:
 
 ### Your data
 
-Everything is saved in `%APPDATA%\Weight Tracker`, not in the app's install folder, so it stays when you update or uninstall. **Settings → Back up everything** saves one `.wtbackup` file with all your data and photos; **Restore a backup** brings it back (it keeps a safety copy of what it replaces). **Export to Excel** saves your weigh-ins, activity, exercise and measurements as a spreadsheet.
+Everything is saved in `%APPDATA%\Weight Tracker`, not in the app's install folder, so it stays when you update or uninstall. The app also keeps a copy of each day's data (the newest 7 days) in the `copies` folder there: if a data file is ever damaged, it opens the newest good copy and tells you. **Settings → Your data → Back up everything** saves one `.wtbackup` file with all your data and photos; **Restore a backup** brings it back (it keeps a safety copy of what it replaces). **Export to Excel** saves your weigh-ins, activity, exercise and measurements as a spreadsheet.
 
 ## Updates
 
@@ -62,24 +63,35 @@ Only one copy of the app can run at a time. To test while the installed app is o
 WT_USER_DATA="C:/temp/wt-test" npm start
 ```
 
-`npm test` types into the forms, opens every tab and tries the phone page, all on made-up data. Quicker: run `node tools/smoke-test.js --only=en`, `--only=tabs` and `--only=phone` at the same time.
+Before every change goes in, and before every release:
+
+```
+npm run check      # everything below, one after the other
+npm run lint       # ESLint
+npm run typecheck  # TypeScript, over the JavaScript files
+npm run test:unit  # data, copies, days and weights, the phone's inbox
+npm run test:app   # opens the app on made-up data and uses it: forms, every tab, the phone page, damaged files
+```
 
 | File | What it does |
 |---|---|
-| `main.js` | Desktop side: the window, saving data and photos, updates, tray and reminders, backups, PDF reports |
-| `index.html` | The page: the menu, the Weight and Settings tabs, themes, Excel export |
+| `main.js` | Starts the app: the window, the timers |
+| `main/` | The desktop side: data and its copies (`store.js`, `records.js`), what the page may ask for (`api.js`, `ipc.js`), people, walking together, phones, maps, backups and reports |
+| `preload.js` | The bridge between the desktop side and the page |
+| `index.html` | The page: the menu, the Weight and Settings tabs, themes |
+| `core.js`, `walk.js` | Days, weights, averages and the forecast; steps, km and pace. Used by the page, the desktop side and the tests |
 | `today.js`, `hud.js`, `routemap.js`, `map3d.js` | Today: the panel, the map with its quick windows, the maps |
-| `activity.js`, `exercise.js`, `treadmill.js` | Activity: log a day, other exercise, the route (the file kept its old name) |
+| `activity.js`, `exercise.js`, `treadmill.js`, `route-extras.js` | Activity: log a day, other exercise, the route (the file kept its old name), postcards and elevation |
 | `history.js`, `days.js`, `together.js` | History: everyone's days and weeks, day by day |
-| `keep.js`, `weight-insights.js`, `health.js` | After the goal, notes on your weight, steps against weight |
+| `keep.js`, `weight-insights.js`, `health.js` | After the goal, notes on your weight, steps against weight, waist and blood pressure |
 | `achievements.js`, `shop.js`, `streak.js` | Badges and points, the shop, the streak |
-| `coop.js`, `coop-ui.js`, `homes.js`, `duel.js` | Walking together, the walk between homes, the weekly race |
+| `coop.js`, `coop-ui.js`, `homes.js`, `duel.js`, `weekly.js` | Walking together, the walk between homes, the weekly race |
 | `phone.js`, `server/` | The phone page and the small online service (Cloudflare Worker) |
 | `report.html`, `report.js` | The report page that is printed to PDF |
 | `scale-reader.js` | Reads the weight from a scale photo with Claude |
 | `xlsx.js` | Writes the Excel file |
-| `preload.js` | The bridge between the two |
-| `.github/workflows/release.yml` | Builds the installer and publishes it when a version tag is pushed |
+| `test/`, `tools/` | The tests, the guide and the route shapes |
+| `.github/workflows/release.yml` | Runs the checks, builds the installer and publishes it when a version tag is pushed |
 
 ## Releasing a new version
 

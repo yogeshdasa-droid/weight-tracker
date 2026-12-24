@@ -1,8 +1,8 @@
-// 🏠 The walk between homes (proposed by K-Fitness 2026-12-18, agreed in the buzón): each person may say their town
+// 🏠 The walk between homes (proposed by K-Fitness 2026-12-18, agreed with them): each person may say their town
 // (Settings → 👫 Walk together; only the town and its point rounded to ~1 km, in the card as `home`). With each friend
 // whose town is known there's a road between the two homes (length: see `measure`). What both walk from the day both
-// towns are known (`famKm`, as on the family road) brings you closer; when it reaches the length you've met, then each
-// walks their part back home (rules agreed with K-Fitness, buzón 61). Kept on this PC: `localStorage.pair:<id>`.
+// towns are known (`famKm`: km since you first walked together) brings you closer; when it reaches the length you've met, then each
+// walks their part back home (rules agreed with K-Fitness). Kept on this PC: `localStorage.pair:<id>`.
 (() => {
   const nf = (v, d = 0) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const rad = x => x * Math.PI / 180;
@@ -16,7 +16,7 @@
   const friendsHere = () => window.COOP.friends().map(homeOf);
   const SAME = 30;   // km: towns closer than this are the same city (no road between them; they leave from the same end)
 
-  // The road's length, agreed with K-Fitness (buzón 61, 64): the walking route from FOSSGIS (routing.openstreetmap.de, foot);
+  // The road's length, agreed with K-Fitness: the walking route from FOSSGIS (routing.openstreetmap.de, foot);
   // if it doesn't answer, or the towns are over 2,500 km apart in a straight line, the straight line. Whoever has the
   // smaller id sends it in the card as `pairs: [{ with, km }]` and the other uses that number, so both see the same.
   const LEN = "pairLen:";   // localStorage cache of my measured lengths, per friend and towns
@@ -68,7 +68,7 @@
       const km = lengthWith(f, me);
       const key = "pair:" + f.id; let p = null; if (!other) try { p = JSON.parse(localStorage.getItem(key)); } catch {}
       const them = +f.famKm || 0;
-      // the competition started again on Monday 21 Dec (K-Fitness restarted the friend from zero, buzón 75): roads from before start then
+      // the competition started again on Monday 21 Dec (in K-Fitness too): roads from before start then
       if (!p) p = other || DATA.coop?.since === RESTART ? { since: RESTART, restart: RESTART_KEY, base: 0 } : { since: today(), restart: RESTART_KEY, base: them };
       if (today() >= RESTART && (p.restart || "") < RESTART_KEY) p = { since: p.since > RESTART ? p.since : RESTART, restart: RESTART_KEY, base: p.since > RESTART ? them : 0 };
       if (them < p.base) p.base = them;   // their count started again from zero

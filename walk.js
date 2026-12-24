@@ -4,7 +4,7 @@
 //   (setting treadmillSteps); the stored activity is never changed.
 
 (() => {
-  // casual stride: set by hand (Settings → You, cm), else from height (0.415 × height: 68.5 cm).
+  // casual stride: set by hand (Settings → You, cm), else from height (0.415 × height: 70.6 cm at 1.70 m).
   // 🏃 brisk walking takes longer steps: 75.5 cm where casual is 68.5 (measured on a real walk, 2026-12-22: 9.00 km, 11,920 steps, 5.5 km/h).
   const BRISK = 75.5 / 68.5, CASUAL_KMH = 4.8, BRISK_KMH = 5.5;
   const strideM = (D, brisk) => { const s = D.settings || {}; const c = s.strideCm >= 30 && s.strideCm <= 150 ? s.strideCm / 100 : s.heightCm ? s.heightCm * 0.415 / 100 : 0.7; return brisk ? c * BRISK : c; };

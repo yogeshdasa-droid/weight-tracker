@@ -31,14 +31,13 @@ function cleanCard(c) {
       custom: !!r.custom, stops: Array.isArray(r.stops) ? r.stops.slice(0, 30).map((s) => [str(s?.[0], 60), num(s?.[1], 1e5)]) : [] },
     routes, totalKm: num(c.totalKm, 1e7), todayDate: /^\d{4}-\d{2}-\d{2}$/.test(c.todayDate) ? c.todayDate : "",
     todaySteps: num(c.todaySteps, 2e5), stepGoal: num(c.stepGoal, 2e5), weekSteps: num(c.weekSteps, 2e6),
-    // the week's duel (Monday dates) and the family road (km walked since walking together)
+    // the week's duel (Monday dates) and the walk between homes (km walked since walking together)
     week: isDay(c.week) ? c.week : "", lastWeek: isDay(c.lastWeek) ? c.lastWeek : "", lastWeekSteps: num(c.lastWeekSteps, 2e6),
     ...(c.weekKm != null && { weekKm: num(c.weekKm, 2000) }), ...(c.lastWeekKm != null && { lastWeekKm: num(c.lastWeekKm, 2000) }),   // the duel, in km
     famKm: num(c.famKm, 1e5),
     days: Array.isArray(c.days) ? c.days.filter((x) => isDay(x?.date)).slice(-14).map((x) => ({ date: x.date, steps: Math.round(num(x.steps, 2e5)), km: +num(x.km, 300).toFixed(2), ...(x.minutes != null && { minutes: Math.round(num(x.minutes, 1440)) }),
       ...(x.runKm != null && { runKm: +num(x.runKm, 300).toFixed(2), runSteps: Math.round(num(x.runSteps || 0, 2e5)) }) })) : [],   // the last 14 days; runKm/runSteps: the part run (proposed to K-Fitness 2026-12-20)
     activeDays: Array.isArray(c.activeDays) ? c.activeDays.filter(isDay).slice(-31) : [],   // days with steps or exercise, the last 14
-    famFrom: c.famFrom === "lanjaron" ? "lanjaron" : c.famFrom === "london" ? "london" : "",   // the end of the family road they start from
     stepsFrom: ["walks", "phone"].includes(c.stepsFrom) ? c.stepsFrom : "",   // walks: only logged walks (no step counter)
     badges: num(c.badges, 1e4), lastBadge: c.lastBadge ? { icon: str(c.lastBadge.icon, 8), title: str(c.lastBadge.title, 80), date: str(c.lastBadge.date, 10) } : null,
     cheers: Array.isArray(c.cheers) ? c.cheers.slice(-20).filter((x) => isId(x?.to) && !isNaN(Date.parse(x?.at))).map((x) => ({ to: x.to, at: new Date(x.at).toISOString() })) : [],
@@ -159,7 +158,7 @@ function merge(d, cards, via) {
       (c.dayLog ||= {})[card.id] = [...log.values()].sort((a, b) => a[0].localeCompare(b[0])).slice(-120);
     }
   }
-  // the day you first walked with someone: the family road counts your km from then
+  // the day you first walked with someone: the walk between homes counts your km from then
   if (!isDay(c.since) && Object.keys(c.friends).length) { c.since = new Date().toLocaleDateString("en-CA"); changed = true; }
   return changed;
 }

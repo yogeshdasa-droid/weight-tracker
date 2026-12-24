@@ -144,12 +144,12 @@
     ["keep-12", "Weight", "gold", "🌳", "Three months kept", "Stay in your range 12 weeks in a row after reaching your goal", f => L(f.keepBest, 12)],
     ["keep-26", "Weight", "gold", "🏡", "Half a year kept", "Stay in your range 26 weeks in a row after reaching your goal", f => L(f.keepBest, 26)],
     ["keep-52", "Weight", "legend", "👑", "A whole year kept", "Stay in your range 52 weeks in a row after reaching your goal", f => L(f.keepBest, 52)],
-    ["waist-half", "Weight", "gold", "📏", "Half your height", "Your waist is under half your height, the size to aim for (Settings → 📏 Waist)", f => [f.waistHalf ? 1 : 0, 1]],
+    ["waist-half", "Weight", "gold", "📏", "Half your height", "Your waist is under half your height, the size to aim for (Settings → 📏 Waist and pressure)", f => [f.waistHalf ? 1 : 0, 1]],
     ["steps-5k", "Activity", "bronze", "👟", "5,000 steps", "Walk 5,000 steps in a day", f => L(f.maxSteps, 5000)],
     ["steps-10k", "Activity", "silver", "🥾", "10,000 steps", "Walk 10,000 steps in a day", f => L(f.maxSteps, 10000)],
     ["steps-15k", "Activity", "gold", "🚀", "15,000 steps", "Walk 15,000 steps in a day", f => L(f.maxSteps, 15000)],
     ["steps-20k", "Activity", "legend", "🦸", "20,000 steps", "Walk 20,000 steps in a day", f => L(f.maxSteps, 20000)],
-    // km badges with K-Fitness's ids, so they share a row with the friend's in All of us (the user asked 2026-12-21)
+    // km badges with K-Fitness's ids, so both apps' badges share a row in All of us (the user asked 2026-12-21)
     ["km-1", "Activity", "bronze", "👟", "First kilometre", "Walk your first km (all your steps added up)", f => L(f.walkedKm, 1)],
     ["km-dia-5", "Activity", "bronze", "🥾", "5 km in a day", "Walk 5 km or more in one day", f => L(f.maxDayKm, 5)],
     ["km-dia-8", "Activity", "silver", "🌄", "8 km in a day", "Walk 8 km or more in one day", f => L(f.maxDayKm, 8)],
@@ -208,7 +208,7 @@
     ["climb-8849", "Routes", "legend", "🗻", "Everest", "Climb 8,849 m on your routes, the height of Everest", f => L(f.climbM, 8849)],
     ["duel-1", "Together", "silver", "🏆", "Champion of the week", "Walk the most km of everyone you walk with in a week (Monday to Sunday)", f => L(f.duelWins, 1)],
     ["duel-5", "Together", "gold", "🥊", "Five-time champion", "Win the week's duel 5 times", f => L(f.duelWins, 5)],
-    // the walk between homes; same ids as K-Fitness (buzón 61), so they match by themselves
+    // the walk between homes; same ids as K-Fitness, so they match by themselves
     ["road-met-1", "Together", "silver", "🫂", "Halfway hug", "Meet someone on the road between your homes", f => L(f.homes.met, 1)],
     ["road-met-3", "Together", "gold", "👨‍👩‍👧", "Three meetings", "Meet 3 people on the roads between your homes", f => L(f.homes.met, 3)],
     ["road-back-1", "Together", "gold", "🏡", "There and back", "Meet someone between your homes, then both walk back home", f => L(f.homes.back, 1)],
@@ -382,7 +382,7 @@
     const got = new Set((p.got || []).map(g => g.id));
     const out = Object.entries(kept).filter(([b]) => !got.has(b)).map(([b, date]) => ({ id: b, date }));
     // ⚖️ first weigh-in: their app sends how many days they've weighed themselves (weigh-10's progress), not which
-    if (!got.has("first-weigh") && (got.has("weigh-10") || (p.prog || []).some(g => g.id === "weigh-10" && g.value >= 1))) out.push({ id: "first-weigh", date: from });   // dated the start day: the friend's first was 21 Dec (the user said)
+    if (!got.has("first-weigh") && (got.has("weigh-10") || (p.prog || []).some(g => g.id === "weigh-10" && g.value >= 1))) out.push({ id: "first-weigh", date: from });   // dated the start day
     return out;
   }
   function whoBar(P) {
@@ -536,7 +536,7 @@
   // one badge's icon and title (the co-op card shows the latest one to the others)
   window.ACH_INFO = id => { const a = all().find(x => x.id === id); return a && { icon: a.icon, title: a.title, how: a.how, pts: TIER[a.tier]?.pts || 0 }; };   // pts: what it adds to points (and to the 🛒 shop)
   // 👥 the badges another person on this PC has earned and not got yet, from their data (DATA swapped, like their card).
-  // Steps typed for the other person from one person's profile never earned her a badge: check() only runs for the open profile (2026-12-21).
+  // Steps typed for someone else on this PC never earned them a badge: check() only runs for the open profile (2026-12-21).
   window.ACH_EARNED_FOR = d => {
     if (!d?.settings?.setupDone || d.settings.achStart && isoDay(new Date()) < d.settings.achStart) return [];
     const keep = DATA;

@@ -6,7 +6,11 @@ photos/
 *.jpg
 *.jpeg
 *.pdf
-weights.json
+weights*.json
+CLAUDE.local.md
+*.wtbackup
+*.wtcoop
+*.bundle
 tools/route-cache.json
 
 # local state of the co-op service (wrangler dev)

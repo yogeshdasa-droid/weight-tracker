@@ -14,7 +14,7 @@ const { id, isDate, localDay } = store;
 const ROOT = path.join(__dirname, "..");
 const IMG_EXT = [".jpg", ".jpeg", ".png", ".webp"];
 const NUM_SETTINGS = ["startWeight", "goal", "keepBand", "stepGoal", "heightCm", "strideCm"];
-const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "backupFolder", "stepFolder", "tmRoute", "lang", "keepAfter", "hiddenRoutes", "walkerIcon", "exPlan", "famFrom", "routeWith", "theme", "shareBuiltIn", "followed"];
+const STR_SETTINGS = ["startDate", "scaleFolder", "name", "reminderTime", "backupFolder", "stepFolder", "tmRoute", "lang", "keepAfter", "hiddenRoutes", "walkerIcon", "exPlan", "routeWith", "theme", "shareBuiltIn", "followed"];
 const BOOL_SETTINGS = ["duelNudge", "simpleMode", "reminderOn", "trayOn", "startWithWindows", "autoBackup", "animationsOn", "achievementSound", "treadmillSteps", "setupDone", "importReminder",
   "shareExercise", "shareRoutine", "shareStats", "shareBadges", "shareProgress", "shareWeight", "shareWaist", "sharePressure", "shareOnline"];   // walk together: what this person shows of their day
 // files of the app itself that the page may load
