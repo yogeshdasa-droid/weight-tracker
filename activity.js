@@ -50,7 +50,7 @@
 
   // 👤 with more people on this PC, a day can be logged for one of them too (their own data; main.js person-log-day)
   const firstName = s => (s || "").trim().split(/\s+/)[0];
-  let otherHad = null, otherKey = "";
+  let otherD = null, otherHad = null, otherKey = "";   // the other person's data (their stride), and the chosen day of it
   function fillWho() {
     const P = (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID), sel = form.who, ids = P.map(p => p.id).join(",");
     root.querySelector("#actWhoL").hidden = !P.length;
@@ -63,8 +63,8 @@
   async function loadOther() {
     const who = form.who.value, key = who + "|" + form.date.value;
     if (!who || key === otherKey) return;
-    otherKey = key; otherHad = null;
-    try { otherHad = await desktop.personDay(who, form.date.value); } catch {}
+    otherKey = key; otherD = otherHad = null;
+    try { const d = await desktop.personData(who); if (otherKey !== key) return; otherD = d; otherHad = d.activity.find(x => x.date === form.date.value) || null; } catch {}
     hint();
   }
   function resetForm() {
@@ -75,44 +75,39 @@
   }
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
-    const b = Object.fromEntries(new FormData(form).entries()), inIt = b.mode === "in", add = b.mode !== "replace" && !inIt, isWalk = !!b.walk && !b.oldDate, wmin = +b.wmin || 0, who = b.oldDate ? "" : b.who;
-    delete b.mode; delete b.who; delete b.walk; delete b.wmin;
-    // steps typed (or only km → steps from the stride); 🚶 casual or 🏃 brisk (longer stride, faster); km and time worked out
-    const was = b.oldDate ? DATA.activity.find(a => a.date === b.oldDate) : null, samePace = was && b.pace === paceOf(was);   // changing a day
-    const PD = who ? await desktop.personData(who).catch(() => null) || DATA : DATA;   // their height, their stride
-    const km = parseFloat(String(b.km || "").replace(",", ".")), brisk = b.pace === "brisk";
-    delete b.km; delete b.pace;   // typed km kept only for 🚶 one walk (measured, 2026-12-23); for a day not: the km and time always come from the steps and the stride (the user decided 2026-12-20)
-    const est = b.steps === "" && km > 0 ? Math.round(km * 1000 / WALK.strideM(PD, brisk)) : null;
-    if (est) b.steps = String(est);
-    const typed = b.steps !== "" ? +b.steps : null;
-    // a day that has something already (water from Today's +1 glass, steps from earlier…):
-    // add what's typed to it (the default), or replace; boxes left empty keep what it had
-    // the other person's day read again now, so the sum is never made on old numbers
-    if (who) try { otherHad = await desktop.personDay(who, b.date); otherKey = who + "|" + b.date; } catch (err) { return toast(err.message); }
-    const had = !b.oldDate && (who ? otherHad : DATA.activity.find(a => a.date === b.date));
+    const v = Object.fromEntries(new FormData(form).entries()), who = v.oldDate ? "" : v.who, brisk = v.pace === "brisk", isWalk = !!v.walk && !v.oldDate;
+    let PD = DATA;   // their height, their stride; and their day read again now, so the sum is never made on old numbers
+    if (who) try { PD = await desktop.personData(who); otherHad = PD.activity.find(a => a.date === v.date) || null; otherKey = who + "|" + v.date; } catch (err) { return toast(err.message); }
+    // steps typed, or only the km → steps from the stride. Typed km are kept only for 🚶 one walk (measured, 2026-12-23); a day's
+    // km and time always come from the steps and the stride (the user decided 2026-12-20)
+    const km = parseFloat(String(v.km || "").replace(",", ".")), est = v.steps === "" && km > 0 ? WALK.kmToSteps(km, PD, brisk) : null;
+    const typed = est || (v.steps !== "" ? +v.steps : null);
+    const was = v.oldDate ? DATA.activity.find(a => a.date === v.oldDate) : null, had = v.oldDate ? null : PD.activity.find(a => a.date === v.date);
+    // a day that has something already: ➕ add what's typed to it (at first), ✏️ replace it, or the walk is in it already
+    const mode = !had ? "set" : v.mode === "in" ? "in" : v.mode === "replace" ? "set" : "add";
     if (isWalk && !(typed > 0)) return toast("Type the walk's steps");
     if (isWalk && km > 0 && !WALK.kmFit(typed, km)) return toast(`${fmt(km, 2)} km don't fit ${n0(typed)} steps: check both`);
-    if (had && inIt && isWalk && typed > (had.steps || 0)) return toast(`The day has ${n0(had.steps || 0)} steps, fewer than this walk: choose ➕ adds to it`);
+    if (mode === "in" && typed > (had.steps || 0)) return toast(`The day has ${n0(had.steps || 0)} steps, fewer than this walk: choose ➕ adds to it`);
     // the same steps typed again for a day that has them: most likely the same walk twice, not a second walk
-    if (had && add && b.steps !== "" && +b.steps === +had.steps && !confirm(tr(`This day already has ${(+had.steps).toLocaleString()} steps. Add another ${(+b.steps).toLocaleString()} (OK), or keep the day as it is (Cancel)?`))) return;
-    let msg = est ? `Day saved: about ${est.toLocaleString()} steps from ${fmt(km, 2)} km` : "Day saved";
-    if (had) for (const k of ["steps", "water", "note"]) {
-      const old = had[k] == null || had[k] === "" ? null : had[k];
-      if (b[k] === "") { if (old != null) b[k] = String(old); }
-      else if (inIt && k === "steps") b[k] = String(old);   // the walk is part of the day already: only marked
-      else if (add && k !== "note" && old != null) b[k] = String(+old + +b[k]);
+    if (mode === "add" && typed > 0 && typed === had.steps && !confirm(`This day already has ${n0(had.steps)} steps. Add another ${n0(typed)} (OK), or keep the day as it is (Cancel)?`)) return;
+    if (was && v.date !== v.oldDate && DATA.activity.some(a => a.date === v.date && a.steps) && !confirm("The day you're moving this to already has steps. Replace them?")) return;
+    let b, msg = est ? `Day saved: about ${n0(est)} steps from ${fmt(km, 2)} km` : "Day saved";
+    if (was) {
+      // a day being changed keeps its mix of casual and brisk (and its time) when the pace is left as it was: only the steps typed more or less change it
+      const same = v.pace === paceOf(was), bk = same ? Math.max(0, Math.min(typed || 0, (was.brisk || 0) + (brisk ? (typed || 0) - (was.steps || 0) : 0))) : brisk ? typed || 0 : 0;
+      b = { oldDate: v.oldDate, steps: typed ?? "", brisk: bk, walkMin: same && typed === was.steps ? was.walkMin : typed != null ? WALK.dayMin({ steps: typed, brisk: bk }, PD) : was.walkMin };
+    } else if (typed == null) b = { steps: had?.steps, brisk: had?.brisk, walkMin: had?.walkMin };   // only a note: the rest stays
+    else {
+      const r = WALK.logSteps(had, { steps: typed, brisk, mode, walk: isWalk ? { minutes: +v.wmin || 0, km: km || 0 } : null }, PD);
+      b = r.day;
+      if (r.walk) msg = `🚶 Walk saved: ${fmt(r.walk.km, 2)} km in ${r.walk.minutes} min, ${fmt(r.walk.km / r.walk.minutes * 60, 1)} km/h`;
+      else if (mode === "add" && had.steps != null) msg = `Added: the day now has ${n0(r.total)} steps`;
     }
-    // how many of the day's steps were brisk: added to what it had, or the new count when replacing
-    // (a day being changed keeps its mix when the pace is left as it was: only the steps typed more or less change it)
-    b.brisk = samePace && typed != null ? String(Math.max(0, Math.min(typed, (was.brisk || 0) + (brisk ? typed - (was.steps || 0) : 0)))) : had && inIt ? String(Math.max(had.brisk || 0, brisk ? typed : 0)) : typed == null ? String(had?.brisk ?? "") : String((had && add ? had.brisk || 0 : 0) + (brisk ? typed : 0));
-    // the day's walking time from its steps (casual 4.8 km/h, brisk 5.5 km/h)
-    b.walkMin = b.steps !== "" ? String(WALK.dayMin({ steps: +b.steps, brisk: +b.brisk || 0 }, PD)) : String(had?.walkMin ?? "");
-    if (isWalk) { b.walk = WALK.oneWalk(typed, brisk, wmin, PD, km); msg = `🚶 Walk saved: ${fmt(b.walk.km, 2)} km in ${b.walk.minutes} min, ${fmt(b.walk.km / b.walk.minutes * 60, 1)} km/h`; }
-    else if (had && add && had.steps != null && b.steps !== "") msg = `Added: the day now has ${(+b.steps).toLocaleString()} steps`;
+    b.date = v.date; b.water = v.water !== "" ? v.water : (had || was)?.water; b.note = v.note || had?.note || "";
     try {
       if (who) {
         await desktop.personLogDay(who, b.date, b); resetForm(); window.COOP?.sync({ force: true });   // their walker moves on the road now
-        return toast(`👤 ${tr("Saved for {}").replace("{}", firstName((window.PEOPLE || []).find(p => p.id === who)?.name))} · ${tr(msg)}`);
+        return toast(`👤 Saved for ${firstName((window.PEOPLE || []).find(p => p.id === who)?.name)} · ${msg}`);
       }
       await refresh(await api("PUT", "/api/activity/" + b.date, b)); resetForm();
       toast(was ? "Day updated" : msg);
@@ -129,21 +124,22 @@
   // what the chosen day has already, and add or replace (shown only for a day with data, when not editing a row)
   function hint() {
     // what's worked out from what's typed: steps from km, or km from steps, and the time
+    const PD = (!form.oldDate.value && form.who.value && otherD) || DATA;
     const km = parseFloat(String(form.km.value).replace(",", ".")), st = +form.steps.value, bk = form.pace.value === "brisk";
-    const est = !form.steps.value && km > 0 ? Math.round(km * 1000 / WALK.strideM(DATA, bk)) : null;
-    const n = st > 0 ? st : est || 0, kmShow = n ? WALK.dayKm({ steps: n, brisk: bk ? n : 0 }, DATA) : 0;
-    root.querySelector("#actEst").textContent = !kmShow ? "" : [est ? `≈ ${est.toLocaleString()} steps` : `≈ ${fmt(kmShow, 1)} km`, `≈ ${WALK.dayMin({ steps: n, brisk: bk ? n : 0 }, DATA)} min`].filter(Boolean).join(" · ");
+    const est = !form.steps.value && km > 0 ? WALK.kmToSteps(km, PD, bk) : null;
+    const n = st > 0 ? st : est || 0, kmShow = n ? WALK.dayKm({ steps: n, brisk: bk ? n : 0 }, PD) : 0;
+    root.querySelector("#actEst").textContent = !kmShow ? "" : [est ? `≈ ${est.toLocaleString()} steps` : `≈ ${fmt(kmShow, 1)} km`, `≈ ${WALK.dayMin({ steps: n, brisk: bk ? n : 0 }, PD)} min`].filter(Boolean).join(" · ");
     root.querySelector("#actWalkL").hidden = !!form.oldDate.value;
     const walking = form.walk.checked && !form.oldDate.value;
     root.querySelector("#actWminL").hidden = !walking;
-    form.wmin.placeholder = n ? WALK.dayMin({ steps: n, brisk: bk ? n : 0 }, DATA) : "";
+    form.wmin.placeholder = n ? WALK.dayMin({ steps: n, brisk: bk ? n : 0 }, PD) : "";
     // the empty boxes show, in grey, what's worked out from the others as you type
     form.km.placeholder = n ? fmt(kmShow, 2) : "5.5";
     form.steps.placeholder = est || "8000";
     if (walking && n) {   // one walk: its km (typed as measured, or worked out), minutes and speed
-      const w = WALK.oneWalk(n, bk, +form.wmin.value || 0, DATA, km);
+      const w = WALK.oneWalk(n, bk, +form.wmin.value || 0, PD, km);
       root.querySelector("#actEst").textContent = km > 0 && !w.real ? `⚠️ ${fmt(km, 2)} km don't fit ${n0(n)} steps` : `${est ? `≈ ${n0(est)} steps · ` : ""}${w.real ? "" : "≈ "}${fmt(w.km, 2)} km · ${w.minutes} min · ${fmt(w.km / w.minutes * 60, 1)} km/h`;
-      form.wmin.placeholder = WALK.oneWalk(n, bk, 0, DATA, km).minutes;
+      form.wmin.placeholder = WALK.oneWalk(n, bk, 0, PD, km).minutes;
     }
     fillWho();
     const who = form.oldDate.value ? "" : form.who.value;

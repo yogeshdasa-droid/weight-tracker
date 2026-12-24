@@ -17,6 +17,7 @@
     "productName": "Weight Tracker",
     "files": [
       "main.js",
+      "main/*.js",
       "preload.js",
       "index.html",
       "walk.js",

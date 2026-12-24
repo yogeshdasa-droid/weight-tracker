@@ -8,10 +8,10 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const electron = require("electron");
 
 const ROOT = path.join(__dirname, "..");
-// --only=en | tabs | phone runs one part (the forms, every tab, or the phone page), so the three can run at the same time
+// --only=en | tabs | phone | safe runs one part (the forms, every tab, the phone page, or data in trouble), so they can run at the same time
 const ONLY = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7);
 const part = p => !ONLY || ONLY === p;
-const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "tabs", "phone"].indexOf(ONLY));
+const PORT = 9400 + Math.floor(Math.random() * 100) + 100 * Math.max(0, ["en", "tabs", "phone", "safe"].indexOf(ONLY));
 const DIR = path.join(os.tmpdir(), "wt-smoke-" + (ONLY ? ONLY + "-" : "") + Date.now());
 const KEEP = process.argv.includes("--keep");
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -108,7 +108,7 @@ const KEEPIT = `(async () => {
 async function run(lang) {
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, "weights.json"), JSON.stringify(fakeData(lang), null, 2));
-  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: DIR, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
+  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`], { cwd: ROOT, env: { ...process.env, WT_NO_BROWSER: "1", WT_USER_DATA: DIR, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
   const errors = [];
   try {
     const page = await cdp(await connect(), m => {
@@ -138,7 +138,7 @@ async function forms(lang) {
   fs.mkdirSync(path.join(dir, "people", "a512345678"), { recursive: true });
   fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ current: "main", ids: ["main", "a512345678"] }));
   fs.writeFileSync(path.join(dir, "people", "a512345678", "weights.json"), JSON.stringify({ settings: { name: "Sam", lang, setupDone: true, heightCm: 165, startWeight: 60, routeSource: "steps", tmRoute: "frances" }, routeLog: [{ date: "2026-01-01", route: "frances" }] }));
-  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
+  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_NO_BROWSER: "1", WT_USER_DATA: dir, WT_COOP_SERVER: "http://127.0.0.1:9" }, stdio: "ignore" });
   const fails = [];
   try {
     // a question like "Add this one anyway?" stops the page until it's answered: say yes, as a person would
@@ -154,6 +154,8 @@ async function forms(lang) {
       for (const ch of text) { await page.send("Input.insertText", { text: ch }); await wait(60); }
     };
     const click = async sel => { if (!(await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e || e.disabled) return false; e.click(); return true; })()`))) fails.push(`can't click ${sel}`); await wait(400); };
+    // the quick window puts the cursor in its box a moment after it opens: typed before that, the first digits would be lost
+    const quickOpen = async () => { for (let i = 0; i < 40 && !(await ev(`!!document.querySelector(".hq") && document.activeElement === document.querySelector(".hq [name=v]")`)); i++) await wait(100); await wait(60); };
     // a save can take a moment (a question to answer, a pop-up): look again for up to 5 s before calling it wrong
     const expect = async (what, expr, want) => {
       let got;
@@ -227,7 +229,7 @@ async function forms(lang) {
 
     // 🚶 a walk measured by the phone, in the game screen's 👟 Steps window: its km and minutes are used as they are
     await ev(`showTab("today"); 1`); await wait(1000);
-    await click("#side [data-quick=steps]"); await wait(300);
+    await click("#side [data-quick=steps]"); await quickOpen();
     await ev(`document.querySelector(".hq [name=walk]").click(); document.querySelector(".hq [name=pace]").value = "brisk"; 1`);
     await type(".hq [name=v]", "12563"); await type(".hq [name=wmin]", "99"); await type(".hq [name=wkm]", "10.02");
     console.log("   ", await ev(`document.querySelector(".hq-sum").textContent`));
@@ -242,8 +244,8 @@ async function forms(lang) {
     await ev(`location.reload(); 1`); await wait(3000);   // the people's names are read when the page opens
     for (let i = 0; i < 20 && !(await ev(`!!window.COOP && !!document.querySelector("#side [data-quick=steps]") && (window.PEOPLE || []).length > 1`).catch(() => false)); i++) await wait(500);
     await ev(`showTab("weight"); showTab("today"); COOP.sync({ force: true }).then(() => 1)`); await wait(1500);
-    await click("#side [data-quick=steps]"); await wait(300);
-    await click(".hq [data-hq-who=a512345678]"); await type(".hq [name=v]", "8000");
+    await click("#side [data-quick=steps]"); await quickOpen();
+    await click(".hq [data-hq-who=a512345678]"); await wait(400); await type(".hq [name=v]", "8000");
     await ev(`COOP.sync(); document.querySelector(".hq").requestSubmit(); 1`);   // even with another sync on its way
     await wait(1500);
     await expect("steps for the other person: their walker moves", sam, "5.48");
@@ -251,7 +253,7 @@ async function forms(lang) {
     // Sam's day in the panel: a weigh-in saved for them, not for me
     await click("#side [data-view=a512345678]"); await wait(400);
     await expect("the panel shows the other person", `document.querySelector("#side .sd-lv b").textContent`, "Sam's day");
-    await click("#side [data-quick=weight]"); await wait(300); await type(".hq [name=v]", "59.5");
+    await click("#side [data-quick=weight]"); await quickOpen(); await type(".hq [name=v]", "59.5");
     await ev(`document.querySelector(".hq").requestSubmit(); 1`); await wait(1200);
     await expect("weigh-in for the other person", `desktop.personData("a512345678").then(d => d.entries.at(-1).weight + " " + DATA.entries.some(e => e.weight === 59.5))`, "59.5 false");
     await click("#side [data-view='']");
@@ -278,13 +280,14 @@ async function phone() {
   fs.writeFileSync(path.join(dir, "weights.json"), JSON.stringify({ settings: { ...S, name: "Pat", startWeight: 72 }, entries: [{ id: "aaaaaaaaaa", date: "2026-01-05", time: "08:00", weight: 72 }], activity: [{ date: today, steps: 3000 }] }));
   fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ current: "main", ids: ["main", "a512345678"] }));
   fs.writeFileSync(path.join(dir, "people", "a512345678", "weights.json"), JSON.stringify({ settings: { ...S, name: "Sam", startWeight: 60 }, entries: [{ id: "bbbbbbbbbb", date: "2026-01-05", time: "08:00", weight: 60 }], activity: [] }));
-  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_USER_DATA: dir, WT_COOP_SERVER: srv.url }, stdio: "ignore" });
+  const app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_NO_BROWSER: "1", WT_USER_DATA: dir, WT_COOP_SERVER: srv.url }, stdio: "ignore" });
   try {
     const page = await cdp(await connect(), m => { if (m.method === "Runtime.exceptionThrown") fails.push("exception: " + (m.params.exceptionDetails.exception?.description || "").slice(0, 300)); });
     await page.send("Runtime.enable"); await page.send("Page.enable");
     const ev = x => page.evaluate(x), until = async (x, n = 40) => { for (let i = 0; i < n; i++) { if (await ev(x).catch(() => false)) return true; await wait(250); } return false; };
     const expect = async (what, expr, want) => { let got; for (let i = 0; i < 12; i++) { got = await ev(expr).catch(e => "error: " + e.message); if (String(got) === String(want)) return; await wait(300); } fails.push(`${what}: expected ${want}, got ${got}`); };
-    const open = async url => { await page.send("Page.navigate", { url }); await wait(600); };
+    // (reload: another link is only another #…, and the app's window doesn't let a web page load itself again)
+    const open = async url => { await page.send("Page.navigate", { url }); await wait(300); if (url.startsWith("http")) { await page.send("Page.reload"); await wait(500); } };
     const put = (sel, v) => ev(`(e => { e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return 1; })(document.querySelector(${JSON.stringify(sel)}))`);
     await until("typeof DATA !== 'undefined' && !!DATA?.settings && !!document.querySelector('.hud') && (window.PEOPLE || []).length > 1");
     await ev(`showTab("settings"); 1`); await until("document.querySelectorAll('#phoneCard [data-ph=setup]').length === 2");
@@ -296,6 +299,7 @@ async function phone() {
     // Pat's phone: weight and steps together, then a brisk measured walk yesterday
     await open(urls.Pat); await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await expect("phone: the name", "document.querySelector('#hello').textContent", "Hi, Pat!");
+    await expect("a web page in the window doesn't get the app's bridge", "typeof window.desktop", "undefined");
     await expect("phone: the route from the PC", "!document.querySelector('#rt').hidden", true);
     await put("[name=weight]", "71,4"); await put("[name=steps]", "1500");
     await expect("phone: the day's steps so far", "document.querySelector('#so').textContent", "3,000 so far today → 4,500");
@@ -326,12 +330,80 @@ async function phone() {
     srv.kv.set("in:" + token, JSON.stringify({ next: 4e9, items: went.map((x, i) => ({ ...x, n: 3e9 + i })) }));
     await ev("desktop.phoneCheck().then(() => 1)"); await wait(400); await ev("refresh(null).then(() => 1)").catch(() => {});
     await expect("on the PC: the same steps sent twice count once", `DATA.activity.find(a => a.date === "${today}")?.steps + " " + DATA.entries.filter(e => e.weight === 71.4).length`, "4500 1");
+    // an item lost on the way (the PC emptied the inbox in the same moment): the phone sends it again, and shows when it's in the app
+    await open(urls.Pat); await put("[name=weight]", "71.2"); await ev("document.querySelector('#f').requestSubmit(); 1");
+    await expect("phone: sent, not in the app yet", "document.querySelector('#sent li .st').textContent", "waiting for your PC");
+    srv.kv.set("in:" + token, JSON.stringify({ next: 5e9, items: [] }));
+    await ev("localStorage.sent = JSON.stringify(JSON.parse(localStorage.sent).map(x => ({ ...x, sentAt: new Date(Date.now() - 3 * 60e3).toISOString() }))); dispatchEvent(new Event('online')); 1");
+    for (let i = 0; i < 20 && !JSON.parse(srv.kv.get("in:" + token)).items.length; i++) await wait(250);
+    if (JSON.parse(srv.kv.get("in:" + token)).items.length !== 1) fails.push("an item lost on the way isn't sent again");
+    await open("app://local/index.html"); await until("typeof DATA !== 'undefined' && !!DATA?.settings && !!window.desktop");
+    await ev("desktop.phoneCheck().then(() => 1)"); await wait(400); await ev("refresh(null).then(() => 1)").catch(() => {});
+    await expect("on the PC: the lost weigh-in arrived", "DATA.entries.filter(e => e.weight === 71.2).length", 1);
+    await open(urls.Pat); await expect("phone: it says it's in the app", "document.querySelector('#sent li .st').textContent", "✓ in the app");
     page.close();
   } catch (e) { fails.push("stopped: " + e.message); }
   finally { app.kill(); await srv.close(); await wait(800); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} }
   return fails;
 }
 
+// ---------- 🛟 data in trouble: a damaged file, a change of person in the middle of something, a web link ----------
+async function safe() {
+  const dir = DIR + "-safe", other = path.join(dir, "people", "a512345678"), fails = [];
+  const S = { achievementSound: false, setupDone: true, heightCm: 165, stepGoal: 8000, goal: 60, importReminder: false, duelNudge: false };
+  const data = (name, weight) => JSON.stringify({ settings: { ...S, name, startWeight: weight }, entries: [{ id: "aaaaaaaaaa", date: "2026-01-05", time: "08:00", weight }], activity: [] });
+  fs.mkdirSync(path.join(dir, "copies"), { recursive: true }); fs.mkdirSync(other, { recursive: true });
+  fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ current: "main", ids: ["main", "a512345678"] }));
+  // a family service that takes its time, so there's a moment to change person in the middle of a sync
+  const cards = {}; let slow = 0;
+  const srv = require("http").createServer(async (q, a) => { const c = []; for await (const x of q) c.push(x); if (q.method === "PUT") { const k = JSON.parse(Buffer.concat(c)); cards[k.id] = k; if (slow) await wait(slow); } a.setHeader("Content-Type", "application/json"); a.end(JSON.stringify({ members: cards })); });
+  await new Promise(ok => srv.listen(PORT + 50, "127.0.0.1", ok));
+  let app, page, said = "";
+  const start = async () => {
+    app = spawn(electron, [".", `--remote-debugging-port=${PORT}`, "--lang=en-GB"], { cwd: ROOT, env: { ...process.env, WT_NO_BROWSER: "1", WT_USER_DATA: dir, WT_COOP_SERVER: `http://127.0.0.1:${PORT + 50}` }, stdio: ["ignore", "pipe", "ignore"] });
+    app.stdout.on("data", x => { said += x; });
+    page = await cdp(await connect(), () => {}); await page.send("Page.enable");
+  };
+  const stop = async () => { page?.close(); app.kill(); await wait(1200); };
+  const ev = x => page.evaluate(x), expect = async (what, expr, want) => { let got; for (let i = 0; i < 30; i++) { got = await ev(expr).catch(e => "error: " + e.message); if (String(got) === String(want)) return; await wait(300); } fails.push(`${what}: expected ${want}, got ${got}`); };
+  try {
+    // 1. my file damaged, with a copy; the other person's damaged, with none
+    fs.writeFileSync(path.join(dir, "weights.json"), "\0".repeat(400)); fs.writeFileSync(path.join(dir, "copies", "weights-last.json"), data("Pat", 72)); fs.writeFileSync(path.join(other, "weights.json"), '{"settings":{"name":"Sa');
+    await start();
+    await expect("back to the copy", "DATA.entries?.[0]?.weight", 72);
+    await expect("it says so", "document.querySelector('.data-note h2')?.textContent", "🛟 A data file was damaged, and it's fixed");
+    if (fs.readdirSync(dir).filter(f => f.startsWith("weights.damaged-")).length !== 1) fails.push("the damaged file isn't kept");
+    await expect("the other person is still in the list", "window.PEOPLE?.map(p => p.id + (p.damaged ? ' damaged' : '')).join()", "main,a512345678 damaged");
+    await expect("the phones, the family and the backup carry on", "Promise.all([desktop.phoneCheck(), desktop.phoneInfo(), desktop.coopSync({ card: COOP.card() }), desktop.autoBackupState()]).then(() => 'ok', e => e.message)", "ok");
+    // a web link never replaces the app's page
+    await ev(`location.href = "http://127.0.0.1:${PORT + 50}/page"; 1`); await wait(700);
+    await expect("a web link leaves the app's page alone", "location.origin + ' ' + typeof window.desktop", "app://local object");
+    if (!said.includes(`browser: http://127.0.0.1:${PORT + 50}/page`)) fails.push("a web link isn't sent to the browser");
+    // 2. their file: the page of someone whose data can't be read offers a backup, and changes nothing
+    await ev(`desktop.profileSwitch("a512345678"); 1`);
+    await expect("no copy: it offers a backup", "document.querySelector('.data-note h2')?.textContent", "⚠️ Your data can't be read");
+    if (fs.readFileSync(path.join(other, "weights.json"), "utf8") !== '{"settings":{"name":"Sa') fails.push("the damaged file was changed");
+    await stop();
+    // 3. both fine again: changing person while a slow sync is on its way
+    fs.writeFileSync(path.join(other, "weights.json"), data("Sam", 60)); fs.writeFileSync(path.join(dir, "profiles.json"), JSON.stringify({ current: "a512345678", ids: ["main", "a512345678"] }));
+    const d = JSON.parse(data("Sam", 60)); d.settings.coopCode = "abcdefghjkmnpqrs"; fs.writeFileSync(path.join(other, "weights.json"), JSON.stringify(d));
+    await start(); await expect("Sam's page", "DATA.settings?.name", "Sam"); await wait(1500);
+    slow = 2500; await ev(`window.__late = desktop.coopSync({ card: { ...COOP.card(), name: "Sam" }, push: true }); desktop.profileSwitch("main"); 1`).catch(() => {});
+    await wait(4500); slow = 0;
+    const mine = JSON.parse(fs.readFileSync(path.join(dir, "weights.json"), "utf8")), theirs = JSON.parse(fs.readFileSync(path.join(other, "weights.json"), "utf8"));
+    if (mine.coop?.card?.name === "Sam" || (mine.coop?.me && mine.coop.me === theirs.coop?.me)) fails.push("Sam's card was saved in Pat's data");
+    // a save from Sam's page that arrives when Pat's is open
+    await expect("Pat's page", "DATA.settings?.name", "Pat");
+    await expect("a late save lands in its own person's data", `fetch("/api/entries", { method: "POST", headers: { "X-Person": "a512345678" }, body: JSON.stringify({ date: "2026-02-01", time: "08:00", weight: 59 }) }).then(() => refresh()).then(() => desktop.personData("a512345678")).then(x => x.entries.at(-1).weight + " " + DATA.entries.length)`, "59 1");
+    await stop();
+  } catch (e) { fails.push("stopped: " + e.message); try { await stop(); } catch {} }
+  finally { srv.close(); srv.closeAllConnections?.(); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} }
+  return fails;
+}
+
+// node ends quietly with code 0 when it's left waiting for something that never comes: that's not a pass
+let finished = false;
+process.on("exit", code => { if (!finished && !code) { console.error("\nStopped early: not everything was checked"); process.exitCode = 3; } });
 (async () => {
   let bad = 0;
   // every script the page loads must be in the installer's file list (together.js was missing for a day, 2026-12-18)
@@ -360,7 +432,13 @@ async function phone() {
     console.log("\n=== The phone page ===\n" + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ weight, steps and a walk reach the right person"));
     bad += f.length;
   }
+  if (part("safe")) {
+    const f = await safe();
+    console.log("\n=== Data in trouble ===\n" + (f.length ? f.map(x => "  ✗ " + x).join("\n") : "  ✓ nothing lost, nothing in the wrong place"));
+    bad += f.length;
+  }
   if (!KEEP) try { fs.rmSync(DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch {} else console.log("\nTest folder kept: " + DIR);
   console.log(bad ? `\n${bad} problems` : "\nAll good");
+  finished = true;
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

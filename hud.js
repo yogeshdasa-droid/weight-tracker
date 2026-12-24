@@ -171,21 +171,19 @@
     const dayOf = d => (d.activity || []).find(x => x.date === today) || {};
     const typed = () => Math.round(String(inp.value).replace(/[\s.,]/g, "") * 1) || 0;
     const wkm = () => parseFloat(String(f.wkm.value).replace(",", ".")) || 0;
-    const theWalk = d => WALK.oneWalk(typed(), f.pace.value === "brisk", +f.wmin.value || 0, d, wkm());
     // the day's km for the line under the boxes: the walks it has, and the one being typed
-    // (the newest that fit in its steps, as putActivity in main.js keeps them)
-    const withWalks = (x, d) => { let room = x.steps; return { ...x, walks: [...(f.walk.checked && typed() ? [theWalk(d)] : []), ...(dayOf(d).walks || []).slice().reverse()].filter(w => w.steps <= room && ((room -= w.steps), true)) }; };
-    const newDay = d => { const a = dayOf(d), n = typed(), add = a.steps > 0 && f.mode.value === "add", br = f.pace.value === "brisk" ? n : 0;
-      if (a.steps > 0 && f.mode.value === "in") { const x = { steps: a.steps, brisk: Math.max(a.brisk || 0, br) }; return { ...x, walkMin: WALK.dayMin(x, d) }; }   // the walk is part of the day: only marked
-      const x = { steps: (add ? a.steps : 0) + n, brisk: (add ? a.brisk || 0 : 0) + br }; return { ...x, walkMin: WALK.dayMin(x, d) }; };
+    // (the newest that fit in its steps, as putActivity in main/records.js keeps them)
+    const withWalks = (x, d) => ({ ...x, walks: WALK.fitWalks([...(dayOf(d).walks || []), ...(x.walk ? [x.walk] : [])], x.steps) });
+    // what the day becomes with what's typed (walk.js, the same for the phone and for Log a day)
+    const newDay = d => { const a = dayOf(d); return WALK.logSteps(a, { steps: typed(), brisk: f.pace.value === "brisk", mode: a.steps > 0 ? f.mode.value : "set", walk: f.walk.checked ? { minutes: +f.wmin.value || 0, km: wkm() } : null }, d).day; };
     const sum = () => { if (isW) return;
       f.querySelector("[data-wmin]").hidden = f.querySelector("[data-wkm]").hidden = f.querySelector("[data-in]").hidden = !f.walk.checked;
       if (!f.walk.checked && f.mode.value === "in") f.mode.value = "add";
       const t = typed(); const w0 = t ? WALK.oneWalk(t, f.pace.value === "brisk", 0, D, wkm()) : null; f.wmin.placeholder = w0?.minutes ?? ""; if (!wkm()) f.wkm.placeholder = w0 ? fmt(w0.km, 2) : "";
       const x = newDay(D), had = dayOf(D).steps > 0;
-      f.querySelector(".hq-sum").textContent = typed() ? `${had && f.mode.value !== "set" ? "The day will have" : "The day:"} ${n0(x.steps)} steps${x.brisk && x.brisk < x.steps ? ` (${n0(x.brisk)} brisk)` : ""} · ${n1(WALK.dayKm(withWalks(x, D), D))} km${f.walk.checked ? ` · this walk ${n1(theWalk(D).km / theWalk(D).minutes * 60)} km/h` : ""}` : ""; };
+      f.querySelector(".hq-sum").textContent = typed() ? `${had && f.mode.value !== "set" ? "The day will have" : "The day:"} ${n0(x.steps)} steps${x.brisk && x.brisk < x.steps ? ` (${n0(x.brisk)} brisk)` : ""} · ${n1(WALK.dayKm(withWalks(x, D), D))} km${x.walk ? ` · this walk ${n1(x.walk.km / x.walk.minutes * 60)} km/h` : ""}` : ""; };
     const fill = () => { const a = dayOf(D), add = a.steps > 0 && f.mode.value !== "set"; inp.value = !add && a.steps != null ? a.steps : ""; inp.placeholder = add ? "2000" : "8000"; sum(); };
-    const pick = async id => { who = id; D = id === window.PROFILE_ID ? DATA : await desktop.personData(id).catch(() => null) || DATA; if (who === id) show(); };
+    const pick = async id => { who = id; const x = id === window.PROFILE_ID ? DATA : await desktop.personData(id).catch(() => null); if (who !== id) return; if (!x) { toast("Their data can't be read right now"); return pick(window.PROFILE_ID); } D = x; show(); };
     const show = () => {
       ov.querySelectorAll("[data-hq-who]").forEach(b => { const on = b.dataset.hqWho === who; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
       const a = dayOf(D), DV = dailyValues(D.entries || []), last = DV[DV.length - 1];
@@ -211,9 +209,9 @@
     f.addEventListener("submit", async ev => {
       ev.preventDefault();
       const mine = who === window.PROFILE_ID, name = first(people.find(p => p.id === who) || {});
-      D = mine ? DATA : await desktop.personData(who).catch(() => null) || D;   // the phone may have added steps meanwhile
+      if (!mine) try { D = await desktop.personData(who); } catch (err) { return toast(err.message); }   // the phone may have added steps meanwhile
+      else D = DATA;
       const a = dayOf(D);
-      const keep = { date: today, walkMin: a.walkMin ?? "", water: a.water ?? "", note: a.note || "" };
       try {
         if (isW) {
           const v = parseFloat(String(inp.value).replace(/\s/g, "").replace(",", "."));
@@ -231,10 +229,9 @@
           if (one && typed() < 1) return inp.focus();
           if (inIt && typed() > a.steps) return toast(`The day has ${n0(a.steps)} steps, fewer than this walk: choose ➕ Add to it`);
           if (one && wkm() && !WALK.kmFit(typed(), wkm())) return toast(`${fmt(wkm(), 2)} km don't fit ${n0(typed())} steps: check both`);
-          if (one) day.walk = theWalk(D);
           if (add && typed() === a.steps && !confirm(`That day already has ${n0(a.steps)} steps. Add the same number again?`)) return;
-          if (mine) await refresh(await api("PUT", "/api/activity/" + today, { ...keep, ...day }));
-          else await desktop.personLogDay(who, today, { ...keep, ...day });   // km and time from the steps (their stride, 🏃 brisk or casual)
+          if (mine) await refresh(await api("PUT", "/api/activity/" + today, day));
+          else await desktop.personLogDay(who, today, day);   // km and time from the steps (their stride, 🏃 brisk or casual)
           toast((mine ? "" : `${name}: `) + (one ? `🚶 Walk saved: ${fmt(day.walk.km, 2)} km in ${day.walk.minutes} min, ${n1(day.walk.km / day.walk.minutes * 60)} km/h ✓` : add ? `Added ✓ The day now has ${n0(n)} steps` : `Saved: ${n0(n)} steps ✓`));
         }
         close();

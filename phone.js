@@ -38,9 +38,10 @@
     } catch (e) { why(e); }
   });
   // something came from a phone: mine, or (who) someone else's on this PC
-  D.onPhone?.(async (list, who) => {
+  D.onPhone?.(async (list, who, bad) => {
     if (who) await window.TOGETHER?.reload?.(who.id); else await refresh(await api("GET", "/api/data"));
-    toast(`📱 ${who ? `${who.name || "Someone"}, from the phone` : "From your phone"}: ${list.join(" · ")}`, 6000);
+    const no = (bad || []).map(b => `⚠️ ${b.what} not added (${b.why})`);
+    toast(`📱 ${who ? `${who.name || "Someone"}, from the phone` : "From your phone"}: ${[...list, ...no].join(" · ")}`, no.length ? 12000 : 6000);
     window.COOP?.sync({ force: true });   // their badges, the race and the map
     if (TAB === "settings") load();
   });

@@ -1,6 +1,7 @@
+// The bridge between the page and the app (main/ipc.js). Only the app's own pages get it, never a web page.
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("desktop", {
+if (location.href.startsWith("app://local/")) contextBridge.exposeInMainWorld("desktop", {
   info: () => ipcRenderer.invoke("app-info"),
   checkUpdates: () => ipcRenderer.invoke("check-updates"),
   installUpdate: () => ipcRenderer.invoke("install-update"),
@@ -20,7 +21,9 @@ contextBridge.exposeInMainWorld("desktop", {
   phoneSetup: (pid) => ipcRenderer.invoke("phone-setup", pid),
   phoneOff: (pid) => ipcRenderer.invoke("phone-off", pid),
   phoneCheck: () => ipcRenderer.invoke("phone-check"),
-  onPhone: (cb) => ipcRenderer.on("phone-news", (_e, list, who) => cb(list, who)),
+  onPhone: (cb) => ipcRenderer.on("phone-news", (_e, list, who, bad) => cb(list, who, bad)),
+  recovered: () => ipcRenderer.invoke("recovered"),
+  onRecovered: (cb) => ipcRenderer.on("recovered", () => cb()),
   onSteps: (cb) => ipcRenderer.on("steps-imported", (_e, r) => cb(r)),
   stepsImportNow: () => ipcRenderer.invoke("steps-import-now"),
   mapsCount: (b) => ipcRenderer.invoke("maps-count", b),

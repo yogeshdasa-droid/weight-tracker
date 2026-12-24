@@ -4,7 +4,8 @@
   const done = info => window.desktop?.reportReady(info);
   try {
     const P = JSON.parse(decodeURIComponent(location.hash.slice(1) || "{}"));
-    const D = await (await fetch("/api/data")).json();
+    const D = await (await fetch("/api/data", { headers: { "X-Person": new URLSearchParams(location.search).get("p") || "main" } })).json();
+    if (D.error) throw new Error(D.error);
     const S = D.settings, DAY = 864e5;
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const fmt = (n, d = 1) => n == null || isNaN(n) ? "–" : Number(n).toFixed(d);

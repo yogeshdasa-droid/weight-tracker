@@ -27,7 +27,7 @@
   // steps in some minutes of ordinary walking (about 4.8 km/h)
   const minutesToSteps = (min, D) => Math.round(min * 4800 / 60 / strideM(D));
   // and back: km to steps, and the minutes some steps or km take at that pace
-  const kmToSteps = (km, D) => Math.round(km * 1000 / strideM(D));
+  const kmToSteps = (km, D, brisk) => Math.round(km * 1000 / strideM(D, brisk));
   const kmToMin = km => Math.round(km / 4.8 * 60);
   const stepsToMin = (steps, D) => kmToMin(stepsToKm(steps, D));
   // a day's km: its brisk steps (a.brisk, how many of the day's steps were brisk) with the brisk stride, the rest casual
@@ -51,5 +51,17 @@
   const oneWalk = (steps, brisk, minutes, D, km) => { const x = { steps, brisk: brisk ? steps : 0 };
     if (kmFit(steps, km)) return { steps, brisk: !!brisk, minutes: minutes > 0 ? Math.round(minutes) : Math.max(1, Math.round(km / (brisk ? BRISK_KMH : CASUAL_KMH) * 60)), km: +km.toFixed(2), real: true };
     return { steps, brisk: !!brisk, minutes: minutes > 0 ? Math.round(minutes) : Math.max(1, dayMin(x, D)), km: +dayKm(x, D).toFixed(2) }; };
-  window.WALK = { oneWalk, kmFit, gapTxt, strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
+  // the single walks that still fit in the day's steps, the newest first (20 at most, in the order they were walked)
+  const fitWalks = (walks, steps) => { let room = steps || 0; return [...walks].reverse().filter(w => w.steps <= room && ((room -= w.steps), true)).reverse().slice(-20); };
+  // steps typed for a day, in the app or on the phone: what the day becomes. mode: "add" to what it has, "set" the day's
+  // total, "in" a walk already counted in the day (only marked). walk: { minutes, km } when it was one walk (0 = worked out)
+  const logSteps = (had, { steps, brisk = false, mode = "add", walk = null }, D) => {
+    const h = had || {}, was = mode === "set" ? {} : h, b = brisk ? steps : 0;
+    const total = mode === "in" ? was.steps || 0 : (was.steps || 0) + steps;
+    const bk = Math.min(total, mode === "in" ? Math.max(was.brisk || 0, b) : (was.brisk || 0) + b);
+    const w = walk && steps > 0 ? oneWalk(steps, brisk, walk.minutes, D, walk.km) : null;
+    return { total, walk: w, day: { steps: total, brisk: bk, walkMin: dayMin({ steps: total, brisk: bk }, D), water: h.water, note: h.note, ...(w && { walk: w }) } };
+  };
+  const WALK = { logSteps, fitWalks, oneWalk, kmFit, gapTxt, strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
+  if (typeof window !== "undefined") window.WALK = WALK; else module.exports = WALK;   // the page, or the app's own side (main/)
 })();

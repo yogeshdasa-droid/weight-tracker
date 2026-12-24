@@ -21,7 +21,7 @@ async function start(port) {
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer()));
   });
   await new Promise((ok, no) => { server.once("error", no); server.listen(port, "127.0.0.1", ok); });
-  return { url: `http://127.0.0.1:${port}`, kv, close: () => new Promise(r => { server.close(r); server.closeAllConnections?.(); }) };
+  return { url: `http://127.0.0.1:${server.address().port}`, kv, close: () => new Promise(r => { server.close(r); server.closeAllConnections?.(); }) };
 }
 module.exports = { start };
 if (require.main === module) start(+process.argv[2] || 8787).then(s => console.log("co-op service on " + s.url));

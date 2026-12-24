@@ -278,6 +278,8 @@
   .lad-link > span { position: absolute; inset: 0 auto 0 0; background: var(--series-1); }
   .ach-secret { border-style: dashed; } .ach-secret .ach-ico { filter: none; opacity: .8; }
   .ach.on.tier-gold .ach-ico, .ach.on.tier-legend .ach-ico { animation: none; }
+  .data-note { position: fixed; z-index: 300; left: 50%; top: 24px; transform: translateX(-50%); width: min(560px, 92vw); max-height: 90vh; overflow: auto; padding: 18px 22px; border-radius: 16px; background: var(--surface-1); color: var(--text-primary); border: 2px solid var(--status-warning, #e8891c); box-shadow: 0 18px 60px rgba(0,0,0,.45); }
+  .data-note h2 { margin: 0 0 8px; font-size: 19px; } .data-note p { margin: 8px 0; line-height: 1.45; } .data-note .row { margin-top: 14px; gap: 8px; flex-wrap: wrap; }
   .ach-pop { position: fixed; right: 20px; bottom: 20px; z-index: 200; display: flex; gap: 14px; align-items: center; max-width: 380px; padding: 14px 18px 14px 14px; border-radius: 14px; cursor: pointer;
     background: linear-gradient(135deg, #1f2430, #2b3242); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 0 2px #e9a400 inset; transform: translateY(140%) scale(.9); opacity: 0; transition: transform .45s cubic-bezier(.2,1.4,.4,1), opacity .3s; }
   .ach-pop.in { transform: none; opacity: 1; } .ach-pop.out { transform: translateX(120%); opacity: 0; }
@@ -956,9 +958,10 @@ function toast(msg, ms = 2800) {
 }
 
 async function api(method, url, body) {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  // X-Person: whose page this is, so a change never lands in the data of someone whose page was opened meanwhile
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", "X-Person": window.PROFILE || "main" }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json();
-  if (!r.ok) throw new Error(j.error || "Request failed");
+  if (!r.ok) throw Object.assign(new Error(j.error || "Request failed"), { code: j.code });
   return j;
 }
 
@@ -970,6 +973,31 @@ async function refresh(d) {
   for (const fn of ON_DATA) try { fn(); } catch (e) { console.error(e); }
   drawTab();
   window.checkAchievements?.();
+}
+
+/* ---------- 🛟 data that can't be read (main/store.js): it went back to a copy, or there's none and a backup is needed ---------- */
+function dataNote(html, buttons) {
+  document.querySelector(".data-note")?.remove();
+  const el = document.createElement("section"); el.className = "data-note"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-labelledby", "dnT");
+  el.innerHTML = html + `<div class="row"></div>`;
+  for (const [text, fn, main] of buttons) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; if (main) b.className = "primary"; b.onclick = () => fn(el); el.querySelector(".row").append(b); }
+  document.body.append(el); el.querySelector("button")?.focus();
+}
+const openFolder = ["Open the data folder", () => window.desktop.openDataFolder()];
+async function showRecovered() {
+  const L = await window.desktop?.recovered?.().catch(() => []); if (!L?.length) return;
+  const when = d => new Date(d).toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  dataNote(`<h2 id="dnT">🛟 A data file was damaged, and it's fixed</h2>${L.map(r => `<p><b>${esc(r.name || "This person")}</b>: went back to the copy from <b>${esc(when(r.from))}</b>. Anything logged after that needs typing again.</p>`).join("")}
+    <p class="muted">The damaged file is kept in the data folder. Nothing was deleted.</p>`, [["OK", el => el.remove(), true], openFolder]);
+}
+window.desktop?.onRecovered?.(showRecovered);
+async function dataTrouble(err) {
+  if (err.code !== "DAMAGED" || !window.desktop) return toast("Couldn't load your data: " + err.message, 8000);
+  const others = await window.desktop.profilesList().then(r => r.people.filter(p => p.id !== r.current && !p.damaged), () => []);
+  dataNote(`<h2 id="dnT">⚠️ Your data can't be read</h2><p>The file with your weigh-ins is damaged and there's no good copy of it on this PC. It's still there: nothing was deleted or changed.</p>
+    <p>If you have a backup (a file that ends in .wtbackup), restore it and carry on.</p>`,
+    [["Restore a backup…", async el => { try { if ((await window.desktop.restore()).ok) { el.remove(); await refresh(); toast("Backup restored"); } } catch (e) { toast(String(e.message).replace(/^.*Error: /, ""), 6000); } }, true],
+      ["Try again", () => location.reload()], openFolder, ...others.map(p => [`Open ${p.name || "the other person"}'s`, () => window.desktop.profileSwitch(p.id)])]);
 }
 
 /* ---------- weight maths: daily values, 7-day average, forecast ---------- */
@@ -1454,10 +1482,14 @@ $("#imports").addEventListener("click", async ev => {
 });
 
 /* ---------- settings ---------- */
+// a box changed and not saved yet is left alone when the page is drawn again: saving something else, or steps from the
+// phone, used to put its old value back (typed height 183, the waist saved, 170 again)
+const setEdited = new Set();
+$("#setForm").addEventListener("input", ev => { if (ev.target.name) setEdited.add(ev.target.name); });
 function renderSettings() {
   const f = $("#setForm"), s = DATA.settings;
   for (const el of f.elements) {
-    if (!el.name || document.activeElement === el) continue;
+    if (!el.name || document.activeElement === el || setEdited.has(el.name)) continue;
     if (el.type === "checkbox") el.checked = !!s[el.name];
     else if (el.type === "radio") el.checked = s[el.name] === el.value;
     else if (el.tagName === "SELECT") { if (s[el.name] && ![...el.options].some(o => o.value === String(s[el.name]))) el.add(new Option(s[el.name], s[el.name])); el.value = s[el.name] ?? ""; }
@@ -1472,7 +1504,8 @@ $("#setForm").addEventListener("submit", async ev => {
     b[el.name] = el.type === "checkbox" ? el.checked : el.value;
   }
   try {
-    await refresh(await api("PUT", "/api/settings", b));
+    const d = await api("PUT", "/api/settings", b); setEdited.clear();
+    await refresh(d);
     $("#setSaved").textContent = "Saved ✓"; setTimeout(() => $("#setSaved").textContent = "", 2500);
     if (b.reminderOn && !b.trayOn) toast("Reminders keep the app in the tray, so that's switched on too");
   } catch (err) { toast(err.message); }
@@ -1761,7 +1794,7 @@ const now = new Date();
 $("#addForm").date.value = isoDay(now);
 $("#addForm").time.value = now.toTimeString().slice(0, 5);
 window.desktop?.onGoto?.(tab => showTab(tab));
-refresh().catch(err => toast("Couldn't load your data: " + err.message));
+refresh().catch(dataTrouble).then(showRecovered);
 // the app always opens on Today
 window.addEventListener("DOMContentLoaded", () => showTab("today"));
 </script>
