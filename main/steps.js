@@ -9,8 +9,7 @@ const store = require("./store");
 const { load, save, isDate } = store;
 
 function stepFiles(dir, depth = 0, out = []) {
-  let list = [];
-  try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  let list; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return out; }
   for (const e of list) {
     const full = path.join(dir, e.name);
     if (e.isDirectory() && depth < 3) stepFiles(full, depth + 1, out);

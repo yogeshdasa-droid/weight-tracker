@@ -11,33 +11,33 @@
   const n1 = v => v == null ? "–" : (+v).toFixed(1);
   // the card shown over a friend's walker: where they are, how high, between which stops, and how far ahead or behind you
   function palTip(r, p, myKm, len) {
-    const T = s => window.tr ? window.tr(s) : s, km = Math.min(p.km, len), d = km - Math.min(myKm, len);
-    const num = v => (+v).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const km = Math.min(p.km, len), d = km - Math.min(myKm, len);
+    const num = v => (+v).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const hgt = window.EXTRAS?.heightAt?.(r, km);
     const at = r.stops.find(([, k]) => Math.abs(k - km) < 0.15);
     const prev = [...r.stops].reverse().find(([, k]) => k <= km), next = r.stops.find(([, k]) => k > km);
-    const where = at ? T("At {}").replace("{}", at[0]) : prev && next ? T("Between {} and {}").replace("{}", prev[0]).replace("{}", next[0]) : km >= len ? T("At the finish") : "";
-    const lead = !WALK.gapTxt(d) ? T("Level with you.") : (d > 0 ? T("{} ahead of you.") : T("{} behind you.")).replace("{}", WALK.gapTxt(d));
-    return `<b data-notr>${esc(p.name)}</b><span>${esc((hgt != null ? T("Km {} · {} m high") : T("Km {}")).replace("{}", num(km)).replace("{}", Math.round(hgt || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB")))}</span>${where ? `<span>${esc(where)}</span>` : ""}<span>${esc(lead)}</span>`;
+    const where = at ? `At ${at[0]}` : prev && next ? `Between ${prev[0]} and ${next[0]}` : km >= len ? "At the finish" : "";
+    const lead = !WALK.gapTxt(d) ? "Level with you." : `${WALK.gapTxt(d)} ${d > 0 ? "ahead of" : "behind"} you.`;
+    return `<b>${esc(p.name)}</b><span>Km ${num(km)}${hgt != null ? ` · ${Math.round(hgt).toLocaleString("en-GB")} m high` : ""}</span>${where ? `<span>${esc(where)}</span>` : ""}<span>${esc(lead)}</span>`;
   }
   // 🧭 Who's where (idea from K-Fitness): a lane per person on this route, their walker at their km, where they are,
   // how far ahead or behind you, their steps today, and the km on the right
   function whoWhere(r, myKm, len, pals) {
     if (!pals.length) return "";
-    const T = s => window.tr ? window.tr(s) : s, ES = window.LANG === "es";
-    const num = v => (+v).toLocaleString(ES ? "es-ES" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+    const num = v => (+v).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const today = new Date().toLocaleDateString("en-CA"), F = DATA.coop?.friends || {};
     const where = km => { const at = r.stops.find(([, k]) => Math.abs(k - km) < 0.15), prev = [...r.stops].reverse().find(([, k]) => k <= km), next = r.stops.find(([, k]) => k > km);
-      return km >= len - 0.01 ? T("At the finish") : at ? T("At {}").replace("{}", at[0]) : prev && next ? T("Between {} and {}").replace("{}", prev[0]).replace("{}", next[0]) : ""; };
-    const S = DATA.settings, me = { me: true, name: T("You"), km: myKm, color: "var(--rm-walked, var(--series-2))", icon: S.walkerIcon || "🚶", photo: S.walkerPhoto || "" };
+      return km >= len - 0.01 ? "At the finish" : at ? `At ${at[0]}` : prev && next ? `Between ${prev[0]} and ${next[0]}` : ""; };
+    const S = DATA.settings, me = { me: true, name: "You", km: myKm, color: "var(--rm-walked, var(--series-2))", icon: S.walkerIcon || "🚶", photo: S.walkerPhoto || "" };
     const row = p => {
       const km = Math.min(p.km, len), d = km - Math.min(myKm, len), f = F[p.id];
       const bits = [where(km)];
-      if (!p.me) bits.push(!WALK.gapTxt(d) ? T("Level with you.").replace(/\.$/, "") : (d > 0 ? T("{} ahead of you.") : T("{} behind you.")).replace("{}", WALK.gapTxt(d)).replace(/\.$/, ""));
+      if (!p.me) bits.push(!WALK.gapTxt(d) ? "Level with you" : `${WALK.gapTxt(d)} ${d > 0 ? "ahead of" : "behind"} you`);
       const st = p.me ? (WALK.activity(DATA).find(a => a.date === today)?.steps || 0) : f?.todayDate === today ? f.todaySteps || 0 : 0;
-      if (st) bits.push(T("{} steps today").replace("{}", Math.round(st).toLocaleString(ES ? "es-ES" : "en-GB")));
+      if (st) bits.push(`${Math.round(st).toLocaleString("en-GB")} steps today`);
       const x = Math.max(0, Math.min(1, km / len)) * 100;
-      return `<div class="ww-row${p.me ? " me" : ""}"><div class="ww-who"><b data-notr>${esc(p.name)}</b><span class="muted">${bits.filter(Boolean).map(b => `<span>${esc(b)}</span>`).join(" · ")}</span></div>
+      return `<div class="ww-row${p.me ? " me" : ""}"><div class="ww-who"><b>${esc(p.name)}</b><span class="muted">${bits.filter(Boolean).map(b => `<span>${esc(b)}</span>`).join(" · ")}</span></div>
         <div class="ww-lane"><div class="ww-bar" style="width:${x}%;background:${p.color}"></div><span class="ww-ava" style="left:${x}%;border-color:${p.color}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span></div>
         <b class="ww-km">${num(km)} km</b></div>`;
     };
@@ -63,7 +63,7 @@
     const people = [{ me: true, name: (DATA.settings.name || "").trim().split(/\s+/)[0], icon: S().walkerIcon || "🚶", km: +w.km.toFixed(2), color: "#f59e0b",
       steps: WALK.activity(DATA).find(a => a.date === today)?.steps || 0, photo: await thumb(S().walkerPhoto) },
       ...await Promise.all(pals.map(async p => ({ name: p.name, icon: p.icon || "🚶", km: +Math.min(p.km, len).toFixed(2), color: p.color, steps: F[p.id]?.todayDate === today ? F[p.id].todaySteps || 0 : 0, photo: await thumb(p.photo) })))];
-    window.desktop.phoneView({ v: 1, lang: window.LANG, route: { name: r.name, km: +w.km.toFixed(2), len: +len.toFixed(2), stops: r.stops.map(([n, k]) => [String(n).slice(0, 60), +(+k).toFixed(2)]).slice(0, 40),
+    window.desktop.phoneView({ v: 1, lang: "en", route: { name: r.name, km: +w.km.toFixed(2), len: +len.toFixed(2), stops: r.stops.map(([n, k]) => [String(n).slice(0, 60), +(+k).toFixed(2)]).slice(0, 40),
       next: next ? [next[0], +(next[1] - w.km).toFixed(2)] : null }, people }, pid).catch(() => {});
   }
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -220,10 +220,9 @@
   function talkNext() {
     if (!talkShow) return;
     clearTimeout(talkT);
-    if (!tab.hidden) talkShow(tr(talkLines[talkN++ % talkLines.length]));
+    if (!tab.hidden) talkShow(talkLines[talkN++ % talkLines.length]);
     const sh = talkShow; talkT = setTimeout(() => sh(null), 8000);
   }
-  const tr = s => window.tr ? window.tr(s) : s;
   mapEl.addEventListener("walkerclick", talkNext);
   mapEl.addEventListener("stopclick", ev => { const r = where(currentId(), 0).r; if (ev.detail > 0 && r.stops[ev.detail][1] <= kmOn(r.id) + 1e-9) window.EXTRAS?.openStop(r, ev.detail); });
   let onWalkDone = null;
@@ -236,7 +235,7 @@
     const pts = []; for (let i = 0; i <= 200; i++) { const f = i / 200; pts.push([padX + f * (W - 2 * padX), 78 + Math.sin(f * Math.PI * 3.2 + 0.6) * 30 + Math.sin(f * Math.PI * 7.5) * 8]); }
     const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const L = cum[cum.length - 1];
-    const at = f => { const t = Math.max(0, Math.min(1, f)) * L; let i = cum.findIndex(c => c >= t); if (i <= 0) return pts[0]; const k = (t - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; };
+    const at = f => { const t = Math.max(0, Math.min(1, f)) * L; const i = cum.findIndex(c => c >= t); if (i <= 0) return pts[0]; const k = (t - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; };
     const f = w.km / len;
     const d = "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L");
     const doneIdx = Math.max(1, Math.round(f * 200));
@@ -255,7 +254,7 @@
     (window.EXTRAS?.marks(w.r) || []).forEach((m, mi) => {
       if (m.stop != null) return;
       const [x, y] = at(m.km / len), got = m.km <= w.km + 1e-9;
-      h += `<text ${got ? `data-mark="${mi}" style="cursor:pointer"` : ""} x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" opacity="${got ? 1 : .45}"><title>${esc(tr(got ? "Postcard" : `Postcard at ${n1(m.km)} km`))}</title>📮</text>`;
+      h += `<text ${got ? `data-mark="${mi}" style="cursor:pointer"` : ""} x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" opacity="${got ? 1 : .45}"><title>${esc(got ? "Postcard" : `Postcard at ${n1(m.km)} km`)}</title>📮</text>`;
     });
     // the people you walk with, on this route too: their walkers, under yours
     const pals = (window.COOP?.onRoute(w.r) || []).map(p => ({ ...p, tip: palTip(w.r, p, w.km, len) }));
@@ -264,10 +263,10 @@
     pals.forEach((p, i) => {
       const [x, y] = at(Math.min(p.km, len) / len);
       h += `<g transform="translate(${x},${y})" data-pal="${i}" style="cursor:help"><circle r="13" fill="transparent"/><circle r="9" fill="${p.color}" stroke="#fff" stroke-width="2"/>${p.photo ? `<clipPath id="palc${i}"><circle r="8"/></clipPath><image href="${esc(p.photo)}" x="-8" y="-8" width="16" height="16" clip-path="url(#palc${i})" preserveAspectRatio="xMidYMid slice"/>` : `<text y="4" text-anchor="middle" font-size="10">${esc(p.icon || "🚶")}</text>`}
-        <text y="${i % 2 ? 24 : -15}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.color}" data-notr>${esc(p.name)}</text></g>`;
+        <text y="${i % 2 ? 24 : -15}" text-anchor="middle" font-size="11" font-weight="600" fill="${p.color}">${esc(p.name)}</text></g>`;
     });
     h += `<g class="tm-me" transform="translate(${px},${py})"><circle r="15" fill="var(--series-2)" opacity=".18" class="tm-pulse"/><circle r="11" fill="var(--series-2)"/>${!w.done && S().walkerPhoto ? `<clipPath id="tmMeClip"><circle r="10"/></clipPath><image href="${esc(S().walkerPhoto)}" x="-10" y="-10" width="20" height="20" clip-path="url(#tmMeClip)" preserveAspectRatio="xMidYMid slice"/>` : `<text y="5" text-anchor="middle" font-size="13">${w.done ? "🏅" : esc(S().walkerIcon || "🚶")}</text>`}
-      ${pals.length ? `<text y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--series-2)">${esc(tr("You"))}</text>` : ""}</g>`;
+      ${pals.length ? `<text y="30" text-anchor="middle" font-size="11" font-weight="700" fill="var(--series-2)">You</text>` : ""}</g>`;
     const first = w.r.stops[0][0], last = w.r.stops[w.r.stops.length - 1][0];
     box.innerHTML = `<div class="tm-route-head">
         <button type="button" class="tm-route-btn" id="tmPickBtn" aria-expanded="${picking}" aria-controls="tmPick" title="Choose another route">
@@ -289,7 +288,7 @@
       <div class="el-box" id="tmElev"></div>
       ${whoWhere(w.r, w.km, len, pals)}
       ${window.COOP?.stripHtml(w) || ""}
-      <div class="muted" style="font-size:12.5px">${`Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day.`} Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.</div>`;
+      <div class="muted" style="font-size:12.5px">Your daily steps move you along (${Math.round(WALK.strideM(DATA) * 100)} cm a step${DATA.settings.heightCm ? ", from your height" : ""}): about ${Math.round(1000 / WALK.strideM(DATA)).toLocaleString()} steps a km. Steps count on the route you had chosen that day. Click the route's name to choose another: each one keeps its own progress, so you can come back and carry on.</div>`;
     // walk the marker from where it was last time to where it is now
     const key = `tmShown:steps:${id}`, shown = localStorage.getItem(key) == null ? null : +localStorage.getItem(key);
     // 🔁 Watch again: the last walk once more, from where it started (or from the start of the route)
@@ -352,7 +351,7 @@
     return (window.COOP?.friends() || []).map(f => {
       let km = f.routes?.[r.id];
       if (km == null && r.custom && f.route?.custom && f.route.name === r.name && Math.abs(f.route.len - len) < 0.3) km = f.route.km;
-      return km > 0.05 ? { icon: f.icon || "🚶", name: f.name || tr("Your friend"), km, done: km >= len - 0.01 } : null;
+      return km > 0.05 ? { icon: f.icon || "🚶", name: f.name || "Your friend", km, done: km >= len - 0.01 } : null;
     }).filter(Boolean);
   }
   // built-in routes shared with the people I walk with (👫; settings.shareBuiltIn, ids with commas)
@@ -362,14 +361,14 @@
     // each group folds (the user asked 2026-12-20); open: the one with the route walked now, and those opened by hand (localStorage.pickOpen)
     const open = new Set(JSON.parse(localStorage.getItem("pickOpen") || "[]"));
     return groups.map(g => { const list = R.filter(r => r.group === g), here = list.some(r => r.id === cur);
-      return `<details class="tm-pick-gd" data-pick-g="${esc(g)}" ${here || open.has(g) ? "open" : ""}><summary class="tm-pick-g">${esc(g)} <span class="tm-pick-n">${list.length}${here ? " · 🚶 " + esc(tr("walking now")) : ""}</span></summary><div class="tm-pick-list">${list.map(r => {
+      return `<details class="tm-pick-gd" data-pick-g="${esc(g)}" ${here || open.has(g) ? "open" : ""}><summary class="tm-pick-g">${esc(g)} <span class="tm-pick-n">${list.length}${here ? " · 🚶 " + "walking now" : ""}</span></summary><div class="tm-pick-list">${list.map(r => {
       const km = kmOn(r.id), len = routeLen(r), p = Math.min(1, km / len), done = km >= len;
       const item = `<button type="button" class="tm-pick-item ${r.id === cur ? "on" : ""}" data-route="${r.id}">
         <span class="tm-pick-ico" aria-hidden="true">${done ? "🏅" : r.end}</span>
-        <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km${r.from ? ` · <span>from</span> <span data-notr>${esc(r.from.name)}</span>` : ""}</span>
+        <span class="tm-pick-txt"><b>${esc(r.name)}${done ? ` <span class="tm-tick" aria-label="complete">✓</span>` : ""}</b><span class="muted">${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])} · ${n1(len)} km${r.from ? ` · <span>from</span> <span>${esc(r.from.name)}</span>` : ""}</span>
           <span class="bar"><span style="width:${p * 100}%;${done ? "background:var(--goal)" : ""}"></span></span>
           <span class="muted" style="font-size:12px">${r.id === cur ? "Walking now · " : ""}${done ? "Route complete" : km ? `${n1(km)} km walked (${Math.round(p * 100)}%)` : "Not started"}</span>
-          ${(o => o.length ? `<span class="tm-pick-who">${o.map(x => `<span title="${esc(x.name)}: ${x.done ? esc(tr("Route complete")) : n1(x.km) + " km"}" class="${x.done ? "done" : ""}">${esc(x.icon)} <span data-notr>${esc(x.name)}</span> ${x.done ? "✓" : n1(x.km) + " km"}</span>`).join("")}</span>` : "")(othersOn(r))}</span></button>`;
+          ${(o => o.length ? `<span class="tm-pick-who">${o.map(x => `<span title="${esc(x.name)}: ${x.done ? "Route complete" : n1(x.km) + " km"}" class="${x.done ? "done" : ""}">${esc(x.icon)} <span>${esc(x.name)}</span> ${x.done ? "✓" : n1(x.km) + " km"}</span>`).join("")}</span>` : "")(othersOn(r))}</span></button>`;
       const again = km > 0.05 ? `<button type="button" class="link" data-reset-route="${r.id}" title="Start this route again from 0" aria-label="Start this route again from 0">↺</button>` : "";
       return `<div class="tm-pick-c">${item}<span class="tm-pick-acts">${again}${r.custom
         ? `${r.from ? "" : `<button type="button" class="link tm-coshare ${r.share ? "on" : ""}" data-coshare-route="${r.id}" title="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-label="${r.share ? "Shared with the people you walk with: click to stop" : "Share with the people you walk with"}" aria-pressed="${!!r.share}">👫</button>`}<button type="button" class="link" data-share-route="${r.id}" title="Share this route (save it as a GPX file)" aria-label="Share this route">📤</button><button type="button" class="link" data-edit-route="${r.id}" title="Edit this route" aria-label="Edit this route">✏️</button><button type="button" class="link" data-del-route="${r.id}" title="Delete this route" aria-label="Delete this route">🗑</button>`
@@ -389,7 +388,7 @@
   /* ---------- 🎒 the backpack: move km between routes, or keep them for later (the user asked 2026-12-18) ---------- */
   const UNITS = [["km", "km"], ["steps", "steps"], ["min", "minutes"]];
   const toKm = (n, u) => u === "steps" ? WALK.stepsToKm(n, DATA) : u === "min" ? n * 4.8 / 60 : n;   // minutes walking at 4.8 km/h
-  const placeName = x => x === "bag" ? "🎒 " + tr("Backpack") : routeById(x)?.name || x;
+  const placeName = x => x === "bag" ? "🎒 " + "Backpack" : routeById(x)?.name || x;
   // 👤 whose backpack: mine, or another person's on this PC (their own routes and backpack; worked out with DATA swapped for theirs)
   let bagWho = "", bagData = null;
   const firstOf = s => (s || "").trim().split(/\s+/)[0];
@@ -399,10 +398,10 @@
     const P = (window.PEOPLE || []).filter(p => p.id !== window.PROFILE_ID);
     if (!P.length || !window.desktop?.personMove) return "";
     const o = (k, l) => `<option value="${esc(k)}" ${bagWho === k ? "selected" : ""}>${l}</option>`;
-    return `<label style="display:inline-flex;flex-direction:column;margin-bottom:8px">Who <select data-bag-who aria-label="${esc(tr("Whose backpack"))}">${o("", esc(tr("Me")))}${P.map(p => o(p.id, `${esc(p.icon || "🚶")} ${esc(firstOf(p.name))}`)).join("")}</select></label>`;
+    return `<label style="display:inline-flex;flex-direction:column;margin-bottom:8px">Who <select data-bag-who aria-label="Whose backpack">${o("", "Me")}${P.map(p => o(p.id, `${esc(p.icon || "🚶")} ${esc(firstOf(p.name))}`)).join("")}</select></label>`;
   }
   function bagHtml(cur) {
-    if (bagWho && !bagData) return whoBar() + `<p class="muted">${esc(tr("Loading…"))}</p>`;
+    if (bagWho && !bagData) return whoBar() + `<p class="muted">Loading…</p>`;
     return whoBar() + asWho(() => bagInner(bagWho ? currentId() : cur));
   }
   function bagInner(cur) {
@@ -410,15 +409,15 @@
     const opt = (x, sel, km) => `<option value="${esc(x)}" ${x === sel ? "selected" : ""}>${esc(placeName(x))}${km != null ? ` · ${n1(km)} km` : ""}</option>`;
     const from = has.some(r => r.id === cur) ? cur : inBag() >= 0.01 ? "bag" : has[0]?.id || "bag";
     const M = [...(DATA.routeMoves || [])].reverse().slice(0, 8);
-    return `<div class="chart-head" style="margin-bottom:6px"><b>🎒 ${bagWho ? `<span data-notr>${esc(tr("{}'s backpack").replace("{}", firstOf(DATA.settings.name)))}</span>` : "<span>Your backpack</span>"}: ${n1(inBag())} km</b><button type="button" class="link" data-bag>✕</button></div>
+    return `<div class="chart-head" style="margin-bottom:6px"><b>🎒 ${bagWho ? `<span>${esc(`${firstOf(DATA.settings.name)}'s backpack`)}</span>` : "<span>Your backpack</span>"}: ${n1(inBag())} km</b><button type="button" class="link" data-bag>✕</button></div>
       <p class="hint" style="margin:0 0 8px">Take km off one route and put them on another, or keep them in the backpack for later. Steps and minutes are turned into km.</p>
       <form class="row" id="bagForm" style="align-items:flex-end">
         <label>Move <input type="number" name="n" min="0" step="any" required style="width:100px"></label>
-        <label><select name="u">${UNITS.map(([k, t]) => `<option value="${k}" ${k === (localStorage.getItem("bagUnit") || "km") ? "selected" : ""}>${esc(tr(t))}</option>`).join("")}</select></label>
+        <label><select name="u">${UNITS.map(([k, t]) => `<option value="${k}" ${k === (localStorage.getItem("bagUnit") || "km") ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
         <label>from <select name="from">${opt("bag", from, inBag())}${has.map(r => opt(r.id, from, kmOn(r.id))).join("")}</select></label>
         <label>to <select name="to">${opt("bag", from === "bag" ? cur : "bag")}${R.filter(r => !hiddenIds().has(r.id) || r.id === cur).map(r => opt(r.id, from === "bag" ? cur : "bag")).join("")}</select></label>
         <button type="submit" class="primary">🎒 Move</button><span class="muted" id="bagEst"></span></form>
-      ${M.length ? `<div class="tm-bag-list">${M.map(x => `<div><span class="muted">${esc(fmtDate(x.date))}</span> <b>${n1(x.km)} km</b> <span data-notr>${esc(placeName(x.from))}</span> → <span data-notr>${esc(placeName(x.to))}</span>
+      ${M.length ? `<div class="tm-bag-list">${M.map(x => `<div><span class="muted">${esc(fmtDate(x.date))}</span> <b>${n1(x.km)} km</b> <span>${esc(placeName(x.from))}</span> → <span>${esc(placeName(x.to))}</span>
         <button type="button" class="link" data-bag-undo="${esc(x.id)}">↶ Undo</button></div>`).join("")}</div>` : ""}`;
   }
   $t("#tmRoute").addEventListener("change", async ev => {
@@ -429,7 +428,7 @@
     const f = ev.target.closest("#bagForm"); if (!f) return;
     const n = +f.n.value, u = f.u.value; localStorage.setItem("bagUnit", u);
     const km = asWho(() => toKm(n, u)), av = asWho(() => f.from.value === "bag" ? inBag() : kmOn(f.from.value));
-    $t("#bagEst").textContent = n > 0 ? (u === "km" ? "" : `≈ ${n1(km)} km`) + (km > av + 0.005 ? ` · ${tr("only {} km there").replace("{}", n1(av))}` : "") : "";
+    $t("#bagEst").textContent = n > 0 ? (u === "km" ? "" : `≈ ${n1(km)} km`) + (km > av + 0.005 ? ` · only ${n1(av)} km there` : "") : "";
   });
   $t("#tmRoute").addEventListener("submit", async ev => {
     const f = ev.target.closest("#bagForm"); if (!f) return;
@@ -438,7 +437,7 @@
     const av = asWho(() => from === "bag" ? inBag() : kmOn(from));
     if (!(km > 0)) return toast("How many?");
     if (from === to) return toast("Choose another place to move them to");
-    if (km > av + 0.005) return toast(tr("There are only {} km there").replace("{}", n1(av)));
+    if (km > av + 0.005) return toast(`There are only ${n1(av)} km there`);
     try {
       const names = asWho(() => [placeName(from), placeName(to)]);
       if (bagWho) { await desktop.personMove(bagWho, { from, to, km }); await loadWho(); await window.COOP?.sync?.({ force: true }); }
@@ -474,7 +473,7 @@
     const rs = ev.target.closest("[data-reset-route]");
     if (rs) {
       const r = routeById(rs.dataset.resetRoute); if (!r) return;
-      if (!confirm((window.tr || (s => s))(`Start ${r.name} again from the beginning? Its km go back to 0; the badges you've earned stay.`))) return;
+      if (!confirm(`Start ${r.name} again from the beginning? Its km go back to 0; the badges you've earned stay.`)) return;
       try {
         await refresh(await api("POST", "/api/route/reset", { route: r.id, steps: stepsToday() }));
         for (const s of ["steps", "treadmill"]) { localStorage.removeItem(`tmShown:${s}:${r.id}`); localStorage.removeItem(`tmPrev:${s}:${r.id}`); }
@@ -532,7 +531,7 @@
       if (!window.desktop?.saveGpx) return toast("Sharing works in the desktop app");
       try {
         await ROUTEMAP.load();   // a built-in route's shape is in routes-geo.json
-        const res = await window.desktop.saveGpx({ name: r.name, gpx: ROUTEMAP.toGpx(r), title: tr("Share the route") });
+        const res = await window.desktop.saveGpx({ name: r.name, gpx: ROUTEMAP.toGpx(r), title: "Share the route" });
         if (res.ok) toast(res.copied ? `📋 ${r.name}.gpx is copied: paste it (Ctrl+V) into WhatsApp or an email. It opens with 📂 Import GPX in Create a route.`
           : `Saved ${r.name}.gpx. Send it by WhatsApp or email; it opens with 📂 Import GPX in Create a route.`, 8000);
       } catch (err) { toast(err.message); }

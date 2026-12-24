@@ -107,7 +107,7 @@
     return `<div class="sd-box" data-go="history"><h4>🥊 This week's race <span>${left ? `${left} ${left === 1 ? "day" : "days"} left` : "last day"}</span></h4>${L.map((p, i) => {
       const pl = place(p), gap = L[0].km - p.km;
       const bits = [i && gap >= 0.05 ? `${fmt(gap)} km behind` : "", `today ${n0(p.steps)} steps`].filter(Boolean);
-      return `<div class="rc"><span class="f" style="border-color:${p.color}">${face(p)}</span><b data-notr>${esc(p.name)}${!i && p.km > 0 ? " 👑" : ""}</b><span class="k">${fmt(p.km)} km</span>
+      return `<div class="rc"><span class="f" style="border-color:${p.color}">${face(p)}</span><b>${esc(p.name)}${!i && p.km > 0 ? " 👑" : ""}</b><span class="k">${fmt(p.km)} km</span>
         <span class="bar2"><i style="width:${p.km / top * 100}%;background:${p.color}"></i></span><small>${bits.join(" · ")}</small>${pl ? `<small class="pl" title="${esc(`On ${w.r.name}: ${pl}`)}">📍 ${esc(pl)}</small>` : ""}</div>`;
     }).join("")}<button type="button" class="sd-more" data-sheet="glance">👥 Everyone at a glance</button></div>`;
   }
@@ -158,16 +158,16 @@
     const race = raceHtml(today, monday);   // always from me: "You", ahead and behind
 
     // the rest is the person's whose day it is
-    const keep = DATA; let me = "";
+    const keep = DATA; let me;
     try {
       if (other) { DATA = other.d; window.DATA_OF_OTHER = true; }
       const S = DATA.settings, L = window.ACH_LEVEL?.() || { level: 1, pts: 0, lo: 0, hi: 20 }, mine = !other, who = other ? ` data-who="${esc(other.id)}"` : "";
       const hello = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening", name = first(S.name);
       const weighed = dailyValues().some(e => e.date === today);
       const people = [{ id: "", s: S0 }, ...others.map(o => ({ id: o.id, s: o.d.settings }))].filter(p => first(p.s.name));
-      me = `<div class="sd-lv" ${mine ? `data-go="achievements"` : ""}><div class="lv"><span><small>Level</small>${L.level}</span></div><div><b>${mine ? `${hello}${name ? ", " + esc(name) : ""}!` : `<span data-notr>${esc(name)}</span>'s day`}</b>
+      me = `<div class="sd-lv" ${mine ? `data-go="achievements"` : ""}><div class="lv"><span><small>Level</small>${L.level}</span></div><div><b>${mine ? `${hello}${name ? ", " + esc(name) : ""}!` : `<span>${esc(name)}</span>'s day`}</b>
           <div class="bar2"><i style="width:${Math.round((L.pts - L.lo) / Math.max(1, L.hi - L.lo) * 100)}%"></i></div><small class="m">${n0(L.pts)} points · ${n0(L.hi - L.pts)} to level ${L.level + 1}</small></div></div>
-        ${people.length > 1 ? `<div class="sd-who" role="group" aria-label="Whose day">${people.map(p => `<button type="button" data-view="${esc(p.id)}" class="${(other?.id || "") === p.id ? "on" : ""}" aria-pressed="${(other?.id || "") === p.id}"><span class="av" aria-hidden="true">${face({ photo: p.s.walkerPhoto, icon: p.s.walkerIcon })}</span><span data-notr>${esc(first(p.s.name))}</span></button>`).join("")}</div>` : ""}
+        ${people.length > 1 ? `<div class="sd-who" role="group" aria-label="Whose day">${people.map(p => `<button type="button" data-view="${esc(p.id)}" class="${(other?.id || "") === p.id ? "on" : ""}" aria-pressed="${(other?.id || "") === p.id}"><span class="av" aria-hidden="true">${face({ photo: p.s.walkerPhoto, icon: p.s.walkerIcon })}</span><span>${esc(first(p.s.name))}</span></button>`).join("")}</div>` : ""}
         ${race}${weekHtml(today, monday, mine)}${goalHtml()}${mine ? tipsHtml() : ""}
         <div class="sd-act"><button type="button" class="${weighed ? "" : "go"}" data-quick="weight"${who}><i aria-hidden="true">⚖️</i>Weigh in</button><button type="button" data-quick="steps"${who}><i aria-hidden="true">👟</i>Steps</button>
         ${mine ? `<button type="button" data-add="exercise"><i aria-hidden="true">💪</i>Exercise</button><button type="button" data-quick="pressure"><i aria-hidden="true">❤️</i>Pressure</button>`
@@ -244,15 +244,15 @@
       const wl = w ? `<b>${fmt(w.weight, 1)}</b> kg <span class="m">${when(w.date)}${lost != null && Math.abs(lost) >= 0.05 ? ` · ${lost > 0 ? "−" : "+"}${fmt(Math.abs(lost), 1)} kg since the start` : ""}</span>` : `<span class="m">No weigh-in yet</span>`;
       const ava = window.COOP_AVA ? window.COOP_AVA({ photo: p.photo, icon: p.icon }) : esc(p.icon);
       const wk = p.friend && p.walksOnly ? `<b>${fmt(p.weekKm || 0)}</b> <span class="m">km this week</span>` : `<b>${n0(p.week)}</b> <span class="m">steps this week${p.weekKm ? ` · ${fmt(p.weekKm)} km` : ""}</span>`;
-      return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span data-notr>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
+      return `<div${p.color ? ` style="border-top:3px solid ${p.color}"` : ""}><div class="who"><span class="ic co-ava" aria-hidden="true">${ava}</span><span>${esc(p.name)}</span>${p.id ? `<button data-switch="${esc(p.id)}" title="Switch to this person">Open</button>` : p.friend ? `<span class="m" title="Online">🌐</span>` : ""}</div>
         ${!p.friend || p.hasWeight ? `<div class="ln"><span>⚖️</span><span>${wl}</span></div>${spark(p.series) ? `<div class="ln"><span></span>${spark(p.series)}<span class="m">30 days</span></div>` : ""}` : ""}
         ${p.waist ? `<div class="ln"><span>📏</span><span><b>${fmt(+p.waist[1], 1)}</b> cm <span class="m">${when(p.waist[0])}</span></span></div>` : ""}
         ${p.pressure ? `<div class="ln"><span>❤️</span><span><b>${esc(String(p.pressure[1]))}/${esc(String(p.pressure[2]))}</b>${p.pressure[3] ? ` <span class="m">· ${esc(String(p.pressure[3]))} bpm</span>` : ""} <span class="m">${when(p.pressure[0])}</span></span></div>` : ""}
         ${p.friend && p.walksOnly ? "" : `<div class="ln"><span>👟</span><b>${n0(p.steps)}</b>${bar(p.steps / p.stepGoal, p.steps >= p.stepGoal)}<span class="m">${n0(p.stepGoal)}</span></div>`}
         <div class="ln"><span>📅</span><span>${wk}</span></div>
-        ${r ? `<div class="ln"><span>🗺️</span><span data-notr>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
-        <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>${p.exNames?.length ? ` <span class="m" data-notr>· ${esc(p.exNames.join(", "))}</span>` : ""}` : `<span class="m">No exercise today</span>`}</span></div>
-        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span></span></div>${p.lastBadge ? `<div class="ln"><span aria-hidden="true">${esc(p.lastBadge.icon || "🏅")}</span><span><span class="m">latest:</span> <span data-notr>${esc(p.lastBadge.title || "")}</span></span></div>` : ""}</div>`;
+        ${r ? `<div class="ln"><span>🗺️</span><span>${esc(r.name)}</span></div><div class="ln"><span></span>${bar(r.km / r.len, r.km >= r.len)}<span class="m">${fmt(r.km)} / ${fmt(r.len)} km</span></div>` : ""}
+        <div class="ln"><span>💪</span><span>${p.ex ? `${p.ex} <span class="m">${p.ex === 1 ? "session today" : "sessions today"}</span>${p.exNames?.length ? ` <span class="m">· ${esc(p.exNames.join(", "))}</span>` : ""}` : `<span class="m">No exercise today</span>`}</span></div>
+        <div class="ln"><span>🏆</span><span>${p.badges} <span class="m">badges</span></span></div>${p.lastBadge ? `<div class="ln"><span aria-hidden="true">${esc(p.lastBadge.icon || "🏅")}</span><span><span class="m">latest:</span> <span>${esc(p.lastBadge.title || "")}</span></span></div>` : ""}</div>`;
     };
     return `<div class="td-us">${P.map(col).join("")}</div>
       <p class="muted" style="margin:10px 0 0;font-size:12.5px">${F.length ? "🌐 Online friends: only what they share. " : "On this PC: only you see this. "}<a href="#" data-goto="history">📊 Each day's km and steps are in History</a></p>`;

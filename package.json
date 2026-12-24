@@ -8,7 +8,12 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node tools/smoke-test.js",
+    "lint": "eslint .",
+    "typecheck": "tsc -p .",
+    "test:unit": "node --test \"test/*.test.js\"",
+    "test:app": "node tools/test-app.js",
+    "test": "npm run test:unit && npm run test:app",
+    "check": "npm run lint && npm run typecheck && npm test",
     "dist": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always"
   },
@@ -111,8 +116,13 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
   },
   "allowScripts": {
     "electron-winstaller": false

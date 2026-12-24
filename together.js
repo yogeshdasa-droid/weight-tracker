@@ -4,7 +4,6 @@
 // Idea from K-Fitness (Progress → Together → Week by week); our own code. Uses helpers from index.html: esc, fmt, DATA, WALK.
 // It also keeps the data of the other people on this PC (TOGETHER.home), read again when older than 30 s, for Today and History.
 (() => {
-  const tr = s => s;
   const iso = d => d.toLocaleDateString("en-CA");
   const first = s => (s || "").trim().split(/\s+/)[0];
   const WEEKS = 8;
@@ -24,7 +23,7 @@
 
   // one person's days from their own data: steps, km (steps × stride, plus treadmill km when not in the steps), minutes moving
   function daysOf(d) {
-    const out = new Map(), stride = WALK.strideM(d) / 1000, S = d.settings || {};
+    const out = new Map(), S = d.settings || {};
     const at = ds => { let x = out.get(ds); if (!x) out.set(ds, x = { steps: 0, km: 0, minutes: 0 }); return x; };
     for (const a of WALK.activity(d)) { const x = at(a.date); x.steps += a.steps || 0; x.km += a.steps ? WALK.dayKm(a, d) : 0; x.minutes += a.walkMin || 0; }
     for (const t of d.treadmill || []) { const x = at(t.date); if (!S.treadmillSteps) x.km += t.km || 0; x.minutes += t.minutes || 0; }
@@ -48,10 +47,10 @@
 
   function list() {
     const via = DATA.coop?.via || {}, color = id => window.COOP?.colorOf?.(id) || "var(--series-2)";
-    const L = [{ me: true, name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto, color: "var(--series-1)", days: daysOf(DATA), weeks: new Map() }];
+    const L = [{ me: true, name: "You", icon: DATA.settings.walkerIcon || "🚶", photo: DATA.settings.walkerPhoto, color: "var(--series-1)", days: daysOf(DATA), weeks: new Map() }];
     for (const { d } of home()) L.push({ id: d.coop?.me, name: first(d.settings.name), icon: d.settings.walkerIcon || "🚶", photo: d.settings.walkerPhoto, color: color(d.coop?.me), days: daysOf(d), weeks: new Map() });
     for (const f of Object.values(DATA.coop?.friends || {}).filter(f => via[f.id] !== "home").sort((a, b) => a.id.localeCompare(b.id)))
-      L.push({ id: f.id, name: f.name || tr("Your friend"), icon: f.icon || "🚶", photo: f.photo, color: color(f.id), ...friendOf(f), online: true });
+      L.push({ id: f.id, name: f.name || "Your friend", icon: f.icon || "🚶", photo: f.photo, color: color(f.id), ...friendOf(f), online: true });
     return L;
   }
   // the other people on this PC with their data; what's older than 30 s is read again, and what's on screen drawn when it comes
@@ -68,7 +67,7 @@
   }
 
   const value = (x, m) => x == null || x[m] == null ? null : x[m];
-  const txt = (v, m) => v == null ? tr("no data") : m === "km" ? `${fmt(v, 1)} km` : m === "steps" ? `${Math.round(v).toLocaleString()} ${tr("steps")}` : `${Math.round(v).toLocaleString()} min`;
+  const txt = (v, m) => v == null ? "no data" : m === "km" ? `${fmt(v, 1)} km` : m === "steps" ? `${Math.round(v).toLocaleString()} steps` : `${Math.round(v).toLocaleString()} min`;
   const loc = () => "en-GB";
   const short = ds => new Date(ds + "T12:00").toLocaleDateString(loc(), { day: "numeric", month: "short" });
 
@@ -83,18 +82,18 @@
         vals: L.map(p => value(p.days.get(ds), metric) ?? (p.days.has(ds) || p.online ? null : 0)) }))
       : M.map(m => ({ key: m, label: short(m), vals: L.map(p => value(p.weeks.get(m) || sumWeek(p.days, m), metric) ?? (p.online ? null : 0)) }));
     const max = Math.max(1e-9, ...groups.flatMap(g => g.vals.map(v => v || 0)));
-    const title = openWeek ? (openWeek === thisMon ? tr("This week") : tr("Week of {}").replace("{}", short(openWeek))) : tr("👥 Together, week by week");
+    const title = openWeek ? (openWeek === thisMon ? "This week" : `Week of ${short(openWeek)}`) : "👥 Together, week by week";
     const totals = L.map((p, i) => openWeek ? groups.reduce((t, g) => g.vals[i] == null ? t : (t ?? 0) + g.vals[i], null) : groups[groups.length - 1].vals[i]);
-    box.innerHTML = `<div class="chart-head"><h2 style="margin:0">${openWeek ? `<button type="button" class="link" data-tog-back title="${esc(tr("All weeks"))}">←</button> ` : ""}${esc(title)}</h2>
-        <div class="seg" role="group">${METRICS.map(([k, t]) => `<button type="button" data-tog="${k}" class="${metric === k ? "on" : ""}">${esc(tr(t))}</button>`).join("")}</div></div>
+    box.innerHTML = `<div class="chart-head"><h2 style="margin:0">${openWeek ? `<button type="button" class="link" data-tog-back title="All weeks">←</button> ` : ""}${esc(title)}</h2>
+        <div class="seg" role="group">${METRICS.map(([k, t]) => `<button type="button" data-tog="${k}" class="${metric === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div></div>
       <div class="tog-bars" role="img" aria-label="${esc(title)}">${groups.map(g => {
         const tip = `${g.label}\n${L.map((p, i) => `${p.name}: ${txt(g.vals[i], metric)}`).join("\n")}`;
-        return `<div class="tog-g ${g.later ? "later" : ""} ${openWeek ? "" : "open"}" ${openWeek ? "" : `data-tog-week="${g.key}"`} title="${esc(tip + (openWeek ? "" : "\n" + tr("Click to see its days")))}">
+        return `<div class="tog-g ${g.later ? "later" : ""} ${openWeek ? "" : "open"}" ${openWeek ? "" : `data-tog-week="${g.key}"`} title="${esc(tip + (openWeek ? "" : "\n" + "Click to see its days"))}">
           <div class="tog-col">${g.vals.map((v, i) => `<i style="height:${v ? Math.max(2, v / max * 100) : 0}%;background:${L[i].color}"></i>`).join("")}</div><small>${esc(g.label)}</small></div>`;
       }).join("")}</div>
-      <p class="tog-leg">${L.map((p, i) => `<span><i style="background:${p.color}"></i>${esc(p.icon)} <b data-notr>${esc(p.name)}</b>: ${esc(txt(totals[i], metric))}</span>`).join("")}<span class="muted">${esc(openWeek ? tr("that week") : tr("this week"))}</span></p>
-      ${metric === "minutes" && L.some(p => p.online && groups.every(g => g.vals[L.indexOf(p)] == null)) ? `<p class="hint">${esc(tr("Minutes from friends online come from their weekly stats or their days, when they share them."))}</p>` : ""}
-      ${openWeek && L.some(p => p.online && ![...Array(7).keys()].some(i => p.days.has(plus(openWeek, i)))) ? `<p class="hint">${esc(tr("Friends online send only their last 14 days; from now on they're kept here, so older weeks fill in with time."))}</p>` : ""}`;
+      <p class="tog-leg">${L.map((p, i) => `<span><i style="background:${p.color}"></i>${esc(p.icon)} <b>${esc(p.name)}</b>: ${esc(txt(totals[i], metric))}</span>`).join("")}<span class="muted">${esc(openWeek ? "that week" : "this week")}</span></p>
+      ${metric === "minutes" && L.some(p => p.online && groups.every(g => g.vals[L.indexOf(p)] == null)) ? `<p class="hint">Minutes from friends online come from their weekly stats or their days, when they share them.</p>` : ""}
+      ${openWeek && L.some(p => p.online && ![...Array(7).keys()].some(i => p.days.has(plus(openWeek, i)))) ? `<p class="hint">${esc("Friends online send only their last 14 days; from now on they're kept here, so older weeks fill in with time.")}</p>` : ""}`;
   }
 
   box.addEventListener("click", e => {

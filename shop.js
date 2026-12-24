@@ -109,7 +109,6 @@
     const today = iso(new Date()), wk = monday(), bal = balance(), shop = DATA.shop || [];
     const waiting = waitingNow(), bought = waiting.filter(s => !s.from).length;   // presents found don't take up room
     const thisWeek = id => shop.filter(s => s.item === id && s.date >= wk && !s.from).length;
-    const byId = new Map(ITEMS.map(i => [i.id, i]));
     const nextMon = new Date(wk + "T12:00"); nextMon.setDate(nextMon.getDate() + 7);
     const tile = it => {
       const left = PER_WEEK(it) - thisWeek(it.id), p = priceOf(it), can = left > 0 && bal >= p && bought < WAITING_MAX;
@@ -130,7 +129,7 @@
         <div class="sh-coins"><span aria-hidden="true">🪙</span><div>${n0(bal)}<small>points</small></div></div></div></section>
       <section class="card"><h2 style="font-size:17px">🎁 Your treats <span class="muted" style="font-weight:600">${bought} of ${WAITING_MAX}</span></h2>
         ${waiting.length ? `<div class="sh-mine">${waiting.map(s => { const it = lookOf(s);
-          return `<div class="sh-v"><span class="ic" aria-hidden="true">${it.icon}</span><div><b>${esc(it.name)}</b><div class="muted" style="font-size:12px">${esc(it.portion)}${it.portion ? " · " : ""}${s.from ? `🎁 from <span data-notr>${esc(s.from)}</span>` : `bought ${esc(day(s.date))}`}</div></div>
+          return `<div class="sh-v"><span class="ic" aria-hidden="true">${it.icon}</span><div><b>${esc(it.name)}</b><div class="muted" style="font-size:12px">${esc(it.portion)}${it.portion ? " · " : ""}${s.from ? `🎁 from <span>${esc(s.from)}</span>` : `bought ${esc(day(s.date))}`}</div></div>
             <button type="button" class="primary" data-sh-eat="${s.id}">🍽️ I had it</button>${s.from ? "" : `<button type="button" class="link" data-sh-back="${s.id}" title="Give it back: the ${s.cost} points return">↩</button>`}</div>`; }).join("")}</div>`
           : `<p class="muted" style="margin:0">None yet. Buy one below and mark it when you have it.</p>`}</section>
       ${GROUPS.map(([g, t]) => `<section class="card"><h2 style="font-size:17px">${t}${g === "nuts" ? ` <span class="muted" style="font-weight:600">· the shelves fill up again on ${nextMon.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>` : ""}</h2>

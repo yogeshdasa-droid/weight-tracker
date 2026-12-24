@@ -38,7 +38,9 @@ ipc.handle("recovered", () => recovered.splice(0));
 const outside = (url) => { if (!/^https?:\/\//i.test(url)) return; if (process.env.WT_NO_BROWSER) console.log("browser: " + url); else shell.openExternal(url); };
 app.on("web-contents-created", (_e, wc) => {
   wc.setWindowOpenHandler(({ url }) => { outside(url); return { action: "deny" }; });
-  for (const what of /** @type {const} */ (["will-navigate", "will-redirect"])) wc.on(what, (e) => { if (!ipc.isOurs(e.url)) { e.preventDefault(); if (e.isMainFrame) outside(e.url); } });
+  /** @param {{ url: string, isMainFrame: boolean, preventDefault(): void }} e */
+  const stay = (e) => { if (!ipc.isOurs(e.url)) { e.preventDefault(); if (e.isMainFrame) outside(e.url); } };
+  wc.on("will-navigate", stay); wc.on("will-redirect", stay);
   wc.on("will-attach-webview", (e) => e.preventDefault());
 });
 

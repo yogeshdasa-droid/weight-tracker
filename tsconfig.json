@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2023", "module": "nodenext", "moduleResolution": "nodenext", "lib": ["es2024", "dom", "dom.iterable"],
+    "allowJs": true, "checkJs": true, "noEmit": true, "strict": false, "skipLibCheck": true, "types": ["node", "electron"],
+    "noImplicitReturns": false, "useUnknownInCatchVariables": false, "forceConsistentCasingInFileNames": true
+  },
+  "include": ["main.js", "main/*.js", "coop.js", "xlsx.js", "scale-reader.js", "preload.js", "walk.js", "tools/local-worker.js", "test/*.js"]
+}

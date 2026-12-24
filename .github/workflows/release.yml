@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
 
@@ -24,6 +24,14 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $v"; exit 1; }
+
+      # nothing is published unless all of this passes
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: Try the app
+        timeout-minutes: 15
+        run: npm run test:app
 
       - name: Build installer
         run: npx electron-builder --win --publish never

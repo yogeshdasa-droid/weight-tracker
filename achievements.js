@@ -390,26 +390,25 @@
   }
   function whoBar(P) {
     if (!P.length) return "";
-    const b = (k, l, notr) => `<button data-who="${esc(k)}" class="${whose === k ? "on" : ""}" ${notr ? "data-notr" : ""}>${l}</button>`;
-    return `<div class="seg ach-who" id="achWho">${b("me", esc(tr("Mine")))}${P.map(p => b(p.key, `${esc(p.icon)} ${esc(p.name)}`, true)).join("")}${b("all", esc(tr("All of us")))}</div>`;
+    const b = (k, l) => `<button data-who="${esc(k)}" class="${whose === k ? "on" : ""}">${l}</button>`;
+    return `<div class="seg ach-who" id="achWho">${b("me", "Mine")}${P.map(p => b(p.key, `${esc(p.icon)} ${esc(p.name)}`, true)).join("")}${b("all", "All of us")}</div>`;
   }
-  const tr = s => window.tr ? window.tr(s) : s;
   // 🎯 the badges they're working on (their share.goalsProgress), closest first, with a bar
   function progHtml(p, def, mine) {
     const L = (p.prog || []).slice().sort((a, b) => b.value / b.goal - a.value / a.goal);
     if (!L.length) return "";
     const n = v => window.COOP_NUM ? window.COOP_NUM(v) : String(v);
-    return `<h3 style="margin:18px 0 8px">${esc(tr("🎯 On the way"))}</h3><div class="ach-grid">${L.map(g => {
+    return `<h3 style="margin:18px 0 8px">🎯 On the way</h3><div class="ach-grid">${L.map(g => {
       const a = def.get(g.id), pct = Math.min(100, g.value / g.goal * 100);
       return `<div class="ach ${a ? "tier-" + a.tier : ""}" title="${esc(a?.how || g.desc || "")}"><div class="ach-ico" aria-hidden="true" style="opacity:.55">${esc(a?.icon || g.icon || "🏅")}</div>
-        <div class="ach-txt"><b ${a ? "" : "data-notr"}>${esc(a ? a.title : g.title || g.id)}</b>${a ? `<span>${esc(a.how)}</span>` : g.desc ? `<span data-notr>${esc(g.desc)}</span>` : ""}
+        <div class="ach-txt"><b>${esc(a ? a.title : g.title || g.id)}</b>${a ? `<span>${esc(a.how)}</span>` : g.desc ? `<span>${esc(g.desc)}</span>` : ""}
           <span class="bar"><span style="width:${pct}%"></span></span>
-          <span class="ach-date">${esc(n(g.value))} / ${esc(n(g.goal))}${g.unit ? ` <span data-notr>${esc(g.unit)}</span>` : ""}${a ? ` · ${mine.has(g.id) ? esc(tr("You have it ✓")) : esc(tr("You: not yet"))}` : ""}</span></div></div>`;
+          <span class="ach-date">${esc(n(g.value))} / ${esc(n(g.goal))}${g.unit ? ` <span>${esc(g.unit)}</span>` : ""}${a ? ` · ${mine.has(g.id) ? "You have it ✓" : "You: not yet"}` : ""}</span></div></div>`;
     }).join("")}</div>`;
   }
   function renderOthers(P) {
     const A = all(), def = new Map(A.map(a => [a.id, a])), mine = new Map((DATA.achievements || []).map(a => [a.id, a.date]));
-    const me = { key: "me", name: tr("You"), icon: DATA.settings.walkerIcon || "🚶", got: (DATA.achievements || []) };
+    const me = { key: "me", name: "You", icon: DATA.settings.walkerIcon || "🚶", got: (DATA.achievements || []) };
     const info = g => { const a = def.get(g.id); return a ? { icon: a.icon, title: a.title, how: a.how, tier: a.tier, ours: true } : { icon: g.icon || "🏅", title: g.title || g.id, how: g.desc || "", tier: "", ours: false }; };   // desc: what it is, when their app sends it
     if (whose !== "all") {
       const p = P.find(x => x.key === whose); if (!p) { whose = "me"; return render(); }
@@ -417,15 +416,15 @@
       const both = list.filter(g => mine.has(g.id)).length;
       root.innerHTML = `${whoBar(P)}
         <section class="card ach-head"><div class="ach-level"><div class="ach-lv" style="font-size:26px">${p.photo ? `<span class="co-ava" style="width:96px;height:96px;border:0"><img class="ava-img" src="${esc(p.photo)}" alt=""></span>` : esc(p.icon)}</div></div>
-          <div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px" data-notr>${esc(p.name)}</h2>
-          <div>${esc(tr("{} badges").replace("{}", new Set(list.map(g => g.kf || g.id)).size))} · ${esc(tr("{} you have too").replace("{}", both))}</div>
-          ${p.key.startsWith("p:") ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${esc(tr("On this PC: only you see this."))}</div>` : ""}</div></section>
+          <div style="flex:1;min-width:220px"><h2 style="margin:0 0 4px">${esc(p.name)}</h2>
+          <div>${esc(`${new Set(list.map(g => g.kf || g.id)).size} badges`)} · ${esc(`${both} you have too`)}</div>
+          ${p.key.startsWith("p:") ? `<div class="muted" style="font-size:12.5px;margin-top:4px">On this PC: only you see this.</div>` : ""}</div></section>
         <div class="ach-grid">${list.map(g => {
           const a = info(g);
           return `<div class="ach on ${a.tier ? "tier-" + a.tier : ""}" title="${esc(a.how)}"><div class="ach-ico" aria-hidden="true">${esc(a.icon)}</div>
-            <div class="ach-txt"><b ${a.ours ? "" : "data-notr"}>${esc(a.title)}</b>${a.how ? `<span>${esc(a.how)}</span>` : `<span class="muted">${esc(tr("A badge from their app"))}</span>`}
-            <span class="ach-date">✓ ${g.date ? fmtDate(g.date) : ""}${a.ours ? ` · ${mine.has(g.id) ? esc(tr("You too ✓")) : esc(tr("You: not yet"))}` : ""}</span></div></div>`;
-        }).join("") || `<p class="muted">${esc(tr("No badges shared yet."))}</p>`}</div>${progHtml(p, def, mine)}`;
+            <div class="ach-txt"><b>${esc(a.title)}</b>${a.how ? `<span>${esc(a.how)}</span>` : `<span class="muted">A badge from their app</span>`}
+            <span class="ach-date">✓ ${g.date ? fmtDate(g.date) : ""}${a.ours ? ` · ${mine.has(g.id) ? "You too ✓" : "You: not yet"}` : ""}</span></div></div>`;
+        }).join("") || `<p class="muted">No badges shared yet.</p>`}</div>${progHtml(p, def, mine)}`;
       return;
     }
     // All of us: a row per badge anyone has, a column per person
@@ -436,8 +435,8 @@
     const everyone = R.filter(r => ppl.every((p, i) => r.has[i])), hide = localStorage.getItem("achEveryone") !== "show", shownR = hide ? R.filter(r => !everyone.includes(r)) : R;
     root.innerHTML = `${whoBar(P)}
       <section class="card">${everyone.length ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" data-everyone>${hide ? `👁 Show the ${everyone.length} everyone has` : `🙈 Hide the ${everyone.length} everyone has`}</button></div>` : ""}
-      ${shownR.length ? "" : `<p class="muted">Everyone has all of these badges.</p>`}<table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th data-notr>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${new Set(p.got.map(g => g.kf || g.id)).size}</span></th>`).join("")}</tr></thead>
-      <tbody>${shownR.map(r => { const a = info(r.g); return `<tr title="${esc(a.how)}"><td><span aria-hidden="true">${esc(a.icon)}</span> <span ${a.ours ? "" : "data-notr"}>${esc(a.title)}</span></td>${ppl.map((p, i) => `<td class="${r.has[i] ? "on" : ""}">${r.has[i] ? `✓<br><span class="muted">${r.has[i] === "✓" ? "" : fmtDate(r.has[i])}</span>` : "·"}</td>`).join("")}</tr>`; }).join("")}</tbody></table></section>`;
+      ${shownR.length ? "" : `<p class="muted">Everyone has all of these badges.</p>`}<table class="ach-cmp"><thead><tr><th></th>${ppl.map(p => `<th>${esc(p.icon)}<br>${esc(p.name)}<br><span class="muted">${new Set(p.got.map(g => g.kf || g.id)).size}</span></th>`).join("")}</tr></thead>
+      <tbody>${shownR.map(r => { const a = info(r.g); return `<tr title="${esc(a.how)}"><td><span aria-hidden="true">${esc(a.icon)}</span> <span>${esc(a.title)}</span></td>${ppl.map((p, i) => `<td class="${r.has[i] ? "on" : ""}">${r.has[i] ? `✓<br><span class="muted">${r.has[i] === "✓" ? "" : fmtDate(r.has[i])}</span>` : "·"}</td>`).join("")}</tr>`; }).join("")}</tbody></table></section>`;
   }
   function render() {
     if (!root || root.hidden || !DATA?.settings) return;
@@ -532,7 +531,7 @@
       let v, t; try { [v, t] = a.prog(f); } catch { continue; }
       if (!(t > 0) || !(v >= 0) || v >= t) continue;
       if (lad && A.some(b => b.ladder === a.ladder && !got.has(b.id) && b.prog(f)[1] < t)) continue;
-      out.push({ id: a.id, title: tr(a.title), icon: a.icon, value: +(+v).toFixed(2), goal: +(+t).toFixed(2), pct: v / t, ...(typeof a.how === "string" && a.how ? { desc: tr(a.how).slice(0, 300) } : {}) });
+      out.push({ id: a.id, title: a.title, icon: a.icon, value: +(+v).toFixed(2), goal: +(+t).toFixed(2), pct: v / t, ...(typeof a.how === "string" && a.how ? { desc: a.how.slice(0, 300) } : {}) });
     }
     return out.sort((x, y) => y.pct - x.pct).slice(0, 200).map(({ pct, ...g }) => g);
   };

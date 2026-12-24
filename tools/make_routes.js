@@ -119,7 +119,7 @@ function thin(line) {
 (async () => {
   // the ROUTES list from treadmill.js
   const src = fs.readFileSync(path.join(__dirname, "..", "treadmill.js"), "utf8");
-  const ROUTES = eval((src.match(/const (?:ROUTES|BUILT_IN) = (\[[\s\S]*?\n  \]);/) || [])[1]);
+  const ROUTES = eval((src.match(/const (?:ROUTES|BUILT_IN) = (\[[\s\S]*?\n {2}\]);/) || [])[1]);
   // --only id,id: build just those and merge them into the existing file (the others stay as they are: the Caminos
   // are the IGN's official tracks from K-Fitness, which this script can't make)
   const only = (process.argv.find(a => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);

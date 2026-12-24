@@ -56,7 +56,7 @@
     root.querySelector("#actWhoL").hidden = !P.length;
     if (sel.dataset.ids === ids) return;
     const v = sel.value; sel.dataset.ids = ids;
-    sel.innerHTML = `<option value="">${esc(tr("Me"))}</option>` + P.map(p => `<option value="${esc(p.id)}">${esc(p.icon || "")} ${esc(firstName(p.name))}</option>`).join("");
+    sel.innerHTML = `<option value="">Me</option>` + P.map(p => `<option value="${esc(p.id)}">${esc(p.icon || "")} ${esc(firstName(p.name))}</option>`).join("");
     sel.value = P.some(p => p.id === v) ? v : "";
   }
   // what the other person's chosen day has already
@@ -151,7 +151,7 @@
     let mode = form.querySelector("[name=mode]:checked")?.value || "add";
     if (mode === "in" && !walking) mode = "add";
     const typed = form.steps.value !== "" ? +form.steps.value : est;
-    box.innerHTML = `<span>${tr("This day already has {}. What you type:").replace("{}", `<b>${parts.join(" · ")}</b>`)}</span>
+    box.innerHTML = `<span>This day already has <b>${parts.join(" · ")}</b>. What you type:</span>
       <label><input type="radio" name="mode" value="add" ${mode === "add" ? "checked" : ""}> ➕ adds to it</label>
       <label><input type="radio" name="mode" value="replace" ${mode === "replace" ? "checked" : ""}> ✏️ replaces it</label>
       ${walking ? `<label><input type="radio" name="mode" value="in" ${mode === "in" ? "checked" : ""}> 🚶 is already in it (just mark the walk)</label>` : ""}

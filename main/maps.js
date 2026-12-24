@@ -155,8 +155,8 @@ function register() {
           if (Date.now() - said > 700) { said = Date.now(); say(); }
         }
       }));
-    } finally { const stopped = job.stop; job = null; say(true); if (stopped && done < todo.length) return { done, bad, total: todo.length, stopped: true }; }
-    return { done, bad, total: todo.length };
+      return { done, bad, total: todo.length, ...(job.stop && done < todo.length && { stopped: true }) };
+    } finally { job = null; say(true); }
   });
   ipc.handle("maps-stop", () => { if (job) job.stop = true; });
 }

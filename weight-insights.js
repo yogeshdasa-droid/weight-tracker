@@ -10,7 +10,6 @@
   const dayMs = ds => new Date(ds + "T12:00").getTime();
   const n0 = v => Math.round(v).toLocaleString();
 
-  const say = (s, ...v) => { let t = s; for (const x of v) t = t.replace("{}", x); return t; };
   // average steps a day between two dates (days with steps only)
   function stepsAvg(fromMs, toMs) {
     const A = (window.WALK?.activity(DATA) || DATA.activity).filter(a => a.steps != null && dayMs(a.date) > fromMs && dayMs(a.date) <= toMs);
@@ -19,7 +18,7 @@
   function stepsLine(weeks) {
     const now = Date.now(), w = weeks * 7 * DAY, lately = stepsAvg(now - w, now), before = stepsAvg(now - 2 * w, now - w);
     if (lately == null || before == null) return null;
-    return say("Your steps: {} a day lately, {} a day before.", n0(lately), n0(before));
+    return `Your steps: ${n0(lately)} a day lately, ${n0(before)} a day before.`;
   }
 
   function list() {
@@ -31,14 +30,14 @@
     const atGoal = K.on || (s.goal != null && now.v <= s.goal);
 
     // keeping it: the average has left the range (a kind note, not an alarm)
-    if (K.on && K.where === "over") out.push({ id: "keep-over", icon: "🎯", tone: "warn", title: say("{} kg over your range", kg(K.by)), lines: [
-      say("Your 7-day average is {} kg and your range ends at {}. No drama: it's easiest to turn around now, while it's little.", kg(K.avg), kg(K.hi)),
+    if (K.on && K.where === "over") out.push({ id: "keep-over", icon: "🎯", tone: "warn", title: `${kg(K.by)} kg over your range`, lines: [
+      `Your 7-day average is ${kg(K.avg)} kg and your range ends at ${kg(K.hi)}. No drama: it's easiest to turn around now, while it's little.`,
       stepsLine(2),
-      say("One thing is enough: about 1,500 more steps a day, or a look at snacks and drinks for two weeks."),
+      "One thing is enough: about 1,500 more steps a day, or a look at snacks and drinks for two weeks.",
     ].filter(Boolean) });
-    if (K.on && K.where === "under") out.push({ id: "keep-under", icon: "🎯", tone: "warn", title: say("{} kg under your range", kg(K.by)), lines: [
-      say("Your 7-day average is {} kg and your range starts at {}. You've done the losing: eat a little more, with enough protein.", kg(K.avg), kg(K.lo)),
-      say("If it keeps going down without you meaning it to, tell your doctor."),
+    if (K.on && K.where === "under") out.push({ id: "keep-under", icon: "🎯", tone: "warn", title: `${kg(K.by)} kg under your range`, lines: [
+      `Your 7-day average is ${kg(K.avg)} kg and your range starts at ${kg(K.lo)}. You've done the losing: eat a little more, with enough protein.`,
+      "If it keeps going down without you meaning it to, tell your doctor.",
     ] });
 
     // a jump since the weigh-in before (if the last one is recent)
@@ -46,13 +45,13 @@
     if (sinceLast <= 2 && gap <= 4) {
       const weekAgo = T.filter(x => x.t <= now.t - 6 * DAY).pop();
       const trendDown = weekAgo && now.v <= weekAgo.v;
-      if (diff >= 0.6) out.push({ id: "up", icon: "💧", tone: "info", title: say("Up {} kg since {}", fmt(diff, 1), fmtDate(prev.date)), lines: [
-        say("That's water, not fat: putting on 1 kg of fat takes about 7,700 kcal more than you burn."),
-        say("Salty or big meals, more carbs, a hard workout, poor sleep or the time you weigh all move water for a few days."),
-        trendDown ? say("Your 7-day average (the orange line) is still going down.") : say("Watch the orange 7-day line, not a single day."),
+      if (diff >= 0.6) out.push({ id: "up", icon: "💧", tone: "info", title: `Up ${fmt(diff, 1)} kg since ${fmtDate(prev.date)}`, lines: [
+        "That's water, not fat: putting on 1 kg of fat takes about 7,700 kcal more than you burn.",
+        "Salty or big meals, more carbs, a hard workout, poor sleep or the time you weigh all move water for a few days.",
+        trendDown ? "Your 7-day average (the orange line) is still going down." : "Watch the orange 7-day line, not a single day.",
       ] });
-      else if (diff <= -1) out.push({ id: "down", icon: "📉", tone: "info", title: say("Down {} kg since {}", fmt(-diff, 1), fmtDate(prev.date)), lines: [
-        say("Part of a quick drop is water, so a little may come back in the next days. That's normal: the trend is what counts."),
+      else if (diff <= -1) out.push({ id: "down", icon: "📉", tone: "info", title: `Down ${fmt(-diff, 1)} kg since ${fmtDate(prev.date)}`, lines: [
+        "Part of a quick drop is water, so a little may come back in the next days. That's normal: the trend is what counts.",
       ] });
     }
 
@@ -65,11 +64,11 @@
       const ch = now.v - then.v;
       if (ch > -0.3 && ch < 0.5) {
         plateau = w;
-        out.push({ id: "plateau", icon: "⏸️", tone: "warn", title: say("Holding steady for {} weeks", w), lines: [
-          say("Your 7-day average moved {} kg in {} weeks. Plateaus are normal: the body often holds on to water for a while, then lets it go all at once.", Math.abs(ch) < 0.05 ? "0" : (ch > 0 ? "+" : "−") + fmt(Math.abs(ch), 1), w),
+        out.push({ id: "plateau", icon: "⏸️", tone: "warn", title: `Holding steady for ${w} weeks`, lines: [
+          `Your 7-day average moved ${Math.abs(ch) < 0.05 ? "0" : (ch > 0 ? "+" : "−") + fmt(Math.abs(ch), 1)} kg in ${w} weeks. Plateaus are normal: the body often holds on to water for a while, then lets it go all at once.`,
           stepsLine(w),
-          w < 3 ? say("Keep going as you are for another week or two before changing anything.")
-                : say("To get it moving again: about 1,500 more steps a day, or a look at portions, snacks and drinks, usually does it."),
+          w < 3 ? "Keep going as you are for another week or two before changing anything."
+                : "To get it moving again: about 1,500 more steps a day, or a look at portions, snacks and drinks, usually does it.",
         ].filter(Boolean) });
         break;
       }
@@ -79,22 +78,22 @@
     const fc = forecast();
     if (fc && !fc.tooFew && !fc.reached && !plateau && fc.perWeek != null) {
       const rate = -fc.perWeek, pct = rate / now.v * 100;
-      if (pct > 1 && rate > 0.9) out.push({ id: "fast", icon: "⚠️", tone: "warn", title: say("Losing fast: {} kg a week", fmt(rate, 1)), lines: [
-        say("That's more than 1% of your weight a week. Faster than that, you lose muscle as well as fat, and it tends to come back."),
-        say("Eat enough protein, keep moving, and it's fine to slow down a little."),
+      if (pct > 1 && rate > 0.9) out.push({ id: "fast", icon: "⚠️", tone: "warn", title: `Losing fast: ${fmt(rate, 1)} kg a week`, lines: [
+        "That's more than 1% of your weight a week. Faster than that, you lose muscle as well as fat, and it tends to come back.",
+        "Eat enough protein, keep moving, and it's fine to slow down a little.",
       ] });
-      else if (rate >= 0.25) out.push({ id: "pace", icon: "✅", tone: "good", title: say("Good pace: {} kg a week", fmt(rate, 2)), lines: [
-        say("About {}% of your weight a week: a steady pace like this is the kind that stays off.", fmt(pct, 1)),
+      else if (rate >= 0.25) out.push({ id: "pace", icon: "✅", tone: "good", title: `Good pace: ${fmt(rate, 2)} kg a week`, lines: [
+        `About ${fmt(pct, 1)}% of your weight a week: a steady pace like this is the kind that stays off.`,
       ] });
-      else if (fc.perWeek > 0.15) out.push({ id: "gain", icon: "📈", tone: "warn", title: say("Going up {} kg a week", fmt(fc.perWeek, 2)), lines: [
-        say("Over the last 4 weeks your 7-day average has gone up. No drama: look at what changed (steps, snacks, drinks, sleep) and pick one thing to fix."),
+      else if (fc.perWeek > 0.15) out.push({ id: "gain", icon: "📈", tone: "warn", title: `Going up ${fmt(fc.perWeek, 2)} kg a week`, lines: [
+        "Over the last 4 weeks your 7-day average has gone up. No drama: look at what changed (steps, snacks, drinks, sleep) and pick one thing to fix.",
         stepsLine(4),
       ].filter(Boolean) });
     }
 
     // no weigh-in for a week
-    if (sinceLast >= 7) out.push({ id: "none", icon: "⚖️", tone: "info", title: say("No weigh-in for {} days", sinceLast), lines: [
-      say("Once or twice a week is enough to see the trend: same time, after the bathroom, before breakfast."),
+    if (sinceLast >= 7) out.push({ id: "none", icon: "⚖️", tone: "info", title: `No weigh-in for ${sinceLast} days`, lines: [
+      "Once or twice a week is enough to see the trend: same time, after the bathroom, before breakfast.",
     ] });
     return out;
   }

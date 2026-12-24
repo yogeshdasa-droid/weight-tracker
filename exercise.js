@@ -7,8 +7,7 @@
   const tab = document.getElementById("tab-activity");
   const iso = d => d.toLocaleDateString("en-CA");
   const DAY = 864e5;
-  const ES = () => window.LANG === "es";
-  const nf = (v, d = 0) => (+v || 0).toLocaleString(ES() ? "es-ES" : "en-GB", { minimumFractionDigits: 0, maximumFractionDigits: d });
+  const nf = (v, d = 0) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: d });
   // kind: reps (sets × reps), hold (sets × seconds), cardio (minutes and a distance), free (a name, minutes and/or reps)
   // gone: no tile any more (2026-12-22, the user asked); sessions already logged still show
   const EX = [
@@ -23,8 +22,7 @@
   ];
   const exOf = id => EX.find(e => e.id === id) || EX[EX.length - 1];
   const W = () => DATA.workouts || [];
-  const tr = s => window.tr ? window.tr(s) : s;
-  const label = w => w.ex === "other" ? (w.name || tr("Other")) : tr(exOf(w.ex).name);
+  const label = w => w.ex === "other" ? (w.name || "Other") : exOf(w.ex).name;
   // what a session amounts to, in words: "3 × 12 (36)", "2 × 45 s", "20 min · 4,000 m"
   function amount(w) {
     const e = exOf(w.ex), parts = [];
@@ -85,9 +83,9 @@
   // the last time, in words: "Yesterday: 3 × 12 (36)", "12 Dec: 20 min", "Not done yet"
   function lastLine(id) {
     const w = [...W()].filter(x => x.ex === id).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).pop();
-    if (!w) return esc(tr("Not done yet"));
+    if (!w) return "Not done yet";
     const ago = Math.round((new Date(iso(new Date()) + "T12:00") - new Date(w.date + "T12:00")) / DAY);
-    return `<span>${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : esc(new Date(w.date + "T12:00").toLocaleDateString(ES() ? "es-ES" : "en-GB", { day: "numeric", month: "short" }))}</span>: ${esc(amount(w))}`;
+    return `<span>${ago === 0 ? "Today" : ago === 1 ? "Yesterday" : esc(new Date(w.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</span>: ${esc(amount(w))}`;
   }
 
   // ---------- the routine (settings.exPlan): no longer shown since 2026-12-20, still shared with friends ----------
@@ -109,7 +107,7 @@
     const sum = (list) => { const m = new Map(); for (const w of list) { const k = w.ex === "other" ? "other:" + (w.name || "") : w.ex, x = m.get(k) || { w, n: 0, reps: 0, sec: 0, minutes: 0, km: 0 };
       x.n++; x.reps += (w.sets || 1) * (w.reps || 0); x.sec = Math.max(x.sec, w.sec || 0); x.minutes += w.minutes || 0; x.km += w.km || 0; m.set(k, x); } return m; };
     const thisW = sum(W().filter(w => w.date >= mon)), prevW = sum(W().filter(w => w.date >= lastMon && w.date < mon));
-    const line = (x) => { const e = exOf(x.w.ex), p = []; if (x.reps) p.push(`${nf(x.reps)} ${tr("reps")}`); if (e.kind === "hold") p.push(`${tr("best")} ${secs(x.sec)}`); if (x.minutes) p.push(`${nf(x.minutes)} min`); if (x.km) p.push(e.unit === "m" ? `${nf(x.km * 1000)} m` : `${nf(x.km, 1)} km`); return p.join(" · "); };
+    const line = (x) => { const e = exOf(x.w.ex), p = []; if (x.reps) p.push(`${nf(x.reps)} reps`); if (e.kind === "hold") p.push(`best ${secs(x.sec)}`); if (x.minutes) p.push(`${nf(x.minutes)} min`); if (x.km) p.push(e.unit === "m" ? `${nf(x.km * 1000)} m` : `${nf(x.km, 1)} km`); return p.join(" · "); };
     const all = [...W()].sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
     card.innerHTML = `<div class="chart-head"><h2 style="margin:0">💪 Other exercise</h2>
         <span class="muted">${st.cur ? `🔥 <span>${st.cur}-day streak</span> · ` : ""}<span>${thisW.size ? `${[...thisW.values()].reduce((t, x) => t + x.n, 0)} sessions this week` : "Nothing this week yet"}</span></span></div>
@@ -117,12 +115,12 @@
       <div class="ex-tiles" role="group" aria-label="Choose an exercise">${EX.filter(e => !e.gone).map(e => `<button type="button" data-ex="${e.id}" class="ex-tile ${picked === e.id ? "on" : ""}" style="--c:${e.color}">
         <b>${esc(e.name)}</b><span class="ex-about">${esc(e.about)}</span>${FIG(e.id)}<span class="ex-last">${lastLine(e.id)}</span></button>`).join("")}</div>
       ${picked ? form(exOf(picked)) : ""}
-      ${todayW.length ? `<div class="ex-chips"><b>Today:</b> ${todayW.map(w => `<span class="ex-chip">${exOf(w.ex).icon} <span data-notr>${esc(label(w))}</span> ${esc(amount(w))}</span>`).join("")}</div>` : ""}
+      ${todayW.length ? `<div class="ex-chips"><b>Today:</b> ${todayW.map(w => `<span class="ex-chip">${exOf(w.ex).icon} <span>${esc(label(w))}</span> ${esc(amount(w))}</span>`).join("")}</div>` : ""}
       ${thisW.size || prevW.size ? `<table class="ex-week"><thead><tr><th></th><th>This week</th><th>Last week</th></tr></thead><tbody>
         ${[...new Set([...thisW.keys(), ...prevW.keys()])].map(k => { const a = thisW.get(k), b = prevW.get(k), w = (a || b).w;
-          return `<tr><td>${exOf(w.ex).icon} <span data-notr>${esc(label(w))}</span></td><td>${a ? esc(line(a)) : "–"}</td><td class="muted">${b ? esc(line(b)) : "–"}</td></tr>`; }).join("")}</tbody></table>` : ""}
+          return `<tr><td>${exOf(w.ex).icon} <span>${esc(label(w))}</span></td><td>${a ? esc(line(a)) : "–"}</td><td class="muted">${b ? esc(line(b)) : "–"}</td></tr>`; }).join("")}</tbody></table>` : ""}
       ${all.length ? `<details class="fold" ${showAll ? "open" : ""}><summary>All sessions (${all.length})</summary><table class="ex-list"><tbody>
-        ${all.slice(0, showAll === "all" ? all.length : 15).map(w => `<tr><td class="muted">${fmtDate(w.date)}</td><td>${exOf(w.ex).icon} <span data-notr>${esc(label(w))}</span></td><td>${esc(amount(w))}</td><td class="muted" data-notr>${esc(w.note || "")}</td>
+        ${all.slice(0, showAll === "all" ? all.length : 15).map(w => `<tr><td class="muted">${fmtDate(w.date)}</td><td>${exOf(w.ex).icon} <span>${esc(label(w))}</span></td><td>${esc(amount(w))}</td><td class="muted">${esc(w.note || "")}</td>
           <td><button type="button" class="link danger" data-ex-del="${w.id}" title="Delete" aria-label="Delete">🗑</button></td></tr>`).join("")}</tbody></table>
         ${all.length > 15 && showAll !== "all" ? `<button type="button" class="link" data-ex-all>Show all</button>` : ""}</details>` : ""}`;
   }
@@ -134,7 +132,7 @@
     if (ev.target.closest("[data-ex-all]")) { showAll = "all"; render(); return; }
     const del = ev.target.closest("[data-ex-del]");
     if (del) {
-      if (!confirm((window.tr || (s => s))("Delete this session?"))) return;
+      if (!confirm("Delete this session?")) return;
       try { showAll = showAll || true; await refresh(await api("DELETE", "/api/workouts/" + del.dataset.exDel)); toast("Deleted"); } catch (e) { toast(e.message); }
     }
   });

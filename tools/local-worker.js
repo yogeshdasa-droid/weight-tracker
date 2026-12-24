@@ -17,11 +17,11 @@ async function start(port) {
   const server = http.createServer(async (req, res) => {
     const parts = []; for await (const c of req) parts.push(c);
     const body = Buffer.concat(parts);
-    const r = await worker.fetch(new Request(`http://127.0.0.1:${port}${req.url}`, { method: req.method, headers: req.headers, body: body.length ? body : undefined }), env);
-    res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer()));
+    const r = await worker.fetch(new Request(`http://127.0.0.1:${port}${req.url}`, { method: req.method, headers: /** @type {any} */ (req.headers), body: body.length ? body : undefined }), env);
+    res.writeHead(r.status, /** @type {any} */ (Object.fromEntries(r.headers.entries()))); res.end(Buffer.from(await r.arrayBuffer()));
   });
-  await new Promise((ok, no) => { server.once("error", no); server.listen(port, "127.0.0.1", ok); });
-  return { url: `http://127.0.0.1:${server.address().port}`, kv, close: () => new Promise(r => { server.close(r); server.closeAllConnections?.(); }) };
+  await new Promise((ok, no) => { server.once("error", no); server.listen(port, "127.0.0.1", () => ok(null)); });
+  return { url: `http://127.0.0.1:${/** @type {import("net").AddressInfo} */ (server.address()).port}`, kv, close: () => new Promise(r => { server.close(r); server.closeAllConnections?.(); }) };
 }
 module.exports = { start };
 if (require.main === module) start(+process.argv[2] || 8787).then(s => console.log("co-op service on " + s.url));

@@ -225,7 +225,7 @@
       }
       if (w > 0) last.weight = w;
     } else {
-      const e = EX.find(x => x[0] === v.ex), it = { kind: "exercise", ex: v.ex };
+      const it = { kind: "exercise", ex: v.ex };
       for (const [k, max] of [["sets", 20], ["reps", 5000], ["sec", 1800], ["minutes", 600]]) if (v[k] != null && v[k] !== "") it[k] = num(v[k], 0, max);
       if (v.dist) it.km = num(v.dist, 0, 100000) / 1000;
       add(it);
@@ -246,7 +246,7 @@
     const P = [...v.people].sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || b.km - a.km);
     const col = p => /^#[0-9a-f]{3,8}$/i.test(p.color) ? p.color : "#e8891c", frac = km => Math.max(0, Math.min(1, km / r.len));
     // each person's own picture when the PC sends one (a small data: image), else their emoji
-    const pic = p => typeof p.photo === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(p.photo) ? p.photo : "";
+    const pic = p => typeof p.photo === "string" && /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p.photo) ? p.photo : "";
     const D = "M14,112 C70,112 60,54 118,58 S170,120 214,98 S262,42 306,52";
     box.innerHTML = `<h2><span>🗺️ ${esc(r.name)}</span><small>${nf(r.km)} of ${nf(r.len)} km</small></h2>
       <svg class="trail" viewBox="0 0 320 130" aria-hidden="true"><path class="t-bg" d="${D}"/><path class="t-dash" d="${D}"/><path class="t-on" d="${D}"/>

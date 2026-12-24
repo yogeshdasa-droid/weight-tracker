@@ -54,7 +54,7 @@
     };
     return `<section class="card hi-card"><h2>${thisWeek ? "This week" : `${short(monday)} – ${short(days[6])}`}</h2>
       <div class="hi-scroll"><table class="hi"><thead><tr><th></th>${days.map(d => `<th class="num ${d === today ? "now" : ""}">${d === today ? "Today" : date(d, { weekday: "short", day: "numeric" })}</th>`).join("")}<th class="num">Total</th></tr></thead>
-      <tbody>${L.map((p, r) => `<tr><th scope="row" style="--who:${p.color}"><span class="hi-who"><i>${face(p)}</i><b data-notr>${esc(p.name)}</b></span></th>${days.map((d, i) => cell(p, r, d, i)).join("")}<td class="num hi-tot">${
+      <tbody>${L.map((p, r) => `<tr><th scope="row" style="--who:${p.color}"><span class="hi-who"><i>${face(p)}</i><b>${esc(p.name)}</b></span></th>${days.map((d, i) => cell(p, r, d, i)).join("")}<td class="num hi-tot">${
         totals[r] ? `${crown[r] && L.length > 1 ? "👑 " : ""}${esc(txt(totals[r]))}` : `<span class="muted">–</span>`}</td></tr>`).join("")}</tbody></table></div></section>`;
   }
 
@@ -77,7 +77,7 @@
     top.innerHTML = `<section class="card"><div class="chart-head"><h2 style="margin:0">📊 What everyone did</h2>
         <div class="seg" role="group" aria-label="Show">${METRICS.map(([k, t]) => `<button type="button" data-hi="${k}" class="${metric === k ? "on" : ""}">${t}</button>`).join("")}</div></div>
       ${sums ? `<p class="hint" style="margin:10px 0 6px">Since ${esc(short(start))}</p><div class="hi-sums">${L.map((p, i) => ({ p, v: sums[i], c: crown[i] })).sort((a, b) => b.v - a.v).map(({ p, v, c }) =>
-        `<div style="--who:${p.color}"><span class="hi-who"><i>${face(p)}</i><b data-notr>${esc(p.name)}</b></span><strong>${c && L.length > 1 ? "👑 " : ""}${esc(txt(v))}</strong></div>`).join("")}</div>` : ""}</section>`;
+        `<div style="--who:${p.color}"><span class="hi-who"><i>${face(p)}</i><b>${esc(p.name)}</b></span><strong>${c && L.length > 1 ? "👑 " : ""}${esc(txt(v))}</strong></div>`).join("")}</div>` : ""}</section>`;
     list.innerHTML = `${weeks.slice(0, shown).map(m => week(L, m, today)).join("")}
       ${weeks.length > shown ? `<p style="text-align:center"><button type="button" data-hi-more>Show older weeks</button></p>` : ""}`;
     list.querySelectorAll(".hi-scroll").forEach((x, i) => { x.scrollLeft = keep[i] || 0; });

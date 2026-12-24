@@ -23,7 +23,6 @@
     const p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
     return [[...line.slice(0, i), p], [p, ...line.slice(i)], p];
   }
-  const tr = s => window.tr ? window.tr(s) : s;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // 🏔 3D (map3d.js)
   function view3d(map) {
@@ -50,8 +49,8 @@
   function colorControl(map, redraw) {
     const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
       const box = L.DomUtil.create("div", "leaflet-bar rm-colors");
-      box.innerHTML = `<button type="button" class="rm-cbtn" title="${tr("Trail colours")}" aria-label="${tr("Trail colours")}">🎨</button><div class="rm-cpick" hidden>${Object.entries(PALETTES).map(([k, p]) =>
-        `<button type="button" data-pal="${k}" title="${tr(p.label)}" aria-label="${tr(p.label)}"><i style="background:${p.rest}"></i><i style="background:${p.walked}"></i></button>`).join("")}</div>`;
+      box.innerHTML = `<button type="button" class="rm-cbtn" title="Trail colours" aria-label="Trail colours">🎨</button><div class="rm-cpick" hidden>${Object.entries(PALETTES).map(([k, p]) =>
+        `<button type="button" data-pal="${k}" title="${p.label}" aria-label="${p.label}"><i style="background:${p.rest}"></i><i style="background:${p.walked}"></i></button>`).join("")}</div>`;
       L.DomEvent.disableClickPropagation(box);
       box.addEventListener("click", ev => {
         const pick = box.querySelector(".rm-cpick");
@@ -68,7 +67,7 @@
   function usControl(map, m, el) {
     const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
       const box = L.DomUtil.create("div", "leaflet-bar rm-colors rm-us");
-      box.innerHTML = `<button type="button" class="rm-cbtn" data-f="us" title="${tr("Zoom in on where you all are")}" aria-label="${tr("Zoom in on where you all are")}">👥</button><button type="button" class="rm-cbtn" data-f="all" title="${tr("The whole route")}" aria-label="${tr("The whole route")}">🗺️</button>`;
+      box.innerHTML = `<button type="button" class="rm-cbtn" data-f="us" title="Zoom in on where you all are" aria-label="Zoom in on where you all are">👥</button><button type="button" class="rm-cbtn" data-f="all" title="The whole route" aria-label="The whole route">🗺️</button>`;
       L.DomEvent.disableClickPropagation(box);
       box.addEventListener("click", ev => { const b = ev.target.closest("[data-f]"); if (b) focus(el, b.dataset.f); });
       m.usBtn = box; box.style.display = m.us ? "" : "none";
@@ -133,8 +132,8 @@
     for (const k of ["pnoa", "mtn", "base"]) L_[k] = L.tileLayer(`/tiles/${k}/{z}/{x}/{y}`, { maxZoom: 19, maxNativeZoom: 18, attribution: IGN_ATTR });
     L_.eox = L.tileLayer("/tiles/eox/{z}/{x}/{y}", { maxZoom: 18, maxNativeZoom: 14, attribution: EOX_ATTR });
     L_.ofm = new (WorldMap())();
-    const names = { [tr("⛰ Topo")]: L_.topo, [tr("🛣 Streets")]: L_.streets, [tr("🛰 Satellite (IGN)")]: L_.pnoa, [tr("🗾 Map (IGN)")]: L_.mtn, [tr("🏘 Streets (IGN)")]: L_.base,
-      [tr("🌍 World map")]: L_.ofm, [tr("🛰 World satellite")]: L_.eox };
+    const names = { ["⛰ Topo"]: L_.topo, ["🛣 Streets"]: L_.streets, ["🛰 Satellite (IGN)"]: L_.pnoa, ["🗾 Map (IGN)"]: L_.mtn, ["🏘 Streets (IGN)"]: L_.base,
+      ["🌍 World map"]: L_.ofm, ["🛰 World satellite"]: L_.eox };
     let k = localStorage.getItem("mapStyle") || "topo";
     if (!L_[k]) k = "topo";
     if (!navigator.onLine && !kept(k)) k = "mtn";        // no internet: only the maps kept on this PC can show (fixed by _fit below)
@@ -164,7 +163,7 @@
   function offlineControl(map, m) {
     const C = L.Control.extend({ options: { position: "topleft" }, onAdd() {
       const box = L.DomUtil.create("div", "leaflet-bar rm-colors rm-off");
-      const t = tr("Save this route's map to see it with no internet");
+      const t = "Save this route's map to see it with no internet";
       box.innerHTML = `<button type="button" class="rm-cbtn" title="${t}" aria-label="${t}">⬇️</button>`;
       L.DomEvent.disableClickPropagation(box);
       const btn = box.firstChild;
@@ -176,28 +175,28 @@
   }
   async function saveOffline(map, m, btn) {
     const D = window.desktop, toast_ = x => (window.toast ? toast(x) : alert(x));
-    if (saving) { if (confirm(tr("Stop saving the map?"))) D.mapsStop(); return; }
+    if (saving) { if (confirm("Stop saving the map?")) D.mapsStop(); return; }
     const route = m.route, geo = route && (route.geo || GEO[route.id]);
     if (!geo) return;
     let layer = map._style();
     if (!kept(layer)) layer = (geo.stops || []).every(inSpain) ? "mtn" : "ofm";
-    const LN = { pnoa: tr("🛰 Satellite (IGN)"), mtn: tr("🗾 Map (IGN)"), base: tr("🏘 Streets (IGN)"), ofm: tr("🌍 World map"), eox: tr("🛰 World satellite") };
+    const LN = { pnoa: "🛰 Satellite (IGN)", mtn: "🗾 Map (IGN)", base: "🏘 Streets (IGN)", ofm: "🌍 World map", eox: "🛰 World satellite" };
     const pts = pathOf(route, geo).P.map(p => [+p[0].toFixed(5), +p[1].toFixed(5)]);
     let c; try { c = await D.mapsCount({ layer, pts }); } catch (e) { return toast_(e.message); }
     const left = c.total - c.have;
-    if (!left) return toast_(tr("This map is already saved: it shows with no internet.").replace("{}", LN[layer]));
+    if (!left) return toast_("This map is already saved: it shows with no internet.");
     const mb = Math.max(1, Math.round(left * ({ pnoa: 28, mtn: 22, base: 14, eox: 20, ofm: 32 }[layer] || 20) / 1000));
-    if (!confirm(tr("Save the map {} of this route on this PC?").replace("{}", LN[layer]) + "\n\n" +
-      tr("{} pictures, about {} MB. It can take a few minutes; you can keep using the app.").replace("{}", left.toLocaleString()).replace("{}", mb) + "\n" +
-      (isIgn(layer) ? tr("Only Spain: the IGN has no maps of other countries.") : layer === "ofm" ? tr("Up to 3,000 pictures a time: on a long route the closest zooms are left out.") : tr("The world satellite is less sharp up close than the IGN's.")))) return;
+    if (!confirm(`Save the map ${LN[layer]} of this route on this PC?` + "\n\n" +
+      `${left.toLocaleString()} pictures, about ${mb} MB. It can take a few minutes; you can keep using the app.` + "\n" +
+      (isIgn(layer) ? "Only Spain: the IGN has no maps of other countries." : layer === "ofm" ? "Up to 3,000 pictures a time: on a long route the closest zooms are left out." : "The world satellite is less sharp up close than the IGN's."))) return;
     saving = { btn };
     btn.textContent = "0%";
     D.onMapsProgress?.(saving.on || (saving.on = ev => { if (saving && !ev.end) saving.btn.textContent = Math.floor(ev.done / ev.total * 100) + "%"; }));
     try {
       const r = await D.mapsSave({ layer, pts });
-      if (r.busy) toast_(tr("A map is already being saved."));
-      else if (r.stopped) toast_(tr("Stopped. {} of {} pictures saved; ⬇️ again carries on.").replace("{}", (r.done - r.bad).toLocaleString()).replace("{}", r.total.toLocaleString()));
-      else toast_(tr("✓ Map saved: {} shows with no internet.").replace("{}", LN[layer]) + (r.bad ? " " + tr("({} pictures failed; ⬇️ again tries them.)").replace("{}", r.bad) : ""));
+      if (r.busy) toast_("A map is already being saved.");
+      else if (r.stopped) toast_(`Stopped. ${(r.done - r.bad).toLocaleString()} of ${r.total.toLocaleString()} pictures saved; ⬇️ again carries on.`);
+      else toast_(`✓ Map saved: ${LN[layer]} shows with no internet.` + (r.bad ? " " + `(${r.bad} pictures failed; ⬇️ again tries them.)` : ""));
       if (!kept(map._style())) localStorage.setItem("mapStyle", layer);
     } catch (e) { toast_(e.message); }
     finally { btn.textContent = "⬇️"; saving = null; }
@@ -217,7 +216,7 @@
   // the point at route km k, the heading there, and the line walked so far
   function at({ P, K }, k) {
     if (k <= K[0]) return { p: P[0], dir: bearing(P[0], P[1]), walked: [P[0]] };
-    let i = K.findIndex(x => x >= k);
+    const i = K.findIndex(x => x >= k);
     if (i < 0) return { p: P[P.length - 1], dir: bearing(P[P.length - 2], P[P.length - 1]), walked: P };
     const f = (k - K[i - 1]) / (K[i] - K[i - 1] || 1), a = P[i - 1], b = P[i];
     const p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
@@ -234,7 +233,7 @@
     const hint = document.createElement("div"); hint.className = "rm-wheel-hint"; hint.hidden = true; el.append(hint);
     el.addEventListener("wheel", e => {
       if (!e.ctrlKey) {
-        hint.textContent = tr("Ctrl + wheel to zoom the map"); hint.hidden = false;
+        hint.textContent = "Ctrl + wheel to zoom the map"; hint.hidden = false;
         clearTimeout(hintT); hintT = setTimeout(() => { hint.hidden = true; }, 1400);
         return;   // the page scrolls
       }
@@ -285,7 +284,7 @@
       const reached = k <= km, first = i === 0, last = i === S.length - 1;
       const icon = first ? `<span class="rm-start"></span>` : last ? `<span class="rm-end">${route.end || "🏁"}</span>` : `<span class="rm-stop ${reached ? "on" : ""}"></span>`;
       L.marker(geo.stops[i], { keyboard: false, icon: L.divIcon({ className: "rm-pin", html: icon, iconSize: [24, 24], iconAnchor: [12, 12] }) })
-        .bindTooltip(`<b>${esc(name)}</b><br>${k ? tr(`${(+k).toFixed(1)} km`) : tr("start")}`, { direction: "top", offset: [0, -10], permanent: true, className: "rm-tip" + (reached ? " on" : "") + (i === next ? " next" : "") })
+        .bindTooltip(`<b>${esc(name)}</b><br>${k ? `${(+k).toFixed(1)} km` : "start"}`, { direction: "top", offset: [0, -10], permanent: true, className: "rm-tip" + (reached ? " on" : "") + (i === next ? " next" : "") })
         .on("click", () => el.dispatchEvent(new CustomEvent("stopclick", { detail: i })))
         .addTo(m.layer);
     });
@@ -308,7 +307,7 @@
       const g = k1 <= km ? over : under;
       const e = L.polyline([], { color: EDGE, weight: 11, opacity: .9, interactive: false }).addTo(g);
       const c = L.polyline([], { color: p.color, weight: 7, interactive: false }).addTo(g);
-      const mk = L.marker(at(path, k0).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${tr(`${(+p.km).toFixed(1)} km`)}`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color};--row:${rowOf.get(p) || 0}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color};--row:${rowOf.get(p) || 0}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color};--row:${rowOf.get(p) || 0}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
+      const mk = L.marker(at(path, k0).p, { zIndexOffset: 900, keyboard: false, title: `${p.name} · ${(+p.km).toFixed(1)} km`, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${p.color};--row:${rowOf.get(p) || 0}"></b><b class="rm-dot" style="--c:${p.color}"></b><span class="rm-walker rm-friend" style="border-color:${p.color};--row:${rowOf.get(p) || 0}">${p.photo ? `<img class="ava-img" src="${esc(p.photo)}" alt="">` : `<i>${esc(p.icon || "🚶")}</i>`}</span><em class="rm-you rm-name" style="--c:${p.color};--row:${rowOf.get(p) || 0}">${esc(p.name)}</em>`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
         .bindPopup(p.tip ? `<div class="pal-tip in-map">${p.tip}</div>` : "", { closeButton: false, offset: [0, -56], className: "rm-pal" })
         .on("mouseover", function () { if (p.tip) this.openPopup(); }).on("mouseout", function () { this.closePopup(); })
         .addTo(m.layer);
@@ -326,9 +325,9 @@
     if (memoKey && shown(el)) { m.redraw = null; const now = { me: km }; for (const p of pals) now[p.id] = Math.min(p.km, len); localStorage.setItem(memoKey, JSON.stringify(now)); }
     else m.redraw = memoKey ? { route, km, opts: { from, pals, force, icon, photo, memo } } : null;   // drawn while hidden: walk when it shows
     // the walker: walks from where it was last time to where you are now, turned the way it's going
-    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${C.walked}"></b><b class="rm-dot" style="--c:${C.walked}"></b><span class="rm-walker" style="border-color:${C.walked}">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">${esc(tr("You"))}</em>` : ""}`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
-      .bindTooltip(tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`), { direction: "right", offset: [26, -44] }).addTo(m.layer);
-    m.me = me; m.kmTip = tr(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`);
+    const me = L.marker(path.P[0], { zIndexOffset: 1000, keyboard: false, icon: L.divIcon({ className: "rm-me rm-lift", html: `<b class="rm-stem" style="--c:${C.walked}"></b><b class="rm-dot" style="--c:${C.walked}"></b><span class="rm-walker" style="border-color:${C.walked}">${km < len && photo ? `<img class="ava-img" src="${esc(photo)}" alt="">` : `<i>${km >= len ? "🏅" : esc(icon)}</i>`}</span>${pals.length ? `<em class="rm-you rm-name" style="--c:${C.walked}">You</em>` : ""}`, iconSize: [2, 2], iconAnchor: [1, 1] }) })
+      .bindTooltip(`${km.toFixed(1)} of ${(+len).toFixed(1)} km`, { direction: "right", offset: [26, -44] }).addTo(m.layer);
+    m.me = me; m.kmTip = `${km.toFixed(1)} of ${(+len).toFixed(1)} km`;
     me.on("click", () => el.dispatchEvent(new CustomEvent("walkerclick")));
     const put = k => {
       const a = at(path, k);
@@ -371,7 +370,7 @@
   async function nominatim(url) {
     const gap = lastGeo + 1100 - Date.now(); lastGeo = Date.now() + Math.max(0, gap);
     if (gap > 0) await wait(gap);
-    const r = await fetch(url, { headers: { "Accept-Language": window.LANG === "es" ? "es" : "en" } });
+    const r = await fetch(url, { headers: { "Accept-Language": "en" } });
     if (!r.ok) throw new Error("search failed (" + r.status + ")");
     return r.json();
   }
@@ -379,8 +378,8 @@
     try {
       const j = await nominatim(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=${la}&lon=${lo}`);
       const a = j.address || {};
-      return a.village || a.town || a.city || a.hamlet || a.suburb || a.neighbourhood || a.locality || a.peak || j.name || a.road || tr("Stop");
-    } catch { return tr("Stop"); }
+      return a.village || a.town || a.city || a.hamlet || a.suburb || a.neighbourhood || a.locality || a.peak || j.name || a.road || "Stop";
+    } catch { return "Stop"; }
   }
   async function osrm(profile, a, b) {
     const u = `https://routing.openstreetmap.de/routed-${profile}/route/v1/${profile === "foot" ? "foot" : "driving"}/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
@@ -419,13 +418,13 @@
     const ov = document.createElement("div");
     ov.className = "overlay show rm-ed-ov";
     ov.innerHTML = `<div class="sheet rm-ed" role="dialog" aria-modal="true" aria-labelledby="rmEdT">
-      <div class="chart-head"><h3 id="rmEdT" style="margin:0">${tr(route ? "Edit your route" : "Create a route")}</h3><button class="link" data-close style="font-size:20px" aria-label="${tr("Close")}">×</button></div>
+      <div class="chart-head"><h3 id="rmEdT" style="margin:0">${route ? "Edit your route" : "Create a route"}</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
       <div class="rm-ed-top">
-        <label>${tr("Name")} <input id="rmName" type="text" maxlength="60" placeholder="${tr("My route")}"></label>
-        <div class="rm-ends" role="group" aria-label="${tr("Finish line icon")}">${ENDS.map(e => `<button type="button" data-end="${e}">${e}</button>`).join("")}</div>
+        <label>Name <input id="rmName" type="text" maxlength="60" placeholder="My route"></label>
+        <div class="rm-ends" role="group" aria-label="Finish line icon">${ENDS.map(e => `<button type="button" data-end="${e}">${e}</button>`).join("")}</div>
       </div>
-      <form class="rm-find" id="rmFind"><input type="search" id="rmQ" placeholder="${tr("Find a place: a town, a mountain…")}"><button type="submit">${tr("Find")}</button>
-        <button type="button" id="rmGpxBtn" title="${tr("A route saved as a GPX file, from Wikiloc, AllTrails, Komoot or a watch")}">${tr("📂 Import GPX…")}</button><input type="file" id="rmGpx" accept=".gpx,application/gpx+xml" hidden></form>
+      <form class="rm-find" id="rmFind"><input type="search" id="rmQ" placeholder="Find a place: a town, a mountain…"><button type="submit">Find</button>
+        <button type="button" id="rmGpxBtn" title="A route saved as a GPX file, from Wikiloc, AllTrails, Komoot or a watch">📂 Import GPX…</button><input type="file" id="rmGpx" accept=".gpx,application/gpx+xml" hidden></form>
       <div class="rm-ed-body">
         <div class="rm-ed-map" id="rmMap"></div>
         <div class="rm-ed-side">
@@ -434,8 +433,8 @@
         </div>
       </div>
       <div class="rm-ed-foot"><span id="rmTotal" class="muted"></span>
-        <button type="button" id="rmUndo">${tr("↶ Undo last stop")}</button>
-        <button type="button" class="primary" id="rmSave">${tr("Save route")}</button></div>
+        <button type="button" id="rmUndo">↶ Undo last stop</button>
+        <button type="button" class="primary" id="rmSave">Save route</button></div>
     </div>`;
     document.body.append(ov);
     const $e = q => ov.querySelector(q);
@@ -461,10 +460,10 @@
           .addTo(layer);
       });
       let k = 0;
-      $e("#rmStops").innerHTML = st.pts.map((p, i) => { k += p.km || 0; return `<li><input type="text" data-name="${i}" value="${esc(p.name)}" placeholder="${tr("Looking up the name…")}" aria-label="${tr("Stop name")}">
-        <span class="muted">${i ? tr(`${k.toFixed(1)} km`) : tr("start")}${p.straight ? " ⚠" : ""}</span><button type="button" class="link" data-rm="${i}" aria-label="${tr("Remove this stop")}" title="${tr("Remove this stop")}">×</button></li>`; }).join("");
-      $e("#rmTotal").textContent = st.pts.length > 1 ? tr(`${total().toFixed(1)} km in all`) : "";
-      $e("#rmHint").textContent = tr(busy ? "Working out the walking path…" : !st.pts.length ? "Click on the map where your walk starts." : st.pts.length === 1 ? "Now click the next place. Add as many stops as you like." : st.pts.some(p => p.straight) ? "⚠ No walking path was found for a part (or there's no internet), so it's a straight line." : "Click to add more stops. Drag a stop to move it.");
+      $e("#rmStops").innerHTML = st.pts.map((p, i) => { k += p.km || 0; return `<li><input type="text" data-name="${i}" value="${esc(p.name)}" placeholder="Looking up the name…" aria-label="Stop name">
+        <span class="muted">${i ? `${k.toFixed(1)} km` : "start"}${p.straight ? " ⚠" : ""}</span><button type="button" class="link" data-rm="${i}" aria-label="Remove this stop" title="Remove this stop">×</button></li>`; }).join("");
+      $e("#rmTotal").textContent = st.pts.length > 1 ? `${total().toFixed(1)} km in all` : "";
+      $e("#rmHint").textContent = (busy ? "Working out the walking path…" : !st.pts.length ? "Click on the map where your walk starts." : st.pts.length === 1 ? "Now click the next place. Add as many stops as you like." : st.pts.some(p => p.straight) ? "⚠ No walking path was found for a part (or there's no internet), so it's a straight line." : "Click to add more stops. Drag a stop to move it.");
       $e("#rmSave").disabled = busy > 0 || st.pts.length < 2 || total() < 0.1;
       $e("#rmUndo").disabled = !st.pts.length;
       ov.querySelectorAll("[data-end]").forEach(b => b.classList.toggle("on", b.dataset.end === st.end));
@@ -485,7 +484,7 @@
       if (p.name) return;
       let n = await placeName(p.ll);
       const i = st.pts.indexOf(p), prev = st.pts.slice(0, i).map(x => x.name.replace(/ · km [\d.,]+$/, ""));
-      if (i > 0 && i < st.pts.length - 1 && prev.includes(n)) n += " · km " + st.pts.slice(0, i + 1).reduce((t, x) => t + (x.km || 0), 0).toFixed(1).replace(".", window.LANG === "es" ? "," : ".");
+      if (i > 0 && i < st.pts.length - 1 && prev.includes(n)) n += " · km " + st.pts.slice(0, i + 1).reduce((t, x) => t + (x.km || 0), 0).toFixed(1).replace(".", ".");
       if (!p.name) { p.name = n; paint(); }
     }
     function addStop(ll) { const p = { ll, name: "" }; st.pts.push(p); paint(); routeLeg(st.pts.length - 1); nameStop(p); }
@@ -518,9 +517,9 @@
       const q = $e("#rmQ").value.trim(); if (!q) return;
       try {
         const j = await nominatim("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
-        if (!j[0]) return toast(tr("Nothing found with that name"));
+        if (!j[0]) return toast("Nothing found with that name");
         map.setView([+j[0].lat, +j[0].lon], 13);
-      } catch (err) { toast(tr("The search didn't work. Is there internet?")); }
+      } catch (err) { toast("The search didn't work. Is there internet?"); }
     };
     // a GPX file: its track becomes the path; stops at its named waypoints, or about every 5 km
     $e("#rmGpxBtn").onclick = () => $e("#rmGpx").click();
@@ -532,7 +531,7 @@
         let line = [...x.querySelectorAll("trkpt")].map(ll);
         if (line.length < 2) line = [...x.querySelectorAll("rtept")].map(ll);
         line = line.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
-        if (line.length < 2) throw new Error(tr("No track found in that file"));
+        if (line.length < 2) throw new Error("No track found in that file");
         const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + dist(line[i - 1], line[i]));
         const len = cum[cum.length - 1];
         // where to put the stops: the waypoints (nearest track point), else evenly
@@ -554,11 +553,11 @@
         map.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
         paint();
         for (const p of st.pts) await nameStop(p);
-      } catch (err) { toast(err.message || tr("That file couldn't be read")); }
+      } catch (err) { toast(err.message || "That file couldn't be read"); }
     };
     $e("#rmSave").onclick = async () => {
       let k = 0;
-      const stops = st.pts.map((p, i) => [p.name.trim() || tr(i ? "Stop " + (i + 1) : "Start"), +(k += p.km || 0).toFixed(1)]);
+      const stops = st.pts.map((p, i) => [p.name.trim() || (i ? "Stop " + (i + 1) : "Start"), +(k += p.km || 0).toFixed(1)]);
       for (let i = 1; i < stops.length; i++) if (stops[i][1] <= stops[i - 1][1]) stops[i][1] = +(stops[i - 1][1] + 0.1).toFixed(1);
       const body = { id: route?.id, name: st.name.trim() || `${stops[0][0]} → ${stops[stops.length - 1][0]}`, end: st.end, stops,
         geo: { stops: st.pts.map(p => p.ll), legs: st.pts.slice(1).map(p => p.line) } };
@@ -593,7 +592,7 @@ ${P.map(p => `    <trkpt lat="${p[0]}" lon="${p[1]}"/>`).join("\n")}
     const me = m.me;
     me.unbindTooltip();
     if (!text) { if (m.kmTip) me.bindTooltip(m.kmTip, { direction: "right", offset: [26, -44] }); return; }
-    me.bindTooltip(`<span title="${esc(tr("Click me for another one"))}">${esc(text)}</span>`, { permanent: true, direction: "top", offset: [0, -70], className: "rm-tip rm-say" }).openTooltip();
+    me.bindTooltip(`<span title="Click me for another one">${esc(text)}</span>`, { permanent: true, direction: "top", offset: [0, -70], className: "rm-tip rm-say" }).openTooltip();
   }
   // n+1 points evenly along a route, each { km, p: [lat, lon] } (for the elevation profile); null without a shape
   async function samples(route, n = 120) {

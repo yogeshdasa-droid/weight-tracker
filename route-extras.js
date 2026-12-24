@@ -7,9 +7,7 @@
 // - Progress card: a picture (1080×1350) drawn on a canvas, copied to the clipboard for WhatsApp, or saved as a PNG.
 // Uses helpers from index.html: DATA, esc, toast, trendSeries; and TREADMILL, ROUTEMAP, COOP, WALK.
 (() => {
-  const tr = s => window.tr ? window.tr(s) : s;
-  const ES = () => window.LANG === "es";
-  const nf = (v, d = 0) => (+v || 0).toLocaleString(ES() ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = (v, d = 0) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const iso = d => d.toLocaleDateString("en-CA");
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -78,7 +76,7 @@
     const area = pts => `M${pts[0].split(",")[0]},${H - 18} L${pts.join(" L")} L${pts[pts.length - 1].split(",")[0]},${H - 18} Z`;
     box.innerHTML = `<div class="el-head"><b>⛰️ <span>Elevation</span></b>
         <span class="muted"><span>${nf(done.up)} m climbed of ${nf(all.up)} m</span> · <span>${nf(all.down)} m down in all</span> · <span>highest point ${nf(all.max)} m</span></span></div>
-      <div class="el-plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;width:100%;height:${H}px" role="img" aria-label="${esc(tr("Elevation profile"))}">
+      <div class="el-plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;width:100%;height:${H}px" role="img" aria-label="Elevation profile">
         <path d="${area(line)}" fill="var(--grid)" opacity=".7"/>
         ${cut > 1 ? `<path d="${area(line.slice(0, cut))}" fill="color-mix(in srgb, var(--series-2) 45%, transparent)"/>` : ""}
         <polyline points="${line.join(" ")}" fill="none" stroke="var(--text-secondary)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
@@ -91,7 +89,7 @@
         const ava = (k, html, color, title) => `<span class="el-ava" title="${esc(title)}" style="left:${X(Math.min(k, w.len)) / W * 100}%;top:${Y(eleAt(Math.min(k, w.len))) + 30}px;border-color:${color}">${html}</span>`;
         const peak = `<span class="el-peak" style="left:${X(all.maxKm) / W * 100}%;top:${Y(all.max) + 30}px">▲ ${nf(all.max)} m</span>`;
         return peak + pals.map(p => ava(p.km, p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶"), p.color, `${p.name} · ${nf(p.km, 1)} km`)).join("")
-          + ava(w.km, photo && w.km < w.len ? `<img src="${esc(photo)}" alt="">` : esc(icon), "var(--series-2)", tr("You"));
+          + ava(w.km, photo && w.km < w.len ? `<img src="${esc(photo)}" alt="">` : esc(icon), "var(--series-2)", "You");
       })()}</div>
       <div class="el-axis muted"><span>${nf(lo)} m</span><span class="el-me" style="left:${X(w.km) / W * 100}%">${esc(icon)} <span>${nf(eNow)} m</span></span><span>${nf(w.len, 1)} km</span></div>`;
   }
@@ -137,14 +135,14 @@
     return M;
   }
   // pc2: postcards that never repeat a page or photo on the same route (pc: was before that)
-  const markKey = (r, m) => `pc2:${window.LANG}:${keyOf(r)}:${m.stop ?? "k" + m.km}`;
+  const markKey = (r, m) => `pc2:en:${keyOf(r)}:${m.stop ?? "k" + m.km}`;
   async function postcardOf(r, m) {
     const k = markKey(r, m), have = get(k);
     if (have && !(have.retry && Date.now() - have.retry > 864e5)) return have;
     // the earlier postcards of this route first, so this one knows which pages and photos they took
     const M = marks(r), idx = M.findIndex(x => x.km === m.km && x.stop === m.stop), used = { titles: new Set(), imgs: new Set() };
     for (const e of M.slice(0, Math.max(0, idx))) { const c = await postcardOf(r, e); if (c?.title) used.titles.add(norm(c.title)); if (c?.img) used.imgs.add(c.img); }
-    const langs = ES() ? ["es", "en"] : ["en", "es"], other = l => l === langs[0] ? langs[1] : langs[0];
+    const langs = ["en", "es"], other = l => l === langs[0] ? langs[1] : langs[0];
     // between stops: the nearest village on the way (within 3 km), else the nearest page around the point
     const place = m.stop != null ? null : ((r.custom ? r.places : (await relief())[r.id]?.places) || []).filter(p => Math.abs(p[1] - m.km) <= 3).sort((a, b) => Math.abs(a[1] - m.km) - Math.abs(b[1] - m.km))[0];
     const name = m.stop != null ? r.stops[m.stop][0] : place ? place[0] : null;
@@ -178,24 +176,24 @@
   async function show() {
     const { r, list, pos } = cur, i = list[pos], m = marks(r)[i], km = m.km;
     let name = m.stop != null ? r.stops[m.stop][0] : get(markKey(r, m))?.title || "…";
-    const frame = body => `<div class="sheet pc-sheet" role="dialog" aria-modal="true" aria-label="${esc(tr("Postcard"))}">
-      <div class="chart-head"><h3 style="margin:0">📮 <span>Postcard</span> <span class="muted" style="font-weight:400">${pos + 1} / ${list.length}</span></h3><button class="link" data-close style="font-size:20px" aria-label="${esc(tr("Close"))}">×</button></div>${body}
+    const frame = body => `<div class="sheet pc-sheet" role="dialog" aria-modal="true" aria-label="Postcard">
+      <div class="chart-head"><h3 style="margin:0">📮 <span>Postcard</span> <span class="muted" style="font-weight:400">${pos + 1} / ${list.length}</span></h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>${body}
       <div class="pc-nav"><button type="button" data-pc="-1" ${pos ? "" : "disabled"}>◀ <span>Previous</span></button><button type="button" data-pc="1" ${pos < list.length - 1 ? "" : "disabled"}><span>Next</span> ▶</button></div></div>`;
-    dlg.innerHTML = frame(`<div class="pc-card"><div class="pc-photo pc-wait">📮</div><div class="pc-txt"><div class="pc-stamp" aria-hidden="true">${esc(r.end)}</div><h2 data-notr>${esc(name)}</h2><p class="muted">…</p></div></div>`);
+    dlg.innerHTML = frame(`<div class="pc-card"><div class="pc-photo pc-wait">📮</div><div class="pc-txt"><div class="pc-stamp" aria-hidden="true">${esc(r.end)}</div><h2>${esc(name)}</h2><p class="muted">…</p></div></div>`);
     dlg.classList.add("show");
     let c = null;
     try { c = await postcardOf(r, m); } catch {}
     if (cur?.list[cur.pos] !== i) return;   // moved on meanwhile
     // a stop whose postcard is about something there (its castle, its spa…): that, with the stop's name under it
     const stopName = m.stop != null ? name : null;
-    if (m.stop == null) name = c?.title || tr("On the way");
+    if (m.stop == null) name = c?.title || "On the way";
     else if (c?.title && !norm(c.title).startsWith(norm(stopName))) name = c.title;
     dlg.innerHTML = frame(`<div class="pc-card">
         ${c?.img ? `<img class="pc-photo" src="${esc(c.img)}" alt="${esc(name)}">` : `<div class="pc-photo pc-wait" aria-hidden="true">${esc(r.end)}</div>`}
         <div class="pc-txt"><div class="pc-stamp" aria-hidden="true">${esc(r.end)}</div>
-          <div class="muted" style="font-size:12.5px"><span data-notr>${esc(r.name)}</span> · <span>${nf(km, 1)} km</span>${stopName && name !== stopName ? ` · 📍 <span data-notr>${esc(stopName)}</span>` : ""}</div>
-          <h2 data-notr>${stopName && name === stopName ? "📍" : "📮"} ${esc(name)}</h2>
-          ${c?.text ? `<p data-notr>${esc(c.text)}</p>` : `<p class="muted">${navigator.onLine ? "No story found for this place yet. You were here!" : "No internet: the postcard comes when you're back online."}</p>`}
+          <div class="muted" style="font-size:12.5px"><span>${esc(r.name)}</span> · <span>${nf(km, 1)} km</span>${stopName && name !== stopName ? ` · 📍 <span>${esc(stopName)}</span>` : ""}</div>
+          <h2>${stopName && name === stopName ? "📍" : "📮"} ${esc(name)}</h2>
+          ${c?.text ? `<p>${esc(c.text)}</p>` : `<p class="muted">${navigator.onLine ? "No story found for this place yet. You were here!" : "No internet: the postcard comes when you're back online."}</p>`}
           ${c?.url ? `<p class="pc-src muted"><a href="${esc(c.url)}" target="_blank">Read more on Wikipedia</a> · <span>Text and photo: Wikipedia (CC BY-SA)</span></p>` : ""}</div></div>`);
     if (!c?.text && !navigator.onLine) localStorage.removeItem(markKey(r, m));
   }
@@ -225,9 +223,9 @@
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#ffe7c2"); bg.addColorStop(1, "#ffd1dc");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.fillStyle = "#3b2a20"; g.textBaseline = "alphabetic";
-    g.font = F(64, 800); g.fillText(tr(name ? `${name}'s progress` : "My progress"), 70, 130);
+    g.font = F(64, 800); g.fillText(name ? `${name}'s progress` : "My progress", 70, 130);
     g.font = F(34, 400); g.fillStyle = "#6b5040";
-    g.fillText(new Date().toLocaleDateString(ES() ? "es-ES" : "en-GB", { day: "numeric", month: "long", year: "numeric" }), 70, 185);
+    g.fillText(new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), 70, 185);
     g.font = F(120, 400); g.fillText(icon, W - 210, 170);
     // the route: its shape (when known), walked part in orange
     const box = { x: 70, y: 230, w: W - 140, h: 470 };
@@ -254,15 +252,15 @@
     g.fillStyle = "#e8d9cc"; round(g, bx, by, bw, 22, 11); g.fill();
     g.fillStyle = w.done ? "#2f9e44" : "#ff6a00"; round(g, bx, by, Math.max(22, bw * Math.min(1, w.km / w.len)), 22, 11); g.fill();
     g.fillStyle = "#6b5040"; g.font = F(32, 500);
-    g.fillText(w.done ? tr("Route complete!") : tr(`${nf(w.km, 1)} of ${nf(w.len, 1)} km`) + (w.next ? " · " + tr(`next: ${w.next[0]}`) : ""), 70, box.y + box.h + 60);
+    g.fillText(w.done ? "Route complete!" : `${nf(w.km, 1)} of ${nf(w.len, 1)} km` + (w.next ? " · " + `next: ${w.next[0]}` : ""), 70, box.y + box.h + 60);
     // numbers
     const A = WALK.activity(DATA), now = new Date(), monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
     const week = A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0);
     const kmAll = R.ROUTES.reduce((t, r) => t + Math.min(R.kmOn(r.id), R.routeLen(r)), 0);
-    const tiles = [["👟", nf(week), tr("steps this week")], ["🗺️", nf(kmAll, 1) + " km", tr("on routes")], ["🏆", nf((DATA.achievements || []).length), tr("badges")]];
+    const tiles = [["👟", nf(week), "steps this week"], ["🗺️", nf(kmAll, 1) + " km", "on routes"], ["🏆", nf((DATA.achievements || []).length), "badges"]];
     const T = typeof trendSeries === "function" ? trendSeries() : [], lost = S.startWeight && T.length ? S.startWeight - T[T.length - 1].v : 0;
-    if (withKg && lost > 0) tiles.push(["⚖️", "−" + nf(lost, 1) + " kg", tr("since the start")]);
-    else tiles.push(["📮", nf(postcards()), tr("postcards")]);
+    if (withKg && lost > 0) tiles.push(["⚖️", "−" + nf(lost, 1) + " kg", "since the start"]);
+    else tiles.push(["📮", nf(postcards()), "postcards"]);
     const ty = box.y + box.h + 110, tw = (W - 140 - 30) / 2, th = 200;
     tiles.forEach(([ic, v, label], i) => {
       const x = 70 + (i % 2) * (tw + 30), y = ty + Math.floor(i / 2) * (th + 26);
@@ -279,7 +277,7 @@
   let cardUrl = null;
   async function openCard() {
     const withKg = localStorage.getItem("cardKg") === "1";
-    pdlg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" style="max-width:520px"><div class="chart-head"><h3 style="margin:0">📸 Progress card</h3><button class="link" data-close style="font-size:20px" aria-label="${esc(tr("Close"))}">×</button></div>
+    pdlg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" style="max-width:520px"><div class="chart-head"><h3 style="margin:0">📸 Progress card</h3><button class="link" data-close style="font-size:20px" aria-label="Close">×</button></div>
       <div class="card-prev"><span class="muted">…</span></div>
       <label class="check" style="margin:10px 0"><input type="checkbox" id="cardKg" ${withKg ? "checked" : ""}> Show the kilos I've lost</label>
       <div class="row"><button type="button" class="primary" data-card="copy">📋 Copy for WhatsApp</button><button type="button" data-card="save">💾 Save as a picture…</button></div>
@@ -289,7 +287,7 @@
   }
   async function redraw() {
     const prev = pdlg.querySelector(".card-prev"); if (!prev) return;
-    try { cardUrl = await drawCard(pdlg.querySelector("#cardKg")?.checked); prev.innerHTML = `<img src="${cardUrl}" alt="${esc(tr("Progress card"))}">`; }
+    try { cardUrl = await drawCard(pdlg.querySelector("#cardKg")?.checked); prev.innerHTML = `<img src="${cardUrl}" alt="Progress card">`; }
     catch (e) { prev.textContent = e.message; }
   }
   pdlg.addEventListener("change", ev => { if (ev.target.id === "cardKg") { localStorage.setItem("cardKg", ev.target.checked ? "1" : "0"); redraw(); } });
@@ -299,7 +297,7 @@
     b.disabled = true;
     try {
       if (b.dataset.card === "copy") { const blob = await (await fetch(cardUrl)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied: paste it into WhatsApp with Ctrl+V", 5000); }
-      else { const r = await window.desktop.saveImage({ dataUrl: cardUrl, name: tr("My progress") + " " + iso(new Date()), title: tr("Save as a picture…") }); if (r.ok) toast("Picture saved"); }
+      else { const r = await window.desktop.saveImage({ dataUrl: cardUrl, name: "My progress" + " " + iso(new Date()), title: "Save as a picture…" }); if (r.ok) toast("Picture saved"); }
     } catch (e) { toast(e.message); } finally { b.disabled = false; }
   });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && pdlg.classList.contains("show")) pdlg.classList.remove("show"); });
@@ -317,7 +315,7 @@
   // the height at a km of the route, from the cached profile (null until it's been fetched)
   function heightAt(r, km) {
     const p = get(elevKey(r)); if (!p?.km?.length) return null;
-    let i = p.km.findIndex(k => k >= km); if (i < 0) return p.ele[p.ele.length - 1]; if (i === 0) return p.ele[0];
+    const i = p.km.findIndex(k => k >= km); if (i < 0) return p.ele[p.ele.length - 1]; if (i === 0) return p.ele[0];
     const a = p.km[i - 1], b = p.km[i], t = b > a ? (km - a) / (b - a) : 0;
     return Math.round(p.ele[i - 1] + (p.ele[i] - p.ele[i - 1]) * t);
   }

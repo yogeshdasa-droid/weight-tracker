@@ -2,36 +2,35 @@
 // (on this PC and online), the km together, the badges each one earned, and a picture to send on WhatsApp.
 // Everything comes from the cards already shared (lastWeekKm, share.achievements) and from my own data.
 (() => {
-  const T = s => window.tr ? window.tr(s) : s;
   const iso = d => d.toLocaleDateString("en-CA");
-  const nf = (v, d = 1) => (+v || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = (v, d = 1) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const MEDAL = ["🥇", "🥈", "🥉"];
-  const myName = () => (DATA.settings.name || "").trim().split(/\s+/)[0] || T("You");
+  const myName = () => (DATA.settings.name || "").trim().split(/\s+/)[0] || "You";
 
   function week() {
     const C = window.COOP; if (!C?.friends?.().length) return null;
     const { monday, lastMon } = C.weeks(), inW = d => d >= lastMon && d < monday;
     const rows = C.standings("last");
     const mine = (DATA.achievements || []).filter(a => inW(String(a.date))).map(a => window.ACH_INFO?.(a.id)).filter(Boolean);
-    const badges = new Map([[T("You"), mine]]);
-    for (const f of C.friends()) badges.set(f.name || T("Your friend"), (f.share?.achievements || []).filter(a => inW(String(a.date))));
+    const badges = new Map([["You", mine]]);
+    for (const f of C.friends()) badges.set(f.name || "Your friend", (f.share?.achievements || []).filter(a => inW(String(a.date))));
     const total = rows.reduce((t, r) => t + (r.km || 0), 0);
     return { lastMon, monday, rows, badges, total };
   }
   const range = w => { const a = new Date(w.lastMon + "T12:00"), b = new Date(w.monday + "T12:00"); b.setDate(b.getDate() - 1);
-    const o = { day: "numeric", month: "short" }, L = window.LANG === "es" ? "es-ES" : "en-GB"; return `${a.toLocaleDateString(L, o)} – ${b.toLocaleDateString(L, o)}`; };
+    const o = { day: "numeric", month: "short" }, L = "en-GB"; return `${a.toLocaleDateString(L, o)} – ${b.toLocaleDateString(L, o)}`; };
 
   function todayHtml() {
     const now = new Date(), wd = (now.getDay() + 6) % 7; if (wd > 2) return "";   // Monday to Wednesday
     const w = week(); if (!w || !w.rows.length || localStorage.getItem("wkShut") === w.lastMon) return "";
     const max = Math.max(...w.rows.map(r => r.km), 0.1);
     const rows = w.rows.map((r, i) => `<div class="wk-row"><span class="wk-m">${r.km > 0 ? MEDAL[i] || "" : ""}</span><span class="wk-ic" aria-hidden="true">${esc(r.icon || "🚶")}</span>
-      <b data-notr>${esc(r.name)}</b><div class="bar"><div style="width:${r.km / max * 100}%;background:${r.color}"></div></div><span class="wk-km">${nf(r.km)} km</span></div>`).join("");
-    const bad = [...w.badges].filter(([, l]) => l.length).map(([n, l]) => `<div class="wk-b"><b data-notr>${esc(n)}</b> <span>${l.slice(0, 8).map(a => `<span title="${esc(a.title || "")}">${esc(a.icon || "🏅")}</span>`).join(" ")}</span>${l.length > 8 ? ` <span class="muted">+${l.length - 8}</span>` : ""}</div>`).join("");
+      <b>${esc(r.name)}</b><div class="bar"><div style="width:${r.km / max * 100}%;background:${r.color}"></div></div><span class="wk-km">${nf(r.km)} km</span></div>`).join("");
+    const bad = [...w.badges].filter(([, l]) => l.length).map(([n, l]) => `<div class="wk-b"><b>${esc(n)}</b> <span>${l.slice(0, 8).map(a => `<span title="${esc(a.title || "")}">${esc(a.icon || "🏅")}</span>`).join(" ")}</span>${l.length > 8 ? ` <span class="muted">+${l.length - 8}</span>` : ""}</div>`).join("");
     return `<section class="card wk"><div class="wk-h"><h2>📅 <span>Last week together</span> <span class="muted" style="font-size:13px;font-weight:400">${range(w)}</span></h2>
         <button class="link" data-wk="shut" aria-label="Close" title="Close until next Monday">×</button></div>
       ${rows}
-      <p style="margin:10px 0 4px">🤝 <span>${T("Together: {} km").replace("{}", nf(w.total))}</span></p>
+      <p style="margin:10px 0 4px">🤝 <span>Together: ${nf(w.total)} km</span></p>
       ${bad ? `<div class="wk-bs"><div class="muted" style="font-size:13px">🏆 Badges earned</div>${bad}</div>` : ""}
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button data-wk="copy">📋 Copy as a picture</button><button data-wk="save">💾 Save the picture…</button></div></section>`;
   }
@@ -42,7 +41,7 @@
     const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d");
     const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, "#1d2733"); bg.addColorStop(1, "#11161d"); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
     const font = (px, wgt = 600) => `${wgt} ${px}px "Segoe UI", system-ui, sans-serif`;
-    g.fillStyle = "#fff"; g.font = font(64, 800); g.fillText("📅 " + T("Last week together"), 70, 140);
+    g.fillStyle = "#fff"; g.font = font(64, 800); g.fillText("📅 " + "Last week together", 70, 140);
     g.fillStyle = "#9fb0c2"; g.font = font(38, 500); g.fillText(range(w), 70, 200);
     const max = Math.max(...w.rows.map(r => r.km), 0.1);
     const color = s => /^#/.test(s) ? s : "#f59e0b";
@@ -54,9 +53,9 @@
       g.fillStyle = "#fff"; g.font = font(44, 800); g.textAlign = "right"; g.fillText(nf(r.km) + " km", 1010, y + 72); g.textAlign = "left";
     });
     const y = 290 + Math.min(8, w.rows.length) * 118 + 50;
-    g.fillStyle = "#f5c451"; g.font = font(50, 800); g.fillText("🤝 " + T("Together: {} km").replace("{}", nf(w.total)), 70, y);
+    g.fillStyle = "#f5c451"; g.font = font(50, 800); g.fillText("🤝 " + `Together: ${nf(w.total)} km`, 70, y);
     let yy = y + 80; g.font = font(38, 600);
-    for (const [n, l] of w.badges) { if (!l.length || yy > 1290) continue; g.fillStyle = "#cfd8e3"; g.fillText(`${n === T("You") ? myName() : n}: ${l.slice(0, 10).map(a => a.icon || "🏅").join(" ")}`, 70, yy); yy += 58; }
+    for (const [n, l] of w.badges) { if (!l.length || yy > 1290) continue; g.fillStyle = "#cfd8e3"; g.fillText(`${n === "You" ? myName() : n}: ${l.slice(0, 10).map(a => a.icon || "🏅").join(" ")}`, 70, yy); yy += 58; }
     g.fillStyle = "#6f8195"; g.font = font(28, 500); g.fillText("Weight Tracker", 70, 1320);
     return c.toDataURL("image/png");
   }
@@ -69,7 +68,7 @@
     b.disabled = true;
     try {
       if (b.dataset.wk === "copy") { const blob = await (await fetch(url)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied: paste it into WhatsApp with Ctrl+V", 5000); }
-      else { const r = await window.desktop.saveImage({ dataUrl: url, name: T("Last week together") + " " + iso(new Date()), title: T("Save as a picture…") }); if (r.ok) toast("Picture saved"); }
+      else { const r = await window.desktop.saveImage({ dataUrl: url, name: "Last week together" + " " + iso(new Date()), title: "Save as a picture…" }); if (r.ok) toast("Picture saved"); }
     } catch (e) { toast(e.message); } finally { b.disabled = false; }
   });
 

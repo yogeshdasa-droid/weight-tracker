@@ -97,7 +97,7 @@
   const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   const H = () => HELP.en;
   const dlg = document.createElement("div");
-  dlg.className = "overlay"; dlg.id = "helpDlg"; dlg.setAttribute("data-notr", "");
+  dlg.className = "overlay"; dlg.id = "helpDlg";
   document.body.append(dlg);
   function open(topic = 0) {
     const h = H();

@@ -171,7 +171,7 @@
     if (!L.some(w => w.key === WHO)) WHO = "";
     const nav = root.querySelector("#actWho");
     nav.hidden = L.length < 2;
-    nav.innerHTML = L.map(w => `<button data-who="${esc(w.key)}" class="${w.key === WHO ? "on" : ""}">${esc(w.icon)} <span data-notr>${esc(w.name)}</span></button>`).join("");
+    nav.innerHTML = L.map(w => `<button data-who="${esc(w.key)}" class="${w.key === WHO ? "on" : ""}">${esc(w.icon)} <span>${esc(w.name)}</span></button>`).join("");
     let days = [], goal = DATA.settings.stepGoal, mine = !WHO, note = "", weekLine = "";
     const monday = mondayOf(iso(new Date()));
     if (!WHO) days = WALK.activity(DATA).map(a => ({ ...a, km: WALK.dayKm(a, DATA) }));

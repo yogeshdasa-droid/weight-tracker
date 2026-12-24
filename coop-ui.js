@@ -6,7 +6,6 @@
 (() => {
   if (!window.desktop?.coopSync) return;
   const iso = d => d.toLocaleDateString("en-CA");
-  const tr = s => window.tr ? window.tr(s) : s;
   const n1 = v => (+v || 0).toFixed(1);
   const COLORS = ["#2a9d8f", "#8e5cc4", "#e05a8a", "#3a86ff", "#c27c0e", "#5a8f29"];
   const PUSH_EVERY = 6 * 3600e3, PULL_EVERY = 10 * 60e3;
@@ -44,7 +43,7 @@
     // the competition started on Monday 21 Dec 2026: the test weeks before it have no winner (same in K-Fitness, buzón 75)
     if (which === "last" && wk < "2026-12-21") return [];
     const kmOf = c => which === "last" ? (c.lastWeek === wk ? kmFrom(c.lastWeekKm, c.lastWeekSteps) : c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null) : (c.week === wk ? kmFrom(c.weekKm, c.weekSteps) : null);
-    const L = [{ me: true, icon: me.icon, name: tr("You"), km: kmOf(me) || 0, color: "var(--series-1)" },
+    const L = [{ me: true, icon: me.icon, name: "You", km: kmOf(me) || 0, color: "var(--series-1)" },
       ...friends().map(f => ({ icon: f.icon || "🚶", name: nameOf(f), km: kmOf(f), color: colorOf(f.id) })).filter(x => x.km != null)];
     return L.sort((a, b) => b.km - a.km);
   }
@@ -53,13 +52,13 @@
     if (!friends().length) return "";
     const now = standings("now"), last = standings("last"), champ = last.length > 1 && last[0].km > 0 ? last[0] : null;
     const left = 7 - (new Date().getDay() + 6) % 7;
-    if (compact) return `<div class="muted" style="margin:3px 0">🥊 <span>This week's duel</span>: ${now.map(x => `${esc(x.icon)} <b data-notr style="color:${x.color}">${esc(x.name)}</b> ${km1(x.km)} km`).join(" · ")}</div>`;
+    if (compact) return `<div class="muted" style="margin:3px 0">🥊 <span>This week's duel</span>: ${now.map(x => `${esc(x.icon)} <b style="color:${x.color}">${esc(x.name)}</b> ${km1(x.km)} km`).join(" · ")}</div>`;
     return `<div class="duel"><div class="co-head"><b>🥊 This week's duel</b><span class="muted">${left <= 1 ? "<span>Last day!</span>" : `<span>${left} days left</span>`}</span></div>
       ${now.map((x, i) => `<div class="duel-row"><span class="duel-pos">${i === 0 && x.km > 0 ? "👑" : i + 1}</span><span>${esc(x.icon)}</span>
-        <b data-notr style="color:${x.color}">${esc(x.name)}</b>${champ && champ.name === x.name ? ` <span title="${esc(tr("Last week's champion"))}">🏆</span>` : ""}
+        <b style="color:${x.color}">${esc(x.name)}</b>${champ && champ.name === x.name ? ` <span title="${esc("Last week's champion")}">🏆</span>` : ""}
         <span class="duel-bar"><span style="width:${now[0].km ? x.km / now[0].km * 100 : 0}%;background:${x.color}"></span></span>
         <span class="duel-n">${km1(x.km)} km</span></div>`).join("")}
-      ${champ ? `<div class="muted" style="font-size:12.5px">🏆 <span>Last week's champion</span>: <b data-notr>${esc(champ.name)}</b> (${km1(champ.km)} km)</div>` : ""}
+      ${champ ? `<div class="muted" style="font-size:12.5px">🏆 <span>Last week's champion</span>: <b>${esc(champ.name)}</b> (${km1(champ.km)} km)</div>` : ""}
       <div class="muted" style="font-size:12px">Km walked this week, from the steps and each one's stride.</div></div>`;
   }
   // last week's result, saved for the badges (once everyone's numbers for it are known)
@@ -82,7 +81,7 @@
     const S = DATA.settings, R = window.TREADMILL, A = WALK.activity(DATA), now = new Date(), today = iso(now);
     const monday = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
     const lastMon = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7 - 7));
-    const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: window.LANG, todayDate: today, stepGoal: S.stepGoal || 0,
+    const c = { name: (S.name || "").trim().split(/\s+/)[0] || "", icon: S.walkerIcon || "🚶", lang: "en", todayDate: today, stepGoal: S.stepGoal || 0,
       todaySteps: A.find(a => a.date === today)?.steps || 0, weekSteps: A.filter(a => a.date >= monday).reduce((t, a) => t + (a.steps || 0), 0),
       week: monday, lastWeek: lastMon, lastWeekSteps: A.filter(a => a.date >= lastMon && a.date < monday).reduce((t, a) => t + (a.steps || 0), 0),
       weekKm: walkedKm(monday, "9999"), lastWeekKm: walkedKm(lastMon, monday),
@@ -169,7 +168,7 @@
   }
   function offersHtml() {
     return routeOffers().map(({ f, r, update }) => `<div class="co-offer"><span aria-hidden="true">${esc(r.end || "🗺️")}</span>
-      <span>${update ? `<b data-notr>${esc(nameOf(f))}</b> <span>changed the route</span> <b data-notr>${esc(r.name)}</b>` : `<b data-notr>${esc(nameOf(f))}</b> <span>made a route:</span> <b data-notr>${esc(r.name)}</b>`} · <span data-notr>${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])}</span> · ${n1(r.stops[r.stops.length - 1][1])} km</span>
+      <span>${update ? `<b>${esc(nameOf(f))}</b> <span>changed the route</span> <b>${esc(r.name)}</b>` : `<b>${esc(nameOf(f))}</b> <span>made a route:</span> <b>${esc(r.name)}</b>`} · <span>${esc(r.stops[0][0])} → ${esc(r.stops[r.stops.length - 1][0])}</span> · ${n1(r.stops[r.stops.length - 1][1])} km</span>
       <button type="button" class="primary" data-route-add="${esc(f.id)}|${esc(r.id)}">${update ? "Update" : "Add"}</button><button type="button" data-route-no="${esc(f.id)}|${esc(r.id)}">No</button></div>`).join("");
   }
   function offerNews() {
@@ -206,7 +205,7 @@
     const S = DATA.settings, E = window.EXERCISE, W = DATA.workouts || [];
     if (!SHARES.some(k => S[k])) return null;
     const s = { v: 1, date: today };
-    const exName = id => tr(E?.EX.find(e => e.id === id)?.name || id);
+    const exName = id => (E?.EX.find(e => e.id === id)?.name || id);
     if (S.shareExercise) {
       s.exercise = W.filter(w => w.date === today).map(w => {
         const x = { kind: KIND[w.ex] || "other", name: E ? E.label(w) : w.ex };
@@ -216,11 +215,11 @@
         if (w.km) { if (w.ex === "rowing") x.meters = Math.round(w.km * 1000); else x.km = w.km; }
         return x;
       });
-      for (const t of (DATA.treadmill || []).filter(t => t.date === today)) s.exercise.push({ kind: "walk", name: tr("Treadmill"), minutes: t.minutes || 0, km: t.km || 0 });
+      for (const t of (DATA.treadmill || []).filter(t => t.date === today)) s.exercise.push({ kind: "walk", name: "Treadmill", minutes: t.minutes || 0, km: t.km || 0 });
     }
     if (S.shareRoutine && E) {
       const list = E.plan();
-      if (list.length) s.routines = [{ name: tr("My routine"), items: list.map(o => ({ kind: KIND[o.ex], name: exName(o.ex), sets: o.sets, ...(o.ex === "plank" ? { seconds: o.n } : { reps: o.n }) })) }];
+      if (list.length) s.routines = [{ name: "My routine", items: list.map(o => ({ kind: KIND[o.ex], name: exName(o.ex), sets: o.sets, ...(o.ex === "plank" ? { seconds: o.n } : { reps: o.n }) })) }];
     }
     if (S.shareStats) {
       const A = WALK.activity(DATA), T = DATA.treadmill || [], weeks = [];
@@ -235,7 +234,7 @@
       s.stats = { weeks, streak: E?.streak().cur || 0 };
     }
     if (S.shareBadges) s.achievements = [...(DATA.achievements || [])].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 200)
-      .map(x => { const i = window.ACH_INFO?.(x.id); return i && { id: x.id, title: tr(i.title), icon: i.icon, date: x.date, ...(typeof i.how === "string" && i.how ? { desc: tr(i.how).slice(0, 300) } : {}) }; }).filter(Boolean);
+      .map(x => { const i = window.ACH_INFO?.(x.id); return i && { id: x.id, title: i.title, icon: i.icon, date: x.date, ...(typeof i.how === "string" && i.how ? { desc: i.how.slice(0, 300) } : {}) }; }).filter(Boolean);
     if (S.shareProgress) { const g = window.ACH_PROGRESS?.(); if (g?.length) s.goalsProgress = g; }
     const from = new Date(); from.setDate(from.getDate() - 90); const cut = iso(from);
     if (S.shareWeight) {
@@ -270,17 +269,17 @@
     const s = f.share; if (!s) return "";
     const today = iso(new Date()), parts = [];
     const ex = s.date === today ? s.exercise || [] : [];
-    if (s.exercise) parts.push(`<div>💪 <b>Exercise today</b>: ${ex.length ? ex.map(x => `<span class="co-chip"><span data-notr>${esc(x.name || x.kind)}</span> ${esc(setsTxt(x))}</span>`).join(" ") : `<span class="muted">Nothing yet</span>`}</div>`);
+    if (s.exercise) parts.push(`<div>💪 <b>Exercise today</b>: ${ex.length ? ex.map(x => `<span class="co-chip"><span>${esc(x.name || x.kind)}</span> ${esc(setsTxt(x))}</span>`).join(" ") : `<span class="muted">Nothing yet</span>`}</div>`);
     if (s.stats?.weeks?.length) {
       const [w0, w1] = s.stats.weeks;
       parts.push(`<div>📊 <b>This week</b>: <span>${nfmt(w0.steps)} steps</span> · ${(+w0.km).toFixed(1)} km · <span>${w0.sessions} sessions</span>${w1 ? ` <span class="muted">(<span>last week</span>: ${nfmt(w1.steps)})</span>` : ""}${s.stats.streak ? ` · 🔥 <span>${s.stats.streak}-day streak</span>` : ""}</div>`);
     }
     if (s.goalsProgress?.length) { const g = s.goalsProgress.slice().sort((a, b) => b.value / b.goal - a.value / a.goal)[0];
-      parts.push(`<div>🎯 <b>Closest badge</b>: <span class="co-chip">${esc(g.icon)} <span data-notr>${esc(g.title)}</span> ${esc(numTxt(g.value))} / ${esc(numTxt(g.goal))}${g.unit ? ` <span data-notr>${esc(g.unit)}</span>` : ""}</span></div>`); }
-    if (s.achievements?.length) parts.push(`<div>🏆 <b>Latest badges</b>: ${s.achievements.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map(a => `<span class="co-chip">${esc(a.icon)} <span data-notr>${esc(a.title)}</span></span>`).join(" ")}</div>`);
+      parts.push(`<div>🎯 <b>Closest badge</b>: <span class="co-chip">${esc(g.icon)} <span>${esc(g.title)}</span> ${esc(numTxt(g.value))} / ${esc(numTxt(g.goal))}${g.unit ? ` <span>${esc(g.unit)}</span>` : ""}</span></div>`); }
+    if (s.achievements?.length) parts.push(`<div>🏆 <b>Latest badges</b>: ${s.achievements.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map(a => `<span class="co-chip">${esc(a.icon)} <span>${esc(a.title)}</span></span>`).join(" ")}</div>`);
     (s.routines || []).forEach((r, i) => {
       const can = r.items.some(x => EX_OF[x.kind] && (x.reps || x.seconds));
-      parts.push(`<div>📋 <b data-notr>${esc(r.name || "")}</b>: <span data-notr>${r.items.map(x => esc(`${x.name || x.kind} ${x.sets} × ${x.seconds ? x.seconds + " s" : x.reps}`)).join(" · ")}</span>
+      parts.push(`<div>📋 <b>${esc(r.name || "")}</b>: <span>${r.items.map(x => esc(`${x.name || x.kind} ${x.sets} × ${x.seconds ? x.seconds + " s" : x.reps}`)).join(" · ")}</span>
         ${can ? `<button type="button" class="link" data-co-routine="${esc(f.id)}" data-i="${i}">Copy to my routine</button>` : ""}</div>`);
     });
     const h = s.health;
@@ -304,7 +303,7 @@
       .map(x => `${EX_OF[x.kind]}:${Math.min(10, Math.max(1, x.sets || 1))}x${Math.min(600, Math.max(1, x.seconds || x.reps))}`)
       .filter((t, k, a) => a.findIndex(y => y.split(":")[0] === t.split(":")[0]) === k);
     if (!list.length) return toast("None of those exercises are in this app");
-    if (!confirm(tr("Replace your routine with this one?"))) return;
+    if (!confirm("Replace your routine with this one?")) return;
     await refresh(await api("PUT", "/api/settings", { exPlan: list.join(",") }));
     toast("Routine copied ✓");
   }
@@ -334,7 +333,7 @@
       const steps = WALK.activity(DATA).find(a => a.date === iso(new Date()))?.steps || 0;
       await api("POST", "/api/route", { route: id, steps });
       await refresh(await api("PUT", "/api/settings", { followed: id }));
-      toast(`🗺️ ${tr("Your route follows {}'s: now {}").replace("{}", (who.name || "").trim().split(/\s+/)[0]).replace("{}", TREADMILL.where(id, 0).r.name)}`, 6000);
+      toast(`🗺️ Your route follows ${(who.name || "").trim().split(/\s+/)[0]}'s: now ${TREADMILL.where(id, 0).r.name}`, 6000);
     } catch (e) { console.warn("follow route:", e); }
   }
   // the others on this PC: whoever walks my route is kept on it, and everyone's card is made fresh from their data,
@@ -404,7 +403,7 @@
     if (!me || !top || top.me || top.km - me.km < 1) return;
     localStorage.setItem("duelNudge", day);
     const gap = top.km - me.km, perKm = 1 / Math.max(1e-4, WALK.stepsToKm(1, DATA)), steps = Math.round(gap * perKm / 100) * 100;
-    const msg = tr("🥊 {} is {} km ahead of you this week (about {} steps). A walk this evening?").replace("{}", top.name).replace("{}", km1(gap)).replace("{}", steps.toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB"));
+    const msg = `🥊 ${top.name} is ${km1(gap)} km ahead of you this week (about ${steps.toLocaleString("en-GB")} steps). A walk this evening?`;
     toast(msg, 9000);
     if (document.hidden && "Notification" in window) try { new Notification("Weight Tracker", { body: msg }); } catch {}
   }
@@ -427,7 +426,7 @@
     }
     msgs.forEach((m, i) => setTimeout(() => toast(m, 6000), i * 3500));
     // the window minimised or in the tray: a Windows notification too
-    if (msgs.length && document.hidden && "Notification" in window) try { new Notification("Weight Tracker", { body: msgs.map(tr).join("\n"), silent: false }); } catch {}
+    if (msgs.length && document.hidden && "Notification" in window) try { new Notification("Weight Tracker", { body: msgs.join("\n"), silent: false }); } catch {}
   }
   const cheered = new Map();   // friend id -> when their last cheer arrived (for the walker's speech bubble)
 
@@ -451,8 +450,8 @@
       ${offersHtml()}${F.map(f => {
         const r = f.route || {}, p = r.len ? Math.min(1, r.km / r.len) : 0, same = r.id === w.r.id;
         return `<div class="co-f"><span class="co-ava" style="border-color:${colorOf(f.id)}" aria-hidden="true">${avaOf(f)}</span>
-          <div class="co-txt"><div><b data-notr>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
-            <div class="muted">${esc(r.end || "🗺️")} <span data-notr>${esc(r.name || "")}</span> · <span>${n1(r.km)} of ${n1(r.len)} km</span>${same ? ` · <span>the same route as you</span>` : ""}</div>
+          <div class="co-txt"><div><b>${esc(nameOf(f))}</b> <span class="muted">· <span>${ago(f.updated)}</span></span></div>
+            <div class="muted">${esc(r.end || "🗺️")} <span>${esc(r.name || "")}</span> · <span>${n1(r.km)} of ${n1(r.len)} km</span>${same ? ` · <span>the same route as you</span>` : ""}</div>
             <span class="bar"><span style="width:${p * 100}%;background:${colorOf(f.id)}"></span></span>
             <div class="muted" style="font-size:12.5px">👟 <span>${f.todayDate === today && f.todaySteps ? `${Math.round(f.todaySteps).toLocaleString()} steps today` : "No steps logged today yet"}</span>${f.weekSteps ? ` · <span>${Math.round(f.weekSteps).toLocaleString()} this week</span>` : ""}${f.badges ? ` · 🏆 ${f.badges}` : ""}</div>${doneHtml(f)}${dayHtml(f)}</div>
           ${cheerWait(f.id) ? `<button type="button" disabled title="You can cheer again in a few minutes">👏 ✓</button>` : `<button type="button" data-cheer="${esc(f.id)}" title="Send a cheer">👏 Cheer</button>`}</div>`;
@@ -462,7 +461,7 @@
   function doneHtml(f) {
     const T = window.TREADMILL; if (!T?.routeById) return "";
     const done = Object.entries(f.routes || {}).map(([id, km]) => { const r = T.routeById(id); return r && km >= T.routeLen(r) - 0.01 ? r : null; }).filter(Boolean);
-    return done.length ? `<div class="muted" style="font-size:12.5px">🏅 <span>Routes completed</span>: ${done.map(r => `<span data-notr>${esc(r.name)}</span>`).join(", ")}</div>` : "";
+    return done.length ? `<div class="muted" style="font-size:12.5px">🏅 <span>Routes completed</span>: ${done.map(r => `<span>${esc(r.name)}</span>`).join(", ")}</div>` : "";
   }
   // a cheer to the same person at most every 10 minutes
   const cheerWait = id => (C().cheers || []).some(x => x.to === id && Date.now() - Date.parse(x.at) < 10 * 60e3);
@@ -502,12 +501,12 @@
       const maxSide = Math.max(W, H, side0);
       const ov = document.createElement("div");
       ov.className = "ph-ov";
-      ov.innerHTML = `<div class="ph-box" role="dialog" aria-modal="true" aria-label="${esc(tr("Frame your photo"))}"><h3 style="margin:0 0 4px">${esc(tr("Frame your photo"))}</h3>
-        <p class="hint" style="margin:0 0 10px">${esc(tr("Zoom in and drag so what matters fills the circle: it's shown small on the map."))}</p>
+      ov.innerHTML = `<div class="ph-box" role="dialog" aria-modal="true" aria-label="Frame your photo"><h3 style="margin:0 0 4px">Frame your photo</h3>
+        <p class="hint" style="margin:0 0 10px">${esc("Zoom in and drag so what matters fills the circle: it's shown small on the map.")}</p>
         <canvas width="260" height="260" class="ph-cv"></canvas>
-        <div class="ph-small"><canvas width="32" height="32"></canvas><canvas width="48" height="48"></canvas><span class="muted">${esc(tr("how it looks"))}</span></div>
-        <label class="ph-zoom">🔍 <input type="range" min="0" max="100" step="1" value="0" aria-label="${esc(tr("Zoom"))}"></label>
-        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" data-ph="no">${esc(tr("Cancel"))}</button><button type="button" class="primary" data-ph="ok">${esc(tr("Use this"))}</button></div></div>`;
+        <div class="ph-small"><canvas width="32" height="32"></canvas><canvas width="48" height="48"></canvas><span class="muted">how it looks</span></div>
+        <label class="ph-zoom">🔍 <input type="range" min="0" max="100" step="1" value="0" aria-label="Zoom"></label>
+        <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" data-ph="no">Cancel</button><button type="button" class="primary" data-ph="ok">Use this</button></div></div>`;
       document.body.append(ov);
       const cv = ov.querySelector(".ph-cv"), g = cv.getContext("2d"), smalls = [...ov.querySelectorAll(".ph-small canvas")], zoom = ov.querySelector("input");
       const minSide = Math.max(16, side0 / 6);
@@ -566,10 +565,10 @@
         <button type="button" data-co="photo">${S.walkerPhoto ? "📷 Change the photo…" : "📷 Use a photo…"}</button>${S.walkerPhoto ? `<button type="button" class="link danger" data-co="nophoto">Remove the photo</button>` : ""}
         <input type="file" id="coPhoto" accept="image/*" hidden></div>
       <p class="hint">Optional: your walker shows your photo instead of the emoji, for you and for the people you walk with (a small square picture). The 📷 in the people menu (top) does it for anyone on this PC.</p>
-      ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">${esc(tr("Me (I choose it)"))}</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
+      ${(window.PEOPLE || []).length > 1 ? `<label>🗺️ Walk the route chosen by <select data-co-follow><option value="">Me (I choose it)</option>${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<option value="${esc(p.id)}" ${S.routeWith === p.id ? "selected" : ""}>${esc(p.icon || "")} ${esc((p.name || "").trim().split(/\s+/)[0])}</option>`).join("")}</select></label>
         <p class="hint">When they change route, yours changes too once you finish the one you are on (km past the end wait in the backpack and go to the new route).</p>` : ""}
       ${(window.PEOPLE || []).length > 1 && S.coopCode ? `${H3("🌐 People on this PC, online too")}
-        <div class="co-share">${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<label class="check"><input type="checkbox" data-co-online="${esc(p.id)}" ${p.online ? "checked" : ""}> <span data-notr>${esc(p.icon || "🚶")} ${esc((p.name || "").trim().split(/\s+/)[0])}</span></label>`).join("")}</div>
+        <div class="co-share">${window.PEOPLE.filter(p => p.id !== window.PROFILE_ID).map(p => `<label class="check"><input type="checkbox" data-co-online="${esc(p.id)}" ${p.online ? "checked" : ""}> <span>${esc(p.icon || "🚶")} ${esc((p.name || "").trim().split(/\s+/)[0])}</span></label>`).join("")}</div>
         <p class="hint">Ticked: the people in your online family see them too, as one more person (their route, km, steps and badges, and what they switch on to share). Unticked: only on this PC.</p>` : ""}
       ${window.HOMES?.settingsHtml() || ""}
       ${H3("📋 What else you share")}
@@ -577,14 +576,14 @@
         .map(([k, t]) => `<label class="check"><input type="checkbox" data-co-share="${k}" ${S[k] ? "checked" : ""}> <span>${t}</span></label>`).join("")}</div>
       <p class="hint">All off at first. Whoever has your family code (or your progress file) can see what you switch on. Turn one off and it's gone from your next update.</p>
       ${H3("🌐 Online (automatic)")}
-      ${S.coopCode ? `<div class="row" style="align-items:center"><span>Family code:</span> <code data-notr style="font-size:15px;user-select:all">${esc(info.invite || S.coopCode)}</code><button type="button" data-co="copy">📋 Copy</button></div>
+      ${S.coopCode ? `<div class="row" style="align-items:center"><span>Family code:</span> <code style="font-size:15px;user-select:all">${esc(info.invite || S.coopCode)}</code><button type="button" data-co="copy">📋 Copy</button></div>
           <p class="hint">Send this code to the others (on WhatsApp, for example): they paste it here under Join. While the app is open, your progress is shared by itself.</p>${statusLine(st.online)}
           <button type="button" class="link danger" data-co="leave">Leave the family</button>`
         : `<div class="row" style="align-items:center">${info.online ? `<button type="button" class="primary" data-co="start">Start a family</button><span class="muted">or</span>` : ""}
           <input type="text" id="coJoin" placeholder="Paste a family code" style="flex:1;min-width:180px" autocomplete="off"><button type="button" data-co="join">Join</button></div>
           <p class="hint">${info.online ? "One of you starts a family and sends the code; the others join with it." : "Paste the family code someone sent you."}</p>`}
       ${H3("📁 Shared folder (Google Drive, OneDrive…)")}
-      ${S.coopFolder ? `<p style="margin:0 0 6px;word-break:break-all" data-notr>${esc(S.coopFolder)}</p>${statusLine(st.folder)}
+      ${S.coopFolder ? `<p style="margin:0 0 6px;word-break:break-all">${esc(S.coopFolder)}</p>${statusLine(st.folder)}
           <div class="row"><button type="button" data-co="folder">Change folder…</button><button type="button" class="link danger" data-co="nofolder">Stop using the folder</button></div>`
         : `<button type="button" data-co="folder">Choose the shared folder…</button>`}
       <p class="hint">In Google Drive, make a folder and share it with the other person; each of you picks it here (with Google Drive for desktop it's on drive G:, under My Drive; a folder shared with you needs “Add shortcut to Drive” first).</p>
@@ -593,7 +592,7 @@
       <p class="hint">“Send my progress” saves a small file and copies it: paste it into a WhatsApp chat with Ctrl+V. When you get one, save it and open it here, or drag it onto this window.</p>
       ${F.length ? H3("People you walk with") + F.map(f => `<div class="row" style="align-items:center;gap:8px;margin:4px 0">
           <span class="co-ava" style="border-color:${colorOf(f.id)}" aria-hidden="true">${avaOf(f)}</span>
-          <b data-notr>${esc(nameOf(f))}</b><span class="muted">· <span>${VIA[C().via?.[f.id]] || "file"}</span> · <span>updated ${ago(f.updated)}</span></span>
+          <b>${esc(nameOf(f))}</b><span class="muted">· <span>${VIA[C().via?.[f.id]] || "file"}</span> · <span>updated ${ago(f.updated)}</span></span>
           <button type="button" class="link danger" data-co="forget" data-id="${esc(f.id)}" style="margin-left:auto">Remove</button></div>`).join("") : ""}`;
   }
 
@@ -611,17 +610,17 @@
         toast(r.found ? `Joined! ${r.found} more in the family.` : "Joined! Nobody else has shared yet.", 5000);
       }
       else if (what === "copy") { await navigator.clipboard.writeText(info.invite || S.coopCode); toast("Code copied: paste it into WhatsApp"); }
-      else if (what === "leave") { if (!confirm(tr("Leave the family? The others won't see your progress any more."))) return; take(await desktop.coopLeave()); await refresh(); }
+      else if (what === "leave") { if (!confirm("Leave the family? The others won't see your progress any more.")) return; take(await desktop.coopLeave()); await refresh(); }
       else if (what === "folder" || what === "nofolder") { const r = await desktop.coopFolder(what === "folder"); if (r.canceled) return; await refresh(); take(r); if (what === "folder") sync({ force: true }); }
       else if (what === "send") {
-        const r = await desktop.coopSendFile({ card: card(), title: tr("Send my progress") });
+        const r = await desktop.coopSendFile({ card: card(), title: "Send my progress" });
         if (r.ok) toast(r.copied ? "Progress file copied: paste it into a WhatsApp chat with Ctrl+V" : "Progress file saved: its folder is open", 6000);
       }
       else if (what === "open") {
-        const r = await desktop.coopOpenFile(tr("Open a progress file")); if (r.canceled) return;
+        const r = await desktop.coopOpenFile("Open a progress file"); if (r.canceled) return;
         take(r); toast(r.fresh ? `Progress of ${r.names.join(", ")} added` : "You already had that progress (or a newer one)", 5000);
       }
-      else if (what === "forget") { if (!confirm(tr("Remove this person? They come back if they share again."))) return; take(await desktop.coopForget(el.dataset.id)); }
+      else if (what === "forget") { if (!confirm("Remove this person? They come back if they share again.")) return; take(await desktop.coopForget(el.dataset.id)); }
     } catch (e) { toast(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); }
   }
   document.addEventListener("click", async ev => {

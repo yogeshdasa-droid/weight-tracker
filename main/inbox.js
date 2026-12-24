@@ -6,7 +6,6 @@ const { id } = require("./store");
 const WALK = require("../walk");
 
 const KEEP_IDS = 500;   // more than an inbox holds (300), so whatever is still in it is always recognised
-class NotYet extends Error {}   // the person isn't set up yet: it stays in the inbox
 
 // one item into the data, checked like the app's own forms; says what it was
 function apply(d, it) {

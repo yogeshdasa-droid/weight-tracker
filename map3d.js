@@ -70,12 +70,12 @@
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
 
     const pin = (html, cls, p, z, anchor = "bottom") => { const el = document.createElement("div"); el.innerHTML = `<div class="${cls}">${html}</div>`; el.style.zIndex = z; return new maplibregl.Marker({ element: el, anchor, opacityWhenCovered: "0.35" }).setLngLat(ll(p)).addTo(map); };
-    w.r.stops.forEach(([name, k], i) => { const p = i === 0 ? path.P[0] : pt(k); pin(`<span><b data-notr>${esc(name)}</b>${k ? n1(k) + " km" : "start"}</span><i></i>`, "m3-s", p, 1); });
+    w.r.stops.forEach(([name, k], i) => { const p = i === 0 ? path.P[0] : pt(k); pin(`<span><b>${esc(name)}</b>${k ? n1(k) + " km" : "start"}</span><i></i>`, "m3-s", p, 1); });
     const S = DATA.settings, near = Math.max(0.15, len * 0.012), done = [];
     let mine = null;
     for (const p of [{ me: true, name: "You", km, color: C.walked, icon: S.walkerIcon || "🚶", photo: S.walkerPhoto || "" }, ...[...pals].sort((x, y) => x.km - y.km)]) {
       const row = done.filter(k => Math.abs(k - p.km) < near).length; done.push(p.km);
-      const m = pin(`<b data-notr>${esc(p.name)}</b><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span><i></i>`, "m3-w", pt(p.km), p.me ? 9 : 5);
+      const m = pin(`<b>${esc(p.name)}</b><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span><i></i>`, "m3-w", pt(p.km), p.me ? 9 : 5);
       const d = m.getElement().firstChild; d.style.setProperty("--c", p.color); d.style.setProperty("--row", row);
       if (p.me) mine = m;
     }

@@ -19,7 +19,7 @@
     const mine = { name: first(S?.name) || first(me?.name), icon: S?.walkerIcon || me?.icon || "🚶", photo: S ? S.walkerPhoto : me?.photo };
     const ava = (ph, ic) => ph ? `<span class="who-ava"><img class="ava-img" src="${esc(ph)}" alt=""></span>` : esc(ic);
     menu.innerHTML = window.PEOPLE.map(p => `<div class="who-row"><button role="menuitem" data-who="${p.id}" ${p.id === current ? 'aria-current="true"' : ""}>
-        <span aria-hidden="true">${p.id === current ? ava(mine.photo, mine.icon) : ava(p.photo, p.icon)}</span> <span data-notr>${esc((p.id === current ? mine.name : first(p.name)) || "")}</span>${first(p.name) || p.id === current ? "" : "<span>No name yet</span>"}${p.id === current ? " ✓" : ""}</button>
+        <span aria-hidden="true">${p.id === current ? ava(mine.photo, mine.icon) : ava(p.photo, p.icon)}</span> <span>${esc((p.id === current ? mine.name : first(p.name)) || "")}</span>${first(p.name) || p.id === current ? "" : "<span>No name yet</span>"}${p.id === current ? " ✓" : ""}</button>
         <button class="who-del" data-who-photo="${p.id}" title="Choose a photo for this walker">📷</button>
         ${p.id !== current && p.id !== "main" ? `<button class="who-del" data-who-del="${p.id}" title="Take this person off this PC">🗑</button>` : ""}</div>`).join("")
       + `<input type="file" id="whoPhoto" accept="image/*" hidden>

@@ -89,7 +89,7 @@ test("waist and blood pressure: one a day, checked", async () => {
 });
 
 test("the shop: bought, eaten, given back", async () => {
-  let d = await ok("POST", "/api/shop", { item: "almonds", cost: 50 }); const x = d.shop[0].id;
+  const d = await ok("POST", "/api/shop", { item: "almonds", cost: 50 }); const x = d.shop[0].id;
   await ok("PUT", "/api/shop/" + x, { eaten: true });
   await no(/already eaten/, "DELETE", "/api/shop/" + x);
   await ok("PUT", "/api/shop/" + x, { eaten: false });

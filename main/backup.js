@@ -82,7 +82,7 @@ async function report(me, params) {
     await rw.loadURL(`${ipc.HOME}report.html${me === "main" ? "" : "?p=" + me}#` + encodeURIComponent(JSON.stringify(params)));
     const info = await ready;
     if (info?.error) throw new Error(info.error);
-    fs.writeFileSync(file, await rw.webContents.printToPDF({ pageSize: "A4", printBackground: true, margins: { marginType: "custom", top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 } }));
+    fs.writeFileSync(file, await rw.webContents.printToPDF({ pageSize: "A4", printBackground: true, margins: { top: 0.4, bottom: 0.5, left: 0.4, right: 0.4 } }));
     shell.openPath(file);
     return { ok: true, path: file };
   } finally {

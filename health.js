@@ -7,10 +7,8 @@
 // Uses helpers from index.html: DATA, dailyValues, api, refresh, toast, esc; WALK from walk.js. Sentences are filled in
 // English first and translated whole (i18n.js {} patterns).
 (() => {
-  const tr = s => window.tr ? window.tr(s) : s;
-  const say = (s, ...v) => { let t = s; for (const x of v) t = t.replace("{}", x); return tr(t); };
   const iso = d => d.toLocaleDateString("en-CA");
-  const loc = () => window.LANG === "es" ? "es-ES" : "en-GB";
+  const loc = () => "en-GB";
   const n0 = v => Math.round(v).toLocaleString(loc());
   const kg = v => v.toLocaleString(loc(), { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "always" });
   const plus = (ds, n) => { const d = new Date(ds + "T12:00"); d.setDate(d.getDate() + n); return iso(d); };
@@ -45,8 +43,7 @@
     const hi = both.filter(w => w.steps >= mid), lo = both.filter(w => w.steps < mid);
     if (hi.length < 2 || lo.length < 2) return "";
     const avg = L => L.reduce((s, w) => s + w.change, 0) / L.length;
-    return say("In your more active weeks ({}+ steps a day) your weight changed {} kg a week; in the others, {} kg.",
-      n0(Math.round(mid / 100) * 100), kg(avg(hi)), kg(avg(lo)));
+    return `In your more active weeks (${n0(Math.round(mid / 100) * 100)}+ steps a day) your weight changed ${kg(avg(hi))} kg a week; in the others, ${kg(avg(lo))} kg.`;
   }
 
   function renderWeight() {
@@ -71,14 +68,14 @@
     const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
     const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#e8891c"><title>${p[2].toFixed(1)} kg</title></circle>`).join("");
     const gl = goal && goal < maxS ? `<line x1="${L}" x2="${w - R}" y1="${yS(goal).toFixed(1)}" y2="${yS(goal).toFixed(1)}" stroke="#4f9d69" stroke-dasharray="4 4" opacity=".6"/>` : "";
-    const axis = `<text x="${L - 6}" y="${yS(maxS / 1.1 / 2) + 4}" text-anchor="end" font-size="11" fill="#4f9d69">${n0(maxS / 1.1 / 2)}</text><text x="${L - 6}" y="${yS(maxS / 1.1 / 2) + 18}" text-anchor="end" font-size="10" fill="#4f9d69">${esc(tr("steps"))}</text>
+    const axis = `<text x="${L - 6}" y="${yS(maxS / 1.1 / 2) + 4}" text-anchor="end" font-size="11" fill="#4f9d69">${n0(maxS / 1.1 / 2)}</text><text x="${L - 6}" y="${yS(maxS / 1.1 / 2) + 18}" text-anchor="end" font-size="10" fill="#4f9d69">steps</text>
       <text x="${w - R + 6}" y="${yW(hi - pad) + 4}" font-size="11" fill="#e8891c">${(hi - pad).toFixed(1)}</text>
       <text x="${w - R + 6}" y="${yW(lo + pad) + 4}" font-size="11" fill="#e8891c">${(lo + pad).toFixed(1)}</text>`;
     const s = sentence(W);
     wbox.innerHTML = `<h2>👣 Steps and your weight</h2>
       <p class="muted" style="margin-top:-4px">Week by week: the bars are your average steps a day (darker at your goal), the orange line your average weight that week.</p>
       <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block">${gl}${bars}<path d="${line}" fill="none" stroke="#e8891c" stroke-width="2.5"/>${dots}${labels}${axis}</svg>
-      ${s ? `<p style="margin:6px 0 0">${esc(s)}</p>` : `<p class="muted" style="margin:6px 0 0">${esc(tr("A few more weeks of steps and weigh-ins and this will tell you how your steps move your weight."))}</p>`}`;
+      ${s ? `<p style="margin:6px 0 0">${esc(s)}</p>` : `<p class="muted" style="margin:6px 0 0">A few more weeks of steps and weigh-ins and this will tell you how your steps move your weight.</p>`}`;
   }
 
   /* ---------- 🎯 A step goal that fits you ---------- */
@@ -96,12 +93,12 @@
   function stepHtml() {
     if (localStorage.getItem("stepSugShut") === monday()) return "";
     const g = suggestion(); if (!g) return "";
-    const why = g.up ? say("You're walking more than your goal: {} steps a day over the last 2 weeks. A goal of {} would keep it a challenge.", n0(g.avg), n0(g.next))
-      : say("Your last 2 weeks: {} steps a day. A goal of {} is a little above that, so you can reach it more often and build from there.", n0(g.avg), n0(g.next));
+    const why = g.up ? `You're walking more than your goal: ${n0(g.avg)} steps a day over the last 2 weeks. A goal of ${n0(g.next)} would keep it a challenge.`
+      : `Your last 2 weeks: ${n0(g.avg)} steps a day. A goal of ${n0(g.next)} is a little above that, so you can reach it more often and build from there.`;
     return `<div class="card" id="stepSug" style="border-left:4px solid #4f9d69;margin-bottom:12px">
-      <strong>🎯 ${esc(tr("A step goal that fits you"))}</strong>
-      <p style="margin:4px 0 8px">${esc(why)} <span class="muted">${esc(say("Now: {}.", n0(g.goal)))}</span></p>
-      <div class="row" style="gap:8px"><button class="primary" data-sg-use="${g.next}">${esc(say("Use {} steps", n0(g.next)))}</button><button data-sg-shut>Not now</button></div></div>`;
+      <strong>🎯 A step goal that fits you</strong>
+      <p style="margin:4px 0 8px">${esc(why)} <span class="muted">${esc(`Now: ${n0(g.goal)}.`)}</span></p>
+      <div class="row" style="gap:8px"><button class="primary" data-sg-use="${g.next}">${esc(`Use ${n0(g.next)} steps`)}</button><button data-sg-shut>Not now</button></div></div>`;
   }
   function renderStep() {
     const log = document.getElementById("actLog"); if (!log || !DATA?.settings) return;
@@ -113,7 +110,7 @@
     const u = e.target.closest("[data-sg-use]");
     if (u) {
       const n = +u.dataset.sgUse;
-      try { await refresh(await api("PUT", "/api/settings", { stepGoal: n })); toast(say("Step goal: {} a day.", n0(n))); } catch (err) { toast(err.message); }
+      try { await refresh(await api("PUT", "/api/settings", { stepGoal: n })); toast(`Step goal: ${n0(n)} a day.`); } catch (err) { toast(err.message); }
       return;
     }
     if (e.target.closest("[data-sg-shut]")) { localStorage.setItem("stepSugShut", monday()); renderStep(); }

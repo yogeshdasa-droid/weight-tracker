@@ -11,8 +11,10 @@ const num = (v, min, max, label, round = 2) => {
   return Math.round(n * 10 ** round) / 10 ** round;
 };
 
+/** a weigh-in; `old` when one is being changed
+ * @returns {{ id?: string, date?: string, time?: string, weight?: number, note?: string, photo?: string, source?: string, from?: string }} */
 function cleanEntry(b, old = {}) {
-  const e = { ...old };
+  const e = /** @type {any} */ ({ ...old });
   if ("date" in b) { if (!isDate(b.date)) throw new Error("date is not valid"); e.date = b.date; }
   if ("time" in b) e.time = String(b.time || "").slice(0, 5);
   if ("weight" in b) { e.weight = num(b.weight, 20, 400, "weight"); if (e.weight == null) throw new Error("weight is required"); }

@@ -75,7 +75,7 @@ test("the file gone but copies there: brought back", () => {
 
 test("no copy to go back to: an error, and the damaged file stays as it is", () => {
   fs.writeFileSync(file(), "{oops");
-  assert.throws(() => store.load(), (e) => e.code === "DAMAGED");
+  assert.throws(() => store.load(), { code: "DAMAGED" });
   assert.equal(fs.readFileSync(file(), "utf8"), "{oops"); assert.deepEqual(fs.readdirSync(dir), ["weights.json"]);
 });
 

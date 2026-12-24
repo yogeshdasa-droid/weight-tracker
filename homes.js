@@ -4,8 +4,7 @@
 // towns are known (`famKm`, as on the family road) brings you closer; when it reaches the length you've met, then each
 // walks their part back home (rules agreed with K-Fitness, buzón 61). Kept on this PC: `localStorage.pair:<id>`.
 (() => {
-  const T = s => window.tr ? window.tr(s) : s;
-  const nf = (v, d = 0) => (+v || 0).toLocaleString(window.LANG === "es" ? "es-ES" : "en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = (v, d = 0) => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
   const rad = x => x * Math.PI / 180;
   const crow = (a, b) => { const R = 6371, dLa = rad(b.lat - a.lat), dLo = rad(b.lon - a.lon);
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
@@ -78,10 +77,10 @@
         if (!p.meet && p.mine + p.theirs >= km) {
           const m = p.mine + p.theirs ? km * p.mine / (p.mine + p.theirs) : km / 2;
           p.meet = { date: today(), mine: +m.toFixed(2), theirs: +(km - m).toFixed(2), km };
-          if (!other) setTimeout(() => toast(T("🤝 You met {}! Now the way back.").replace("{}", f.name || T("Your friend")), 7000), 600);
+          if (!other) setTimeout(() => toast(`🤝 You met ${f.name || "Your friend"}! Now the way back.`, 7000), 600);
         }
         if (p.meet && !p.home && p.mine - p.meet.mine >= p.meet.mine && p.theirs - p.meet.theirs >= p.meet.theirs) {
-          p.home = today(); if (!other) setTimeout(() => toast(T("🏠 Back home with {}: a whole round trip!").replace("{}", f.name || T("Your friend")), 7000), 600);
+          p.home = today(); if (!other) setTimeout(() => toast(`🏠 Back home with ${f.name || "Your friend"}: a whole round trip!`, 7000), 600);
         }
       }
       if (!other) localStorage.setItem(key, JSON.stringify(p));
@@ -99,22 +98,22 @@
     const R = roads(); if (!R.length) return "";
     const me = DATA.settings.home;
     return `<div class="hm"><div class="co-head"><b>🏠 <span>Between our homes</span></b></div>${R.map(r => {
-      const who = r.f.name || T("Your friend"), col = window.COOP.colorOf(r.f.id);
-      if (!r.km) return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· <span data-notr>${esc(who)}</span> · <span>Measuring the road…</span></span></div></div>`;
+      const who = r.f.name || "Your friend", col = window.COOP.colorOf(r.f.id);
+      if (!r.km) return `<div class="hm-r"><div class="hm-t"><b>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· <span>${esc(who)}</span> · <span>Measuring the road…</span></span></div></div>`;
       let a, b, left, note;
-      if (r.phase === "go") { a = r.mine / r.km * 100; b = r.theirs / r.km * 100; left = T("{} km to go").replace("{}", nf(Math.max(0, r.km - r.mine - r.theirs), 1)); note = "";
+      if (r.phase === "go") { a = r.mine / r.km * 100; b = r.theirs / r.km * 100; left = `${nf(Math.max(0, r.km - r.mine - r.theirs), 1)} km to go`; note = "";
         if (a + b > 100) { const k = 100 / (a + b); a *= k; b *= k; } }
       else {   // back home: each one's part shrinks from the meeting point towards their home
         const m = r.meet, myBack = Math.min(m.mine, r.mine - m.mine), thBack = Math.min(m.theirs, r.theirs - m.theirs);
         a = (m.mine - myBack) / m.km * 100; b = (m.theirs - thBack) / m.km * 100;
-        left = r.phase === "done" ? `🏅 <span>Round trip done</span>` : `🔁 <span>On the way back</span>: ${T("You {} km, {} {} km").replace("{}", nf(m.mine - myBack, 1)).replace("{}", who).replace("{}", nf(m.theirs - thBack, 1))}`;
-        note = `🤝 ${T("Met on {}").replace("{}", fmtDate(m.date))} · `;
+        left = r.phase === "done" ? `🏅 <span>Round trip done</span>` : `🔁 <span>On the way back</span>: You ${nf(m.mine - myBack, 1)} km, ${who} ${nf(m.theirs - thBack, 1)} km`;
+        note = `🤝 Met on ${fmtDate(m.date)} · `;
       }
-      return `<div class="hm-r"><div class="hm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · <span data-notr>${esc(who)}</span></span>
+      return `<div class="hm-r"><div class="hm-t"><b>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · <span>${esc(who)}</span></span>
           <span class="muted" style="margin-left:auto">${left}</span></div>
         <div class="hm-road"><span class="hm-a" style="width:${a}%"></span><span class="hm-b" style="width:${b}%;background:${col}"></span>
-          <span class="hm-end l" data-notr>🏠 ${esc(me.name)}</span><span class="hm-end r" data-notr>${esc(r.f.home.name)} 🏠</span></div>
-        <div class="muted" style="font-size:12.5px">${note}${T("You {} km · {} {} km, since {}").replace("{}", nf(r.mine, 1)).replace("{}", who).replace("{}", nf(r.theirs, 1)).replace("{}", fmtDate(r.since))}</div>
+          <span class="hm-end l">🏠 ${esc(me.name)}</span><span class="hm-end r">${esc(r.f.home.name)} 🏠</span></div>
+        <div class="muted" style="font-size:12.5px">${note}You ${nf(r.mine, 1)} km · ${who} ${nf(r.theirs, 1)} km, since ${fmtDate(r.since)}</div>
         <button type="button" class="hm-mapb" data-hmm="open" data-id="${esc(r.f.id)}" title="See the progress on a map, and share it">🗺️ <span>See on map</span></button></div>`;
     }).join("")}</div>`;
   }
@@ -126,21 +125,21 @@
       <div class="row" style="gap:8px;align-items:end"><label style="flex:1">Town or city <input type="text" id="hmQ" maxlength="60" value="${esc(h?.name || "")}" placeholder="Lanjarón"></label>
         <button type="button" data-hm="find">🔎 Find</button>${h ? `<button type="button" class="link danger" data-hm="clear">Remove</button>` : ""}</div>
       <div id="hmPick"></div>
-      <p class="hint">${h ? (hasPt(h) ? `📍 <span data-notr>${esc(h.name)}</span> (${h.lat.toFixed(2)}, ${h.lon.toFixed(2)}). ` : "") : ""}With each friend who says their town too, there's a road between your homes: what you both walk brings you closer. Only the town is shared, never your address.</p>`;
+      <p class="hint">${h ? (hasPt(h) ? `📍 <span>${esc(h.name)}</span> (${h.lat.toFixed(2)}, ${h.lon.toFixed(2)}). ` : "") : ""}With each friend who says their town too, there's a road between your homes: what you both walk brings you closer. Only the town is shared, never your address.</p>`;
   }
   async function find() {
     const q = document.getElementById("hmQ")?.value.trim(), box = document.getElementById("hmPick"); if (!q || !box) return;
     box.innerHTML = `<p class="hint">…</p>`;
     try {
-      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&featuretype=settlement&q=" + encodeURIComponent(q), { headers: { "Accept-Language": window.LANG === "es" ? "es" : "en" } });
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&featuretype=settlement&q=" + encodeURIComponent(q), { headers: { "Accept-Language": "en" } });
       const L = r.ok ? await r.json() : [];
-      box.innerHTML = L.length ? `<div class="hm-pick">${L.map((x, i) => `<button type="button" data-hm="pick" data-i="${i}">📍 <span data-notr>${esc(x.display_name.split(",").slice(0, 3).join(","))}</span></button>`).join("")}</div>`
+      box.innerHTML = L.length ? `<div class="hm-pick">${L.map((x, i) => `<button type="button" data-hm="pick" data-i="${i}">📍 <span>${esc(x.display_name.split(",").slice(0, 3).join(","))}</span></button>`).join("")}</div>`
         : `<p class="hint">Nothing found: try the town's name with its country.</p>`;
       box._list = L;
     } catch { box.innerHTML = `<p class="hint">The search needs internet.</p>`; }
   }
   async function save(home) {
-    try { await refresh(await api("PUT", "/api/settings", { home })); window.COOP?.sync?.({ force: true }); toast(home ? T("🏠 Saved: {}").replace("{}", home.name) : "Removed."); }
+    try { await refresh(await api("PUT", "/api/settings", { home })); window.COOP?.sync?.({ force: true }); toast(home ? `🏠 Saved: ${home.name}` : "Removed."); }
     catch (e) { toast(e.message); }
   }
   document.addEventListener("click", ev => {
@@ -188,7 +187,7 @@
   }
   const myAva = () => ({ photo: DATA.settings.walkerPhoto, icon: DATA.settings.walkerIcon || "🚶" });
   const colMe = "#f59e0b", colOf = f => { const c = window.COOP?.colorOf?.(f.id); return /^#/.test(c || "") ? c : "#3b82f6"; };
-  const leftTxt = r => r.phase === "done" ? T("Round trip done") : r.phase === "back" ? T("On the way back") : T("{} km to go").replace("{}", nf(Math.max(0, r.km - r.mine - r.theirs), 1));
+  const leftTxt = r => r.phase === "done" ? "Round trip done" : r.phase === "back" ? "On the way back" : `${nf(Math.max(0, r.km - r.mine - r.theirs), 1)} km to go`;
 
   // people on this PC who live in my town: they leave from the same home, so they walk on my map
   // too, each with their own km since the road started (their own road with the friend is in their profile)
@@ -207,18 +206,18 @@
   }
   let mapR = null, mapObj = null;
   async function openMap(fid) {
-    const R = roads().filter(r => r.km); if (!R.length) return toast(T("The road between your homes is still being measured."));
-    const r = R.find(x => x.f.id === fid) || R[0], me = DATA.settings.home, who = r.f.name || T("Your friend");
+    const R = roads().filter(r => r.km); if (!R.length) return toast("The road between your homes is still being measured.");
+    const r = R.find(x => x.f.id === fid) || R[0], me = DATA.settings.home, who = r.f.name || "Your friend";
     mapR = r;
     document.querySelector(".hmm-ov")?.remove();
     const ov = document.createElement("div"); ov.className = "hmm-ov";
-    ov.innerHTML = `<div class="hmm" role="dialog" aria-label="${esc(T("Between our homes"))}">
+    ov.innerHTML = `<div class="hmm" role="dialog" aria-label="Between our homes">
       <div class="hmm-h"><b>🏠 <span>Between our homes</span></b>${R.length > 1 ? R.map(x => `<button type="button" class="${x === r ? "on" : ""}" data-hmm="pick" data-id="${esc(x.f.id)}">${esc(x.f.name || "?")}</button>`).join("") : ""}
         <button type="button" class="link hmm-x" data-hmm="x" aria-label="Close">×</button></div>
-      <div class="hmm-t"><b data-notr>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · ${esc(leftTxt(r))}</span></div>
+      <div class="hmm-t"><b>${esc(me.name)} ↔ ${esc(r.f.home.name)}</b> <span class="muted">· ${nf(r.km)} km · ${esc(leftTxt(r))}</span></div>
       <div class="hmm-map" id="hmmMap"><p class="muted" style="padding:20px">…</p></div>
-      <div class="hmm-who"><span><i style="background:${colMe}"></i>${T("You")}: <b>${nf(r.mine, 1)} km</b></span><span><i style="background:${colOf(r.f)}"></i><span data-notr>${esc(who)}</span>: <b>${nf(r.theirs, 1)} km</b></span><span id="hmmMates"></span>
-        <span class="muted">${T("since {}").replace("{}", fmtDate(r.since))}</span></div>
+      <div class="hmm-who"><span><i style="background:${colMe}"></i>You: <b>${nf(r.mine, 1)} km</b></span><span><i style="background:${colOf(r.f)}"></i><span>${esc(who)}</span>: <b>${nf(r.theirs, 1)} km</b></span><span id="hmmMates"></span>
+        <span class="muted">since ${fmtDate(r.since)}</span></div>
       <div class="hmm-b"><button type="button" data-hmm="copy">📋 Copy as a picture</button><button type="button" data-hmm="save">💾 Save the picture…</button></div></div>`;
     document.body.append(ov);
     try {
@@ -233,27 +232,27 @@
       if (a > 0) L.polyline(mine[0], { color: colMe, weight: 7, opacity: .95 }).addTo(mapObj);
       if (b > 0) L.polyline(theirs[0], { color: colOf(r.f), weight: 7, opacity: .95 }).addTo(mapObj);
       const pin = (pt, html, cls) => L.marker(pt, { icon: L.divIcon({ className: "", html: `<span class="${cls}">${html}</span>`, iconSize: [0, 0] }) }).addTo(mapObj);
-      pin(line[0], `🏠 <span data-notr>${esc(me.name)}</span>`, "hmm-home"); pin(line[line.length - 1], `🏠 <span data-notr>${esc(r.f.home.name)}</span>`, "hmm-home");
+      pin(line[0], `🏠 <span>${esc(me.name)}</span>`, "hmm-home"); pin(line[line.length - 1], `🏠 <span>${esc(r.f.home.name)}</span>`, "hmm-home");
       pin(mine[2], window.COOP_AVA(myAva()), "hmm-ava\" style=\"border-color:" + colMe);
       pin(theirs[2], window.COOP_AVA({ photo: r.f.photo, icon: r.f.icon }), "hmm-ava\" style=\"border-color:" + colOf(r.f));
       const mates = await housemates(r); if (mapR !== r) return;
       for (const m of mates) pin(window.ROUTEMAP.cut(line, Math.min(1, m.km / r.km))[2], window.COOP_AVA(m), "hmm-ava\" style=\"border-color:" + m.color);
       const mb = document.getElementById("hmmMates");
-      if (mb) mb.innerHTML = mates.map(m => `<span style="margin-right:16px"><i style="background:${m.color}"></i><span data-notr>${esc(m.name)}</span>: <b>${nf(m.km, 1)} km</b> <span class="muted">${esc(T("from home too"))}</span></span>`).join("");
+      if (mb) mb.innerHTML = mates.map(m => `<span style="margin-right:16px"><i style="background:${m.color}"></i><span>${esc(m.name)}</span>: <b>${nf(m.km, 1)} km</b> <span class="muted">from home too</span></span>`).join("");
       mapObj.fitBounds(L.latLngBounds(line), { padding: [30, 30] });
-    } catch { const box = document.getElementById("hmmMap"); if (box) box.innerHTML = `<p class="muted" style="padding:20px">${esc(T("The map needs internet."))}</p>`; }
+    } catch { const box = document.getElementById("hmmMap"); if (box) box.innerHTML = `<p class="muted" style="padding:20px">The map needs internet.</p>`; }
   }
   function closeMap() { mapObj?.remove(); mapObj = null; mapR = null; document.querySelector(".hmm-ov")?.remove(); }
 
   // the picture: the topo map drawn tile by tile (OpenTopoMap allows it: CORS *), the road, both walkers and the numbers
   const img = src => new Promise(res => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   async function picture(r) {
-    const me = DATA.settings.home, line = await shape(r.f, me), who = r.f.name || T("Your friend");
+    const me = DATA.settings.home, line = await shape(r.f, me), who = r.f.name || "Your friend";
     const W = 1080, H = 1350, MX = 40, MY = 230, MW = 1000, MH = 860;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1f3a2a"); bg.addColorStop(1, "#121a15"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const font = (px, wgt = 600) => `${wgt} ${px}px "Segoe UI", system-ui, sans-serif`;
-    g.fillStyle = "#fff"; g.font = font(60, 800); g.fillText("🏠 " + T("Between our homes"), 50, 105);
+    g.fillStyle = "#fff"; g.font = font(60, 800); g.fillText("🏠 " + "Between our homes", 50, 105);
     g.fillStyle = "#cfe3d4"; g.font = font(40, 600); g.fillText(`${me.name} ↔ ${r.f.home.name} · ${nf(r.km)} km`, 50, 170);
     // Web Mercator: the zoom that fits the road in the map box
     const wx = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, wy = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
@@ -294,7 +293,7 @@
     g.restore();
     const row = (y, col, name, km) => { g.fillStyle = col; g.beginPath(); g.arc(70, y - 14, 16, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = font(42, 700); g.fillText(name, 105, y);
       g.textAlign = "right"; g.font = font(42, 800); g.fillText(nf(km, 1) + " km", W - 50, y); g.textAlign = "left"; };
-    const myName = (DATA.settings.name || "").trim().split(/\s+/)[0] || T("You");
+    const myName = (DATA.settings.name || "").trim().split(/\s+/)[0] || "You";
     // the people and their km under the map (rows closer together when there are more)
     const L2 = [[colMe, myName, r.mine], ...mates.map(m => [m.color, m.name, m.km]), [colOf(r.f), who, r.theirs]], gap = L2.length > 2 ? 52 : 62;
     L2.forEach(([c2, n2, k2], i) => row(1160 + i * gap, c2, n2, k2));
@@ -315,7 +314,7 @@
       try {
         const url = await picture(mapR);
         if (k === "copy") { const blob = await (await fetch(url)).blob(); await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); toast("Picture copied: paste it into WhatsApp with Ctrl+V", 5000); }
-        else { const res = await window.desktop.saveImage({ dataUrl: url, name: T("Between our homes") + " " + today(), title: T("Save as a picture…") }); if (res.ok) toast("Picture saved"); }
+        else { const res = await window.desktop.saveImage({ dataUrl: url, name: "Between our homes" + " " + today(), title: "Save as a picture…" }); if (res.ok) toast("Picture saved"); }
       } catch (e) { toast(e.message); } finally { b.disabled = false; b.textContent = old; }
     }
   });

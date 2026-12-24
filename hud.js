@@ -3,8 +3,6 @@
 // to type a weight, steps or blood pressure without leaving the screen (HUD.quick, any [data-quick] button).
 // Uses: DATA, esc, fmt, dailyValues, WALK, TREADMILL, ROUTEMAP, COOP.
 (() => {
-  const say = (s, ...v) => { let t = s; for (const x of v) t = t.replace("{}", x); return t; };
-  const tr = s => s;
   const iso = d => d.toLocaleDateString("en-CA");
   const n0 = v => Math.round(v || 0).toLocaleString("en-GB");
   const n1 = v => (+v || 0).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -68,9 +66,9 @@
     if (R) {
       const w = R.where(R.currentId(), R.kmOn(R.currentId()));
       const steps = Math.round(w.toNext * 1000 / (WALK.strideM(DATA) || 0.75));
-      h += `<div class="hud-g hud-next" data-go="activity:steps" title="Your route: postcards, heights and how far everyone is"><div class="rt">🗺️ <span data-notr>${esc(w.r.name)}</span> · ${esc(say("{} of {} km", n1(w.km), n1(w.len)))}</div>
+      h += `<div class="hud-g hud-next" data-go="activity:steps" title="Your route: postcards, heights and how far everyone is"><div class="rt">🗺️ <span>${esc(w.r.name)}</span> · ${esc(`${n1(w.km)} of ${n1(w.len)} km`)}</div>
         <div class="stop">${w.done ? "🏅 Route complete!" : `📍 ${esc(w.next[0])} · ${n1(w.toNext)} km`}</div>
-        ${!w.done && steps ? `<div class="muted" style="font-size:12px">${esc(say("about {} steps", n0(steps)))}</div>` : ""}
+        ${!w.done && steps ? `<div class="muted" style="font-size:12px">${esc(`about ${n0(steps)} steps`)}</div>` : ""}
         <div class="bar"><div style="width:${Math.min(100, w.km / w.len * 100)}%"></div></div></div>`;
     }
     return h + `<div class="hud-btns"><button type="button" data-3d title="See the route in 3D: the mountains, everyone's walker and the stops"><i>🏔</i> 3D</button>
@@ -113,17 +111,17 @@
     const now = iso(new Date());
     const ov = document.createElement("div");
     ov.className = "hq-ov";
-    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>❤️ ${esc(tr("Blood pressure"))}</h3>
-      <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
+    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>❤️ Blood pressure</h3>
+      <label class="hq-date">Date <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
       <div class="hq-bp"><input name="sys" inputmode="numeric" placeholder="120" aria-label="Top number (systolic)"><b>/</b><input name="dia" inputmode="numeric" placeholder="80" aria-label="Bottom number (diastolic)"></div>
-      <label class="hq-date">${esc(tr("Pulse"))} <input name="pulse" inputmode="numeric" placeholder="bpm" style="width:80px" aria-label="Pulse (beats a minute)"></label>
-      <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
+      <label class="hq-date">Pulse <input name="pulse" inputmode="numeric" placeholder="bpm" style="width:80px" aria-label="Pulse (beats a minute)"></label>
+      <div class="row"><button type="button" data-hq-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
     document.body.appendChild(ov);
     const f = ov.querySelector("form"), close = () => ov.remove();
     const show = () => {
       const x = (DATA.pressure || []).find(p => p.date === f.d.value), last = (DATA.pressure || []).slice(-1)[0];
-      f.querySelector(".muted").textContent = x ? say("That day: {} (saving replaces it)", `${x.sys}/${x.dia}${x.pulse ? ` · ${x.pulse} bpm` : ""}`) : last ? say("Last time: {}", `${last.sys}/${last.dia}${last.pulse ? ` · ${last.pulse} bpm` : ""}`) : "";
+      f.querySelector(".muted").textContent = x ? `That day: ${x.sys}/${x.dia}${x.pulse ? ` · ${x.pulse} bpm` : ""} (saving replaces it)` : last ? `Last time: ${last.sys}/${last.dia}${last.pulse ? ` · ${last.pulse} bpm` : ""}` : "";
       f.sys.value = x?.sys ?? ""; f.dia.value = x?.dia ?? ""; f.pulse.value = x?.pulse ?? "";
       setTimeout(() => f.sys.focus(), 30);
     };
@@ -136,7 +134,7 @@
       const time = f.d.value === now ? new Date().toTimeString().slice(0, 5) : "";
       try {
         await refresh(await api("PUT", "/api/pressure/" + f.d.value, { sys: f.sys.value.trim(), dia: f.dia.value.trim(), pulse: f.pulse.value.trim(), time }));
-        toast(say("Saved: {} ✓", `${f.sys.value.trim()}/${f.dia.value.trim()}`));
+        toast(`Saved: ${f.sys.value.trim()}/${f.dia.value.trim()} ✓`);
         close(); window.COOP?.sync?.();
       } catch (err) { toast(err.message); }
     });
@@ -152,18 +150,18 @@
     const first = p => esc((p.name || "").trim().split(/\s+/)[0]);
     const ov = document.createElement("div");
     ov.className = "hq-ov";
-    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>${isW ? "⚖️ " + esc(tr("Your weight")) : "👟 " + esc(tr("Steps"))}</h3>
+    ov.innerHTML = `<form class="hq" autocomplete="off"><h3>${isW ? "⚖️ " + "Your weight" : "👟 " + "Steps"}</h3>
       ${people.length > 1 ? `<div class="hq-who" role="radiogroup">${people.map(p => `<button type="button" role="radio" data-hq-who="${esc(p.id)}"><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(p.icon || "🚶")}</span>${first(p)}</button>`).join("")}</div>` : ""}
-      <label class="hq-date">${esc(tr("Date"))} <input type="date" name="d" value="${now}" max="${now}" required></label>
+      <label class="hq-date">Date <input type="date" name="d" value="${now}" max="${now}" required></label>
       <p class="muted"></p>
-      <input name="v" inputmode="decimal" aria-label="${esc(isW ? tr("Weight (kg)") : tr("Steps"))}">
+      <input name="v" inputmode="decimal" aria-label="${esc(isW ? "Weight (kg)" : "Steps")}">
       ${isW ? "" : `<label class="hq-date" title="Brisk walking takes longer steps (75.5 cm where casual is 68.5)">Pace <select name="pace"><option value="casual">🚶 Casual</option><option value="brisk">🏃 Brisk</option></select></label>
       <label class="hq-date hq-walk" title="For the badges of a single walk: 30 minutes, an hour, 3 km, 5 km…"><input type="checkbox" name="walk"> 🚶 One walk, without stopping</label>
       <label class="hq-date" data-wmin hidden>Minutes <input type="number" name="wmin" min="1" max="1440" step="1"></label>
       <label class="hq-date" data-wkm hidden title="As your phone or watch measured it; empty: worked out from the steps">Km <input name="wkm" inputmode="decimal" size="7"></label>
       <div class="hq-mode" role="radiogroup" aria-label="This day already has steps" hidden><label><input type="radio" name="mode" value="add"> ➕ Add to it</label><label><input type="radio" name="mode" value="set"> ✏️ Replace it</label><label data-in hidden><input type="radio" name="mode" value="in"> 🚶 Already in it</label></div>
       <p class="muted hq-sum" aria-live="polite"></p>`}
-      <div class="row"><button type="button" data-hq-x>${esc(tr("Cancel"))}</button><button class="primary" type="submit">${esc(tr("Save"))}</button></div></form>`;
+      <div class="row"><button type="button" data-hq-x>Cancel</button><button class="primary" type="submit">Save</button></div></form>`;
     document.body.appendChild(ov);
     const f = ov.querySelector("form"), inp = f.v, close = () => ov.remove();
     // 👟 a day that already has steps: ➕ adds what's typed, at its own pace (at first), ✏️ replaces the whole day. It only replaced
@@ -187,7 +185,7 @@
     const show = () => {
       ov.querySelectorAll("[data-hq-who]").forEach(b => { const on = b.dataset.hqWho === who; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
       const a = dayOf(D), DV = dailyValues(D.entries || []), last = DV[DV.length - 1];
-      f.querySelector(".muted").textContent = isW ? (last ? say("Last time: {} kg", fmt(last.weight, 1)) : "") : a.steps > 0 ? `${today === now ? "Today" : "That day"} has ${n0(a.steps)} steps${a.brisk ? ` (${n0(a.brisk)} brisk)` : ""}` : today === now ? "Today's steps so far" : "That day's steps";
+      f.querySelector(".muted").textContent = isW ? (last ? `Last time: ${fmt(last.weight, 1)} kg` : "") : a.steps > 0 ? `${today === now ? "Today" : "That day"} has ${n0(a.steps)} steps${a.brisk ? ` (${n0(a.brisk)} brisk)` : ""}` : today === now ? "Today's steps so far" : "That day's steps";
       if (isW) { inp.placeholder = last ? fmt(last.weight, 1) : "70.0"; inp.value = ""; }
       else { f.querySelector(".hq-mode").hidden = !(a.steps > 0); f.mode.value = a.steps > 0 ? "add" : "set"; f.pace.value = "casual"; fill(); }
       setTimeout(() => { inp.focus(); inp.select(); }, 30);
@@ -221,7 +219,7 @@
             if (typeof okToAdd === "function" && !okToAdd(today, time)) return;
             await refresh(await api("POST", "/api/entries", { date: today, time, weight: v, note: "" }));
           } else await desktop.personWeigh(who, { date: today, time, weight: v });
-          toast(mine ? say("Saved: {} kg ✓", fmt(v, 1)) : say("Saved for {}: {} kg ✓", name, fmt(v, 1)));
+          toast(mine ? `Saved: ${fmt(v, 1)} kg ✓` : `Saved for ${name}: ${fmt(v, 1)} kg ✓`);
         } else {
           const add = a.steps > 0 && f.mode.value === "add", day = newDay(D), n = day.steps;
           if (!/\d/.test(inp.value) || (add && typed() < 1) || !(n >= 0 && n <= 150000)) return inp.focus();

@@ -70,6 +70,7 @@ let DATA_DIR = "";
 // whose page is open (CURRENT), and whose files are being used right now (inside: withProfile, for as long as it runs)
 let CURRENT = "main", inside = null;
 const who = () => inside ?? CURRENT;
+/** @type {(r: { person: string, name: string, from: Date, aside: string }) => void} */
 let onRecovered = () => {};
 
 const id = () => crypto.randomBytes(5).toString("hex");
@@ -78,6 +79,7 @@ const localDay = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)
 const isDate = (s) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return false; const t = new Date(s + "T12:00"); return !Number.isNaN(+t) && localDay(t) === s; };   // a day that exists
 
 class DataDamaged extends Error {
+  /** @param {string} file */
   constructor(file) { super("The data file is damaged and there is no copy of it to go back to"); this.code = "DAMAGED"; this.file = file; this.status = 500; }
 }
 
@@ -116,7 +118,7 @@ const copiesDir = (file) => path.join(path.dirname(file), "copies");
 // the copies of a person's data, newest first
 function copiesOf(file) {
   const dir = copiesDir(file);
-  let L = []; try { L = fs.readdirSync(dir); } catch { return []; }
+  let L; try { L = fs.readdirSync(dir); } catch { return []; }
   return L.filter((f) => /^weights-(last|\d{4}-\d{2}-\d{2})\.json$/.test(f)).map((f) => path.join(dir, f))
     .map((f) => ({ file: f, at: fs.statSync(f).mtimeMs })).sort((a, b) => b.at - a.at || (a.file.includes("last") ? -1 : 1));
 }

@@ -63,5 +63,5 @@
     return { total, walk: w, day: { steps: total, brisk: bk, walkMin: dayMin({ steps: total, brisk: bk }, D), water: h.water, note: h.note, ...(w && { walk: w }) } };
   };
   const WALK = { logSteps, fitWalks, oneWalk, kmFit, gapTxt, strideM, sessionSteps, activity, stepsToKm, minutesToSteps, kmToSteps, kmToMin, stepsToMin, dayKm, dayMin, kmPerStep, sumKm };
-  if (typeof window !== "undefined") window.WALK = WALK; else module.exports = WALK;   // the page, or the app's own side (main/)
+  if (typeof window !== "undefined") /** @type {any} */ (window).WALK = WALK; else module.exports = WALK;   // the page, or the app's own side (main/)
 })();
