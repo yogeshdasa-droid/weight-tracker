@@ -48,7 +48,7 @@
     const W = weeks();
     if (W.filter(w => w.steps != null).length < 2 || W.filter(w => w.weight != null).length < 2) { wbox.hidden = true; return; }
     wbox.hidden = false;
-    const w = 640, h = 210, L = 46, R = 46, T = 12, B = 30, cw = (w - L - R) / W.length;
+    const w = Math.max(480, Math.min(1000, wbox.clientWidth - 46 || 640)), h = 210, L = 46, R = 46, T = 12, B = 30, cw = (w - L - R) / W.length;
     const maxS = Math.max(1000, ...W.map(x => x.steps || 0)) * 1.1;
     const ws = W.filter(x => x.weight != null).map(x => x.weight);
     let lo = Math.min(...ws), hi = Math.max(...ws); if (hi - lo < 1) { const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
@@ -76,7 +76,7 @@
   }
 
   /* ---------- 📏 ❤️ trend lines: all the measurements, one scale, each line named where it ends ---------- */
-  const TL = { w: 520, h: 170, l: 38, r: 74, t: 14, b: 24 };
+  const TL = { w: 390, h: 165, l: 34, r: 66, t: 14, b: 24 };
   function trend(kind) {
     const half = kind === "waist" ? window.KEEP?.waist()?.half : null;
     const rows = kind === "waist" ? (DATA.measures || []).filter(m => m.waist != null).map(m => [m.date, [+m.waist]]) : (DATA.pressure || []).map(p => [p.date, [+p.sys, +p.dia]]);

@@ -556,7 +556,7 @@
     const mine = S.walkerIcon || "🚶";
     box.innerHTML = `<div class="chart-head"><h2 style="margin:0">👫 Walk together</h2><button type="button" class="link" data-co="help">❓ How does it work?</button></div>
       <p class="hint">Share your walking with family or friends: their walker shows on your route and yours on theirs, and you can cheer each other on. Only your first name, route, km, steps and badges are shared, and what you switch on below. Never your progress photos; weight and waist only if you switch them on.</p>
-      ${S.name ? "" : `<p class="hint" style="color:var(--series-2)">Put your name in “You” above first, so the others know who you are.</p>`}
+      ${S.name ? "" : `<p class="hint" style="color:var(--series-2)"><a href="#" data-goto="settings:you">Put your name in first</a>, so the others know who you are.</p>`}
       ${H3("Your walker")}
       <div class="co-icons" role="radiogroup" aria-label="Your walker">${ICONS.map(i => `<button type="button" role="radio" aria-checked="${i === mine}" class="${i === mine ? "on" : ""}" data-co="icon" data-icon="${i}">${i}</button>`).join("")}</div>
       <p class="hint">How you look on your route, and on the routes of the people you walk with.</p>

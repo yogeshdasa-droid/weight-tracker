@@ -100,10 +100,10 @@
   const item = x => `<div class="wi-item wi-${x.tone}" data-wi="${x.id}"><div class="wi-icon" aria-hidden="true">${x.icon}</div><div>
     <div class="wi-title">${esc(x.title)}</div>${x.lines.map(l => `<p>${esc(l)}</p>`).join("")}</div></div>`;
 
-  // the card under the Weight tab's numbers
+  // the card on the Weight tab, under the form
   const host = document.createElement("section");
   host.className = "card wi-card"; host.id = "wiCard"; host.hidden = true;
-  (document.getElementById("keepCard") || document.getElementById("stats")).after(host);
+  (document.getElementById("keepCard") || document.getElementById("addCard")).after(host);
   function render() {
     const L = list();
     host.hidden = !L.length;

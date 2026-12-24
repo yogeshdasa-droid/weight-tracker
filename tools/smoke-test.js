@@ -71,7 +71,8 @@ const VISIT = `(async () => {
     document.querySelectorAll("#tab-" + t.split(":")[0] + " details").forEach(d => d.open = true);
     await pause(300);
   }
-  // an exercise tile opens its form; the Samsung steps folder section draws
+  for (const b of document.querySelectorAll("#setNav [data-set]")) { b.click(); await pause(250); if ([...document.querySelectorAll("#setForm [data-sec]")].filter(d => !d.hidden).length !== 1) throw new Error("Settings: one section at a time"); }
+  // an exercise tile opens its form
   showTab("activity:exercise"); await pause(300); document.querySelector("[data-ex=squats]")?.click(); await pause(300); document.querySelector("[data-ex-cancel]")?.click();
   // Today: each window over it, and the ⋯ More menu
   showTab("today"); await pause(300); document.querySelector("#side [data-sheet=glance]")?.click(); await pause(300); document.querySelector("#tdSheet [data-close]")?.click();
@@ -95,6 +96,16 @@ const KEYS = `(async () => {
   const goal = q("#side .sd-goal [role=link]"); goal.focus(); key("Enter", goal); ok("Enter on the goal opens Weight", TAB === "weight");
   showTab("history:days"); await pause(300); const j = q("#actJump"), all = DATA.activity.map(a => a.date).sort();
   j.value = all[Math.floor(all.length / 2)]; j.dispatchEvent(new Event("change")); ok("Go to a day finds it", q("#actRows .found")?.dataset.date === j.value); q("#actLast").click(); ok("back to the latest days", q("#actRows [data-date]")?.dataset.date === all.at(-1) && !q("#actRows .found"));
+  // Settings: saved as it's changed, and what can't be is said next to the box, which keeps what was typed
+  showTab("settings:you"); const put = async (n, v) => { const e = q("#setForm [name=" + n + "]"); e.focus(); if (e.type === "checkbox") e.checked = v; else e.value = v; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); await pause(350); return e.closest("label").dataset.mark; };
+  ok("height saved", await put("heightCm", "181") === "✓ Saved" && DATA.settings.heightCm === 181); await put("heightCm", "175");
+  ok("a goal can't be empty", /always a goal/.test(await put("goal", "")) && DATA.settings.goal === 80); renderSettings(); ok("the box keeps what was typed", q("#setForm [name=goal]").value === ""); await put("goal", "80");
+  await put("reminderOn", true); ok("a reminder keeps the app in the tray", DATA.settings.trayOn && q("#setForm [name=trayOn]").checked); await put("reminderOn", false); await put("trayOn", false);
+  // Weight: a weigh-in changed and deleted from the list
+  showTab("weight"); await pause(200); const n0 = DATA.entries.length, last = DATA.entries.at(-1); window.confirm = () => true;
+  q("#rows [data-id='" + last.id + "'] [data-act=edit]").click(); q("#rows .wl-edit [data-f=note]").value = "a note"; q("#rows .wl-edit [data-act=save]").click(); await pause(350); ok("a weigh-in edited in the list", DATA.entries.find(e => e.id === last.id).note === "a note" && DATA.entries.length === n0);
+  await refresh(await api("POST", "/api/entries", { date: last.date, time: "23:58", weight: 91 })); q("#rows [data-act=del]").click(); await pause(350); ok("a weigh-in deleted from the list", DATA.entries.length === n0 && !DATA.entries.some(e => e.time === "23:58"));
+  ok("the waist number opens its form", (q("[data-jump=measures]").click(), await pause(150), document.activeElement.id === "msWaist"));
   ok("trend lines", document.createRange().createContextualFragment(HEALTH_UI.trend("waist") + HEALTH_UI.trend("pressure")).querySelectorAll("path").length === 3);
   return bad;
 })()`;

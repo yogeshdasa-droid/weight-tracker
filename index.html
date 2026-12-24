@@ -168,7 +168,7 @@
   details.fold > summary:hover h2 { color: var(--accent); }
   .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
   #chart, #wsChart { position: relative; }
-  #chart svg { display: block; width: 100%; height: 320px; }
+  #chart svg { display: block; width: 100%; height: auto; }
   #tip, .tipbox { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
          border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
   #tip img, .tipbox img { display: block; width: 120px; height: 90px; object-fit: cover; border-radius: 6px; margin-top: 6px; }
@@ -278,7 +278,7 @@
   .lad-medal.next { border-color: var(--series-1); border-style: dashed; color: var(--text-primary); }
   .lad-link { flex: 1; min-width: 18px; height: 6px; background: var(--grid); position: relative; } .lad-link.on { background: #e9a400; }
   .lad-link > span { position: absolute; inset: 0 auto 0 0; background: var(--series-1); }
-  .tl { position: relative; max-width: 560px; margin: 4px 0 8px; } .tl svg { display: block; width: 100%; height: auto; } .tl text { font-size: 11px; fill: var(--text-secondary); } .tl text.v { font-size: 13px; font-weight: 700; fill: var(--text-primary); }
+  .tl { position: relative; max-width: 480px; margin: 4px 0 8px; } .tl svg { display: block; width: 100%; height: auto; } .tl text { font-size: 11px; fill: var(--text-secondary); } .tl text.v { font-size: 13px; font-weight: 700; fill: var(--text-primary); }
   .dl-jump { display: inline-flex; flex-direction: row !important; align-items: center; gap: 6px; } .dl-jump[hidden] { display: none; } .dl-day.found { box-shadow: 0 0 0 2px var(--accent); }
   .ach-secret { border-style: dashed; } .ach-secret .ach-ico { filter: none; opacity: .8; }
   .ach.on.tier-gold .ach-ico, .ach.on.tier-legend .ach-ico { animation: none; }
@@ -512,19 +512,32 @@
   .status.good .ico { background: var(--status-good); color: #fff; }
   .status.warning .ico { background: var(--status-warning); }
   .status.critical .ico { background: var(--status-critical); color: #fff; }
-  .settings-grid > section.card > .chart-head { cursor: pointer; }
-  .settings-grid > section.card > .chart-head::after { content: "▾"; color: var(--text-secondary); font-size: 14px; margin-left: 10px; }
-  .settings-grid > section.card.fold-shut > .chart-head::after { content: "▸"; }
-  .settings-grid > section.card > h2 { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 8px; }
-  .settings-grid > section.card > h2::after { content: "▾"; margin-left: auto; color: var(--text-secondary); font-size: 14px; }
-  .settings-grid > section.card.fold-shut > h2::after { content: "▸"; }
-  .settings-grid > section.card.fold-shut > h2 { margin-bottom: 0; }
-  .settings-grid > section.card.fold-shut > :not(h2):not(.chart-head) { display: none !important; }
-  .settings-grid { align-items: start; }
-  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 0 18px; }
+  /* Settings: the list on the left, the chosen section on the right */
+  .set { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1040px; margin: 0 auto; }
+  .set-nav { position: sticky; top: 22px; display: grid; gap: 4px; padding: 10px; border-radius: 20px; background: var(--surface-1); border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .set-nav button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 13px; background: none; color: var(--text-primary); font-size: 14.5px; font-weight: 600; text-align: left; }
+  .set-nav button:hover { background: var(--surface-2); } .set-nav button.on { background: var(--accent); color: #fff; } .set-nav i { font-style: normal; font-size: 18px; width: 22px; text-align: center; }
+  html:has(#tab-settings:not([hidden])) { scrollbar-gutter: stable; }
+  #msList { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 28px; }
+  .set-page h2 { margin-top: 0; } .set-page label { position: relative; }
+  .set-page label[data-mark]::after { content: attr(data-mark); position: absolute; left: 0; right: 0; top: 0; font-size: 13px; font-weight: 650; color: var(--goal); background: var(--surface-1); }
+  .set-page label.check[data-mark]::after { position: static; margin-left: 4px; } .set-page label.set-bad::after { color: var(--status-critical); position: static; padding: 0; } .set-page label.set-bad input { border-color: var(--status-critical); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 900px) { .set { grid-template-columns: minmax(0, 1fr); } .set-nav { position: static; display: flex; overflow-x: auto; } .set-nav button { white-space: nowrap; } }
+  /* Weight: the charts on the left; the form, the notes and the weigh-ins on the right. One column on a narrow window */
+  main > #tab-weight { max-width: 1560px; }
+  .wt { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 0 18px; align-items: start; }
+  .wt-main, .wt-side { min-width: 0; }
+  #addForm { display: grid; gap: 10px; } .wt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wt-two label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-secondary); min-width: 0; } .wt-two input { width: 100%; min-width: 0; }
+  #addForm [name=weight] { font-size: 19px; font-weight: 750; } #readPhotoMsg:empty { display: none; }
+  .wl-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px auto 48px auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); font-size: 14px; font-variant-numeric: tabular-nums; } .wl-row:first-child { border-top: 0; }
+  .wl-row .thumb { width: 34px; height: 28px; } .wl-row > span { text-align: right; font-size: 13px; } .wl-n { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wl-a { white-space: nowrap; } .wl-a button { padding: 3px 6px; }
+  .wl-row.wl-edit { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px 0; }
+  .wl { max-height: 560px; overflow-y: auto; scrollbar-width: thin; }
+  @media (max-width: 1080px) { .wt { display: flex; flex-direction: column; align-items: stretch; } .wt-main, .wt-side { display: contents; } #addCard { order: 1; } #keepCard, #wiCard { order: 2; } #chartCard { order: 3; } #swCard { order: 4; } #listCard { order: 5; } }
   .hint { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
-  /* progress photos */
   .howto summary { color: var(--accent); }
   .howto-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 24px; background: var(--bg); border-radius: 10px; padding: 4px 16px 10px; margin-top: 8px; font-size: 14px; }
   .howto-img { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 360px; border-radius: 8px; margin: 10px 0 4px; cursor: zoom-in; }
@@ -708,69 +721,62 @@
   <div id="tab-weight" class="tab" hidden>
   <p class="sub" id="subtitle"></p>
   <div class="stats" id="stats"></div>
-
-  <section class="card">
+  <!-- two columns on a wide window (the user chose it from a picture, 2026-12-24): charts on the left; the form, the notes and the weigh-ins on the right -->
+  <div class="wt">
+  <div class="wt-main">
+  <section class="card" id="chartCard">
     <div class="chart-head">
       <h2 style="margin:0">Weight over time (kg)</h2>
-      <div class="row" style="align-items:center;gap:8px">
+      <div class="row" style="align-items:center;gap:8px 14px">
+        <label class="check"><input type="checkbox" id="optTrend" checked> 7-day average</label>
+        <label class="check"><input type="checkbox" id="optForecast" checked> Goal forecast</label>
+        <label class="check"><input type="checkbox" id="optDaily"> One dot per day (morning)</label>
         <button id="resetZoom" hidden>Reset zoom</button>
         <div class="seg" id="range">
           <button data-r="30">1M</button><button data-r="90">3M</button><button data-r="0" class="on">All</button>
         </div>
       </div>
     </div>
-    <div class="row" style="gap:16px;margin-bottom:4px">
-      <label class="check"><input type="checkbox" id="optTrend" checked> 7-day average</label>
-      <label class="check"><input type="checkbox" id="optForecast" checked> Goal forecast</label>
-      <label class="check"><input type="checkbox" id="optDaily"> One dot per day (morning)</label>
-    </div>
     <div id="chart"><div id="tip"></div></div>
     <div class="legend" id="legend"></div>
-    <p class="muted" style="margin:6px 0 0"><strong>Zoom:</strong> drag across the chart or scroll the mouse wheel; once zoomed in, drag to move left and right (Shift+drag zooms again). Double-click to zoom out. Click a dot with a photo to open it.</p>
+    <p class="muted" style="margin:6px 0 0"><strong>Zoom:</strong> drag across the chart or use the mouse wheel; then drag to move (Shift+drag zooms again). Double-click to zoom out. Click a dot with a photo to open it.</p>
   </section>
-
-  <section class="card">
-    <h2>Add a weigh-in</h2>
-    <form id="addForm" class="row">
-      <label>Date <input type="date" name="date" required></label>
-      <label>Time <input type="time" name="time"></label>
-      <label>Weight (kg) <input type="number" name="weight" step="0.05" min="20" max="400" required placeholder="67.5"></label>
-      <label style="flex:1;min-width:160px">Note <input type="text" name="note" placeholder="optional"></label>
-      <label style="flex-basis:100%">Scale photo (optional)
-        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add a photo of the scale">
-          <span>Click, drag a photo here, or paste one (Ctrl+V)</span>
-        </div>
-        <input type="file" id="file" accept="image/*" hidden>
-      </label>
-      <button class="primary" type="submit">Save weigh-in</button>
+  </div>
+  <div class="wt-side">
+  <section class="card" id="addCard">
+    <h2>⚖️ Weigh in</h2>
+    <form id="addForm">
+      <div class="wt-two"><label>Date <input type="date" name="date" required></label>
+      <label>Time <input type="time" name="time"></label></div>
+      <div class="wt-two"><label>Weight (kg) <input type="number" name="weight" step="0.05" min="20" max="400" required placeholder="67.5"></label>
+      <label>Note <input type="text" name="note" placeholder="optional"></label></div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Add a photo of the scale">
+        <span>📷 Photo of the scale (optional): click, drag it here or paste it (Ctrl+V)</span>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
       <button type="button" id="readPhotoBtn" hidden>✨ Read weight from photo</button>
       <span class="muted" id="readPhotoMsg"></span>
+      <button class="primary" type="submit">Save weigh-in</button>
     </form>
   </section>
-
-  <section class="card">
-    <div class="chart-head">
-      <h2 style="margin:0">Import from your scale photos folder</h2>
-      <div class="row" style="gap:8px">
-        <button id="readAllBtn" hidden>✨ Read all weights</button>
-        <button id="scanBtn">Check folder for new photos</button>
-      </div>
-    </div>
-    <p class="muted" id="folderInfo" style="margin:6px 0 0"></p>
-    <div class="imports" id="imports"></div>
-  </section>
-
-  <section class="card">
-    <details id="histBox" class="fold">
-    <summary><h2>Your weigh-ins</h2><span class="muted" id="histCount"></span></summary>
-    <table style="margin-top:10px">
-      <thead><tr><th>Date</th><th>Time</th><th class="num">Weight</th><th class="num">Change</th><th>Photo</th><th>Note</th><th></th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+  <section class="card" id="listCard">
+    <div class="chart-head"><h2 style="margin:0">Your weigh-ins</h2><span class="muted" id="histCount"></span></div>
+    <div class="wl" id="rows"></div>
     <div style="text-align:center;margin-top:8px"><button id="moreRows" hidden>Show all</button></div>
+  </section>
+  </div>
+  </div>
+
+  <section class="card">
+    <details class="fold" id="impBox">
+    <summary><h2>📷 Import from your scale photos folder</h2><span class="muted" id="folderInfo"></span></summary>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button id="scanBtn">Check folder for new photos</button>
+      <button id="readAllBtn" hidden>✨ Read all weights</button>
+    </div>
+    <div class="imports" id="imports"></div>
     </details>
   </section>
-
   </div>
 
   <div id="tab-activity" class="tab" hidden></div>
@@ -780,8 +786,21 @@
 
   <!-- ================= SETTINGS ================= -->
   <div id="tab-settings" class="tab" hidden>
-    <form id="setForm">
-    <div class="settings-grid">
+    <!-- the sections on the left, the chosen one on the right; everything is saved as it's changed (the user chose it from a picture, 2026-12-24) -->
+    <div class="set" id="setForm">
+    <nav class="set-nav" id="setNav" aria-label="Settings">
+      <button type="button" data-set="you"><i aria-hidden="true">👤</i> You and goals</button>
+      <button type="button" data-set="waist"><i aria-hidden="true">📏</i> Waist and pressure</button>
+      <button type="button" data-set="reminders"><i aria-hidden="true">🔔</i> Reminders</button>
+      <button type="button" data-set="together"><i aria-hidden="true">👫</i> Walk together</button>
+      <button type="button" data-set="phones"><i aria-hidden="true">📱</i> Phones</button>
+      <button type="button" data-set="imports"><i aria-hidden="true">📷</i> Photos and imports</button>
+      <button type="button" data-set="data"><i aria-hidden="true">💾</i> Your data</button>
+      <button type="button" data-set="about"><i aria-hidden="true">ℹ️</i> About</button>
+    </nav>
+    <div class="set-page">
+    <span class="sr" id="setSaved" role="status"></span>
+    <div data-sec="you" hidden>
       <section class="card">
         <h2>You</h2>
         <div class="row">
@@ -790,7 +809,6 @@
           <label>Stride (cm) <input type="number" name="strideCm" step="1" min="30" max="150" placeholder="from height"></label>
         </div>
         <p class="hint">Height is used for your BMI. Stride turns steps into km and walking time: leave it empty to work it out from your height.</p>
-        <div style="margin:10px 0 6px"><b>🎨 Theme</b><input type="hidden" name="theme"><div class="th-pick" id="themePick"></div></div>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="simpleMode"> 🧸 Simple mode: only Today, steps and your route, exercise and badges</label>
         <label class="check" style="margin-top:6px"><input type="checkbox" name="animationsOn"> Show animations even if Windows has animation effects turned off</label>
         <button type="button" class="link" data-setup-again style="margin-top:8px">✨ Run the first-time setup again</button>
@@ -806,6 +824,12 @@
         </div>
         <p class="hint">When your 7-day average reaches the goal, the app changes to 🎯 <b>Keep it</b>: from then on the aim is to stay within that room, week by week.</p>
       </section>
+      <section class="card">
+        <h2>🎨 Theme</h2>
+        <div class="th-pick" id="themePick"></div>
+      </section>
+    </div>
+    <div data-sec="waist" hidden>
       <section class="card" id="msSet">
         <h2>📏 Waist</h2>
         <div class="row" style="align-items:flex-end">
@@ -830,6 +854,8 @@
         </details>
         <div id="msList"></div>
       </section>
+    </div>
+    <div data-sec="reminders" hidden>
       <section class="card">
         <h2>🔔 Reminders</h2>
         <label class="check"><input type="checkbox" name="reminderOn"> Remind me every day at <input type="time" name="reminderTime" style="margin-left:6px"></label>
@@ -839,26 +865,18 @@
         <label class="check" style="margin-top:8px"><input type="checkbox" name="duelNudge"> 🥊 In the evening, tell me if someone is ahead of me in this week's duel</label>
         <label class="check" style="margin-top:8px"><input type="checkbox" name="importReminder"> Once a week, remind me to export my Samsung Health steps if none came in for 7 days</label>
       </section>
+    </div>
+    <div data-sec="together" hidden>
+      <section class="card" id="coopCard"></section>
+    </div>
+    <div data-sec="phones" hidden>
+      <section class="card" id="phoneCard"></section>
+    </div>
+    <div data-sec="imports" hidden>
       <section class="card">
         <h2>📷 Scale photos</h2>
         <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-secondary)">Folder <input type="text" name="scaleFolder"></label>
-        <p class="hint">"Check folder for new photos" on the Weight tab looks here. "✨ Read weight" uses Claude: add your key under 🔑 Claude below.</p>
-      </section>
-    </div>
-    <div style="margin:-6px 0 18px"><button class="primary" type="submit">Save settings</button> <span class="muted" id="setSaved"></span></div>
-    </form>
-
-    <div class="settings-grid">
-      <section class="card">
-        <h2>👟 Samsung Health steps</h2>
-        <p class="hint" style="margin-top:0">Steps come in by themselves: on your phone, Samsung Health → Settings → <b>Download personal data</b>, and save the export into a folder that syncs to this PC (Google Drive or OneDrive). Choose that folder here once. The app looks in it when it starts, every 30 minutes and when you open the window. A day only goes up: steps you typed that are higher stay.</p>
-        <div class="row" style="align-items:center">
-          <span class="muted" id="stFolder" style="flex:1;min-width:200px;word-break:break-all"></span>
-          <button type="button" id="stPick">Choose folder…</button>
-          <button type="button" id="stNow" class="link">Look now</button>
-          <button type="button" id="stOff" class="link danger">Stop</button>
-        </div>
-        <p class="hint" id="stStatus"></p>
+        <p class="hint">"Check folder for new photos" on the Weight tab looks here. "✨ Read weight" uses Claude: add your key below.</p>
       </section>
       <section class="card">
         <h2>🔑 Claude (reading a scale photo)</h2>
@@ -871,6 +889,19 @@
         </div>
         <p class="hint">Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>. It's stored encrypted on this PC only. If you've signed in on this PC with the Anthropic command-line tool (<code>ant auth login</code>), you don't need a key.</p>
       </section>
+      <section class="card">
+        <h2>👟 Samsung Health steps</h2>
+        <p class="hint" style="margin-top:0">Steps come in by themselves: on your phone, Samsung Health → Settings → <b>Download personal data</b>, and save the export into a folder that syncs to this PC (Google Drive or OneDrive). Choose that folder here once. The app looks in it when it starts, every 30 minutes and when you open the window. A day only goes up: steps you typed that are higher stay.</p>
+        <div class="row" style="align-items:center">
+          <span class="muted" id="stFolder" style="flex:1;min-width:200px;word-break:break-all"></span>
+          <button type="button" id="stPick">Choose folder…</button>
+          <button type="button" id="stNow" class="link">Look now</button>
+          <button type="button" id="stOff" class="link danger">Stop</button>
+        </div>
+        <p class="hint" id="stStatus"></p>
+      </section>
+    </div>
+    <div data-sec="data" hidden>
       <section class="card">
         <h2>💾 Your data</h2>
         <div class="row" style="gap:8px">
@@ -892,14 +923,16 @@
         </div>
         <p class="hint">A backup is one file with all your weigh-ins, photos, activity, exercise and settings.</p>
       </section>
-      <section class="card" id="coopCard"></section>
-      <section class="card" id="phoneCard"></section>
+    </div>
+    <div data-sec="about" hidden>
       <section class="card">
         <h2>About</h2>
         <p style="margin:0 0 8px"><span id="verInfo"></span> · <span class="muted" id="updStatus"></span></p>
         <p class="hint">Updates download by themselves. ⋯ More in the menu has a button to check now, or to restart into a new version.</p>
         <p class="hint">Source code: <a href="https://github.com/yogeshdasa-droid/weight-tracker" target="_blank">github.com/yogeshdasa-droid/weight-tracker</a></p>
       </section>
+    </div>
+    </div>
     </div>
   </div>
 </main>
@@ -1034,7 +1067,7 @@ function renderStats() {
   const K = window.KEEP?.state() || { on: false }, half = window.KEEP?.waist();   // 🎯 after the goal: keep it (keep.js)
   const bmiCat = bmi == null ? "" : bmi < 18.5 ? "below the healthy range" : bmi < 25 ? "in the healthy range" : bmi < 30 ? "overweight range" : "obesity range";
 
-  $("#subtitle").textContent = last ? `Since ${fmtDate(s.startDate)} · last weigh-in ${fmtDate(last.date)}` : "Add your first weigh-in below.";
+  $("#subtitle").textContent = last ? `Since ${fmtDate(s.startDate)} · last weigh-in ${fmtDate(last.date)}` : "Add your first weigh-in.";
   let fcHtml;
   if (!fc) fcHtml = `<div class="v">–</div><div class="s">add weigh-ins first</div>`;
   else if (fc.reached) fcHtml = `<div class="v down">Reached!</div><div class="s">your 7-day average is at goal 🎉</div>`;
@@ -1051,20 +1084,14 @@ function renderStats() {
     : `<div class="stat"><div class="k">To goal (${fmt(s.goal)} kg)</div><div class="v">${toGoal != null ? fmt(Math.max(0, toGoal)) : "–"} kg</div>
       <div class="bar" title="${fmt(pct, 0)}% of the way"><div style="width:${pct}%"></div></div><div class="s">${fmt(pct, 0)}% of the way there</div></div>
     <div class="stat"><div class="k">Goal forecast</div>${fcHtml}</div>`}
-    <div class="stat"><div class="k">BMI</div>${bmi ? `<div class="v">${fmt(bmi)}</div><div class="s">${bmiCat}</div>` : `<div class="v">–</div><div class="s">${h ? "add a weigh-in first" : `<a href="#" data-goto="settings">add your height</a> to see it`}</div>`}</div>
+    <div class="stat"><div class="k">BMI</div>${bmi ? `<div class="v">${fmt(bmi)}</div><div class="s">${bmiCat}</div>` : `<div class="v">–</div><div class="s">${h ? "add a weigh-in first" : `<a href="#" data-goto="settings:you">add your height</a> to see it`}</div>`}</div>
     <div class="stat stat-link" data-jump="measures" title="Go to body measurements" tabindex="0" role="button"><div class="k">Waist</div>${lastM ? `<div class="v">${fmt(lastM.waist)} cm</div><div class="s">${M.length > 1 ? `${lastM.waist <= firstM.waist ? "−" : "+"}${fmt(Math.abs(lastM.waist - firstM.waist))} cm since ${fmtDate(firstM.date)}` : "first measurement"}${half ? half.ok ? " · under half your height ✓" : ` · aim: under ${fmt(half.half)} cm, half your height` : ""}</div>` : `<div class="v">–</div><div class="s"><span class="link-like">+ add a measurement</span></div>`}</div>`;
   window.renderInsights?.(); window.KEEP?.render();
 }
 document.addEventListener("click", ev => { const g = ev.target.closest("[data-goto]"); if (g) { ev.preventDefault(); showTab(g.dataset.goto); } });
 
 // the Waist tile: the waist is typed in Settings → 📏 Waist
-function gotoMeasures() {
-  const c = $("#msSet");
-  showTab("settings");
-  if (c.classList.contains("fold-shut")) c.querySelector(":scope > h2").click();   // a folded section's fields can't take focus
-  setTimeout(() => { $("#msWaist").focus(); c.scrollIntoView({ block: "center" }); }, 100);
-  c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1400);
-}
+function gotoMeasures() { showTab("settings:waist"); focusField($("#msWaist")); }
 document.addEventListener("click", ev => {
   if (ev.target.closest("[data-jump=measures]")) gotoMeasures();
   if (ev.target.closest("[data-setup-again]")) window.SETUP?.open();
@@ -1076,7 +1103,7 @@ function renderChart() {
   const box = $("#chart");
   box.querySelector("svg")?.remove();
   const ALL = OPT.daily ? dailyValues() : DATA.entries.slice();
-  const W = box.clientWidth || 900, H = 320, m = { t: 16, r: 64, b: 30, l: 44 };
+  const W = box.clientWidth || 900, H = Math.round(Math.max(300, Math.min(440, innerHeight - 520))), m = { t: 16, r: 64, b: 30, l: 44 };
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("role", "img");
@@ -1269,31 +1296,27 @@ function renderTable() {
   const rows = E.map((e, i) => {
     const prev = E[i - 1];
     const ch = prev ? e.weight - prev.weight : null;
-    if (e.id === editId) return `<tr data-id="${e.id}">
-      <td><input type="date" value="${e.date}" data-f="date"></td>
-      <td><input type="time" value="${e.time || ""}" data-f="time"></td>
-      <td class="num"><input type="number" step="0.05" value="${e.weight}" data-f="weight" style="width:90px"></td>
-      <td></td><td>${e.photo ? `<img class="thumb" src="/photos/${encodeURIComponent(e.photo)}" alt="">` : ""}</td>
-      <td><input type="text" value="${esc(e.note)}" data-f="note"></td>
-      <td style="white-space:nowrap"><button class="link" data-act="save">Save</button><button class="link" data-act="cancel">Cancel</button></td></tr>`;
-    return `<tr data-id="${e.id}">
-      <td>${fmtDate(e.date)}</td><td class="muted">${e.time || ""}</td>
-      <td class="num"><strong>${fmt(e.weight, 2)}</strong></td>
-      <td class="num ${ch == null ? "" : ch <= 0 ? "down" : "up"}">${ch == null ? "" : (ch <= 0 ? "−" : "+") + fmt(Math.abs(ch), 2)}</td>
-      <td>${e.photo ? `<img class="thumb" src="/photos/${encodeURIComponent(e.photo)}" alt="Scale photo" data-act="zoom" role="button" tabindex="0">` : ""}</td>
-      <td class="muted">${esc(e.note)}</td>
-      <td style="white-space:nowrap"><button class="link" data-act="edit">Edit</button><button class="link danger" data-act="del">Delete</button></td></tr>`;
+    const day = new Date(e.date + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(e.date.slice(0, 4) !== isoDay(new Date()).slice(0, 4) && { year: "numeric" }) });
+    if (e.id === editId) return `<div class="wl-row wl-edit" data-id="${e.id}">
+      <div class="wt-two"><label>Date <input type="date" value="${e.date}" data-f="date"></label><label>Time <input type="time" value="${e.time || ""}" data-f="time"></label></div>
+      <div class="wt-two"><label>Weight (kg) <input type="number" step="0.05" value="${e.weight}" data-f="weight"></label><label>Note <input type="text" value="${esc(e.note)}" data-f="note"></label></div>
+      <div class="row"><button class="primary" data-act="save">Save</button><button data-act="cancel">Cancel</button></div></div>`;
+    return `<div class="wl-row" data-id="${e.id}">
+      <div class="wl-d">${day}${e.time ? ` <span class="muted">${e.time}</span>` : ""}${e.note ? `<div class="muted wl-n" title="${esc(e.note)}">${esc(e.note)}</div>` : ""}</div>
+      ${e.photo ? `<img class="thumb" src="/photos/${encodeURIComponent(e.photo)}" alt="Scale photo" data-act="zoom" role="button" tabindex="0" loading="lazy">` : "<i></i>"}
+      <b>${fmt(e.weight, 2)}</b>
+      <span class="${ch == null ? "" : ch <= 0 ? "down" : "up"}">${ch == null ? "" : Math.abs(ch) < 0.005 ? "0.00" : (ch < 0 ? "−" : "+") + fmt(Math.abs(ch), 2)}</span>
+      <span class="wl-a"><button class="link" data-act="edit" title="Edit" aria-label="Edit the weigh-in of ${day}">✎</button><button class="link danger" data-act="del" title="Delete" aria-label="Delete the weigh-in of ${day}">🗑</button></span></div>`;
   }).reverse();
-  $("#rows").innerHTML = (showAllRows ? rows : rows.slice(0, 15)).join("") || `<tr><td colspan="7" class="muted">No weigh-ins yet.</td></tr>`;
-  $("#moreRows").hidden = showAllRows || rows.length <= 15;
+  $("#rows").innerHTML = (showAllRows ? rows : rows.slice(0, 8)).join("") || `<p class="muted">No weigh-ins yet.</p>`;
+  $("#moreRows").hidden = showAllRows || rows.length <= 8;
   $("#moreRows").textContent = `Show all ${rows.length}`;
-  const last = E[E.length - 1];
-  $("#histCount").textContent = E.length ? `${E.length} weigh-in${E.length === 1 ? "" : "s"} · last ${fmt(last.weight)} kg on ${fmtDate(last.date)}` : "no weigh-ins yet";
+  $("#histCount").textContent = E.length ? `${E.length} in all` : "";
 }
 $("#moreRows").addEventListener("click", () => { showAllRows = true; renderTable(); });
 $("#rows").addEventListener("click", async ev => {
   const act = ev.target.dataset.act; if (!act) return;
-  const tr = ev.target.closest("tr"), id = tr.dataset.id;
+  const tr = ev.target.closest("[data-id]"), id = tr.dataset.id;
   const e = DATA.entries.find(x => x.id === id);
   try {
     if (act === "zoom") openPhoto(ev.target.src, `${fmt(e.weight, 2)} kg · ${fmtDate(e.date)}`);
@@ -1317,7 +1340,7 @@ function addFormNow() {
   if (f.date.value && f.date.value !== f.date.dataset.auto || f.time.value !== (f.time.dataset.auto ?? "")) return;
   keepToday(f.date); f.time.value = f.time.dataset.auto = t;
 }
-const dropIdle = `<span>Click, drag a photo here, or paste one (Ctrl+V)</span>`;
+const dropIdle = $("#drop").innerHTML;
 function setPhoto(file) {
   if (!file || !file.type.startsWith("image/")) return;
   const r = new FileReader();
@@ -1344,7 +1367,7 @@ document.addEventListener("paste", ev => {
 async function readWeight(src) {
   if (!window.desktop) throw new Error("Reading photos only works in the desktop app");
   const r = await window.desktop.readScale(await shrink(src));
-  if (!r.ok && r.reason === "setup") { toast(r.message, 5000); showTab("settings"); $("#apiKey").focus(); }
+  if (!r.ok && r.reason === "setup") { toast(r.message, 5000); showTab("settings:imports"); focusField($("#apiKey")); }
   return r;
 }
 $("#readPhotoBtn").addEventListener("click", async () => {
@@ -1477,34 +1500,49 @@ $("#imports").addEventListener("click", async ev => {
 });
 
 /* ---------- settings ---------- */
-// a box changed and not saved yet is left alone when the page is drawn again: saving something else, or steps from the
-// phone, used to put its old value back (typed height 183, the waist saved, 170 again)
+// a box being changed is left alone when the page is drawn again: steps from the phone used to put its old value back
 const setEdited = new Set();
+const setBoxes = () => [...document.querySelectorAll("#setForm input[name], #setForm select[name]")];
 $("#setForm").addEventListener("input", ev => { if (ev.target.name) setEdited.add(ev.target.name); });
 function renderSettings() {
-  const f = $("#setForm"), s = DATA.settings;
-  for (const el of f.elements) {
-    if (!el.name || document.activeElement === el || setEdited.has(el.name)) continue;
+  const s = DATA.settings;
+  for (const el of setBoxes()) {
+    if (document.activeElement === el && el.type !== "checkbox" || setEdited.has(el.name)) continue;
     if (el.type === "checkbox") el.checked = !!s[el.name];
-    else if (el.type === "radio") el.checked = s[el.name] === el.value;
-    else if (el.tagName === "SELECT") { if (s[el.name] && ![...el.options].some(o => o.value === String(s[el.name]))) el.add(new Option(s[el.name], s[el.name])); el.value = s[el.name] ?? ""; }
-    else el.value = s[el.name] ?? "";
+    else { if (el.tagName === "SELECT" && s[el.name] && ![...el.options].some(o => o.value === String(s[el.name]))) el.add(new Option(s[el.name], s[el.name])); el.value = s[el.name] ?? ""; }
   }
 }
-$("#setForm").addEventListener("submit", async ev => {
-  ev.preventDefault();
-  const b = {};
-  for (const el of ev.target.elements) {
-    if (!el.name || (el.type === "radio" && !el.checked)) continue;
-    b[el.name] = el.type === "checkbox" ? el.checked : el.value;
-  }
-  try {
-    const d = await api("PUT", "/api/settings", b); setEdited.clear();
-    await refresh(d);
-    $("#setSaved").textContent = "Saved ✓"; setTimeout(() => $("#setSaved").textContent = "", 2500);
-    if (b.reminderOn && !b.trayOn) toast("Reminders keep the app in the tray, so that's switched on too");
-  } catch (err) { toast(err.message); }
+// everything saves as it's changed: a ✓ next to the box, or what's wrong with it (the box keeps what was typed)
+let setQueue = Promise.resolve();
+function setMark(el, text, bad) {
+  const l = el.closest("label"); if (!l) return;
+  clearTimeout(l._h); l.classList.toggle("set-bad", !!bad); l.dataset.mark = text; $("#setSaved").textContent = text;
+  if (!bad) l._h = setTimeout(() => delete l.dataset.mark, 2500);
+}
+$("#setForm").addEventListener("change", ev => {
+  const el = ev.target; if (!el.name) return;
+  if (el.type === "number" && !el.checkValidity()) return setMark(el, el.validity.rangeUnderflow || el.validity.rangeOverflow ? `From ${el.min} to ${el.max}` : "That number doesn't look right", true);
+  if (el.name === "goal" && !(+el.value > 0)) return setMark(el, "There's always a goal weight", true);
+  const v = el.type === "checkbox" ? el.checked : el.value.trim();
+  setQueue = setQueue.then(async () => {
+    try {
+      const hadTray = DATA.settings.trayOn, d = await api("PUT", "/api/settings", { [el.name]: v });
+      if ((el.type === "checkbox" ? el.checked : el.value.trim()) === v) setEdited.delete(el.name);   // changed again meanwhile: that one is on its way
+      await refresh(d); setMark(el, "✓ Saved");
+      if (d.settings.trayOn && !hadTray && el.name === "reminderOn") toast("Reminders keep the app in the tray, so that's switched on too");
+    } catch (err) { setMark(el, err.message, true); }
+  });
 });
+$("#setForm").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("input[name]:not([type=checkbox])")) ev.target.blur(); });   // Enter saves, like leaving the box
+// the section being looked at ("settings:waist" opens one); remembered
+function setPage(k) {
+  const L = [...document.querySelectorAll("#setNav [data-set]")]; if (!L.some(b => b.dataset.set === k)) k = localStorage.getItem("setPage") || "you";
+  if (!L.some(b => b.dataset.set === k)) k = "you";
+  localStorage.setItem("setPage", k);
+  L.forEach(b => { b.classList.toggle("on", b.dataset.set === k); if (b.dataset.set === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  document.querySelectorAll("#setForm [data-sec]").forEach(d => { d.hidden = d.dataset.sec !== k; });
+}
+$("#setNav").addEventListener("click", ev => { const b = ev.target.closest("[data-set]"); if (b) { setPage(b.dataset.set); window.scrollTo(0, 0); } });
 
 /* ---------- 📏 Waist in Settings (2026-12-21, the user asked: the Body tab is gone); also lists ❤️ blood pressure ---------- */
 function renderWaistSet() {
@@ -1513,12 +1551,12 @@ function renderWaistSet() {
   const day = ds => new Date(ds + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const M = (DATA.measures || []).filter(m => m.waist != null || m.hips != null).slice(-6).reverse();
   const P = (DATA.pressure || []).slice(-6).reverse();
-  box.innerHTML = (M.length ? `<h3 style="font-size:14px;margin:12px 0 4px">📏 Waist over time</h3>${window.HEALTH_UI?.trend("waist") || ""}` + M.map(m => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
+  box.innerHTML = (M.length ? `<div><h3 style="font-size:14px;margin:12px 0 4px">📏 Waist over time</h3>${window.HEALTH_UI?.trend("waist") || ""}` + M.map(m => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
       <span style="min-width:110px">${day(m.date)}</span><b>${m.waist != null ? fmt(m.waist, 1) + " cm" : "–"}</b>${m.hips != null ? `<span class="muted">hips ${fmt(m.hips, 1)} cm</span>` : ""}
-      <button type="button" class="link" data-ms-del="${m.date}" title="Delete">🗑</button></div>`).join("") : "")
-    + (P.length ? `<h3 style="font-size:14px;margin:16px 0 4px">❤️ Blood pressure</h3>${window.HEALTH_UI?.trend("pressure") || ""}` + P.map(p => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
+      <button type="button" class="link" data-ms-del="${m.date}" title="Delete" aria-label="Delete ${day(m.date)}">🗑</button></div>`).join("") + "</div>" : "")
+    + (P.length ? `<div><h3 style="font-size:14px;margin:12px 0 4px">❤️ Blood pressure</h3>${window.HEALTH_UI?.trend("pressure") || ""}` + P.map(p => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
       <span style="min-width:110px">${day(p.date)}</span><b>${p.sys}/${p.dia}</b>${p.pulse ? `<span class="muted">${p.pulse} bpm</span>` : ""}
-      <button type="button" class="link" data-bp-del="${p.date}" title="Delete">🗑</button></div>`).join("") + `<p class="hint">Add one with ❤️ Pressure on Today.</p>` : "");
+      <button type="button" class="link" data-bp-del="${p.date}" title="Delete" aria-label="Delete ${day(p.date)}">🗑</button></div>`).join("") + `<p class="hint">Add one with ❤️ Pressure on Today.</p></div>` : "");
 }
 async function saveWaist() {
   const ds = $("#msDate").value, old = (DATA.measures || []).find(m => m.date === ds) || {};
@@ -1698,7 +1736,7 @@ $("#range").addEventListener("click", ev => {
   renderChart();
 });
 $("#resetZoom").addEventListener("click", () => { VIEW = null; renderChart(); });
-window.addEventListener("resize", () => { if (TAB === "weight") renderChart(); if (TAB === "history") window.renderHistory?.(); });
+window.addEventListener("resize", () => { if (TAB === "weight") { renderChart(); window.HEALTH_UI?.renderWeight(); } if (TAB === "history") window.renderHistory?.(); });
 
 /* ---------- 🎨 themes (the colours are in <style id="theme-adventure">) ---------- */
 const THEMES = [["aventura", "🌲 Adventure", ["#1f4d34", "#2f7d4f", "#f2ecdf", "#e8891c"]], ["limpio", "☀️ Clean", ["#ffffff", "#f5f6f8", "#0f9488", "#f08a3c"]],
@@ -1721,7 +1759,7 @@ let TAB = "";
 const DRAW = {
   today: () => window.renderToday?.(),
   activity: () => window.renderActivity?.(),
-  weight: () => { addFormNow(); renderStats(); renderChart(); renderTable(); window.HEALTH_UI?.renderWeight(); $("#folderInfo").textContent = "Folder: " + (DATA.settings.scaleFolder || "(not set, see Settings)"); },
+  weight: () => { addFormNow(); renderStats(); renderChart(); renderTable(); window.HEALTH_UI?.renderWeight(); $("#folderInfo").textContent = DATA.settings.scaleFolder || "no folder chosen yet (Settings → Photos and imports)"; },
   history: () => window.renderHistory?.(),
   achievements: () => window.renderAchievements?.(),
   shop: () => window.renderShop?.(),
@@ -1740,6 +1778,7 @@ function showTab(name) {
   document.querySelectorAll("#tabs [data-tab]").forEach(b => { b.classList.toggle("on", b.dataset.tab === name); if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if (name === "activity") window.ACTIVITY_TAB?.(sub);
   if (name === "history") window.HISTORY_TAB?.(sub);
+  if (name === "settings") setPage(sub);
   drawTab();
   window.scrollTo(0, 0);
 }
@@ -1845,24 +1884,5 @@ window.addEventListener("DOMContentLoaded", () => showTab("today"));
 <script src="today.js" defer></script>
 <script src="people.js" defer></script>
 <script src="phone.js" defer></script>
-<script>document.addEventListener("DOMContentLoaded", () => {
-// Settings: each section opens and closes with its title (the page had grown long); which are open is remembered
-(() => {
-  const secs = () => [...document.querySelectorAll("#tab-settings .settings-grid > section.card")];
-  let open = new Set((localStorage.getItem("setOpen2") || "0").split(",").filter(Boolean).map(Number));
-  const apply = () => secs().forEach((sec, i) => { sec.classList.toggle("fold-shut", !open.has(i)); sec.querySelector(":scope > h2, :scope > .chart-head")?.setAttribute("aria-expanded", String(open.has(i))); });
-  const keep = () => localStorage.setItem("setOpen2", [...open].join(","));
-  document.getElementById("tab-settings").addEventListener("click", ev => {
-    const h = ev.target.closest(".settings-grid > section.card > h2, .settings-grid > section.card > .chart-head"); if (!h || ev.target.closest("a, button, input, select")) return;
-    const i = secs().indexOf(h.parentElement); if (i < 0) return;
-    open.has(i) ? open.delete(i) : open.add(i); keep(); apply();
-  });
-  document.getElementById("tab-settings").addEventListener("focusin", ev => {   // a field focused from elsewhere (e.g. the Claude key): open its section
-    const sec = ev.target.closest(".settings-grid > section.card.fold-shut"); if (!sec) return;
-    open.add(secs().indexOf(sec)); keep(); apply();
-  });
-  apply();
-})();
-});</script>
 </body>
 </html>

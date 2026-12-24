@@ -85,7 +85,7 @@
   /* ---------- the card on the Weight tab: the range, the weeks, and the way back to losing ---------- */
   const card = document.createElement("section");
   card.className = "card"; card.id = "keepCard"; card.hidden = true;
-  document.getElementById("stats")?.after(card);
+  document.getElementById("addCard")?.after(card);
   function render() {
     const k = state();
     card.hidden = !k.on;
