@@ -15,7 +15,7 @@
   /* ---------- 👣 Steps and your weight ---------- */
   const wbox = document.createElement("section");
   wbox.className = "card"; wbox.id = "swCard"; wbox.hidden = true;
-  document.querySelector("#tab-weight #chart")?.closest("section")?.after(wbox);
+  document.querySelector("#msSet")?.after(wbox);
 
   function weeks() {
     const A = WALK.activity(DATA), D = dailyValues(), last = mondayOf(), out = [];

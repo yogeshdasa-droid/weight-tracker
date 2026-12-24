@@ -144,7 +144,7 @@
     ["keep-12", "Weight", "gold", "🌳", "Three months kept", "Stay in your range 12 weeks in a row after reaching your goal", f => L(f.keepBest, 12)],
     ["keep-26", "Weight", "gold", "🏡", "Half a year kept", "Stay in your range 26 weeks in a row after reaching your goal", f => L(f.keepBest, 26)],
     ["keep-52", "Weight", "legend", "👑", "A whole year kept", "Stay in your range 52 weeks in a row after reaching your goal", f => L(f.keepBest, 52)],
-    ["waist-half", "Weight", "gold", "📏", "Half your height", "Your waist is under half your height, the size to aim for (Settings → 📏 Waist and pressure)", f => [f.waistHalf ? 1 : 0, 1]],
+    ["waist-half", "Weight", "gold", "📏", "Half your height", "Your waist is under half your height, the size to aim for (Weight → 📏 Waist)", f => [f.waistHalf ? 1 : 0, 1]],
     ["steps-5k", "Activity", "bronze", "👟", "5,000 steps", "Walk 5,000 steps in a day", f => L(f.maxSteps, 5000)],
     ["steps-10k", "Activity", "silver", "🥾", "10,000 steps", "Walk 10,000 steps in a day", f => L(f.maxSteps, 10000)],
     ["steps-15k", "Activity", "gold", "🚀", "15,000 steps", "Walk 15,000 steps in a day", f => L(f.maxSteps, 15000)],

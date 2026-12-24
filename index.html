@@ -519,6 +519,7 @@
   .set-nav button:hover { background: var(--surface-2); } .set-nav button.on { background: var(--accent); color: #fff; } .set-nav i { font-style: normal; font-size: 18px; width: 22px; text-align: center; }
   html:has(#tab-settings:not([hidden])) { scrollbar-gutter: stable; }
   #msList { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 28px; }
+  .ms-past > summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; padding: 4px 0; }
   .set-page h2 { margin-top: 0; } .set-page label { position: relative; }
   .set-page label[data-mark]::after { content: attr(data-mark); position: absolute; left: 0; right: 0; top: 0; font-size: 13px; font-weight: 650; color: var(--goal); background: var(--surface-1); }
   .set-page label.check[data-mark]::after { position: static; margin-left: 4px; } .set-page label.set-bad::after { color: var(--status-critical); position: static; padding: 0; } .set-page label.set-bad input { border-color: var(--status-critical); }
@@ -535,7 +536,7 @@
   .wl-row .thumb { width: 34px; height: 28px; } .wl-row > span { text-align: right; font-size: 13px; } .wl-n { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wl-a { white-space: nowrap; } .wl-a button { padding: 3px 6px; }
   .wl-row.wl-edit { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 12px 0; }
   .wl { max-height: 560px; overflow-y: auto; scrollbar-width: thin; }
-  @media (max-width: 1080px) { .wt { display: flex; flex-direction: column; align-items: stretch; } .wt-main, .wt-side { display: contents; } #addCard { order: 1; } #keepCard, #wiCard { order: 2; } #chartCard { order: 3; } #swCard { order: 4; } #listCard { order: 5; } }
+  @media (max-width: 1080px) { .wt { display: flex; flex-direction: column; align-items: stretch; } .wt-main, .wt-side { display: contents; } #addCard { order: 1; } #keepCard, #wiCard { order: 2; } #chartCard { order: 3; } #msSet { order: 4; } #swCard { order: 5; } #listCard { order: 6; } }
   .hint { font-size: 13px; color: var(--text-secondary); margin: 4px 0 10px; }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
   .howto summary { color: var(--accent); }
@@ -741,6 +742,30 @@
     <div class="legend" id="legend"></div>
     <p class="muted" style="margin:6px 0 0"><strong>Zoom:</strong> drag across the chart or use the mouse wheel; then drag to move (Shift+drag zooms again). Double-click to zoom out. Click a dot with a photo to open it.</p>
   </section>
+  <section class="card" id="msSet">
+    <h2>📏 Waist and ❤️ blood pressure</h2>
+    <div class="row" style="align-items:flex-end">
+      <label>Date <input type="date" id="msDate"></label>
+      <label>Waist (cm) <input type="number" id="msWaist" step="0.1" min="30" max="250" placeholder="87.0"></label>
+      <label>Hips (cm) <input type="number" id="msHips" step="0.1" min="30" max="250" placeholder="optional"></label>
+      <button type="button" class="primary" id="msSave">Save</button>
+    </div>
+    <p class="hint">Round your belly button, breathing out normally, tape level and snug. One a day: saving the same day again replaces it.</p>
+    <details class="howto" style="margin:0 0 10px">
+      <summary>📏 How to measure</summary>
+      <div class="howto-body">
+        <img class="howto-img" src="assets/how-to-measure.webp" alt="Where to put the tape: waist just above the belly button, hips at the widest part" title="Click to enlarge" role="button" tabindex="0">
+        <ul>
+          <li><b>When:</b> in the morning, after the bathroom, before eating or drinking. Every week or two, same day each time.</li>
+          <li><b>Tape:</b> a soft tape measure, on bare skin, flat and snug without pressing in, level all the way round.</li>
+          <li><b>Stand:</b> straight and relaxed, feet together, breathe out normally. Don't suck your belly in.</li>
+          <li><b>Waist:</b> at the level of your belly button. <b>Hips:</b> around the widest part of your bottom.</li>
+          <li>Measure <b>twice</b>. Changes under 0.5 cm are day-to-day noise: look at the trend over several weeks.</li>
+        </ul>
+      </div>
+    </details>
+    <div id="msList"></div>
+  </section>
   </div>
   <div class="wt-side">
   <section class="card" id="addCard">
@@ -790,7 +815,6 @@
     <div class="set" id="setForm">
     <nav class="set-nav" id="setNav" aria-label="Settings">
       <button type="button" data-set="you"><i aria-hidden="true">👤</i> You and goals</button>
-      <button type="button" data-set="waist"><i aria-hidden="true">📏</i> Waist and pressure</button>
       <button type="button" data-set="reminders"><i aria-hidden="true">🔔</i> Reminders</button>
       <button type="button" data-set="together"><i aria-hidden="true">👫</i> Walk together</button>
       <button type="button" data-set="phones"><i aria-hidden="true">📱</i> Phones</button>
@@ -827,32 +851,6 @@
       <section class="card">
         <h2>🎨 Theme</h2>
         <div class="th-pick" id="themePick"></div>
-      </section>
-    </div>
-    <div data-sec="waist" hidden>
-      <section class="card" id="msSet">
-        <h2>📏 Waist</h2>
-        <div class="row" style="align-items:flex-end">
-          <label>Date <input type="date" id="msDate"></label>
-          <label>Waist (cm) <input type="number" id="msWaist" step="0.1" min="30" max="250" placeholder="87.0"></label>
-          <label>Hips (cm) <input type="number" id="msHips" step="0.1" min="30" max="250" placeholder="optional"></label>
-          <button type="button" class="primary" id="msSave">Save</button>
-        </div>
-        <p class="hint">Round your belly button, breathing out normally, tape level and snug. One a day: saving the same day again replaces it.</p>
-        <details class="howto" style="margin:0 0 10px">
-          <summary>📏 How to measure</summary>
-          <div class="howto-body">
-            <img class="howto-img" src="assets/how-to-measure.webp" alt="Where to put the tape: waist just above the belly button, hips at the widest part" title="Click to enlarge" role="button" tabindex="0">
-            <ul>
-              <li><b>When:</b> in the morning, after the bathroom, before eating or drinking. Every week or two, same day each time.</li>
-              <li><b>Tape:</b> a soft tape measure, on bare skin, flat and snug without pressing in, level all the way round.</li>
-              <li><b>Stand:</b> straight and relaxed, feet together, breathe out normally. Don't suck your belly in.</li>
-              <li><b>Waist:</b> at the level of your belly button. <b>Hips:</b> around the widest part of your bottom.</li>
-              <li>Measure <b>twice</b>. Changes under 0.5 cm are day-to-day noise: look at the trend over several weeks.</li>
-            </ul>
-          </div>
-        </details>
-        <div id="msList"></div>
       </section>
     </div>
     <div data-sec="reminders" hidden>
@@ -1090,8 +1088,8 @@ function renderStats() {
 }
 document.addEventListener("click", ev => { const g = ev.target.closest("[data-goto]"); if (g) { ev.preventDefault(); showTab(g.dataset.goto); } });
 
-// the Waist tile: the waist is typed in Settings → 📏 Waist
-function gotoMeasures() { showTab("settings:waist"); focusField($("#msWaist")); }
+// the Waist tile: the waist is typed under the weight chart
+function gotoMeasures() { showTab("weight"); focusField($("#msWaist")); }
 document.addEventListener("click", ev => {
   if (ev.target.closest("[data-jump=measures]")) gotoMeasures();
   if (ev.target.closest("[data-setup-again]")) window.SETUP?.open();
@@ -1534,7 +1532,7 @@ $("#setForm").addEventListener("change", ev => {
   });
 });
 $("#setForm").addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("input[name]:not([type=checkbox])")) ev.target.blur(); });   // Enter saves, like leaving the box
-// the section being looked at ("settings:waist" opens one); remembered
+// the section being looked at ("settings:phones" opens one); remembered
 function setPage(k) {
   const L = [...document.querySelectorAll("#setNav [data-set]")]; if (!L.some(b => b.dataset.set === k)) k = localStorage.getItem("setPage") || "you";
   if (!L.some(b => b.dataset.set === k)) k = "you";
@@ -1544,19 +1542,21 @@ function setPage(k) {
 }
 $("#setNav").addEventListener("click", ev => { const b = ev.target.closest("[data-set]"); if (b) { setPage(b.dataset.set); window.scrollTo(0, 0); } });
 
-/* ---------- 📏 Waist in Settings (2026-12-21, the user asked: the Body tab is gone); also lists ❤️ blood pressure ---------- */
+/* ---------- 📏 Waist and ❤️ blood pressure, under the weight chart: the lines, and the last ones folded ---------- */
 function renderWaistSet() {
   const box = $("#msList"); if (!box) return;
   keepToday($("#msDate"));
   const day = ds => new Date(ds + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-  const M = (DATA.measures || []).filter(m => m.waist != null || m.hips != null).slice(-6).reverse();
-  const P = (DATA.pressure || []).slice(-6).reverse();
-  box.innerHTML = (M.length ? `<div><h3 style="font-size:14px;margin:12px 0 4px">📏 Waist over time</h3>${window.HEALTH_UI?.trend("waist") || ""}` + M.map(m => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
+  const M = (DATA.measures || []).filter(m => m.waist != null || m.hips != null).slice(-12).reverse();
+  const P = (DATA.pressure || []).slice(-12).reverse(), open = new Set([...box.querySelectorAll("details[open]")].map(d => d.dataset.ms));
+  const past = (k, n, rows) => `<details class="ms-past" data-ms="${k}"${open.has(k) ? " open" : ""}><summary>${n === 1 ? "The last one" : `The last ${n}`}</summary>${rows}</details>`;
+  box.innerHTML = (M.length ? `<div><h3 style="font-size:14px;margin:12px 0 4px">📏 Waist over time</h3>${window.HEALTH_UI?.trend("waist") || ""}` + past("waist", M.length, M.map(m => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
       <span style="min-width:110px">${day(m.date)}</span><b>${m.waist != null ? fmt(m.waist, 1) + " cm" : "–"}</b>${m.hips != null ? `<span class="muted">hips ${fmt(m.hips, 1)} cm</span>` : ""}
-      <button type="button" class="link" data-ms-del="${m.date}" title="Delete" aria-label="Delete ${day(m.date)}">🗑</button></div>`).join("") + "</div>" : "")
-    + (P.length ? `<div><h3 style="font-size:14px;margin:12px 0 4px">❤️ Blood pressure</h3>${window.HEALTH_UI?.trend("pressure") || ""}` + P.map(p => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
+      <button type="button" class="link" data-ms-del="${m.date}" title="Delete" aria-label="Delete ${day(m.date)}">🗑</button></div>`).join("")) + "</div>" : "")
+    + (P.length ? `<div><h3 style="font-size:14px;margin:12px 0 4px">❤️ Blood pressure</h3>${window.HEALTH_UI?.trend("pressure") || ""}` + past("pressure", P.length, P.map(p => `<div class="row" style="align-items:center;gap:10px;margin:2px 0">
       <span style="min-width:110px">${day(p.date)}</span><b>${p.sys}/${p.dia}</b>${p.pulse ? `<span class="muted">${p.pulse} bpm</span>` : ""}
-      <button type="button" class="link" data-bp-del="${p.date}" title="Delete" aria-label="Delete ${day(p.date)}">🗑</button></div>`).join("") + `<p class="hint">Add one with ❤️ Pressure on Today.</p></div>` : "");
+      <button type="button" class="link" data-bp-del="${p.date}" title="Delete" aria-label="Delete ${day(p.date)}">🗑</button></div>`).join("")) + "</div>" : "")
+    + `<p class="hint" style="grid-column:1/-1;margin:10px 0 0">❤️ Blood pressure: add one with <b>Pressure</b> on Today.</p>`;
 }
 async function saveWaist() {
   const ds = $("#msDate").value, old = (DATA.measures || []).find(m => m.date === ds) || {};
@@ -1759,11 +1759,11 @@ let TAB = "";
 const DRAW = {
   today: () => window.renderToday?.(),
   activity: () => window.renderActivity?.(),
-  weight: () => { addFormNow(); renderStats(); renderChart(); renderTable(); window.HEALTH_UI?.renderWeight(); $("#folderInfo").textContent = DATA.settings.scaleFolder || "no folder chosen yet (Settings → Photos and imports)"; },
+  weight: () => { addFormNow(); renderStats(); renderChart(); renderTable(); renderWaistSet(); window.HEALTH_UI?.renderWeight(); $("#folderInfo").textContent = DATA.settings.scaleFolder || "no folder chosen yet (Settings → Photos and imports)"; },
   history: () => window.renderHistory?.(),
   achievements: () => window.renderAchievements?.(),
   shop: () => window.renderShop?.(),
-  settings: () => { renderSettings(); renderWaistSet(); window.renderBackup?.(); window.renderStepFolder?.(); window.renderCoop?.(); window.renderPhone?.(); },
+  settings: () => { renderSettings(); window.renderBackup?.(); window.renderStepFolder?.(); window.renderCoop?.(); window.renderPhone?.(); },
 };
 function drawTab() { if (DATA.settings?.goal !== undefined) try { DRAW[TAB]?.(); } catch (e) { console.error(e); } }
 // what must happen on every change of data, whatever tab is open (co-op, the phone's page, names in the menu)
@@ -1771,7 +1771,7 @@ const ON_DATA = [];
 function onData(fn) { ON_DATA.push(fn); if (DATA.settings?.goal !== undefined) fn(); }
 function showTab(name) {
   let sub; [name, sub] = String(name).split(":");   // "activity:exercise": a tab and one of its own tabs
-  if (name === "body") return gotoMeasures();       // the waist is typed in Settings
+  if (name === "body") return gotoMeasures();       // the waist is typed on Weight
   if (!DRAW[name]) name = "today";
   TAB = name;
   document.querySelectorAll(".tab").forEach(t => t.hidden = t.id !== "tab-" + name);

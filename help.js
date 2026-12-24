@@ -29,7 +29,7 @@
           "Next to the chart, **💡 What your weight is telling you** explains what you see: a jump that is only water, a plateau (and what helps), or whether your pace is good or too fast. The most useful one shows on **Today** too.",
           "**🎯 Keep it**: when your 7-day average reaches your goal, the app changes from losing to keeping. You choose how much room to leave around your goal (±0.5 to ±2 kg) and it shows whether your average is inside, on **Today** and on the **Weight** tab. A few heavier days are normal; if the average itself leaves your range, a kind note says so while it's still easy to turn around.",
           "Every 7 days with the average inside your range is a **week kept**, with badges for 1, 4, 12, 26 and 52 weeks in a row. A week with no weigh-in doesn't count, and doesn't break the run. Want to lose more? **I want to lose more weight…** sets a new goal.",
-          "**📏 Waist and pressure** (Settings): measure your waist every couple of weeks; how to do it is explained there. The size to aim for is under half your height, and there's a badge for it. With two or more, a line shows how your waist and your blood pressure change.",
+          "**📏 Waist and ❤️ blood pressure** (Weight tab, under the chart): measure your waist every couple of weeks; how to do it is explained there. The size to aim for is under half your height, and there's a badge for it. With two or more, a line shows how your waist and your blood pressure change.",
         ]],
         ["👟", "Steps and Log a day", [
           "The **Activity** tab is for logging, and for your route. It has two tabs of its own: **👟 Steps and route** and **💪 Exercise**. What you did on past days is in **📊 History**.",

@@ -16,7 +16,7 @@ The app isn't code-signed, so Windows may show a "Windows protected your PC" war
 
 The menu on the left has the rest: Activity, Weight, History, Achievements, Shop and Settings. **⋯ More** has who is using the app, **📄 Report** (a PDF progress report), **❓ Help** (the step-by-step guide) and updates.
 
-- **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, waist, notes on what your weight is telling you, and a week-by-week chart of your steps against your weight.
+- **Weight:** weigh-ins with scale photos, a zoomable chart with a 7-day average line and a forecast of when you'll reach your goal, BMI, waist and blood pressure over time, notes on what your weight is telling you, and a week-by-week chart of your steps against your weight.
 - **🎯 Keep it:** when the 7-day average reaches the goal, the app changes from losing to keeping: a range around the goal, a kind note when the average leaves it, and badges for the weeks kept.
 - **Activity:** log a day's steps (casual or brisk, or one walk as your watch measured it) and other exercise. Samsung Health import.
 - **Your route:** your steps move a walker along a real route (around Lanjarón and the Alpujarra, the Caminos de Santiago, walks around the world, or your own from a GPX file), on a simple road, a map or in 3D, with postcards from the places you pass and an elevation profile.
@@ -24,7 +24,7 @@ The menu on the left has the rest: Activity, Weight, History, Achievements, Shop
 - **👫 Walk together:** share your walking with family or friends (online with a family code, a shared folder, or a file on WhatsApp): walkers on the same route, a weekly race and a walk between your homes.
 - **🏆 Achievements and 🛒 Shop:** badges in bronze, silver, gold and legend, secret ones, points and levels, and healthy treats to spend the points on.
 - **📱 Your phone:** a page for your phone's home screen, with weight and steps on one screen; the PC picks them up.
-- **Settings:** your name, height and goals, waist and blood pressure, themes, reminders, photo reading, backup and restore, Excel export. Everything is saved as you change it.
+- **Settings:** your name, height and goals, themes, reminders, photo reading, backup and restore, Excel export. Everything is saved as you change it.
 - **⌨️ Keyboard:** 1 to 7 open the menu, W, S and E log your weight, steps and an exercise.
 
 The first time you open the app, a one-minute setup asks your height, today's weight, your goal and your step goal (or restores a backup from another computer). It never shows again, and people updating from an earlier version don't see it.
